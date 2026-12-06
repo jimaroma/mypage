@@ -307,22 +307,32 @@
     let exploreSelectedCode = '11';
     let exploreShowLabels = true;
 
+    function labelBadgeHtml(r, fontSize) {
+      const w = r.short.length * (fontSize + 2) + 8;
+      const h = fontSize + 6;
+      return `
+        <g class="pointer-events-none select-none">
+          <rect x="${r.lx - w / 2}" y="${r.ly - h / 2 - 1}" width="${w}" height="${h}" rx="4"
+            fill="#1E3A8A" fill-opacity="0.88" />
+          <text x="${r.lx}" y="${r.ly + fontSize * 0.34}" text-anchor="middle" font-family="Jua"
+            font-size="${fontSize}" fill="#FEF9C3">${r.short}</text>
+        </g>
+      `;
+    }
+
     function renderExploreMap() {
       const svg = document.getElementById('explore-map-svg');
       const pathsHtml = REGIONS.map((r) => {
         const isSel = r.code === exploreSelectedCode;
         return `<path d="${r.d}" data-code="${r.code}"
-          fill="${r.color}" fill-opacity="${isSel ? 0.95 : 0.62}"
-          stroke="${isSel ? '#1E293B' : '#FFFFFF'}" stroke-width="${isSel ? 2.6 : 1.3}"
+          fill="${r.color}" fill-opacity="${isSel ? 0.96 : 0.72}"
+          stroke="${isSel ? '#1E3A8A' : '#FEF9C3'}" stroke-width="${isSel ? 2.8 : 1.4}"
           class="map-path explore-region" />`;
       }).join('');
 
       const labelsHtml = exploreShowLabels ? REGIONS.map((r) => {
-        const isSel = r.code === exploreSelectedCode;
-        return `<text x="${r.lx}" y="${r.ly}" text-anchor="middle" font-family="Jua"
-          font-size="${['11','23','25','29','24','22','26','21'].includes(r.code) ? 10 : 12.5}"
-          fill="#1E1B4B" stroke="#FEF9C3" stroke-width="2.6" paint-order="stroke"
-          class="pointer-events-none select-none ${isSel ? 'font-bold' : ''}">${r.short}</text>`;
+        const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
+        return labelBadgeHtml(r, fs);
       }).join('') : '';
 
       svg.innerHTML = pathsHtml + dokdoSvgHtml() + labelsHtml;
@@ -405,16 +415,14 @@
         return `<path d="${r.d}" data-code="${r.code}"
           fill="${isSolved ? r.color : isHint ? '#FDE047' : '#DBEAFE'}"
           fill-opacity="${isSolved ? 0.92 : 0.95}"
-          stroke="${isHint ? '#B45309' : '#3B82F6'}" stroke-width="${isHint ? 2.6 : 1.3}"
+          stroke="${isHint ? '#B45309' : '#1E3A8A'}" stroke-width="${isHint ? 3 : 2}"
           class="map-path puzzle-slot ${isHint ? 'target-pulse' : ''}" />`;
       }).join('');
 
-      const labelsHtml = REGIONS.filter((r) => puzzleState.solved.has(r.code)).map((r) => `
-        <text x="${r.lx}" y="${r.ly}" text-anchor="middle" font-family="Jua"
-          font-size="${['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 12}"
-          fill="#1E1B4B" stroke="#FEF9C3" stroke-width="2.6" paint-order="stroke"
-          class="pointer-events-none select-none">${r.short}</text>
-      `).join('');
+      const labelsHtml = REGIONS.filter((r) => puzzleState.solved.has(r.code)).map((r) => {
+        const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
+        return labelBadgeHtml(r, fs);
+      }).join('');
 
       svg.innerHTML = pathsHtml + dokdoSvgHtml() + labelsHtml;
 
@@ -519,7 +527,7 @@
         const isTarget = r.code === q.target.code;
         return `<path d="${r.d}" fill="${isTarget ? '#E11D48' : '#DBEAFE'}"
           fill-opacity="0.95"
-          stroke="${isTarget ? '#881337' : '#60A5FA'}" stroke-width="${isTarget ? 2.4 : 1.2}" />`;
+          stroke="${isTarget ? '#881337' : '#1E3A8A'}" stroke-width="${isTarget ? 2.6 : 1.6}" />`;
       }).join('') + dokdoSvgHtml();
 
       const grid = document.getElementById('quiz-options');
