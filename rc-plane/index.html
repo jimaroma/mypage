@@ -880,13 +880,32 @@
         elevatorPivot.rotation.x = (ele / 100) * 0.85; // UP(ele<0) -> 뒷전이 위로(+Y) 꺾임!
         rudderPivot.rotation.y = (rud / 100) * 0.75; // 좌(rud<0) -> 왼쪽(-X), 우(rud>0) -> 오른쪽(+X)
 
-        // 기체 자세는 프로펠러 회전 속도(추력)에 비례해서만 움직임! (스로틀 0%면 몸체 고정)
+        // 기체 자세는 프로펠러 회전 속도(추력)에 비례해서만 움직임! (스로틀 0%면 몸체 수평)
         const airFlow = thr <= 10 ? 0 : (thr - 10) / 90;
-        const targetRoll = -(ail / 100) * 0.52 * airFlow;
-        const targetPitch = (-ele / 100) * 0.38 * airFlow;
-        const targetYaw = -(rud / 100) * 0.36 * airFlow;
-        planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.12;
-        planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.12;
+        const nearest2Pi = (rad) => Math.round(rad / (Math.PI * 2)) * Math.PI * 2;
+
+        // 1) 롤 (에일러론 70% 초과 + 추력 있으면 360° 연속 롤 회전!)
+        if (airFlow > 0.15 && Math.abs(ail) > 70) {
+          const spinDir = ail > 0 ? -1 : 1;
+          planeGroup.rotation.z += spinDir * 0.085 * airFlow;
+        } else {
+          const baseZ = nearest2Pi(planeGroup.rotation.z);
+          const targetRoll = baseZ - (ail / 100) * 0.55 * airFlow;
+          planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.12;
+        }
+
+        // 2) 피치 (엘리베이터 70% 초과 + 추력 있으면 360° 연속 공중제비 루프!)
+        if (airFlow > 0.15 && Math.abs(ele) > 70) {
+          const loopDir = ele < 0 ? 1 : -1; // UP(ele<0) -> 기수 들리며 공중제비!
+          planeGroup.rotation.x += loopDir * 0.075 * airFlow;
+        } else {
+          const baseX = nearest2Pi(planeGroup.rotation.x);
+          const targetPitch = baseX + (-ele / 100) * 0.42 * airFlow;
+          planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.12;
+        }
+
+        // 3) 요 (러더 좌우 선회)
+        const targetYaw = -(rud / 100) * 0.42 * airFlow;
         planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.12;
         planeGroup.position.y = (Math.sin(t) * 0.06 + 0.16) * airFlow;
 
@@ -912,10 +931,16 @@
 
       const msgs = [];
       if (thr > 20) msgs.push('추력 작동');
-      if (ele < -15) msgs.push('기수 상승(UP)');
+      if (thr > 25 && ele < -70) msgs.push('🔄 공중제비(루프)!');
+      else if (thr > 25 && ele > 70) msgs.push('🔄 역루프!');
+      else if (ele < -15) msgs.push('기수 상승(UP)');
       else if (ele > 15) msgs.push('기수 하강(DOWN)');
-      if (ail > 15) msgs.push('오른쪽 기울기(롤)');
+
+      if (thr > 25 && ail > 70) msgs.push('🌀 오른쪽 360° 롤!');
+      else if (thr > 25 && ail < -70) msgs.push('🌀 왼쪽 360° 롤!');
+      else if (ail > 15) msgs.push('오른쪽 기울기(롤)');
       else if (ail < -15) msgs.push('왼쪽 기울기(롤)');
+
       if (rud > 15) msgs.push('오른쪽 선회(요)');
       else if (rud < -15) msgs.push('왼쪽 선회(요)');
       simStatus.textContent = msgs.length ? '✈️ ' + msgs.join(' · ') : '✈️ 수평 순항 중';
