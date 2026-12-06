@@ -196,63 +196,55 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h2 class="font-jua text-base sm:text-lg text-blue-900">2. 스카이 서퍼 조종기 스틱 & 3축 실험</h2>
-            <p class="text-xs text-slate-600">푸셔 프로펠러가 달린 서퍼 기체를 스틱으로 직접 움직여 봐요!</p>
+            <h2 class="font-jua text-base sm:text-lg text-blue-900">2. 스카이 서퍼 실사 조종기 & 3축 실험</h2>
+            <p class="text-xs text-slate-600">스틱을 움직여 실사 기체의 <strong>러더·엘리베이터·에일러론·프롭</strong>이 실제로 꺾이는 걸 봐요!</p>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" id="btn-color-blue" class="text-xs font-bold bg-blue-600 text-white px-2.5 py-1.5 rounded-xl border-2 border-blue-900">🔵 Blue</button>
-            <button type="button" id="btn-color-red" class="text-xs font-bold bg-rose-100 text-rose-900 px-2.5 py-1.5 rounded-xl border-2 border-transparent">🔴 Red</button>
             <button type="button" id="btn-reset-sticks" class="text-xs font-bold bg-slate-800 text-white px-3 py-1.5 rounded-xl hover:bg-slate-700">↺ 중립</button>
           </div>
         </div>
 
-        <!-- 비행기 3축 시각화 SVG -->
-        <div class="bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 rounded-2xl p-3 border-2 border-sky-300 relative overflow-hidden">
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 mb-1">
-            <span id="sim-status-badge" class="bg-white/90 px-2.5 py-0.5 rounded-full border border-sky-300">✈️ 수평 순항 중</span>
+        <!-- 비행기 실사 이미지 + 조종면 오버레이 SVG -->
+        <div class="bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 rounded-2xl p-3 border-2 border-sky-300 relative overflow-hidden space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-800">
+            <span id="sim-status-badge" class="bg-white/95 px-2.5 py-0.5 rounded-full border border-sky-300">✈️ 수평 순항 중</span>
             <span id="sim-speed-badge" class="bg-amber-200 px-2.5 py-0.5 rounded-full text-slate-900">프로펠러: 0%</span>
           </div>
 
-          <div class="flex justify-center items-center py-1">
-            <svg id="plane-svg" viewBox="0 0 360 210" class="w-full max-w-md h-44 sm:h-48 transition-transform duration-75">
-              <!-- 구름 배경 -->
-              <g opacity="0.55">
-                <ellipse cx="65" cy="40" rx="28" ry="12" fill="#FFFFFF" />
-                <ellipse cx="82" cy="36" rx="20" ry="11" fill="#FFFFFF" />
-                <ellipse cx="290" cy="52" rx="30" ry="12" fill="#FFFFFF" />
-              </g>
-              <!-- 비행기 본체 (스카이 서퍼 1480mm 푸셔 글라이더) -->
-              <g id="plane-body" transform="translate(180, 110)">
-                <!-- 글라이더 주날개 (상반각 + 넓은 1480mm 날개) -->
-                <polygon points="-148,-16 -60,-6 60,-6 148,-16 142,8 55,14 -55,14 -142,8" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.5" />
-                <polygon id="wing-tip-left" points="-148,-16 -96,-10 -92,11 -142,8" fill="#2563EB" stroke="#1E3A8A" stroke-width="2" />
-                <polygon id="wing-tip-right" points="96,-10 148,-16 142,8 92,11" fill="#2563EB" stroke="#1E3A8A" stroke-width="2" />
-
-                <!-- 왼쪽 에일러론 -->
-                <rect id="aileron-left" x="-126" y="8" width="54" height="9" rx="3" fill="#FACC15" stroke="#1E3A8A" stroke-width="2" />
+          <div class="relative w-full max-w-md mx-auto rounded-xl overflow-hidden border-2 border-white shadow-md bg-slate-900">
+            <div id="plane-body" class="relative w-full transition-transform duration-75" style="transform-origin: center center;">
+              <img src="sky-surfer.jpg" alt="스카이 서퍼 1480mm 실사" class="w-full h-auto block select-none pointer-events-none" />
+              <!-- 실사 기체 조종면 위치에 맞춘 SVG 오버레이 (viewBox 1080 x 736 비율) -->
+              <svg viewBox="0 0 1000 680" class="absolute inset-0 w-full h-full pointer-events-none">
+                <!-- 왼쪽 에일러론 (날개 뒤쪽 테두리) -->
+                <polygon id="aileron-left" points="210,235 375,270 368,288 203,252" fill="#FACC15" fill-opacity="0.72" stroke="#1E3A8A" stroke-width="4" />
                 <!-- 오른쪽 에일러론 -->
-                <rect id="aileron-right" x="72" y="8" width="54" height="9" rx="3" fill="#FACC15" stroke="#1E3A8A" stroke-width="2" />
+                <polygon id="aileron-right" points="585,365 775,455 765,474 575,382" fill="#FACC15" fill-opacity="0.72" stroke="#1E3A8A" stroke-width="4" />
 
-                <!-- 수평 꼬리날개 & 엘리베이터 -->
-                <polygon points="-46,-42 46,-42 40,-30 -40,-30" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="2" />
-                <rect id="elevator-flap" x="-38" y="-32" width="76" height="8" rx="2" fill="#38BDF8" stroke="#1E3A8A" stroke-width="1.8" />
+                <!-- 수평 꼬리날개 엘리베이터 (좌우) -->
+                <polygon id="elevator-flap" points="105,495 318,548 310,568 98,512" fill="#38BDF8" fill-opacity="0.75" stroke="#0C4A6E" stroke-width="4" />
 
-                <!-- 수직 꼬리날개 & 러더 -->
-                <polygon id="tail-fin" points="-5,-72 5,-72 7,-30 -7,-30" fill="#2563EB" stroke="#1E3A8A" stroke-width="2" />
-                <rect id="rudder-flap" x="-4" y="-69" width="8" height="32" rx="2" fill="#FACC15" stroke="#1E3A8A" stroke-width="1.8" />
-
-                <!-- 날개 위쪽 뒤 푸셔 모터 포드 & 프로펠러 (서퍼 특징!) -->
-                <circle cx="0" cy="-22" r="9" fill="#334155" stroke="#1E3A8A" stroke-width="2" />
-                <g id="propeller-group" transform="translate(0, -22)">
-                  <ellipse id="prop-blade" cx="0" cy="0" rx="28" ry="4" fill="#0F172A" opacity="0.9" />
-                  <circle cx="0" cy="0" r="4.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5" />
+                <!-- 수직 꼬리날개 러더 (수직 힌지축 기준으로 좌우 꺾임 강조!) -->
+                <g id="rudder-group">
+                  <polygon id="rudder-flap" points="222,332 252,335 256,442 225,445" fill="#EF4444" fill-opacity="0.82" stroke="#FEF9C3" stroke-width="4" />
+                  <text id="rudder-arrow" x="238" y="318" text-anchor="middle" font-size="26" font-weight="bold" fill="#FEF08A" stroke="#0F172A" stroke-width="5" paint-order="stroke"></text>
                 </g>
 
-                <!-- 글라이더 유선형 동체 & 투명 캐노피 -->
-                <ellipse cx="0" cy="6" rx="16" ry="22" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.5" />
-                <ellipse cx="0" cy="1" rx="10" ry="9" fill="#1E293B" />
-              </g>
-            </svg>
+                <!-- 뒤쪽 푸셔 프로펠러 회전 효과 -->
+                <g id="propeller-group" transform="translate(442, 248)">
+                  <ellipse id="prop-blade" cx="0" cy="0" rx="52" ry="8" fill="#0F172A" fill-opacity="0.85" stroke="#F59E0B" stroke-width="3" />
+                  <circle cx="0" cy="0" r="9" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3" />
+                </g>
+
+                <!-- 라벨 안내 -->
+                <g font-size="22" font-weight="bold" paint-order="stroke" stroke="#0F172A" stroke-width="5">
+                  <text x="235" y="220" fill="#FEF08A" text-anchor="middle">에일러론(L)</text>
+                  <text x="720" y="495" fill="#FEF08A" text-anchor="middle">에일러론(R)</text>
+                  <text x="155" y="595" fill="#7DD3FC" text-anchor="middle">엘리베이터</text>
+                  <text x="155" y="385" fill="#FCA5A5" text-anchor="middle">러더 👉</text>
+                </g>
+              </svg>
+            </div>
           </div>
 
           <!-- 조종면 수치 표시 -->
@@ -540,17 +532,31 @@
         propBlade.classList.remove('prop-spin');
       }
 
-      // 비행기 자세 변환: ail -> 회전(롤), ele -> 상하 이동(피치 느낌), rud -> 좌우 이동
-      const rollDeg = (ail / 100) * 28;
-      const shiftY = (ele / 100) * 22;
-      const shiftX = (rud / 100) * 24;
-      planeBody.setAttribute('transform', `translate(${180 + shiftX}, ${110 + shiftY}) rotate(${rollDeg})`);
+      // 비행기 전체 자세 변환 (실사 이미지 살짝 기울기/이동)
+      const rollDeg = (ail / 100) * 14;
+      const shiftY = (ele / 100) * -10;
+      const shiftX = (rud / 100) * 12;
+      planeBody.style.transform = `translate(${shiftX}px, ${shiftY}px) rotate(${rollDeg}deg)`;
 
-      // 조종면 움직임 표시 (시각적 강조)
-      aileronLeft.setAttribute('y', 12 + (ail / 100) * 6);
-      aileronRight.setAttribute('y', 12 - (ail / 100) * 6);
-      elevatorFlap.setAttribute('y', -26 + (ele / 100) * 6);
-      rudderFlap.setAttribute('x', -4 + (rud / 100) * 8);
+      // 실사 오버레이 조종면 실제 꺾임 반영
+      const ailDy = (ail / 100) * 18;
+      aileronLeft.setAttribute('points', `210,${235 + ailDy} 375,${270 + ailDy} 368,${288 + ailDy} 203,${252 + ailDy}`);
+      aileronRight.setAttribute('points', `585,${365 - ailDy} 775,${455 - ailDy} 765,${474 - ailDy} 575,${382 - ailDy}`);
+
+      const eleDy = (ele / 100) * -18;
+      elevatorFlap.setAttribute('points', `105,${495 + eleDy} 318,${548 + eleDy} 310,${568 + eleDy} 98,${512 + eleDy}`);
+
+      // 러더: 수직 힌지축(x≈248)에서 뒤쪽 끝(x≈222)이 좌우로 확실히 꺾여 보이게!
+      const rudDx = (rud / 100) * 34;
+      rudderFlap.setAttribute('points', `${222 + rudDx},332 252,335 256,442 ${225 + rudDx},445`);
+      const rudderArrow = document.getElementById('rudder-arrow');
+      if (Math.abs(rud) < 10) {
+        rudderArrow.textContent = '';
+      } else if (rud > 0) {
+        rudderArrow.textContent = '➡️ 우회전';
+      } else {
+        rudderArrow.textContent = '⬅️ 좌회전';
+      }
 
       const msgs = [];
       if (thr > 20) msgs.push('추력 작동');
@@ -633,24 +639,6 @@
       updatePlaneVisual();
     });
 
-    // 스카이 서퍼 색상 전환 (Blue / Red)
-    const btnBlue = document.getElementById('btn-color-blue');
-    const btnRed = document.getElementById('btn-color-red');
-    function setPlaneColor(color) {
-      const hex = color === 'blue' ? '#2563EB' : '#EF4444';
-      document.getElementById('wing-tip-left').setAttribute('fill', hex);
-      document.getElementById('wing-tip-right').setAttribute('fill', hex);
-      document.getElementById('tail-fin').setAttribute('fill', hex);
-      if (color === 'blue') {
-        btnBlue.className = 'text-xs font-bold bg-blue-600 text-white px-2.5 py-1.5 rounded-xl border-2 border-blue-900';
-        btnRed.className = 'text-xs font-bold bg-rose-100 text-rose-900 px-2.5 py-1.5 rounded-xl border-2 border-transparent';
-      } else {
-        btnRed.className = 'text-xs font-bold bg-rose-600 text-white px-2.5 py-1.5 rounded-xl border-2 border-rose-950';
-        btnBlue.className = 'text-xs font-bold bg-blue-100 text-blue-900 px-2.5 py-1.5 rounded-xl border-2 border-transparent';
-      }
-    }
-    btnBlue.addEventListener('click', () => setPlaneColor('blue'));
-    btnRed.addEventListener('click', () => setPlaneColor('red'));
     updatePlaneVisual();
 
     // 4. PNP 부품 도감
