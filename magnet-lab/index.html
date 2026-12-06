@@ -326,6 +326,7 @@
     // ============================================================
     let audioCtx = null;
     let wasSnapped = false;
+    let detachCooldown = false; // 붙은 자석을 사용자가 떼어내는 중일 때 true
     function playClackSound() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -412,39 +413,44 @@
             }
             draw();
           } else if (pair && !pair.same && pair.dist < 115 * scale && (move0 || move1)) {
-            // 인력: 다른 극끼리 끌어당겨 철컥 붙기
-            const targetIdx = move1 ? 1 : 0;
-            const anchorIdx = targetIdx === 1 ? 0 : 1;
-            const anchor = state.magnets[anchorIdx];
-            const target = state.magnets[targetIdx];
-
-            // 붙을 목표 위치: anchor와 나란히 접하는 위치
-            const pAnchor = getPoles(anchor, w, h, scale);
-            const usePole = (anchorIdx === 0) ? pair.a : pair.b;
-            const dirX = Math.cos(anchor.angle) * usePole.side;
-            const dirY = Math.sin(anchor.angle) * usePole.side;
-            const snapX = (anchor.x * w + dirX * 108 * scale) / w;
-            const snapY = (anchor.y * h + dirY * 108 * scale) / h;
-
-            if (pair.dist < 28 * scale) {
-              target.x = snapX;
-              target.y = snapY;
-              target.angle = anchor.angle;
-              if (!wasSnapped) {
-                wasSnapped = true;
-                playClackSound();
-              }
-              draw();
-            } else {
+            if (detachCooldown) {
+              // 사용자가 떼어내는 중: 충분히 멀어질 때까지 끌어당기지 않음
               wasSnapped = false;
-              const pull = 0.14 * power;
-              target.x += (snapX - target.x) * Math.min(0.35, pull);
-              target.y += (snapY - target.y) * Math.min(0.35, pull);
-              target.angle += (anchor.angle - target.angle) * 0.15;
-              draw();
+            } else {
+              // 인력: 다른 극끼리 끌어당겨 철컥 붙기
+              const targetIdx = move1 ? 1 : 0;
+              const anchorIdx = targetIdx === 1 ? 0 : 1;
+              const anchor = state.magnets[anchorIdx];
+              const target = state.magnets[targetIdx];
+
+              const usePole = (anchorIdx === 0) ? pair.a : pair.b;
+              const dirX = Math.cos(anchor.angle) * usePole.side;
+              const dirY = Math.sin(anchor.angle) * usePole.side;
+              const snapX = (anchor.x * w + dirX * 108 * scale) / w;
+              const snapY = (anchor.y * h + dirY * 108 * scale) / h;
+
+              if (pair.dist < 28 * scale) {
+                // 사용자가 드래그 중이고 이미 붙어있던 상태가 아니면 붙임
+                target.x = snapX;
+                target.y = snapY;
+                target.angle = anchor.angle;
+                if (!wasSnapped) {
+                  wasSnapped = true;
+                  playClackSound();
+                }
+                draw();
+              } else {
+                wasSnapped = false;
+                const pull = 0.14 * power;
+                target.x += (snapX - target.x) * Math.min(0.35, pull);
+                target.y += (snapY - target.y) * Math.min(0.35, pull);
+                target.angle += (anchor.angle - target.angle) * 0.15;
+                draw();
+              }
             }
           } else {
             wasSnapped = false;
+            detachCooldown = false;
           }
         }
       } else {
@@ -480,6 +486,7 @@
         const lx = dx * Math.cos(-m.angle) - dy * Math.sin(-m.angle);
         const ly = dx * Math.sin(-m.angle) + dy * Math.cos(-m.angle);
         if (Math.abs(lx) < 60 * magScale && Math.abs(ly) < 26 * magScale) {
+          if (wasSnapped) detachCooldown = true;
           state.dragMode = 'move';
           state.dragIdx = i;
           state.selectedIdx = i;
