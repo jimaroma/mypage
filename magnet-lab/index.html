@@ -391,7 +391,9 @@
           const move0 = state.dragIdx !== 0;
           const move1 = state.dragIdx !== 1;
 
-          if (pair && pair.same && pair.dist < 72 * scale) {
+          if (state.dragMode === 'rotate') {
+            // 사용자가 자석을 회전시키는 동안에는 물리 엔진이 방해하지 않음
+          } else if (pair && pair.same && pair.dist < 72 * scale) {
             // 척력: 같은 극끼리 적당한 거리까지만 밀어냄
             wasSnapped = false;
             const dx = (m1.x - m0.x) * w;
@@ -430,11 +432,17 @@
               const snapX = (anchor.x * w + dirX * 108 * scale) / w;
               const snapY = (anchor.y * h + dirY * 108 * scale) / h;
 
+              // target이 anchor와 같은 직선상에서 N-S가 마주 보도록 목표 각도 계산
+              const desiredAngle = (anchor.flipped === target.flipped) ? anchor.angle : (anchor.angle + Math.PI);
+              // 각도 차이를 -PI ~ PI로 정규화
+              let angleDiff = (desiredAngle - target.angle) % (Math.PI * 2);
+              if (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+              if (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
               if (pair.dist < 28 * scale) {
-                // 사용자가 드래그 중이고 이미 붙어있던 상태가 아니면 붙임
                 target.x = snapX;
                 target.y = snapY;
-                target.angle = anchor.angle;
+                target.angle = target.angle + angleDiff;
                 if (!wasSnapped) {
                   wasSnapped = true;
                   playClackSound();
@@ -445,7 +453,7 @@
                 const pull = 0.14 * power;
                 target.x += (snapX - target.x) * Math.min(0.35, pull);
                 target.y += (snapY - target.y) * Math.min(0.35, pull);
-                target.angle += (anchor.angle - target.angle) * 0.15;
+                target.angle += angleDiff * 0.18;
                 draw();
               }
             }
