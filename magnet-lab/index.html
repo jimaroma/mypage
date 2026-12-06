@@ -57,10 +57,16 @@
             ➕ 두 번째 자석 추가
           </button>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-300">
+            <span class="text-xs font-bold text-slate-700">🧭 나침반</span>
+            <button type="button" id="btn-comp-minus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">-</button>
+            <span id="comp-count" class="font-jua text-xs sm:text-sm text-sky-900 w-7 text-center">6개</span>
+            <button type="button" id="btn-comp-plus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">+</button>
+          </div>
           <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-300 cursor-pointer">
             <input type="checkbox" id="chk-field" checked class="w-4 h-4 accent-sky-600 rounded" />
-            <span>철가루(자기장) 보기</span>
+            <span>철가루 보기</span>
           </label>
         </div>
       </div>
@@ -92,13 +98,21 @@
     const canvas = document.getElementById('mag-canvas');
     const ctx = canvas.getContext('2d');
 
+    const DEFAULT_COMPASSES = [
+      { x: 0.16, y: 0.2 }, { x: 0.5, y: 0.16 }, { x: 0.84, y: 0.2 },
+      { x: 0.16, y: 0.82 }, { x: 0.5, y: 0.84 }, { x: 0.84, y: 0.82 },
+      { x: 0.16, y: 0.5 }, { x: 0.84, y: 0.5 },
+      { x: 0.33, y: 0.2 }, { x: 0.67, y: 0.82 }
+    ];
+
     const state = {
       magnets: [
         { x: 0.35, y: 0.5, angle: 0, flipped: false }
       ],
+      compasses: DEFAULT_COMPASSES.slice(0, 6).map(c => ({ ...c })),
       selectedIdx: 0,
       showField: true,
-      dragMode: null, // 'move' | 'rotate'
+      dragMode: null, // 'move' | 'rotate' | 'compass'
       dragIdx: -1,
       dragOffX: 0,
       dragOffY: 0
@@ -170,14 +184,10 @@
         }
       }
 
-      // 2. 나침반 6개 배치 (상/하 3개씩)
-      const compassSpots = [
-        [0.16, 0.2], [0.5, 0.16], [0.84, 0.2],
-        [0.16, 0.82], [0.5, 0.84], [0.84, 0.82]
-      ];
-      compassSpots.forEach(([cxp, cyp]) => {
-        const cx = cxp * w;
-        const cy = cyp * h;
+      // 2. 나침반 배치 (드래그 가능)
+      state.compasses.forEach((comp) => {
+        const cx = comp.x * w;
+        const cy = comp.y * h;
         const { ang } = getFieldAt(cx, cy, w, h);
 
         ctx.save();
@@ -303,11 +313,12 @@
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
       const w = rect.width, h = rect.height;
+
+      // 1) 자석 & 회전 핸들 먼저 확인
       for (let i = state.magnets.length - 1; i >= 0; i--) {
         const m = state.magnets[i];
         const mx = m.x * w;
         const my = m.y * h;
-        // 회전 핸들 좌표 계산
         const hx = mx + Math.sin(m.angle) * 38;
         const hy = my - Math.cos(m.angle) * 38;
         if (Math.hypot(px - hx, py - hy) < 18) {
@@ -318,7 +329,6 @@
           draw();
           return;
         }
-        // 자석 몸체 로컬 좌표로 히트 테스트
         const dx = px - mx, dy = py - my;
         const lx = dx * Math.cos(-m.angle) - dy * Math.sin(-m.angle);
         const ly = dx * Math.sin(-m.angle) + dy * Math.cos(-m.angle);
@@ -333,11 +343,35 @@
           return;
         }
       }
+
+      // 2) 나침반 확인
+      for (let i = state.compasses.length - 1; i >= 0; i--) {
+        const c = state.compasses[i];
+        const cx = c.x * w;
+        const cy = c.y * h;
+        if (Math.hypot(px - cx, py - cy) < 26) {
+          state.dragMode = 'compass';
+          state.dragIdx = i;
+          state.dragOffX = px - cx;
+          state.dragOffY = py - cy;
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
     });
 
     canvas.addEventListener('pointermove', (e) => {
       if (state.dragIdx === -1) return;
       const rect = canvas.getBoundingClientRect();
+      if (state.dragMode === 'compass') {
+        const c = state.compasses[state.dragIdx];
+        const px = e.clientX - rect.left - state.dragOffX;
+        const py = e.clientY - rect.top - state.dragOffY;
+        c.x = Math.max(0.06, Math.min(0.94, px / rect.width));
+        c.y = Math.max(0.08, Math.min(0.92, py / rect.height));
+        draw();
+        return;
+      }
       const m = state.magnets[state.dragIdx];
       if (state.dragMode === 'rotate') {
         const mx = m.x * rect.width;
@@ -351,6 +385,28 @@
         m.x = Math.max(0.12, Math.min(0.88, px / rect.width));
         m.y = Math.max(0.15, Math.min(0.85, py / rect.height));
       }
+      draw();
+    });
+
+    function updateCompCountUI() {
+      document.getElementById('comp-count').textContent = `${state.compasses.length}개`;
+    }
+
+    document.getElementById('btn-comp-minus').addEventListener('click', () => {
+      if (state.compasses.length <= 1) return;
+      state.compasses.pop();
+      updateCompCountUI();
+      draw();
+    });
+
+    document.getElementById('btn-comp-plus').addEventListener('click', () => {
+      if (state.compasses.length >= 10) return;
+      const next = DEFAULT_COMPASSES[state.compasses.length] || {
+        x: 0.2 + Math.random() * 0.6,
+        y: 0.2 + Math.random() * 0.6
+      };
+      state.compasses.push({ ...next });
+      updateCompCountUI();
       draw();
     });
 
