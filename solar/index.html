@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>🪐 3D 태양계 탐험대</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com/"></script>
+<!-- Three.js r128 UMD & OrbitControls UMD -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<!-- Google Fonts: Jua & Noto Sans KR for friendly elementary education typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com/" />
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto%20Sans%20KR%3Awght%40400%3B500%3B700%3B900&display=swap" rel="stylesheet" />
+<style>
+:root {
+--space-dark: #090D1F;
+--space-mid: #161F42;
+--sun-gold: #FBBF24;
+--sky-blue: #38BDF8;
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background: radial-gradient(ellipse at top, #161F42 0%, #090D1F 70%, #050711 100%);
+  color: #F8FAFC;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.font-title {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.4);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.7);
+}
+
+/* Shake Animation for wrong answers */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-1.5deg); }
+  40% { transform: translateX(8px) rotate(1.5deg); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+.animate-shake {
+  animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Pop-in animation */
+@keyframes popIn {
+  0% { transform: scale(0.85); opacity: 0; }
+  70% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop {
+  animation: popIn 0.35s ease-out forwards;
+}
+
+/* Subtle starfield background for non-3D panels */
+.star-bg {
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, rgba(255,255,255,0.7), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 90px 140px, rgba(56,189,248,0.8), rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 160px 80px, rgba(251,191,36,0.75), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 230px 210px, rgba(255,255,255,0.6), rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 310px 50px, rgba(255,255,255,0.5), rgba(0,0,0,0));
+  background-repeat: repeat;
+  background-size: 350px 260px;
+}
+
+/* Glassmorphism panel */
+.glass-panel {
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* Boarding Pass Holographic Gradient */
+.ticket-holo {
+  background: linear-gradient(135deg, #1E293B 0%, #0F172A 45%, #1E1B4B 100%);
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 0 25px rgba(56, 189, 248, 0.25), inset 0 0 20px rgba(251, 191, 36, 0.08);
+}
+
+/* 3D Label Overlay */
+.planet-3d-label {
+  position: absolute;
+  transform: translate(-50%, -140%);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(9, 13, 31, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #F8FAFC;
+  text-shadow: 0 1px 2px #000;
+  transition: opacity 0.2s;
+}
+
+/* Draggable card states */
+.planet-card-item {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  touch-action: manipulation;
+}
+.planet-card-item:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+.planet-card-selected {
+  border-color: #FBBF24 !important;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.45), 0 8px 20px rgba(251, 191, 36, 0.3) !important;
+  transform: translateY(-4px) scale(1.03);
+}
+
+/* Print styling for Boarding Pass */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #boarding-pass-card, #boarding-pass-card * {
+    visibility: visible;
+  }
+  #boarding-pass-card {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 650px;
+    background: #0F172A !important;
+    color: #FFFFFF !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>
+</head>
+<body class="star-bg flex flex-col min-h-screen select-none">
+<!-- ==================== TOP HEADER ==================== -->
+<header class="w-full bg-[#090D1F]/90 backdrop-blur-md border-b border-sky-400/20 sticky top-0 z-40 px-3 sm:px-6 py-2.5">
+<div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+<!-- App Title & Subtitle -->
+<div class="flex items-center gap-2.5">
+<div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-lg shadow-amber-500/30">
+🪐
+</div>
+<div>
+<h1 class="font-title text-xl sm:text-2xl text-amber-300 leading-tight drop-shadow">
+🪐 3D 태양계 탐험대
+</h1>
+<p class="text-xs sm:text-sm text-sky-200/85 hidden sm:block">
+행성을 직접 배치하고 3D 태양계를 돌려 보아요!
+</p>
+</div>
+</div>
+  <!-- Right Utility Buttons -->
+  <div class="flex items-center gap-2">
+    <!-- Teacher Mode Toggle -->
+    <button id="btn-teacher-toggle" onclick="toggleTeacherMode()"
+      class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-amber-400/40 bg-slate-800/80 hover:bg-slate-700/90 text-amber-200 flex items-center gap-1.5 transition shadow">
+      <span>👩‍🏫</span>
+      <span id="teacher-toggle-text">교사용 정답 보기: OFF</span>
+    </button>
+
+    <!-- Encyclopedia Modal Button -->
+    <button onclick="openEncyclopediaModal()"
+      class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white flex items-center gap-1.5 transition shadow-lg shadow-sky-500/25">
+      <span>📖</span>
+      <span>행성 도감 <strong id="encyclopedia-count" class="text-amber-300">0/8</strong></span>
+    </button>
+  </div>
+</div>
+
+<!-- Main 3 Navigation Tabs -->
+<nav class="max-w-7xl mx-auto mt-2.5 grid grid-cols-3 gap-1.5 sm:gap-3">
+  <button id="tab-btn-1" onclick="switchMainTab(1)"
+    class="tab-nav-btn py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md shadow-amber-400/25">
+    <span>🌌</span>
+    <span class="truncate">① 3D 행성 배치 &amp; 공전</span>
+  </button>
+  <button id="tab-btn-2" onclick="switchMainTab(2)"
+    class="tab-nav-btn py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-sky-100 hover:bg-slate-700/80 border border-sky-400/20">
+    <span>🏫</span>
+    <span class="truncate">② 크기·거리 비유 &amp; 분류</span>
+  </button>
+  <button id="tab-btn-3" onclick="switchMainTab(3)"
+    class="tab-nav-btn py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-sky-100 hover:bg-slate-700/80 border border-sky-400/20">
+    <span>🎫</span>
+    <span class="truncate">③ 여행 패스포트 &amp; 퀴즈</span>
+  </button>
+</nav>
+</header>
+<!-- ==================== GLOBAL TOAST / FEEDBACK BANNER ==================== -->
+<div id="feedback-toast" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-3">
+<div id="feedback-toast-inner" class="px-5 py-2.5 rounded-2xl font-bold text-sm sm:text-base shadow-2xl border backdrop-blur-md flex items-center gap-2">
+<span id="feedback-toast-icon">✨</span>
+<span id="feedback-toast-msg">안내 메시지</span>
+</div>
+</div>
+<!-- ==================== MAIN CONTENT AREA ==================== -->
+<main class="flex-1 w-full max-w-7xl mx-auto p-2.5 sm:p-4 flex flex-col">
+<!-- ===================================================================== -->
+<!-- TAB 1: 3D 행성 배치 드래그 미션 → 3D 공전 시뮬레이션                     -->
+<!-- ===================================================================== -->
+<section id="tab-panel-1" class="flex-1 flex flex-col gap-3">
+
+  <!-- Top Mission Status & Camera Quick Controls -->
+  <div class="glass-panel rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 flex-wrap">
+      <span id="mission-stage-badge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950">
+        1단계: 조립 미션
+      </span>
+      <p id="mission-guide-text" class="text-xs sm:text-sm md:text-base font-medium text-sky-100">
+        태양에서 가까운 순서대로 행성을 1~8번 궤도에 배치해 보세요! (<span id="placed-progress" class="text-amber-300 font-bold">0 / 8</span> 완료)
+      </p>
+    </div>
+
+    <!-- Action & Camera Buttons -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button onclick="showOrderHint()"
+        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white border border-indigo-400/40 transition">
+        💡 순서 힌트
+      </button>
+      <button id="btn-teacher-autofill" onclick="teacherAutoComplete()"
+        class="hidden px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow">
+        ⚡ 교사용 즉시 완성
+      </button>
+      <button onclick="reset3DMission()"
+        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-500/40 transition">
+        🔄 다시 배치
+      </button>
+      <button onclick="setCameraView('default')"
+        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600/80 hover:bg-sky-500 text-white border border-sky-400/40 transition">
+        🎥 기본 시점
+      </button>
+      <button onclick="setCameraView('top')"
+        class="px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-sky-600/80 hover:bg-sky-500 text-white border border-sky-400/40 transition">
+        🛰️ 위에서 보기
+      </button>
+    </div>
+  </div>
+
+  <!-- 3D Viewport + Side/Bottom Controls Layout -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1">
+
+    <!-- 3D Canvas Container (8 cols on lg) -->
+    <div class="lg:col-span-8 relative rounded-2xl overflow-hidden border border-sky-400/30 bg-[#050814] shadow-2xl min-h-[340px] sm:min-h-[430px] lg:min-h-[500px] flex flex-col">
+      <!-- WebGL Canvas Mount -->
+      <div id="three-canvas-container" class="w-full h-full flex-1 relative cursor-grab active:cursor-grabbing">
+        <!-- 3D Floating HTML Labels Container -->
+        <div id="labels-overlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+
+      <!-- WebGL Fallback Message (Hidden if WebGL works) -->
+      <div id="webgl-fallback" class="hidden absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center p-6 text-center z-30">
+        <div class="text-5xl mb-3">🚀</div>
+        <h3 class="font-title text-xl text-amber-300 mb-2">3D 화면을 불러올 수 없어요</h3>
+        <p class="text-sm text-slate-300 max-w-md">
+          현재 사용 중인 브라우저 또는 기기에서 WebGL 3D 그래픽이 지원되지 않습니다. 크롬(Chrome), 엣지(Edge), 사파리(Safari) 최신 버전에서 열어 주세요!
+        </p>
+      </div>
+
+      <!-- Touch / Mouse Interaction Helper Pill -->
+      <div class="absolute top-3 left-3 pointer-events-none bg-slate-950/75 backdrop-blur-sm border border-sky-400/25 px-3 py-1 rounded-full text-[11px] sm:text-xs text-sky-200">
+        👆 드래그: 360° 회전 | 🤏 휠/핀치: 확대·축소 | 🪐 행성 클릭: 상세 관찰
+      </div>
+
+      <!-- Stage 2 Launch Banner (Appears when 8/8 placed) -->
+      <div id="stage2-launch-banner" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 z-20 animate-pop">
+        <button onclick="startOrbitSimulation()"
+          class="px-6 py-3 rounded-2xl font-title text-lg sm:text-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-slate-950 shadow-2xl shadow-amber-500/50 border-2 border-white hover:scale-105 transition flex items-center gap-2">
+          <span>🚀</span>
+          <span>내 태양계 가동하기! (공전 시작)</span>
+        </button>
+      </div>
+
+      <!-- Stage 2 Simulation Control Bar (Bottom of 3D Stage) -->
+      <div id="simulation-control-bar" class="hidden bg-slate-950/90 backdrop-blur-md border-t border-sky-400/25 p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-1.5">
+          <button id="btn-sim-playpause" onclick="toggleSimPlayPause()"
+            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            ⏸ 일시정지
+          </button>
+          <div class="flex items-center bg-slate-800 rounded-xl p-0.5 border border-slate-700">
+            <button onclick="setSimSpeed(1)" id="speed-btn-1" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950">×1</button>
+            <button onclick="setSimSpeed(5)" id="speed-btn-5" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white">×5</button>
+            <button onclick="setSimSpeed(20)" id="speed-btn-20" class="speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white">×20</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btn-scale-mode" onclick="toggleScaleMode()"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 transition">
+            🔭 한눈에 보기
+          </button>
+          <button id="btn-toggle-labels" onclick="togglePlanetLabels()"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/30 transition">
+            🏷️ 이름 라벨: ON
+          </button>
+          <button onclick="setCameraView('angled')"
+            class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+            🎥 비스듬히 보기
+          </button>
+        </div>
+      </div>
+
+      <!-- Selected Planet Floating Detail Card (When a planet in 3D is clicked) -->
+      <div id="planet-detail-overlay" class="hidden absolute top-12 right-3 w-72 sm:w-80 glass-panel rounded-2xl p-4 z-30 border-2 border-amber-400/60 animate-pop">
+        <div class="flex items-start justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <div id="detail-planet-icon" class="w-11 h-11 rounded-full flex items-center justify-center text-2xl shadow-inner border border-white/20">🪐</div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h4 id="detail-planet-name" class="font-title text-xl text-amber-300">지구</h4>
+                <span id="detail-planet-type" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">지구형</span>
+              </div>
+              <p id="detail-planet-order" class="text-xs text-slate-300">태양에서 3번째 행성</p>
+            </div>
+          </div>
+          <button onclick="closePlanetDetail()" class="w-7 h-7 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+
+        <p id="detail-planet-desc" class="text-xs sm:text-sm text-sky-100 bg-slate-900/70 rounded-xl p-2.5 mb-2.5 leading-relaxed border border-slate-700/70">
+          설명 텍스트
+        </p>
+
+        <div class="grid grid-cols-2 gap-1.5 text-xs mb-3">
+          <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-800">
+            <span class="text-slate-400 block">📏 지름</span>
+            <strong id="detail-diameter" class="text-white">12,742 km</strong>
+          </div>
+          <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-800">
+            <span class="text-slate-400 block">☀️ 태양 거리</span>
+            <strong id="detail-distance" class="text-white">약 1억 5천만 km</strong>
+          </div>
+          <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-800">
+            <span class="text-slate-400 block">🔄 공전 주기</span>
+            <strong id="detail-orbit" class="text-white">365.25일</strong>
+          </div>
+          <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-800">
+            <span class="text-slate-400 block">🌙 위성 수</span>
+            <strong id="detail-moons" class="text-white">1개 (달)</strong>
+          </div>
+        </div>
+
+        <div class="bg-amber-500/10 border border-amber-400/30 rounded-xl p-2 text-xs text-amber-200 mb-2.5">
+          <strong>🌀 자전 특징:</strong> <span id="detail-rotation">약 24시간마다 한 바퀴 자전</span>
+        </div>
+
+        <button onclick="clearCameraFocus()" class="w-full py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+          🔭 전체 태양계 시점으로 돌아가기
+        </button>
+      </div>
+    </div>
+
+    <!-- Right / Bottom Interactive Mission Panel (4 cols on lg) -->
+    <div class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- Orbit Slots 1~8 Selector / Drop Targets -->
+      <div class="glass-panel rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-title text-base sm:text-lg text-sky-300 flex items-center gap-1.5">
+            <span>🎯</span>
+            <span>1~8번 궤도 슬롯 (태양 가까운 순)</span>
+          </h3>
+          <span class="text-[11px] text-slate-400">드래그 또는 클릭</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5" id="orbit-slots-grid">
+          <!-- Generated dynamically by JS (Slots 1 to 8) -->
+        </div>
+      </div>
+
+      <!-- Shuffled Planet Tray -->
+      <div class="glass-panel rounded-2xl p-3 flex-1 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-title text-base sm:text-lg text-amber-300 flex items-center gap-1.5">
+              <span>🪐</span>
+              <span>행성 카드 보관함</span>
+            </h3>
+            <span id="selected-card-indicator" class="text-xs font-bold text-amber-300">카드를 선택하세요</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-2.5">
+            행성 카드를 끌어다 위 <strong>궤도 슬롯(1~8번)</strong>이나 <strong>3D 화면의 궤도</strong>에 놓아보세요! (카드 터치 후 궤도 번호 터치도 가능해요)
+          </p>
+
+          <div id="planet-cards-tray" class="grid grid-cols-4 lg:grid-cols-2 gap-2">
+            <!-- Shuffled Planet Cards generated by JS -->
+          </div>
+        </div>
+
+        <!-- Quick Fun Fact Box -->
+        <div class="mt-3 bg-slate-900/75 border border-sky-400/20 rounded-xl p-2.5 text-xs text-sky-200 flex items-start gap-2">
+          <span class="text-base">💡</span>
+          <div id="mission-tip-box">
+            <strong>탐험 팁:</strong> 마우스 휠이나 두 손가락으로 화면을 확대하면 토성의 아름다운 고리와 목성의 줄무늬를 가까이서 볼 수 있어요!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- TAB 2: 크기·거리 학교 비유 & 지구형 vs 목성형 분류 놀이터               -->
+<!-- ===================================================================== -->
+<section id="tab-panel-2" class="hidden flex-1 flex flex-col gap-4">
+
+  <!-- Sub-activity Switcher -->
+  <div class="glass-panel rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <button id="subtab-btn-scale" onclick="switchTab2Sub('scale')"
+        class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-sky-500 text-slate-950 shadow transition">
+        🏫 학교로 옮긴 태양계 (크기·거리 비유)
+      </button>
+      <button id="subtab-btn-classify" onclick="switchTab2Sub('classify')"
+        class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 transition">
+        🧩 지구형 vs 목성형 분류 놀이터
+      </button>
+    </div>
+    <span class="text-xs text-amber-300 font-medium px-2">
+      초등 5학년 과학 「태양계와 별」 핵심 개념 탐구
+    </span>
+  </div>
+
+  <!-- SUB-ACTIVITY A: 학교로 옮긴 태양계 -->
+  <div id="tab2-sub-scale" class="flex flex-col gap-4">
+    <!-- Hero Analogy Banner -->
+    <div class="glass-panel rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-500/15 via-slate-900/80 to-sky-500/15 border border-amber-400/40">
+      <div class="flex flex-col md:flex-row items-center gap-4">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 flex flex-col items-center justify-center shadow-lg shadow-amber-500/40 shrink-0 border-2 border-amber-200">
+          <span class="text-3xl">🏀</span>
+          <span class="text-[11px] font-black text-slate-950">지름 24cm</span>
+        </div>
+        <div class="text-center md:text-left">
+          <h2 class="font-title text-xl sm:text-2xl text-amber-300 mb-1">
+            만약 태양이 교실의 「농구공(지름 24cm)」 크기라면?
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            실제 태양은 지름이 약 <strong>139만 km</strong>로 지구보다 <strong>109배</strong>나 큽니다!
+            태양을 농구공 크기로 줄이면, 8개 행성의 크기와 태양으로부터의 거리는 우리 학교와 동네에서 어느 정도일까요?
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Planet Scale & School Distance Cards Grid -->
+    <div id="school-scale-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <!-- Populated dynamically by JS -->
+    </div>
+
+    <!-- Visual Distance Bar Chart -->
+    <div class="glass-panel rounded-2xl p-4">
+      <h3 class="font-title text-lg text-sky-300 mb-1">📏 한눈에 보는 학교·동네 거리 비교 (농구공 태양 기준)</h3>
+      <p class="text-xs text-slate-400 mb-3">지구형 행성(수·금·지·화)은 운동장 안에 다 들어오지만, 목성형 행성(목·토·천·해)은 학교 밖 동네까지 멀리 떨어져 있어요!</p>
+      <div id="school-distance-bars" class="space-y-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB-ACTIVITY B: 지구형 vs 목성형 분류 놀이터 -->
+  <div id="tab2-sub-classify" class="hidden flex flex-col gap-4">
+    <div class="glass-panel rounded-2xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="font-title text-xl text-amber-300">🧩 지구형 행성 vs 목성형 행성 분류하기</h2>
+          <p class="text-xs sm:text-sm text-slate-300">아래 행성 카드를 드래그하거나 클릭한 뒤 알맞은 상자에 넣어 보세요!</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="gradeClassification()"
+            class="px-4 py-2 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/25 transition">
+            ✅ 채점하기
+          </button>
+          <button onclick="resetClassification()"
+            class="px-3.5 py-2 rounded-xl font-bold text-sm bg-slate-700 hover:bg-slate-600 text-white transition">
+            🔄 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- Unassigned Planet Pool -->
+      <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3 mb-4">
+        <div class="text-xs font-bold text-sky-300 mb-2">🪐 분류할 행성 카드 (<span id="classify-remaining-count">8</span>개 남음)</div>
+        <div id="classify-pool" class="flex flex-wrap gap-2 min-h-[56px]">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Two Classification Boxes -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Terrestrial Planets Box -->
+        <div id="box-terrestrial"
+          ondragover="allowDrop(event)"
+          ondrop="dropToCategory(event, 'terrestrial')"
+          onclick="assignSelectedToCategory('terrestrial')"
+          class="rounded-2xl p-4 bg-gradient-to-b from-amber-950/50 to-slate-900/90 border-2 border-dashed border-amber-400/50 hover:border-amber-300 transition min-h-[210px] flex flex-col cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-title text-lg sm:text-xl text-amber-300">🪨 단단한 땅 (지구형 행성)</h3>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 font-bold">클릭/드래그하여 넣기</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-3">표면이 단단한 암석으로 되어 있고, 크기가 작으며 고리가 없어요.</p>
+          <div id="list-terrestrial" class="flex flex-wrap gap-2 flex-1 content-start"></div>
+        </div>
+
+        <!-- Jovian Planets Box -->
+        <div id="box-jovian"
+          ondragover="allowDrop(event)"
+          ondrop="dropToCategory(event, 'jovian')"
+          onclick="assignSelectedToCategory('jovian')"
+          class="rounded-2xl p-4 bg-gradient-to-b from-sky-950/50 to-slate-900/90 border-2 border-dashed border-sky-400/50 hover:border-sky-300 transition min-h-[210px] flex flex-col cursor-pointer">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-title text-lg sm:text-xl text-sky-300">💨 거대한 가스 (목성형 행성)</h3>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-200 font-bold">클릭/드래그하여 넣기</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-3">주로 수소·헬륨 같은 가스로 이루어져 크기가 매우 크고, 모두 고리와 많은 위성을 가지고 있어요.</p>
+          <div id="list-jovian" class="flex flex-wrap gap-2 flex-1 content-start"></div>
+        </div>
+      </div>
+
+      <!-- Comparison Summary Table (Shown after grading or teacher toggle) -->
+      <div id="classify-explanation" class="hidden mt-4 bg-slate-900/90 border border-emerald-400/40 rounded-2xl p-4 animate-pop">
+        <h4 class="font-title text-lg text-emerald-300 mb-2">📚 한눈에 정리하는 지구형 vs 목성형 행성 특징!</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700 text-sky-300">
+                <th class="py-2 px-3">구분</th>
+                <th class="py-2 px-3 text-amber-300">🪨 지구형 행성</th>
+                <th class="py-2 px-3 text-sky-300">💨 목성형 행성</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+              <tr>
+                <td class="py-2 px-3 font-bold">해당 행성</td>
+                <td class="py-2 px-3">수성, 금성, 지구, 화성</td>
+                <td class="py-2 px-3">목성, 토성, 천왕성, 해왕성</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold">표면 상태</td>
+                <td class="py-2 px-3">단단한 암석(땅) 표면</td>
+                <td class="py-2 px-3">두꺼운 가스(기체)로 이루어짐</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold">크기와 질량</td>
+                <td class="py-2 px-3">비교적 작고 가벼움</td>
+                <td class="py-2 px-3">매우 크고 무거움</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-bold">고리와 위성</td>
+                <td class="py-2 px-3">고리가 없고, 위성이 없거나 적음(0~2개)</td>
+                <td class="py-2 px-3">모두 고리가 있고, 위성이 매우 많음</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- TAB 3: 행성 여행 패스포트 & 태양계 탐험 퀴즈                            -->
+<!-- ===================================================================== -->
+<section id="tab-panel-3" class="hidden flex-1 flex flex-col gap-4">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Left 6 Cols: 나만의 행성 여행 패스포트 -->
+    <div class="lg:col-span-6 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-title text-xl sm:text-2xl text-amber-300">🚀 나만의 행성 여행 패스포트</h2>
+            <p class="text-xs text-slate-300">내 몸무게와 나이를 입력하고 우주 여행 탑승권을 발급받아 보세요!</p>
+          </div>
+          <button onclick="window.print()"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-400/30 transition">
+            🖨️ 탑승권 인쇄
+          </button>
+        </div>
+
+        <!-- Input Form -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-sky-200 mb-1">🧑‍🚀 탐험대원 이름</label>
+            <input id="pass-name" type="text" value="김우주" maxlength="12" oninput="updatePassport()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-sky-400/30 text-white text-sm font-bold focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sky-200 mb-1">⚖️ 지구 몸무게 (kg)</label>
+            <input id="pass-weight" type="number" value="35" min="10" max="200" oninput="updatePassport()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-sky-400/30 text-white text-sm font-bold focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-sky-200 mb-1">🎂 지구 나이 (살)</label>
+            <input id="pass-age" type="number" value="12" min="1" max="120" oninput="updatePassport()"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-sky-400/30 text-white text-sm font-bold focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- Destination Selector -->
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-amber-300 mb-1.5">🪐 여행할 목적지 행성 선택</label>
+          <div id="pass-planet-selector" class="grid grid-cols-4 gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Boarding Pass Card Output -->
+      <div id="boarding-pass-card" class="ticket-holo rounded-2xl p-4 relative overflow-hidden">
+        <div class="flex items-center justify-between border-b border-dashed border-amber-400/40 pb-3 mb-3">
+          <div>
+            <span class="text-[10px] tracking-widest uppercase text-amber-300 font-black">SOLAR SYSTEM EXPLORER PASS</span>
+            <h3 class="font-title text-xl sm:text-2xl text-white flex items-center gap-2">
+              <span>지구 🌍</span>
+              <span class="text-amber-400">➔</span>
+              <span id="ticket-dest-name" class="text-sky-300">화성 🔴</span>
+            </h3>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] text-slate-400 block">탑승 대원</span>
+            <strong id="ticket-passenger" class="text-base sm:text-lg text-amber-300">김우주 대원</strong>
+          </div>
+        </div>
+
+        <!-- Weight & Age on Destination -->
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <div class="bg-slate-950/75 rounded-xl p-3 border border-sky-400/25">
+            <span class="text-xs text-slate-400 block mb-0.5">⚖️ 이 행성에서의 내 몸무게</span>
+            <div class="text-lg sm:text-xl font-black text-amber-300">
+              <span id="ticket-weight">13.3</span> <span class="text-xs font-normal text-slate-300">kg</span>
+            </div>
+            <span id="ticket-gravity-note" class="text-[11px] text-sky-300">지구 중력의 0.38배</span>
+          </div>
+
+          <div class="bg-slate-950/75 rounded-xl p-3 border border-sky-400/25">
+            <span class="text-xs text-slate-400 block mb-0.5">🎂 이 행성에서의 내 나이</span>
+            <div class="text-lg sm:text-xl font-black text-emerald-300">
+              <span id="ticket-age">6.4</span> <span class="text-xs font-normal text-slate-300">살</span>
+            </div>
+            <span id="ticket-orbit-note" class="text-[11px] text-sky-300">공전 주기: 687일</span>
+          </div>
+        </div>
+
+        <!-- Travel Time Calculator -->
+        <div class="bg-slate-950/75 rounded-xl p-3 border border-amber-400/25">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-amber-300">⏱️ 지구에서 출발 시 이동 시간</span>
+            <span id="ticket-distance-km" class="text-[11px] text-slate-400">평균 최단 거리: 약 7,800만 km</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-900 rounded-lg p-2">
+              <div class="text-base">🚄</div>
+              <div class="text-[11px] text-slate-400">KTX (300km/h)</div>
+              <div id="time-ktx" class="text-xs sm:text-sm font-bold text-white mt-0.5">약 29.7년</div>
+            </div>
+            <div class="bg-slate-900 rounded-lg p-2">
+              <div class="text-base">✈️</div>
+              <div class="text-[11px] text-slate-400">여객기 (900km/h)</div>
+              <div id="time-plane" class="text-xs sm:text-sm font-bold text-white mt-0.5">약 9.9년</div>
+            </div>
+            <div class="bg-slate-900 rounded-lg p-2 border border-sky-400/30">
+              <div class="text-base">🚀</div>
+              <div class="text-[11px] text-sky-300">우주선 (4만km/h)</div>
+              <div id="time-rocket" class="text-xs sm:text-sm font-bold text-amber-300 mt-0.5">약 81일</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right 6 Cols: 초등 5학년 과학 태양계 탐험 퀴즈 (10문항) -->
+    <div class="lg:col-span-6 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-title text-xl sm:text-2xl text-sky-300">🧠 태양계 탐험 퀴즈 (10문항)</h2>
+            <p class="text-xs text-slate-300">초등 5학년 과학 「태양계와 별」 핵심 문제에 도전하세요!</p>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-slate-900 border border-sky-400/30 text-xs font-bold text-amber-300">
+            진행: <span id="quiz-progress-text">1 / 10</span> | 점수: <span id="quiz-score-text">0</span>점
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-4 border border-slate-700">
+          <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-amber-400 transition-all duration-300" style="width: 10%;"></div>
+        </div>
+
+        <!-- Quiz Question Container -->
+        <div id="quiz-active-container">
+          <div class="bg-slate-900/85 border border-sky-400/25 rounded-2xl p-4 mb-3">
+            <span id="quiz-type-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 mb-2">
+              Q1. 4지선다 퀴즈
+            </span>
+            <h3 id="quiz-question-text" class="text-base sm:text-lg font-bold text-white leading-snug">
+              문제 내용이 여기에 표시됩니다.
+            </h3>
+          </div>
+
+          <!-- Options Grid -->
+          <div id="quiz-options-grid" class="grid grid-cols-1 gap-2.5 mb-3">
+            <!-- Options populated by JS -->
+          </div>
+
+          <!-- Immediate Feedback Box -->
+          <div id="quiz-feedback-box" class="hidden rounded-2xl p-3.5 mb-3 border animate-pop">
+            <div class="font-bold text-sm sm:text-base mb-1" id="quiz-feedback-title">정답입니다!</div>
+            <p class="text-xs sm:text-sm leading-relaxed" id="quiz-feedback-exp">해설 내용</p>
+          </div>
+        </div>
+
+        <!-- Quiz Final Result Badge Screen -->
+        <div id="quiz-result-container" class="hidden text-center py-4 animate-pop">
+          <div id="quiz-badge-emoji" class="text-6xl mb-2">🏆</div>
+          <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-400 text-slate-950">임무 완수 배지 획득!</span>
+          <h3 id="quiz-badge-title" class="font-title text-2xl sm:text-3xl text-amber-300 mt-2 mb-1">
+            전설의 태양계 마스터!
+          </h3>
+          <p id="quiz-final-score-msg" class="text-sm sm:text-base text-sky-200 mb-4">
+            10문제 중 10문제를 맞혔어요! (100점)
+          </p>
+          <div class="bg-slate-900/80 border border-amber-400/30 rounded-2xl p-3.5 text-xs sm:text-sm text-slate-200 mb-4 max-w-md mx-auto">
+            <p id="quiz-badge-comment">태양계의 8개 행성과 특징을 완벽하게 이해했네요! 멋진 우주 과학자가 될 자질이 충분해요!</p>
+          </div>
+          <button onclick="restartQuiz()"
+            class="px-6 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-lg transition">
+            🔄 퀴즈 처음부터 다시 풀기
+          </button>
+        </div>
+      </div>
+
+      <!-- Next Question Button -->
+      <div id="quiz-footer-controls" class="flex justify-end">
+        <button id="btn-quiz-next" onclick="nextQuizQuestion()" disabled
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-amber-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 transition shadow">
+          다음 문제 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<!-- ==================== PLANET ENCYCLOPEDIA MODAL (📖 행성 도감) ==================== -->
+<div id="encyclopedia-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+<div class="glass-panel w-full max-w-4xl max-h-[88vh] rounded-3xl flex flex-col overflow-hidden border-2 border-sky-400/40 animate-pop">
+<div class="p-4 sm:p-5 bg-slate-900/90 border-b border-sky-400/25 flex items-center justify-between">
+<div>
+<h2 class="font-title text-xl sm:text-2xl text-amber-300">📖 우리 태양계 행성 도감 (<span id="modal-unlocked-count">0/8</span> 해금)</h2>
+<p class="text-xs text-slate-300">3D 미션에서 행성을 배치하면 도감 카드가 반짝이며 해금됩니다! (교사용 정답 보기를 켜면 모든 정보를 미리 볼 수 있어요)</p>
+</div>
+<button onclick="closeEncyclopediaModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center">✕</button>
+</div>
+  <div id="encyclopedia-grid" class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <!-- Populated dynamically by JS -->
+  </div>
+</div>
+</div>
+<!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+<script>
+/* =========================================================================
+1. COMPLETE SOLAR SYSTEM DATASET (8 PLANETS + SUN)
+========================================================================= */
+const PLANETS_DATA = [
+{
+id: 'mercury',
+order: 1,
+name: '수성',
+enName: 'Mercury',
+emoji: '🌑',
+type: 'terrestrial',
+typeLabel: '지구형 행성',
+colorHex: '#A8A29E',
+diameterKm: '4,879 km',
+distanceSunKm: '약 5,800만 km',
+distanceEarthMinKm: 91700000,
+orbitDays: 88,
+orbitPeriodText: '약 88일 (가장 짧음)',
+rotationText: '약 58.6일 (매우 느리게 자전)',
+axialTiltDeg: 0.03,
+retrograde: false,
+moonsText: '0개 (없음)',
+gravityRatio: 0.38,
+visualRadius: 0.72,
+realScaleRadius: 0.38,
+orbitRadius: 9.5,
+orbitSpeedFactor: 4.15,
+schoolSizeObj: '좁쌀 1알 (지름 0.8 mm)',
+schoolSizeMm: 0.8,
+schoolDistText: '운동장 트랙 앞 10m',
+schoolDistM: 10,
+desc: '태양과 가장 가까운 행성으로, 태양계에서 크기가 가장 작아요. 공기가 거의 없어 낮에는 매우 뜨겁고 밤에는 몹시 추우며, 달처럼 운석 구덩이(크레이터)가 많아요.'
+},
+{
+id: 'venus',
+order: 2,
+name: '금성',
+enName: 'Venus',
+emoji: '🌕',
+type: 'terrestrial',
+typeLabel: '지구형 행성',
+colorHex: '#FBBF24',
+diameterKm: '12,104 km',
+distanceSunKm: '약 1억 800만 km',
+distanceEarthMinKm: 41400000,
+orbitDays: 224.7,
+orbitPeriodText: '약 225일',
+rotationText: '약 243일 (동쪽→서쪽 역자전!)',
+axialTiltDeg: 177.3,
+retrograde: true,
+moonsText: '0개 (없음)',
+gravityRatio: 0.91,
+visualRadius: 1.05,
+realScaleRadius: 0.95,
+orbitRadius: 13.5,
+orbitSpeedFactor: 1.62,
+schoolSizeObj: '작은 팥알 (지름 2.1 mm)',
+schoolSizeMm: 2.1,
+schoolDistText: '복도 끝 19m',
+schoolDistM: 19,
+desc: '지구와 크기가 가장 비슷하고 밤하늘에서 가장 밝게 빛나는 행성이에요(샛별). 두꺼운 이산화탄소 대기가 열을 가두어 표면 온도가 약 460℃로 가장 뜨거워요.'
+},
+{
+id: 'earth',
+order: 3,
+name: '지구',
+enName: 'Earth',
+emoji: '🌍',
+type: 'terrestrial',
+typeLabel: '지구형 행성',
+colorHex: '#38BDF8',
+diameterKm: '12,742 km',
+distanceSunKm: '약 1억 5,000만 km',
+distanceEarthMinKm: 0,
+orbitDays: 365.25,
+orbitPeriodText: '365.25일 (1년)',
+rotationText: '약 24시간 (23.5° 기울어져 자전)',
+axialTiltDeg: 23.5,
+retrograde: false,
+moonsText: '1개 (달)',
+gravityRatio: 1.0,
+visualRadius: 1.12,
+realScaleRadius: 1.0,
+orbitRadius: 18.0,
+orbitSpeedFactor: 1.0,
+schoolSizeObj: '녹두알 1개 (지름 2.2 mm)',
+schoolSizeMm: 2.2,
+schoolDistText: '운동장 가로질러 26m',
+schoolDistM: 26,
+desc: '우리가 살아가는 푸른 행성! 액체 상태의 넓은 바다와 숨 쉴 수 있는 대기, 알맞은 온도를 갖추어 태양계에서 유일하게 다양한 생명체가 살고 있어요.'
+},
+{
+id: 'mars',
+order: 4,
+name: '화성',
+enName: 'Mars',
+emoji: '🔴',
+type: 'terrestrial',
+typeLabel: '지구형 행성',
+colorHex: '#F87171',
+diameterKm: '6,779 km',
+distanceSunKm: '약 2억 2,800만 km',
+distanceEarthMinKm: 78300000,
+orbitDays: 687,
+orbitPeriodText: '약 687일 (약 1.88년)',
+rotationText: '약 24시간 37분 (지구와 비슷)',
+axialTiltDeg: 25.2,
+retrograde: false,
+moonsText: '2개 (포보스, 데이모스)',
+gravityRatio: 0.38,
+visualRadius: 0.88,
+realScaleRadius: 0.53,
+orbitRadius: 22.5,
+orbitSpeedFactor: 0.53,
+schoolSizeObj: '굵은 좁쌀 (지름 1.2 mm)',
+schoolSizeMm: 1.2,
+schoolDistText: '운동장 끝 골대 39m',
+schoolDistM: 39,
+desc: '토양에 산화철(녹슨 철 성분)이 많아 붉게 보이는 행성이에요. 양극에는 얼음과 드라이아이스로 이루어진 하얀 극관이 있고, 물이 흘렀던 흔적이 남아 있어요.'
+},
+{
+id: 'jupiter',
+order: 5,
+name: '목성',
+enName: 'Jupiter',
+emoji: '🟠',
+type: 'jovian',
+typeLabel: '목성형 행성',
+colorHex: '#FB923C',
+diameterKm: '139,820 km',
+distanceSunKm: '약 7억 7,800만 km',
+distanceEarthMinKm: 628700000,
+orbitDays: 4333,
+orbitPeriodText: '약 11.9년',
+rotationText: '약 9시간 55분 (가장 빠르게 자전!)',
+axialTiltDeg: 3.1,
+retrograde: false,
+moonsText: '95개 (이오, 유로파, 가니메데 등)',
+gravityRatio: 2.36,
+visualRadius: 2.35,
+realScaleRadius: 3.8,
+orbitRadius: 29.0,
+orbitSpeedFactor: 0.24,
+schoolSizeObj: '작은 자두 / 포도알 (지름 2.4 cm)',
+schoolSizeMm: 24.0,
+schoolDistText: '학교 앞 횡단보도 134m',
+schoolDistM: 134,
+desc: '태양계에서 가장 크고 무거운 거대 가스 행성이에요! 빠른 자전 때문에 가로 줄무늬가 생겼고, 지구보다 큰 거대한 소용돌이 「대적점」이 있어요.'
+},
+{
+id: 'saturn',
+order: 6,
+name: '토성',
+enName: 'Saturn',
+emoji: '🪐',
+type: 'jovian',
+typeLabel: '목성형 행성',
+colorHex: '#FDE047',
+diameterKm: '116,460 km',
+distanceSunKm: '약 14억 3,000만 km',
+distanceEarthMinKm: 1275000000,
+orbitDays: 10759,
+orbitPeriodText: '약 29.5년',
+rotationText: '약 10시간 33분 (빠르게 자전)',
+axialTiltDeg: 26.7,
+retrograde: false,
+hasRing: true,
+moonsText: '146개 (타이탄 등 가장 많음)',
+gravityRatio: 0.92,
+visualRadius: 1.95,
+realScaleRadius: 3.2,
+orbitRadius: 36.5,
+orbitSpeedFactor: 0.14,
+schoolSizeObj: '호두 1알 (지름 2.0 cm)',
+schoolSizeMm: 20.0,
+schoolDistText: '옆 동네 사거리 246m',
+schoolDistM: 246,
+desc: '얼음 조각과 암석 부스러기로 이루어진 크고 아름다운 고리가 특징이에요! 태양계 행성 중 밀도가 가장 작아, 거대한 물통이 있다면 물에 뜰 만큼 가벼워요.'
+},
+{
+id: 'uranus',
+order: 7,
+name: '천왕성',
+enName: 'Uranus',
+emoji: '🩵',
+type: 'jovian',
+typeLabel: '목성형 행성',
+colorHex: '#22D3EE',
+diameterKm: '50,724 km',
+distanceSunKm: '약 28억 7,000만 km',
+distanceEarthMinKm: 2724000000,
+orbitDays: 30687,
+orbitPeriodText: '약 84년',
+rotationText: '약 17시간 14분 (약 98° 누워서 자전!)',
+axialTiltDeg: 97.8,
+retrograde: true,
+hasThinRing: true,
+moonsText: '28개 (티타니아 등)',
+gravityRatio: 0.89,
+visualRadius: 1.45,
+realScaleRadius: 1.5,
+orbitRadius: 43.0,
+orbitSpeedFactor: 0.08,
+schoolSizeObj: '작은 유리구슬 (지름 0.9 cm)',
+schoolSizeMm: 9.0,
+schoolDistText: '지하철 1정거장 거리 495m',
+schoolDistM: 495,
+desc: '대기 속 메테인 성분이 붉은 빛을 흡수해 신비로운 청록색으로 보여요. 자전축이 약 98°나 기울어져 공전 궤도에 옆으로 누운 채 굴러가듯 자전해요.'
+},
+{
+id: 'neptune',
+order: 8,
+name: '해왕성',
+enName: 'Neptune',
+emoji: '🔵',
+type: 'jovian',
+typeLabel: '목성형 행성',
+colorHex: '#60A5FA',
+diameterKm: '49,244 km',
+distanceSunKm: '약 45억 km',
+distanceEarthMinKm: 4351000000,
+orbitDays: 60190,
+orbitPeriodText: '약 164.8년 (가장 길음)',
+rotationText: '약 16시간 6분',
+axialTiltDeg: 28.3,
+retrograde: false,
+moonsText: '16개 (트리톤 등)',
+gravityRatio: 1.12,
+visualRadius: 1.4,
+realScaleRadius: 1.45,
+orbitRadius: 49.0,
+orbitSpeedFactor: 0.05,
+schoolSizeObj: '작은 구슬 (지름 0.85 cm)',
+schoolSizeMm: 8.5,
+schoolDistText: '동네 끝 공원 770m',
+schoolDistM: 770,
+desc: '태양에서 가장 멀리 떨어진 행성으로 짙고 깊은 파란색을 띠어요. 태양계에서 가장 거센 초속 600m 이상의 폭풍과 대흑점이 관측되기도 해요.'
+}
+];
+/* =========================================================================
+   2. ELEMENTARY 5TH GRADE QUIZ DATA (10 QUESTIONS)
+   ========================================================================= */
+const QUIZ_DATA = [
+  {
+    type: '4지선다',
+    question: '태양에서 가까운 순서대로 행성을 바르게 나열한 것은 어느 것인가요?',
+    options: [
+      '수성 - 금성 - 지구 - 화성 - 목성 - 토성 - 천왕성 - 해왕성',
+      '금성 - 수성 - 지구 - 화성 - 목성 - 토성 - 해왕성 - 천왕성',
+      '수성 - 화성 - 지구 - 금성 - 토성 - 목성 - 천왕성 - 해왕성',
+      '수성 - 금성 - 지구 - 화성 - 토성 - 목성 - 해왕성 - 천왕성'
+    ],
+    answerIndex: 0,
+    explanation: '태양에서 가까운 순서대로 「수·금·지·화·목·토·천·해」입니다! 앞 글자를 따서 외우면 쉽게 기억할 수 있어요.'
+  },
+  {
+    type: 'O / X 퀴즈',
+    question: '태양은 스스로 빛과 열을 내는 「항성(별)」이고, 지구나 목성은 태양 빛을 반사하여 보이는 「행성」이다.',
+    options: ['⭕ 그렇다 (O)', '❌ 아니다 (X)'],
+    answerIndex: 0,
+    explanation: '맞아요! 태양계에서 스스로 빛을 내는 천체는 태양뿐이며, 8개의 행성은 태양 주위를 공전하며 태양 빛을 반사해 빛납니다.'
+  },
+  {
+    type: '4지선다',
+    question: '다음 중 표면이 단단한 암석(땅)으로 이루어져 있으며 고리가 없는 「지구형 행성」이 아닌 것은?',
+    options: ['수성', '금성', '화성', '토성'],
+    answerIndex: 3,
+    explanation: '수성·금성·지구·화성은 단단한 땅을 가진 지구형 행성이고, 토성은 가스로 이루어져 크고 아름다운 고리를 가진 목성형 행성입니다.'
+  },
+  {
+    type: '4지선다',
+    question: '태양계 8개 행성 중 크기가 가장 크며, 빠른 자전 때문에 가로 줄무늬와 커다란 소용돌이(대적점)가 보이는 행성은?',
+    options: ['목성', '토성', '천왕성', '금성'],
+    answerIndex: 0,
+    explanation: '목성은 지름이 지구의 약 11배나 되는 태양계 최대 행성입니다! 가로 줄무늬와 대적점이 특징이에요.'
+  },
+  {
+    type: 'O / X 퀴즈',
+    question: '태양계에서 고리를 가지고 있는 행성은 오직 「토성」 하나뿐이다.',
+    options: ['⭕ 그렇다 (O)', '❌ 아니다 (X)'],
+    answerIndex: 1,
+    explanation: '틀렸어요! 토성의 고리가 가장 크고 뚜렷해서 잘 보일 뿐, 목성·천왕성·해왕성(목성형 행성 4개 모두)도 고리를 가지고 있답니다!'
+  },
+  {
+    type: '4지선다',
+    question: '만약 태양을 교실의 「농구공(지름 24cm)」 크기로 줄인다면, 지구의 크기는 무엇과 비슷할까요?',
+    options: ['축구공', '야구공', '작은 녹두알 (약 2.2mm)', '탁구공'],
+    answerIndex: 2,
+    explanation: '태양의 지름은 지구보다 약 109배 큽니다. 태양이 24cm 농구공이라면 지구는 약 2.2mm 크기의 작은 녹두알 정도예요!'
+  },
+  {
+    type: '4지선다',
+    question: '토양에 붉은빛을 띠는 산화철 성분이 많고, 양극에 하얀 얼음(극관)이 있으며 탐사 로봇이 활동 중인 행성은?',
+    options: ['수성', '화성', '해왕성', '천왕성'],
+    answerIndex: 1,
+    explanation: '화성은 표면의 붉은 흙 때문에 "붉은 행성"이라고 불리며, 과거 물이 흘렀던 흔적이 발견되어 활발히 탐사하고 있어요.'
+  },
+  {
+    type: '4지선다',
+    question: '다음 중 자전축이 약 98도나 기울어져 공전 궤도에 옆으로 누운 채 자전하는 청록색 행성은?',
+    options: ['금성', '목성', '천왕성', '해왕성'],
+    answerIndex: 2,
+    explanation: '천왕성은 자전축이 거의 옆으로 누워 있어서 공전 궤도를 데굴데굴 굴러가듯 자전하는 독특한 행성이에요.'
+  },
+  {
+    type: 'O / X 퀴즈',
+    question: '태양에서 가장 가까운 수성이 태양계 행성 중 표면 온도가 가장 높다.',
+    options: ['⭕ 그렇다 (O)', '❌ 아니다 (X)'],
+    answerIndex: 1,
+    explanation: '틀렸어요! 수성은 대기가 거의 없어 밤에는 영하 180℃까지 내려갑니다. 두꺼운 이산화탄소 대기가 온실 효과를 일으키는 「금성(약 460℃)」이 가장 뜨겁습니다!'
+  },
+  {
+    type: '4지선다',
+    question: '태양에서 가장 멀리 떨어져 있어 태양을 한 바퀴 공전하는 데 약 165년이나 걸리는 깊은 파란색 행성은?',
+    options: ['토성', '천왕성', '해왕성', '화성'],
+    answerIndex: 2,
+    explanation: '해왕성은 태양계 8번째 행성으로 태양에서 가장 멀어 공전 주기가 약 165년으로 가장 깁니다.'
+  }
+];
+
+/* =========================================================================
+   3. GLOBAL APPLICATION STATE
+   ========================================================================= */
+const state = {
+  activeTab: 1,
+  teacherMode: false,
+  unlockedPlanets: new Set(),
+  placedSlots: Array(8).fill(null), // index 0..7 corresponds to orbit 1..8
+  shuffledCards: [],
+  selectedPlanetId: null,
+  isSimRunning: false,
+  isSimPaused: false,
+  simSpeed: 1,
+  realScaleMode: false,
+  showLabels: true,
+  focusedPlanetId: null,
+  // Tab 2 Classification state
+  classifyAssignments: {}, // planetId -> 'terrestrial' | 'jovian'
+  selectedClassifyPlanet: null,
+  // Tab 3 Passport & Quiz state
+  passportDestId: 'mars',
+  quizIndex: 0,
+  quizScore: 0,
+  quizAnswered: false
+};
+
+/* =========================================================================
+   4. WEB AUDIO API SOUND EFFECTS (NO EXTERNAL MP3 NEEDED)
+   ========================================================================= */
+let audioCtx = null;
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) audioCtx = new AudioContextClass();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playSound(type) {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (type === 'success') {
+      // Bright ascending arpeggio
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+        gain.gain.setValueAtTime(0.16, now + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.07);
+        osc.stop(now + idx * 0.07 + 0.26);
+      });
+    } else if (type === 'error') {
+      // Gentle low boop
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(160, now + 0.22);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'fanfare') {
+      // Celebration chord
+      [523.25, 659.25, 783.99, 1046.50, 1318.51].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.2, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.56);
+      });
+    } else if (type === 'click') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(600, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+  } catch (e) {
+    // Ignore audio errors if blocked by browser policy
+  }
+}
+
+/* =========================================================================
+   5. TOAST NOTIFICATION & UI HELPERS
+   ========================================================================= */
+let toastTimer = null;
+function showToast(msg, variant = 'info', duration = 2600) {
+  const toast = document.getElementById('feedback-toast');
+  const inner = document.getElementById('feedback-toast-inner');
+  const iconEl = document.getElementById('feedback-toast-icon');
+  const msgEl = document.getElementById('feedback-toast-msg');
+
+  const styles = {
+    success: 'bg-emerald-950/95 border-emerald-400 text-emerald-200',
+    error: 'bg-rose-950/95 border-rose-400 text-rose-200',
+    hint: 'bg-amber-950/95 border-amber-400 text-amber-200',
+    info: 'bg-slate-900/95 border-sky-400 text-sky-200'
+  };
+  const icons = {
+    success: '🎉',
+    error: '🤔',
+    hint: '💡',
+    info: '🚀'
+  };
+
+  inner.className = `px-5 py-2.5 rounded-2xl font-bold text-sm sm:text-base shadow-2xl border backdrop-blur-md flex items-center gap-2 ${styles[variant] || styles.info}`;
+  iconEl.textContent = icons[variant] || '✨';
+  msgEl.textContent = msg;
+
+  toast.classList.remove('opacity-0', '-translate-y-3');
+  toast.classList.add('opacity-100', 'translate-y-0');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('opacity-100', 'translate-y-0');
+    toast.classList.add('opacity-0', '-translate-y-3');
+  }, duration);
+}
+
+function unlockPlanet(planetId) {
+  if (!state.unlockedPlanets.has(planetId)) {
+    state.unlockedPlanets.add(planetId);
+    updateEncyclopediaCounter();
+  }
+}
+
+function updateEncyclopediaCounter() {
+  const count = state.unlockedPlanets.size;
+  document.getElementById('encyclopedia-count').textContent = `${count}/8`;
+  document.getElementById('modal-unlocked-count').textContent = `${count}/8`;
+}
+
+/* =========================================================================
+   6. NAVIGATION & TEACHER MODE
+   ========================================================================= */
+function switchMainTab(tabNum) {
+  playSound('click');
+  state.activeTab = tabNum;
+  [1, 2, 3].forEach(n => {
+    const panel = document.getElementById(`tab-panel-${n}`);
+    const btn = document.getElementById(`tab-btn-${n}`);
+    if (n === tabNum) {
+      panel.classList.remove('hidden');
+      btn.className = 'tab-nav-btn py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-md shadow-amber-400/25';
+    } else {
+      panel.classList.add('hidden');
+      btn.className = 'tab-nav-btn py-2 sm:py-2.5 px-2 sm:px-4 rounded-xl font-bold text-xs sm:text-sm md:text-base transition flex items-center justify-center gap-1.5 bg-slate-800/80 text-sky-100 hover:bg-slate-700/80 border border-sky-400/20';
+    }
+  });
+
+  if (tabNum === 1) {
+    onWindowResize();
+  }
+}
+
+function toggleTeacherMode() {
+  playSound('click');
+  state.teacherMode = !state.teacherMode;
+  const btnText = document.getElementById('teacher-toggle-text');
+  const btn = document.getElementById('btn-teacher-toggle');
+  const autoBtn = document.getElementById('btn-teacher-autofill');
+
+  if (state.teacherMode) {
+    btnText.textContent = '교사용 정답 보기: ON';
+    btn.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-300');
+    btn.classList.remove('bg-slate-800/80', 'text-amber-200');
+    autoBtn.classList.remove('hidden');
+    showToast('👩‍🏫 교사용 정답 보기 모드가 켜졌습니다!', 'hint');
+  } else {
+    btnText.textContent = '교사용 정답 보기: OFF';
+    btn.classList.remove('bg-amber-400', 'text-slate-950', 'border-amber-300');
+    btn.classList.add('bg-slate-800/80', 'text-amber-200');
+    autoBtn.classList.add('hidden');
+  }
+
+  renderOrbitSlots();
+  renderPlanetTray();
+  renderClassificationUI();
+}
+
+/* =========================================================================
+   7. PROCEDURAL HTML5 CANVAS TEXTURES FOR 3D PLANETS & SUN
+   ========================================================================= */
+function createProceduralTexture(planetId) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  if (planetId === 'sun') {
+    const grad = ctx.createLinearGradient(0, 0, 512, 256);
+    grad.addColorStop(0, '#FDE047');
+    grad.addColorStop(0.5, '#F59E0B');
+    grad.addColorStop(1, '#EA580C');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    // Solar granulation & flares
+    for (let i = 0; i < 450; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = 2 + Math.random() * 14;
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(254, 240, 138, 0.25)' : 'rgba(194, 65, 12, 0.22)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (planetId === 'mercury') {
+    ctx.fillStyle = '#8C857B';
+    ctx.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 160; i++) {
+      const x = Math.random() * 512;
+      const y = Math.random() * 256;
+      const r = 2 + Math.random() * 12;
+      ctx.fillStyle = 'rgba(68, 64, 60, 0.45)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(214, 211, 209, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  } else if (planetId === 'venus') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#FDE68A');
+    grad.addColorStop(0.35, '#F59E0B');
+    grad.addColorStop(0.7, '#D97706');
+    grad.addColorStop(1, '#FCD34D');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    // Swirling sulfuric acid clouds
+    for (let y = 0; y < 256; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? 'rgba(255, 251, 235, 0.18)' : 'rgba(180, 83, 9, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x <= 512; x += 32) {
+        ctx.lineTo(x, y + Math.sin(x * 0.03 + y * 0.1) * 5);
+      }
+      ctx.lineTo(512, y + 8);
+      ctx.lineTo(0, y + 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (planetId === 'earth') {
+    // Deep Ocean Base
+    ctx.fillStyle = '#0284C7';
+    ctx.fillRect(0, 0, 512, 256);
+    // Continents (green & earthy shapes)
+    const continents = [
+      { x: 110, y: 95, rx: 42, ry: 34 },
+      { x: 145, y: 155, rx: 26, ry: 42 },
+      { x: 270, y: 85, rx: 55, ry: 32 },
+      { x: 295, y: 140, rx: 32, ry: 45 },
+      { x: 390, y: 105, rx: 48, ry: 35 },
+      { x: 420, y: 175, rx: 28, ry: 20 }
+    ];
+    continents.forEach(c => {
+      ctx.fillStyle = '#22C55E';
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.rx, c.ry, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#84CC16';
+      ctx.beginPath();
+      ctx.ellipse(c.x - 6, c.y - 4, c.rx * 0.65, c.ry * 0.6, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    // Polar ice caps
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, 512, 16);
+    ctx.fillRect(0, 240, 512, 16);
+    // Atmospheric white cloud wisps
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    for (let i = 0; i < 45; i++) {
+      ctx.beginPath();
+      ctx.ellipse(Math.random() * 512, 25 + Math.random() * 206, 18 + Math.random() * 35, 4 + Math.random() * 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (planetId === 'mars') {
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(0, 0, 512, 256);
+    // Rusty patches & dark basalt regions
+    for (let i = 0; i < 65; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(153, 27, 27, 0.45)' : 'rgba(249, 115, 22, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(Math.random() * 512, 20 + Math.random() * 216, 12 + Math.random() * 30, 8 + Math.random() * 18, Math.random(), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // White Polar Ice Caps
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillRect(0, 0, 512, 14);
+    ctx.fillRect(0, 242, 512, 14);
+  } else if (planetId === 'jupiter') {
+    // Horizontal turbulent bands
+    const bands = [
+      '#D6D3D1', '#B45309', '#FDE68A', '#9A3412', '#FEF3C7',
+      '#C2410C', '#E7E5E4', '#B45309', '#FDE68A', '#7C2D12', '#D6D3D1'
+    ];
+    const bandH = 256 / bands.length;
+    bands.forEach((col, idx) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(0, idx * bandH, 512, bandH + 1);
+    });
+    // Great Red Spot
+    ctx.fillStyle = '#DC2626';
+    ctx.beginPath();
+    ctx.ellipse(320, 158, 34, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FED7AA';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  } else if (planetId === 'saturn') {
+    const bands = [
+      '#FEF08A', '#EAB308', '#FEF9C3', '#CA8A04', '#FDE047',
+      '#D97706', '#FEF08A', '#CA8A04', '#FDE68A'
+    ];
+    const bandH = 256 / bands.length;
+    bands.forEach((col, idx) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(0, idx * bandH, 512, bandH + 1);
+    });
+  } else if (planetId === 'uranus') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#A5F3FC');
+    grad.addColorStop(0.5, '#22D3EE');
+    grad.addColorStop(1, '#0891B2');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+  } else if (planetId === 'neptune') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#3B82F6');
+    grad.addColorStop(0.5, '#1D4ED8');
+    grad.addColorStop(1, '#1E3A8A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+    // High-altitude methane streaks & Great Dark Spot
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.35)';
+    ctx.fillRect(60, 75, 140, 6);
+    ctx.fillRect(280, 170, 170, 5);
+    ctx.fillStyle = '#172554';
+    ctx.beginPath();
+    ctx.ellipse(210, 140, 24, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createRingTexture(isSaturn = true) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  if (isSaturn) {
+    grad.addColorStop(0.0, 'rgba(253, 224, 71, 0.05)');
+    grad.addColorStop(0.2, 'rgba(253, 230, 138, 0.75)');
+    grad.addColorStop(0.45, 'rgba(217, 119, 6, 0.85)');
+    grad.addColorStop(0.52, 'rgba(15, 23, 42, 0.15)'); // Cassini Division
+    grad.addColorStop(0.6, 'rgba(254, 240, 138, 0.9)');
+    grad.addColorStop(0.88, 'rgba(234, 179, 8, 0.65)');
+    grad.addColorStop(1.0, 'rgba(253, 224, 71, 0.0)');
+  } else {
+    grad.addColorStop(0.0, 'rgba(34, 211, 238, 0.0)');
+    grad.addColorStop(0.5, 'rgba(165, 243, 252, 0.45)');
+    grad.addColorStop(1.0, 'rgba(34, 211, 238, 0.0)');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 32);
+  return new THREE.CanvasTexture(canvas);
+}
+
+/* =========================================================================
+   8. THREE.JS 3D SOLAR SYSTEM ENGINE
+   ========================================================================= */
+let scene, camera, renderer, controls, raycaster, mouse;
+let sunMesh, starField;
+const orbitRingMeshes = [];   // 8 circular orbit lines
+const slotMarkerMeshes = [];  // 8 clickable target markers on orbits
+const planetPivotGroups = {}; // planetId -> THREE.Group (rotates around sun)
+const planetAxialGroups = {}; // planetId -> THREE.Group (tilted axial group)
+const planetMeshes = {};      // planetId -> THREE.Mesh (spins on axis)
+const planetAngles = {};      // current orbital angle in radians
+const labelElements = {};     // planetId -> HTML div
+let webglAvailable = true;
+let targetCameraPos = null;
+let targetControlsTarget = null;
+
+function initThreeJS() {
+  const container = document.getElementById('three-canvas-container');
+  if (!window.THREE) {
+    showWebGLFallback();
+    return;
+  }
+
+  try {
+    scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050814, 0.0028);
+
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 460;
+
+    camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 1000);
+    camera.position.set(0, 42, 62);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    // OrbitControls (360-degree mouse & touch drag + wheel/pinch zoom)
+    if (THREE.OrbitControls) {
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 10;
+      controls.maxDistance = 140;
+      controls.maxPolarAngle = Math.PI * 0.92;
+    }
+
+    raycaster = new THREE.Raycaster();
+    mouse = new THREE.Vector2();
+
+    // Lighting: Ambient + Strong Sunlight PointLight
+    const ambientLight = new THREE.AmbientLight(0x334155, 1.35);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.PointLight(0xFFFBEB, 2.3, 250);
+    sunLight.position.set(0, 0, 0);
+    scene.add(sunLight);
+
+    // Build 3D Starfield
+    buildStarfield();
+
+    // Build Sun with Corona Glow
+    buildSun();
+
+    // Build 8 Orbit Rings & Slot Markers & Hidden Planet Meshes
+    buildOrbitsAndPlanets();
+
+    // Pointer Click / Tap Interaction on 3D Canvas
+    setupCanvasInteraction(renderer.domElement);
+
+    window.addEventListener('resize', onWindowResize);
+  } catch (err) {
+    console.error('WebGL init failed:', err);
+    showWebGLFallback();
+  }
+}
+
+function showWebGLFallback() {
+  webglAvailable = false;
+  document.getElementById('webgl-fallback').classList.remove('hidden');
+}
+
+function buildStarfield() {
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 1800;
+  const positions = new Float32Array(starCount * 3);
+  const colors = new Float32Array(starCount * 3);
+
+  for (let i = 0; i < starCount; i++) {
+    const r = 110 + Math.random() * 240;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3 + 2] = r * Math.cos(phi);
+
+    const tint = Math.random();
+    if (tint > 0.8) {
+      colors[i * 3] = 0.98; colors[i * 3 + 1] = 0.85; colors[i * 3 + 2] = 0.45; // Gold star
+    } else if (tint > 0.6) {
+      colors[i * 3] = 0.55; colors[i * 3 + 1] = 0.85; colors[i * 3 + 2] = 1.0; // Blue star
+    } else {
+      colors[i * 3] = 0.95; colors[i * 3 + 1] = 0.97; colors[i * 3 + 2] = 1.0; // White star
+    }
+  }
+
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const starMat = new THREE.PointsMaterial({
+    size: 1.15,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.88
+  });
+  starField = new THREE.Points(starGeo, starMat);
+  scene.add(starField);
+}
+
+function buildSun() {
+  const sunGeo = new THREE.SphereGeometry(4.4, 36, 36);
+  const sunTex = createProceduralTexture('sun');
+  const sunMat = new THREE.MeshBasicMaterial({ map: sunTex });
+  sunMesh = new THREE.Mesh(sunGeo, sunMat);
+  scene.add(sunMesh);
+
+  // Corona Glow Sprite
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 256;
+  glowCanvas.height = 256;
+  const gCtx = glowCanvas.getContext('2d');
+  const grad = gCtx.createRadialGradient(128, 128, 25, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+  grad.addColorStop(0.35, 'rgba(245, 158, 11, 0.45)');
+  grad.addColorStop(0.7, 'rgba(234, 88, 12, 0.12)');
+  grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+  gCtx.fillStyle = grad;
+  gCtx.fillRect(0, 0, 256, 256);
+
+  const spriteMat = new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(glowCanvas),
+    transparent: true,
+    blending: THREE.AdditiveBlending
+  });
+  const corona = new THREE.Sprite(spriteMat);
+  corona.scale.set(22, 22, 1);
+  sunMesh.add(corona);
+}
+
+function buildOrbitsAndPlanets() {
+  const labelsOverlay = document.getElementById('labels-overlay');
+
+  PLANETS_DATA.forEach((p, idx) => {
+    // 1. Circular Orbit Ring
+    const curve = new THREE.EllipseCurve(0, 0, p.orbitRadius, p.orbitRadius, 0, 2 * Math.PI, false, 0);
+    const points = curve.getPoints(128);
+    const orbitGeo = new THREE.BufferGeometry().setFromPoints(
+      points.map(pt => new THREE.Vector3(pt.x, 0, pt.y))
+    );
+    const orbitMat = new THREE.LineBasicMaterial({
+      color: 0x38BDF8,
+      transparent: true,
+      opacity: 0.35
+    });
+    const orbitLine = new THREE.Line(orbitGeo, orbitMat);
+    orbitLine.userData = { slotIndex: idx };
+    scene.add(orbitLine);
+    orbitRingMeshes.push(orbitLine);
+
+    // 2. Clickable Slot Marker on each orbit (Initial angled spread for clear visibility)
+    const initialAngle = (idx * 0.68) - 0.5;
+    planetAngles[p.id] = initialAngle;
+
+    const markerGroup = new THREE.Group();
+    markerGroup.position.set(
+      Math.cos(initialAngle) * p.orbitRadius,
+      0,
+      Math.sin(initialAngle) * p.orbitRadius
+    );
+
+    // Glowing Ring Target
+    const ringGeo = new THREE.RingGeometry(0.9, 1.35, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xFBBF24,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.75
+    });
+    const markerRing = new THREE.Mesh(ringGeo, ringMat);
+    markerRing.userData = { slotIndex: idx };
+    markerGroup.add(markerRing);
+
+    // Invisible larger hit sphere for easy touch/click on 3D orbit slot
+    const hitGeo = new THREE.SphereGeometry(2.0, 12, 12);
+    const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+    const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+    hitMesh.userData = { slotIndex: idx };
+    markerGroup.add(hitMesh);
+
+    // Number badge sprite (1..8)
+    const numCanvas = document.createElement('canvas');
+    numCanvas.width = 64;
+    numCanvas.height = 64;
+    const nCtx = numCanvas.getContext('2d');
+    nCtx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    nCtx.beginPath();
+    nCtx.arc(32, 32, 26, 0, Math.PI * 2);
+    nCtx.fill();
+    nCtx.strokeStyle = '#FBBF24';
+    nCtx.lineWidth = 4;
+    nCtx.stroke();
+    nCtx.fillStyle = '#FBBF24';
+    nCtx.font = 'bold 30px sans-serif';
+    nCtx.textAlign = 'center';
+    nCtx.textBaseline = 'middle';
+    nCtx.fillText(String(p.order), 32, 34);
+
+    const numSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(numCanvas), transparent: true })
+    );
+    numSprite.scale.set(2.1, 2.1, 1);
+    numSprite.position.y = 1.2;
+    numSprite.userData = { slotIndex: idx };
+    markerGroup.add(numSprite);
+
+    scene.add(markerGroup);
+    slotMarkerMeshes.push(markerGroup);
+
+    // 3. Planet Pivot & Axial Tilt & Sphere Mesh (Initially hidden until placed)
+    const pivot = new THREE.Group();
+    scene.add(pivot);
+    planetPivotGroups[p.id] = pivot;
+
+    const axialGroup = new THREE.Group();
+    axialGroup.position.set(
+      Math.cos(initialAngle) * p.orbitRadius,
+      0,
+      Math.sin(initialAngle) * p.orbitRadius
+    );
+    // Apply realistic axial tilt (e.g., Uranus ~98 deg)
+    axialGroup.rotation.z = THREE.MathUtils.degToRad(p.axialTiltDeg);
+    axialGroup.visible = false;
+    pivot.add(axialGroup);
+    planetAxialGroups[p.id] = axialGroup;
+
+    const pGeo = new THREE.SphereGeometry(p.visualRadius, 32, 32);
+    const pTex = createProceduralTexture(p.id);
+    const pMat = new THREE.MeshStandardMaterial({
+      map: pTex,
+      roughness: 0.72,
+      metalness: 0.08
+    });
+    const pMesh = new THREE.Mesh(pGeo, pMat);
+    pMesh.userData = { planetId: p.id };
+    axialGroup.add(pMesh);
+    planetMeshes[p.id] = pMesh;
+
+    // Add 3D Rings for Saturn and Uranus
+    if (p.hasRing) {
+      const satRingGeo = new THREE.RingGeometry(p.visualRadius * 1.35, p.visualRadius * 2.35, 64);
+      // Adjust UVs so gradient maps radially
+      const pos = satRingGeo.attributes.position;
+      const uv = satRingGeo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const dist = Math.sqrt(x * x + y * y);
+        const u = (dist - p.visualRadius * 1.35) / (p.visualRadius * 1.0);
+        uv.setXY(i, u, 0.5);
+      }
+      satRingGeo.rotateX(Math.PI / 2);
+      const satRingMat = new THREE.MeshBasicMaterial({
+        map: createRingTexture(true),
+        side: THREE.DoubleSide,
+        transparent: true
+      });
+      const ringMesh = new THREE.Mesh(satRingGeo, satRingMat);
+      ringMesh.userData = { planetId: p.id };
+      axialGroup.add(ringMesh);
+    } else if (p.hasThinRing) {
+      const uraRingGeo = new THREE.RingGeometry(p.visualRadius * 1.45, p.visualRadius * 1.85, 48);
+      uraRingGeo.rotateX(Math.PI / 2);
+      const uraRingMat = new THREE.MeshBasicMaterial({
+        map: createRingTexture(false),
+        side: THREE.DoubleSide,
+        transparent: true
+      });
+      const ringMesh = new THREE.Mesh(uraRingGeo, uraRingMat);
+      ringMesh.userData = { planetId: p.id };
+      axialGroup.add(ringMesh);
+    }
+
+    // 4. Create HTML 3D Floating Label
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'planet-3d-label hidden';
+    labelDiv.textContent = `${p.order}. ${p.name}`;
+    labelsOverlay.appendChild(labelDiv);
+    labelElements[p.id] = labelDiv;
+  });
+}
+
+function setupCanvasInteraction(domElement) {
+  let downX = 0, downY = 0;
+
+  domElement.addEventListener('pointerdown', (e) => {
+    downX = e.clientX;
+    downY = e.clientY;
+  });
+
+  domElement.addEventListener('pointerup', (e) => {
+    // Distinguish click/tap from camera orbit drag
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (dist > 8) return;
+
+    const rect = domElement.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(mouse, camera);
+
+    // 1. Check if user clicked a visible 3D Planet
+    const visiblePlanetMeshes = Object.values(planetMeshes).filter(m => m.parent && m.parent.visible);
+    const planetHits = raycaster.intersectObjects(visiblePlanetMeshes, true);
+    if (planetHits.length > 0) {
+      let hitObj = planetHits[0].object;
+      while (hitObj && !hitObj.userData.planetId) hitObj = hitObj.parent;
+      if (hitObj && hitObj.userData.planetId) {
+        focusOnPlanet(hitObj.userData.planetId);
+        return;
+      }
+    }
+
+    // 2. Check if user clicked an empty Orbit Slot Marker (for placing selected planet)
+    const visibleMarkers = slotMarkerMeshes.filter(g => g.visible);
+    const markerHits = raycaster.intersectObjects(visibleMarkers, true);
+    if (markerHits.length > 0) {
+      let hitObj = markerHits[0].object;
+      while (hitObj && hitObj.userData.slotIndex === undefined) hitObj = hitObj.parent;
+      if (hitObj && hitObj.userData.slotIndex !== undefined) {
+        handleSlotPlacement(hitObj.userData.slotIndex);
+      }
+    }
+  });
+}
+
+function onWindowResize() {
+  if (!renderer || !camera) return;
+  const container = document.getElementById('three-canvas-container');
+  if (!container) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  if (w === 0 || h === 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+
+function setCameraView(mode) {
+  playSound('click');
+  state.focusedPlanetId = null;
+  document.getElementById('planet-detail-overlay').classList.add('hidden');
+  targetControlsTarget = new THREE.Vector3(0, 0, 0);
+
+  if (mode === 'top') {
+    targetCameraPos = new THREE.Vector3(0, 88, 0.1);
+  } else if (mode === 'angled' || mode === 'default') {
+    targetCameraPos = new THREE.Vector3(0, 42, 62);
+  }
+}
+
+function focusOnPlanet(planetId) {
+  playSound('click');
+  const p = PLANETS_DATA.find(item => item.id === planetId);
+  if (!p) return;
+
+  state.focusedPlanetId = planetId;
+  unlockPlanet(planetId);
+
+  // Populate and open Planet Detail Overlay
+  document.getElementById('detail-planet-icon').textContent = p.emoji;
+  document.getElementById('detail-planet-icon').style.backgroundColor = p.colorHex + '33';
+  document.getElementById('detail-planet-name').textContent = p.name;
+  document.getElementById('detail-planet-type').textContent = p.typeLabel;
+  document.getElementById('detail-planet-order').textContent = `태양에서 ${p.order}번째 행성 (${p.enName})`;
+  document.getElementById('detail-planet-desc').textContent = p.desc;
+  document.getElementById('detail-diameter').textContent = p.diameterKm;
+  document.getElementById('detail-distance').textContent = p.distanceSunKm;
+  document.getElementById('detail-orbit').textContent = p.orbitPeriodText;
+  document.getElementById('detail-moons').textContent = p.moonsText;
+  document.getElementById('detail-rotation').textContent = p.rotationText;
+
+  document.getElementById('planet-detail-overlay').classList.remove('hidden');
+}
+
+function closePlanetDetail() {
+  document.getElementById('planet-detail-overlay').classList.add('hidden');
+}
+
+function clearCameraFocus() {
+  closePlanetDetail();
+  setCameraView('default');
+}
+
+/* =========================================================================
+   9. STAGE 1: 3D SOLAR SYSTEM ASSEMBLY MISSION & STAGE 2: ORBIT SIM
+   ========================================================================= */
+function initMissionState() {
+  state.placedSlots = Array(8).fill(null);
+  state.selectedPlanetId = null;
+  state.isSimRunning = false;
+  state.isSimPaused = false;
+  state.focusedPlanetId = null;
+
+  // Shuffle planet order for the tray
+  state.shuffledCards = [...PLANETS_DATA].sort(() => Math.random() - 0.5);
+
+  // Reset 3D scene objects
+  PLANETS_DATA.forEach((p, idx) => {
+    const initialAngle = (idx * 0.68) - 0.5;
+    planetAngles[p.id] = initialAngle;
+    if (planetAxialGroups[p.id]) {
+      planetAxialGroups[p.id].visible = false;
+      planetAxialGroups[p.id].position.set(
+        Math.cos(initialAngle) * p.orbitRadius,
+        0,
+        Math.sin(initialAngle) * p.orbitRadius
+      );
+    }
+    if (slotMarkerMeshes[idx]) {
+      slotMarkerMeshes[idx].visible = true;
+    }
+    if (orbitRingMeshes[idx]) {
+      orbitRingMeshes[idx].material.color.setHex(0x38BDF8);
+      orbitRingMeshes[idx].material.opacity = 0.35;
+    }
+  });
+
+  document.getElementById('mission-stage-badge').textContent = '1단계: 조립 미션';
+  document.getElementById('mission-stage-badge').className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-amber-400 text-slate-950';
+  document.getElementById('mission-guide-text').innerHTML =
+    '태양에서 가까운 순서대로 행성을 1~8번 궤도에 배치해 보세요! (<span id="placed-progress" class="text-amber-300 font-bold">0 / 8</span> 완료)';
+  document.getElementById('stage2-launch-banner').classList.add('hidden');
+  document.getElementById('simulation-control-bar').classList.add('hidden');
+  document.getElementById('planet-detail-overlay').classList.add('hidden');
+
+  renderOrbitSlots();
+  renderPlanetTray();
+}
+
+function renderOrbitSlots() {
+  const grid = document.getElementById('orbit-slots-grid');
+  grid.innerHTML = '';
+
+  for (let i = 0; i < 8; i++) {
+    const correctPlanet = PLANETS_DATA[i];
+    const placedId = state.placedSlots[i];
+    const placedPlanet = placedId ? PLANETS_DATA.find(p => p.id === placedId) : null;
+
+    const slotBtn = document.createElement('div');
+    slotBtn.id = `orbit-slot-btn-${i}`;
+    slotBtn.setAttribute('ondragover', 'allowDrop(event)');
+    slotBtn.setAttribute('ondrop', `dropOnOrbitSlot(event, ${i})`);
+    slotBtn.onclick = () => handleSlotPlacement(i);
+
+    if (placedPlanet) {
+      slotBtn.className = 'rounded-xl p-2 bg-emerald-950/80 border-2 border-emerald-400 text-center cursor-pointer transition hover:scale-105';
+      slotBtn.innerHTML = `
+        <div class="text-[10px] font-black text-emerald-300">${i + 1}번 궤도 ✓</div>
+        <div class="text-xl my-0.5">${placedPlanet.emoji}</div>
+        <div class="text-xs font-bold text-white">${placedPlanet.name}</div>
+      `;
+      slotBtn.onclick = () => focusOnPlanet(placedPlanet.id);
+    } else {
+      const teacherHint = state.teacherMode
+        ? `<span class="block text-[10px] text-amber-300 font-bold mt-0.5">정답: ${correctPlanet.name}</span>`
+        : `<span class="block text-[10px] text-slate-400 mt-0.5">빈 궤도</span>`;
+
+      slotBtn.className = 'rounded-xl p-2 bg-slate-900/80 border-2 border-dashed border-sky-400/40 hover:border-amber-400 text-center cursor-pointer transition';
+      slotBtn.innerHTML = `
+        <div class="text-xs font-black text-sky-300">${i + 1}번 궤도</div>
+        <div class="text-lg my-0.5 opacity-40">⭕</div>
+        ${teacherHint}
+      `;
+    }
+    grid.appendChild(slotBtn);
+  }
+}
+
+function renderPlanetTray() {
+  const tray = document.getElementById('planet-cards-tray');
+  tray.innerHTML = '';
+
+  state.shuffledCards.forEach(p => {
+    const isPlaced = state.placedSlots.includes(p.id);
+    const isSelected = state.selectedPlanetId === p.id;
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.disabled = isPlaced;
+    card.draggable = !isPlaced;
+
+    if (!isPlaced) {
+      card.ondragstart = (e) => {
+        state.selectedPlanetId = p.id;
+        e.dataTransfer.setData('text/plain', p.id);
+        updateSelectedIndicator();
+      };
+      card.onclick = () => selectPlanetCard(p.id);
+    }
+
+    const teacherOrderBadge = state.teacherMode && !isPlaced
+      ? `<span class="ml-auto px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">${p.order}번</span>`
+      : '';
+
+    if (isPlaced) {
+      card.className = 'planet-card-item rounded-xl p-2 bg-slate-900/40 border border-slate-800 opacity-45 flex items-center gap-2 text-left cursor-default';
+      card.innerHTML = `
+        <span class="text-xl">${p.emoji}</span>
+        <div>
+          <div class="text-xs font-bold text-slate-400 line-through">${p.name}</div>
+          <div class="text-[10px] text-emerald-400">배치 완료</div>
+        </div>
+      `;
+    } else {
+      card.className = `planet-card-item rounded-xl p-2 bg-slate-800/90 hover:bg-slate-700/90 border-2 border-sky-400/30 flex items-center gap-2 text-left cursor-pointer ${isSelected ? 'planet-card-selected' : ''}`;
+      card.innerHTML = `
+        <span class="text-2xl">${p.emoji}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1">
+            <span class="text-xs sm:text-sm font-bold text-white truncate">${p.name}</span>
+            ${teacherOrderBadge}
+          </div>
+          <div class="text-[10px] text-sky-300 truncate">${p.typeLabel}</div>
+        </div>
+      `;
+    }
+    tray.appendChild(card);
+  });
+
+  updateSelectedIndicator();
+}
+
+function selectPlanetCard(planetId) {
+  playSound('click');
+  state.selectedPlanetId = (state.selectedPlanetId === planetId) ? null : planetId;
+  renderPlanetTray();
+}
+
+function updateSelectedIndicator() {
+  const ind = document.getElementById('selected-card-indicator');
+  if (state.selectedPlanetId) {
+    const p = PLANETS_DATA.find(item => item.id === state.selectedPlanetId);
+    ind.textContent = `선택됨: ${p.emoji} ${p.name} → 궤도 선택!`;
+  } else {
+    ind.textContent = '카드를 선택하세요';
+  }
+}
+
+function allowDrop(e) {
+  e.preventDefault();
+}
+
+function dropOnOrbitSlot(e, slotIndex) {
+  e.preventDefault();
+  const draggedId = e.dataTransfer.getData('text/plain');
+  if (draggedId) {
+    state.selectedPlanetId = draggedId;
+  }
+  handleSlotPlacement(slotIndex);
+}
+
+function handleSlotPlacement(slotIndex) {
+  if (state.placedSlots[slotIndex]) {
+    const existingId = state.placedSlots[slotIndex];
+    focusOnPlanet(existingId);
+    return;
+  }
+
+  if (!state.selectedPlanetId) {
+    showToast('먼저 아래 보관함에서 배치할 행성 카드를 선택하거나 끌어오세요!', 'info');
+    return;
+  }
+
+  const selectedPlanet = PLANETS_DATA.find(p => p.id === state.selectedPlanetId);
+  const targetOrder = slotIndex + 1;
+
+  if (selectedPlanet.order === targetOrder) {
+    // CORRECT PLACEMENT!
+    playSound('success');
+    state.placedSlots[slotIndex] = selectedPlanet.id;
+    state.selectedPlanetId = null;
+    unlockPlanet(selectedPlanet.id);
+
+    // Reveal in 3D Scene
+    if (planetAxialGroups[selectedPlanet.id]) {
+      planetAxialGroups[selectedPlanet.id].visible = true;
+    }
+    if (slotMarkerMeshes[slotIndex]) {
+      slotMarkerMeshes[slotIndex].visible = false;
+    }
+    if (orbitRingMeshes[slotIndex]) {
+      orbitRingMeshes[slotIndex].material.color.setHex(0x34D399);
+      orbitRingMeshes[slotIndex].material.opacity = 0.55;
+    }
+
+    const count = state.placedSlots.filter(Boolean).length;
+    const progEl = document.getElementById('placed-progress');
+    if (progEl) progEl.textContent = `${count} / 8`;
+
+    showToast(`정답! ${targetOrder}번째 궤도에 「${selectedPlanet.name}」이(가) 나타났어요!`, 'success');
+
+    renderOrbitSlots();
+    renderPlanetTray();
+
+    // Check if all 8 planets are placed
+    if (count === 8) {
+      onAllPlanetsPlaced();
+    }
+  } else {
+    // WRONG PLACEMENT!
+    playSound('error');
+    const slotEl = document.getElementById(`orbit-slot-btn-${slotIndex}`);
+    if (slotEl) {
+      slotEl.classList.remove('animate-shake');
+      void slotEl.offsetWidth; // trigger reflow
+      slotEl.classList.add('animate-shake');
+    }
+
+    if (selectedPlanet.order < targetOrder) {
+      showToast(`아쉬워요! ${selectedPlanet.name}은(는) 태양에서 조금 더 안쪽 궤도를 살펴보세요!`, 'error', 3000);
+    } else {
+      showToast(`아쉬워요! ${selectedPlanet.name}은(는) 태양에서 조금 더 바깥쪽 궤도를 살펴보세요!`, 'error', 3000);
+    }
+  }
+}
+
+function onAllPlanetsPlaced() {
+  playSound('fanfare');
+  document.getElementById('mission-stage-badge').textContent = '🎉 조립 성공!';
+  document.getElementById('mission-stage-badge').className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-emerald-400 text-slate-950 animate-bounce';
+  document.getElementById('mission-guide-text').innerHTML =
+    '<strong class="text-amber-300">축하합니다! 8개 행성을 모두 올바른 궤도에 배치했어요!</strong> 이제 태양계를 가동해 볼까요?';
+  document.getElementById('stage2-launch-banner').classList.remove('hidden');
+  showToast('🎊 8개 행성 배치 완료! 「내 태양계 가동하기」 버튼을 눌러보세요!', 'success', 4000);
+}
+
+function startOrbitSimulation() {
+  playSound('fanfare');
+  state.isSimRunning = true;
+  state.isSimPaused = false;
+
+  document.getElementById('stage2-launch-banner').classList.add('hidden');
+  document.getElementById('simulation-control-bar').classList.remove('hidden');
+
+  document.getElementById('mission-stage-badge').textContent = '2단계: 3D 공전 관찰';
+  document.getElementById('mission-stage-badge').className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-black bg-sky-400 text-slate-950';
+  document.getElementById('mission-guide-text').innerHTML =
+    '행성들이 태양 주위를 공전하고 있어요! <strong>마우스/손가락으로 360° 돌리거나 행성을 클릭</strong>해 관찰해 보세요.';
+
+  // Show planet labels by default in Stage 2
+  state.showLabels = true;
+  updateLabelVisibility();
+  showToast('🚀 3D 태양계 공전 시뮬레이션이 시작되었습니다!', 'info');
+}
+
+function teacherAutoComplete() {
+  PLANETS_DATA.forEach((p, idx) => {
+    state.placedSlots[idx] = p.id;
+    unlockPlanet(p.id);
+    if (planetAxialGroups[p.id]) planetAxialGroups[p.id].visible = true;
+    if (slotMarkerMeshes[idx]) slotMarkerMeshes[idx].visible = false;
+    if (orbitRingMeshes[idx]) {
+      orbitRingMeshes[idx].material.color.setHex(0x34D399);
+      orbitRingMeshes[idx].material.opacity = 0.55;
+    }
+  });
+  renderOrbitSlots();
+  renderPlanetTray();
+  onAllPlanetsPlaced();
+}
+
+function showOrderHint() {
+  playSound('click');
+  showToast('💡 암기 주문: 「수 · 금 · 지 · 화 · 목 · 토 · 천 · 해」 순서로 태양에서 멀어져요!', 'hint', 4200);
+}
+
+function reset3DMission() {
+  playSound('click');
+  initMissionState();
+  setCameraView('default');
+  showToast('🔄 행성 배치가 초기화되었습니다. 다시 도전해 보세요!', 'info');
+}
+
+// Simulation Controls
+function toggleSimPlayPause() {
+  playSound('click');
+  state.isSimPaused = !state.isSimPaused;
+  const btn = document.getElementById('btn-sim-playpause');
+  if (state.isSimPaused) {
+    btn.textContent = '▶ 재생하기';
+    btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition';
+  } else {
+    btn.textContent = '⏸ 일시정지';
+    btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition';
+  }
+}
+
+function setSimSpeed(mult) {
+  playSound('click');
+  state.simSpeed = mult;
+  [1, 5, 20].forEach(s => {
+    const b = document.getElementById(`speed-btn-${s}`);
+    if (s === mult) {
+      b.className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500 text-slate-950';
+    } else {
+      b.className = 'speed-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+    }
+  });
+}
+
+function toggleScaleMode() {
+  playSound('click');
+  state.realScaleMode = !state.realScaleMode;
+  const btn = document.getElementById('btn-scale-mode');
+  btn.textContent = state.realScaleMode ? '📏 실제 크기 비율' : '🔭 한눈에 보기';
+
+  PLANETS_DATA.forEach(p => {
+    const axial = planetAxialGroups[p.id];
+    if (!axial) return;
+    const ratio = state.realScaleMode ? (p.realScaleRadius / p.visualRadius) : 1.0;
+    axial.scale.set(ratio, ratio, ratio);
+  });
+
+  showToast(
+    state.realScaleMode
+      ? '📏 실제 지름 비율 모드! 목성과 토성이 지구보다 얼마나 거대한지 비교해 보세요!'
+      : '🔭 한눈에 보기 모드! 작은 수성과 화성도 잘 보이도록 조정했어요.',
+    'info',
+    3200
+  );
+}
+
+function togglePlanetLabels() {
+  playSound('click');
+  state.showLabels = !state.showLabels;
+  document.getElementById('btn-toggle-labels').textContent = `🏷️ 이름 라벨: ${state.showLabels ? 'ON' : 'OFF'}`;
+  updateLabelVisibility();
+}
+
+function updateLabelVisibility() {
+  PLANETS_DATA.forEach(p => {
+    const el = labelElements[p.id];
+    const axial = planetAxialGroups[p.id];
+    if (!el || !axial) return;
+    if (state.showLabels && axial.visible) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
+}
+
+/* =========================================================================
+   10. THREE.JS ANIMATION LOOP
+   ========================================================================= */
+let lastFrameTime = performance.now();
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!webglAvailable || !renderer || !scene || !camera) return;
+
+  const now = performance.now();
+  const dt = Math.min((now - lastFrameTime) / 1000, 0.1);
+  lastFrameTime = now;
+
+  // Rotate Sun slowly
+  if (sunMesh) {
+    sunMesh.rotation.y += dt * 0.25;
+  }
+
+  // Pulse Orbit Slot Markers
+  slotMarkerMeshes.forEach((marker, idx) => {
+    if (marker.visible) {
+      const s = 1 + Math.sin(now * 0.005 + idx) * 0.12;
+      marker.children[0].scale.set(s, s, 1);
+    }
+  });
+
+  // Update Planets Rotation & Orbit
+  PLANETS_DATA.forEach(p => {
+    const axial = planetAxialGroups[p.id];
+    const mesh = planetMeshes[p.id];
+    if (!axial || !mesh || !axial.visible) return;
+
+    // Self-rotation (Venus & Uranus retrograde)
+    const spinDir = p.retrograde ? -1 : 1;
+    mesh.rotation.y += dt * 1.4 * spinDir;
+
+    // Orbital motion in Stage 2
+    if (state.isSimRunning && !state.isSimPaused) {
+      planetAngles[p.id] += dt * 0.22 * p.orbitSpeedFactor * state.simSpeed;
+    }
+
+    const x = Math.cos(planetAngles[p.id]) * p.orbitRadius;
+    const z = Math.sin(planetAngles[p.id]) * p.orbitRadius;
+    axial.position.set(x, 0, z);
+  });
+
+  // Camera Focus Tracking if a planet is selected
+  if (state.focusedPlanetId && planetAxialGroups[state.focusedPlanetId]) {
+    const targetPlanetPos = planetAxialGroups[state.focusedPlanetId].position;
+    const pData = PLANETS_DATA.find(item => item.id === state.focusedPlanetId);
+    const offsetDist = Math.max(5.5, pData.visualRadius * 4.2);
+
+    if (controls) {
+      controls.target.lerp(targetPlanetPos, 0.1);
+    }
+    const desiredCam = new THREE.Vector3(
+      targetPlanetPos.x + offsetDist,
+      targetPlanetPos.y + offsetDist * 0.65,
+      targetPlanetPos.z + offsetDist
+    );
+    camera.position.lerp(desiredCam, 0.08);
+  } else if (targetCameraPos && targetControlsTarget) {
+    camera.position.lerp(targetCameraPos, 0.1);
+    if (controls) controls.target.lerp(targetControlsTarget, 0.1);
+    if (camera.position.distanceTo(targetCameraPos) < 0.3) {
+      targetCameraPos = null;
+      targetControlsTarget = null;
+    }
+  }
+
+  if (controls) controls.update();
+
+  // Update 2D projected labels for visible planets
+  update3DLabelsPosition();
+
+  renderer.render(scene, camera);
+}
+
+function update3DLabelsPosition() {
+  const container = document.getElementById('three-canvas-container');
+  if (!container) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  PLANETS_DATA.forEach(p => {
+    const el = labelElements[p.id];
+    const axial = planetAxialGroups[p.id];
+    if (!el || !axial) return;
+
+    if (!state.showLabels || !axial.visible) {
+      el.classList.add('hidden');
+      return;
+    }
+
+    const worldPos = new THREE.Vector3();
+    axial.getWorldPosition(worldPos);
+    worldPos.y += p.visualRadius + 0.5;
+    worldPos.project(camera);
+
+    // Hide if behind camera
+    if (worldPos.z > 1) {
+      el.classList.add('hidden');
+      return;
+    }
+
+    el.classList.remove('hidden');
+    const screenX = (worldPos.x * 0.5 + 0.5) * w;
+    const screenY = (-worldPos.y * 0.5 + 0.5) * h;
+    el.style.left = `${screenX}px`;
+    el.style.top = `${screenY}px`;
+  });
+}
+
+/* =========================================================================
+   11. TAB 2: SCHOOL SCALE ANALOGY & CLASSIFICATION PLAYGROUND
+   ========================================================================= */
+function switchTab2Sub(subName) {
+  playSound('click');
+  const scalePanel = document.getElementById('tab2-sub-scale');
+  const classPanel = document.getElementById('tab2-sub-classify');
+  const btnScale = document.getElementById('subtab-btn-scale');
+  const btnClass = document.getElementById('subtab-btn-classify');
+
+  if (subName === 'scale') {
+    scalePanel.classList.remove('hidden');
+    classPanel.classList.add('hidden');
+    btnScale.className = 'px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-sky-500 text-slate-950 shadow transition';
+    btnClass.className = 'px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 transition';
+  } else {
+    scalePanel.classList.add('hidden');
+    classPanel.classList.remove('hidden');
+    btnClass.className = 'px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-amber-400 text-slate-950 shadow transition';
+    btnScale.className = 'px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 transition';
+  }
+}
+
+function renderSchoolScaleTab() {
+  const grid = document.getElementById('school-scale-grid');
+  const bars = document.getElementById('school-distance-bars');
+  grid.innerHTML = '';
+  bars.innerHTML = '';
+
+  PLANETS_DATA.forEach(p => {
+    // Visual circle pixel size scaled relative to 24cm basketball (let 240mm = 110px -> ~0.46px per mm, min 5px)
+    const circlePx = Math.max(6, Math.round(p.schoolSizeMm * 1.4));
+
+    const card = document.createElement('div');
+    card.className = 'glass-panel rounded-2xl p-3.5 flex flex-col justify-between border border-sky-400/25 hover:border-amber-400/50 transition';
+    card.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="font-title text-lg text-white">${p.order}. ${p.emoji} ${p.name}</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${p.type === 'terrestrial' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">
+            ${p.typeLabel}
+          </span>
+        </div>
+
+        <!-- Visual Size Circle vs Basketball reference -->
+        <div class="bg-slate-950/75 rounded-xl p-3 mb-2.5 flex items-center justify-around border border-slate-800 min-h-[76px]">
+          <div class="text-center">
+            <div class="w-10 h-10 rounded-full bg-amber-400/25 border border-dashed border-amber-400 mx-auto flex items-center justify-center text-sm">🏀</div>
+            <span class="text-[10px] text-slate-400 block mt-1">농구공 태양</span>
+          </div>
+          <div class="text-slate-500 text-xs">VS</div>
+          <div class="text-center">
+            <div class="mx-auto rounded-full shadow" style="width:${circlePx}px; height:${circlePx}px; background:${p.colorHex}; box-shadow: 0 0 8px ${p.colorHex};"></div>
+            <span class="text-[10px] text-amber-300 font-bold block mt-1.5">${p.schoolSizeMm}mm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <div class="bg-slate-900/70 rounded-lg p-2">
+          <span class="text-slate-400">🔍 비유 크기:</span>
+          <strong class="text-amber-200 block">${p.schoolSizeObj}</strong>
+        </div>
+        <div class="bg-slate-900/70 rounded-lg p-2">
+          <span class="text-slate-400">📍 농구공에서 거리:</span>
+          <strong class="text-sky-300 block">${p.schoolDistText}</strong>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    // Distance Bar (max 770m = 100%)
+    const pct = Math.max(3, Math.round((p.schoolDistM / 770) * 100));
+    const barRow = document.createElement('div');
+    barRow.className = 'flex items-center gap-2 text-xs';
+    barRow.innerHTML = `
+      <div class="w-16 sm:w-20 font-bold text-white shrink-0">${p.emoji} ${p.name}</div>
+      <div class="flex-1 bg-slate-900 rounded-full h-5 p-0.5 border border-slate-800 relative flex items-center">
+        <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${p.colorHex};"></div>
+        <span class="ml-2 text-[11px] font-bold text-slate-200 whitespace-nowrap">${p.schoolDistText}</span>
+      </div>
+    `;
+    bars.appendChild(barRow);
+  });
+}
+
+// Classification Playground Logic
+function initClassificationPlayground() {
+  state.classifyAssignments = {};
+  state.selectedClassifyPlanet = null;
+  document.getElementById('classify-explanation').classList.add('hidden');
+  renderClassificationUI();
+}
+
+function renderClassificationUI() {
+  const pool = document.getElementById('classify-pool');
+  const listTerr = document.getElementById('list-terrestrial');
+  const listJov = document.getElementById('list-jovian');
+  pool.innerHTML = '';
+  listTerr.innerHTML = '';
+  listJov.innerHTML = '';
+
+  let remaining = 0;
+
+  PLANETS_DATA.forEach(p => {
+    const assignedCat = state.classifyAssignments[p.id];
+    const isSelected = state.selectedClassifyPlanet === p.id;
+
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.draggable = true;
+    chip.ondragstart = (e) => {
+      state.selectedClassifyPlanet = p.id;
+      e.dataTransfer.setData('text/plain', p.id);
+    };
+
+    const teacherHint = state.teacherMode
+      ? ` <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 font-black">${p.type === 'terrestrial' ? '지구형' : '목성형'}</span>`
+      : '';
+
+    if (!assignedCat) {
+      remaining++;
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        playSound('click');
+        state.selectedClassifyPlanet = (state.selectedClassifyPlanet === p.id) ? null : p.id;
+        renderClassificationUI();
+      };
+      chip.className = `px-3 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 border-2 border-sky-400/35 text-white flex items-center gap-1.5 transition ${isSelected ? 'planet-card-selected' : ''}`;
+      chip.innerHTML = `<span>${p.emoji}</span><span>${p.name}</span>${teacherHint}`;
+      pool.appendChild(chip);
+    } else {
+      // Placed in terrestrial or jovian box (click to return to pool)
+      chip.onclick = (e) => {
+        e.stopPropagation();
+        playSound('click');
+        delete state.classifyAssignments[p.id];
+        renderClassificationUI();
+      };
+      chip.className = 'px-3 py-2 rounded-xl font-bold text-xs sm:text-sm bg-slate-900 border border-white/25 text-white flex items-center gap-1.5 hover:bg-rose-950/70 transition';
+      chip.innerHTML = `<span>${p.emoji}</span><span>${p.name}</span><span class="text-[10px] text-slate-400 ml-1">✕</span>`;
+      if (assignedCat === 'terrestrial') listTerr.appendChild(chip);
+      else listJov.appendChild(chip);
+    }
+  });
+
+  document.getElementById('classify-remaining-count').textContent = remaining;
+}
+
+function dropToCategory(e, category) {
+  e.preventDefault();
+  const pid = e.dataTransfer.getData('text/plain') || state.selectedClassifyPlanet;
+  if (!pid) return;
+  state.classifyAssignments[pid] = category;
+  state.selectedClassifyPlanet = null;
+  playSound('click');
+  renderClassificationUI();
+}
+
+function assignSelectedToCategory(category) {
+  if (!state.selectedClassifyPlanet) return;
+  state.classifyAssignments[state.selectedClassifyPlanet] = category;
+  state.selectedClassifyPlanet = null;
+  playSound('click');
+  renderClassificationUI();
+}
+
+function gradeClassification() {
+  const assignedIds = Object.keys(state.classifyAssignments);
+  if (assignedIds.length < 8) {
+    playSound('error');
+    showToast(`아직 ${8 - assignedIds.length}개의 행성이 남아 있어요! 8개 모두 상자에 넣어 주세요.`, 'error');
+    return;
+  }
+
+  let correctCount = 0;
+  PLANETS_DATA.forEach(p => {
+    if (state.classifyAssignments[p.id] === p.type) {
+      correctCount++;
+    }
+  });
+
+  document.getElementById('classify-explanation').classList.remove('hidden');
+
+  if (correctCount === 8) {
+    playSound('fanfare');
+    showToast('🎉 완벽해요! 8개 행성을 지구형과 목성형으로 100% 정확하게 분류했어요!', 'success', 3500);
+  } else {
+    playSound('error');
+    showToast(`8개 중 ${correctCount}개 맞았어요! 아래 비교표를 보고 다시 한 번 확인해 볼까요?`, 'hint', 3500);
+  }
+}
+
+function resetClassification() {
+  playSound('click');
+  initClassificationPlayground();
+  showToast('🔄 분류 놀이터가 초기화되었습니다.', 'info');
+}
+
+/* =========================================================================
+   12. TAB 3: PLANET TRAVEL PASSPORT & 10-QUESTION QUIZ
+   ========================================================================= */
+function initPassportUI() {
+  const selector = document.getElementById('pass-planet-selector');
+  selector.innerHTML = '';
+
+  PLANETS_DATA.forEach(p => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = `pass-dest-btn-${p.id}`;
+    btn.onclick = () => {
+      playSound('click');
+      state.passportDestId = p.id;
+      updatePassport();
+    };
+    btn.className = 'py-2 px-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1';
+    btn.innerHTML = `<span>${p.emoji}</span><span>${p.name}</span>`;
+    selector.appendChild(btn);
+  });
+
+  updatePassport();
+}
+
+function formatTravelTime(hours) {
+  if (hours <= 0) return '출발지 (0일)';
+  const days = hours / 24;
+  if (days < 365) {
+    return `약 ${Math.max(1, Math.round(days)).toLocaleString()}일`;
+  }
+  const years = days / 365.25;
+  if (years < 100) {
+    return `약 ${years.toFixed(1)}년`;
+  }
+  return `약 ${Math.round(years).toLocaleString()}년`;
+}
+
+function updatePassport() {
+  const nameInput = document.getElementById('pass-name').value.trim() || '우주 탐험가';
+  const weightInput = Math.max(1, parseFloat(document.getElementById('pass-weight').value) || 35);
+  const ageInput = Math.max(1, parseFloat(document.getElementById('pass-age').value) || 12);
+
+  // Update destination button highlight
+  PLANETS_DATA.forEach(p => {
+    const b = document.getElementById(`pass-dest-btn-${p.id}`);
+    if (!b) return;
+    if (p.id === state.passportDestId) {
+      b.className = 'py-2 px-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 border border-amber-200 shadow transition flex items-center justify-center gap-1';
+    } else {
+      b.className = 'py-2 px-1.5 rounded-xl text-xs font-bold bg-slate-900 text-slate-200 hover:bg-slate-800 border border-slate-700 transition flex items-center justify-center gap-1';
+    }
+  });
+
+  const dest = PLANETS_DATA.find(p => p.id === state.passportDestId) || PLANETS_DATA[3];
+
+  // Weight & Age calculation
+  const destWeight = (weightInput * dest.gravityRatio).toFixed(1);
+  const earthDaysLived = ageInput * 365.25;
+  const destAge = (earthDaysLived / dest.orbitDays).toFixed(1);
+
+  document.getElementById('ticket-dest-name').textContent = `${dest.name} ${dest.emoji}`;
+  document.getElementById('ticket-passenger').textContent = `${nameInput} 대원`;
+  document.getElementById('ticket-weight').textContent = destWeight;
+  document.getElementById('ticket-gravity-note').textContent = `지구 중력의 ${dest.gravityRatio}배`;
+  document.getElementById('ticket-age').textContent = destAge;
+  document.getElementById('ticket-orbit-note').textContent = `공전 주기: ${dest.orbitPeriodText}`;
+
+  // Distance & Travel Time calculation
+  if (dest.id === 'earth') {
+    document.getElementById('ticket-distance-km').textContent = '현재 우리가 살고 있는 행성!';
+    document.getElementById('time-ktx').textContent = '0일 (도착 완료)';
+    document.getElementById('time-plane').textContent = '0일 (도착 완료)';
+    document.getElementById('time-rocket').textContent = '0일 (도착 완료)';
+  } else {
+    const distKm = dest.distanceEarthMinKm;
+    document.getElementById('ticket-distance-km').textContent = `지구에서 평균 최단 거리: 약 ${(distKm / 10000).toLocaleString()}만 km`;
+    document.getElementById('time-ktx').textContent = formatTravelTime(distKm / 300);
+    document.getElementById('time-plane').textContent = formatTravelTime(distKm / 900);
+    document.getElementById('time-rocket').textContent = formatTravelTime(distKm / 40000);
+  }
+}
+
+// Quiz Engine
+function renderQuizQuestion() {
+  const q = QUIZ_DATA[state.quizIndex];
+  state.quizAnswered = false;
+
+  document.getElementById('quiz-active-container').classList.remove('hidden');
+  document.getElementById('quiz-result-container').classList.add('hidden');
+  document.getElementById('quiz-footer-controls').classList.remove('hidden');
+
+  document.getElementById('quiz-progress-text').textContent = `${state.quizIndex + 1} / ${QUIZ_DATA.length}`;
+  document.getElementById('quiz-score-text').textContent = state.quizScore;
+  document.getElementById('quiz-progress-bar').style.width = `${((state.quizIndex + 1) / QUIZ_DATA.length) * 100}%`;
+
+  document.getElementById('quiz-type-badge').textContent = `Q${state.quizIndex + 1}. ${q.type}`;
+  document.getElementById('quiz-question-text').textContent = q.question;
+
+  const feedbackBox = document.getElementById('quiz-feedback-box');
+  feedbackBox.classList.add('hidden');
+
+  const nextBtn = document.getElementById('btn-quiz-next');
+  nextBtn.disabled = true;
+  nextBtn.textContent = (state.quizIndex === QUIZ_DATA.length - 1) ? '결과 배지 확인하기 🏆' : '다음 문제 ➔';
+
+  const optGrid = document.getElementById('quiz-options-grid');
+  optGrid.innerHTML = '';
+
+  q.options.forEach((optText, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = `quiz-opt-btn-${idx}`;
+    btn.onclick = () => handleQuizAnswer(idx);
+    btn.className = 'w-full text-left p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border-2 border-slate-700 hover:border-sky-400 text-sm sm:text-base font-bold text-slate-100 transition flex items-center gap-2.5';
+    btn.innerHTML = `
+      <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs text-sky-300 shrink-0">${idx + 1}</span>
+      <span>${optText}</span>
+    `;
+    optGrid.appendChild(btn);
+  });
+}
+
+function handleQuizAnswer(selectedIdx) {
+  if (state.quizAnswered) return;
+  state.quizAnswered = true;
+
+  const q = QUIZ_DATA[state.quizIndex];
+  const isCorrect = (selectedIdx === q.answerIndex);
+
+  if (isCorrect) {
+    state.quizScore += 10;
+    playSound('success');
+  } else {
+    playSound('error');
+  }
+  document.getElementById('quiz-score-text').textContent = state.quizScore;
+
+  // Style option buttons
+  q.options.forEach((_, idx) => {
+    const b = document.getElementById(`quiz-opt-btn-${idx}`);
+    b.disabled = true;
+    if (idx === q.answerIndex) {
+      b.className = 'w-full text-left p-3.5 rounded-xl bg-emerald-950/90 border-2 border-emerald-400 text-sm sm:text-base font-bold text-emerald-200 flex items-center gap-2.5';
+    } else if (idx === selectedIdx && !isCorrect) {
+      b.className = 'w-full text-left p-3.5 rounded-xl bg-rose-950/90 border-2 border-rose-400 text-sm sm:text-base font-bold text-rose-200 flex items-center gap-2.5 animate-shake';
+    } else {
+      b.className = 'w-full text-left p-3.5 rounded-xl bg-slate-900/50 border border-slate-800 text-sm sm:text-base text-slate-500 flex items-center gap-2.5';
+    }
+  });
+
+  // Show Explanation
+  const fbBox = document.getElementById('quiz-feedback-box');
+  const fbTitle = document.getElementById('quiz-feedback-title');
+  const fbExp = document.getElementById('quiz-feedback-exp');
+
+  fbBox.classList.remove('hidden');
+  if (isCorrect) {
+    fbBox.className = 'rounded-2xl p-3.5 mb-3 border border-emerald-400/50 bg-emerald-950/70 text-emerald-100 animate-pop';
+    fbTitle.textContent = '⭕ 정답입니다! (+10점)';
+  } else {
+    fbBox.className = 'rounded-2xl p-3.5 mb-3 border border-rose-400/50 bg-rose-950/70 text-rose-100 animate-pop';
+    fbTitle.textContent = '❌ 아쉬워요! 해설을 확인해 보세요.';
+  }
+  fbExp.textContent = q.explanation;
+
+  document.getElementById('btn-quiz-next').disabled = false;
+}
+
+function nextQuizQuestion() {
+  playSound('click');
+  if (state.quizIndex < QUIZ_DATA.length - 1) {
+    state.quizIndex++;
+    renderQuizQuestion();
+  } else {
+    showQuizFinalResult();
+  }
+}
+
+function showQuizFinalResult() {
+  playSound('fanfare');
+  document.getElementById('quiz-active-container').classList.add('hidden');
+  document.getElementById('quiz-footer-controls').classList.add('hidden');
+  document.getElementById('quiz-result-container').classList.remove('hidden');
+
+  const correctNum = state.quizScore / 10;
+  document.getElementById('quiz-final-score-msg').textContent = `10문제 중 ${correctNum}문제를 맞혔어요! (${state.quizScore}점)`;
+
+  const badgeEmoji = document.getElementById('quiz-badge-emoji');
+  const badgeTitle = document.getElementById('quiz-badge-title');
+  const badgeComment = document.getElementById('quiz-badge-comment');
+
+  if (correctNum >= 9) {
+    badgeEmoji.textContent = '👑';
+    badgeTitle.textContent = '은하수 최고 태양계 박사!';
+    badgeComment.textContent = '와우! 태양계의 8개 행성과 특징을 완벽하게 마스터했어요! 미래의 대한민국 우주 과학자입니다!';
+  } else if (correctNum >= 6) {
+    badgeEmoji.textContent = '🚀';
+    badgeTitle.textContent = '용감한 우주선 선장!';
+    badgeComment.textContent = '훌륭한 실력이에요! 3D 태양계 관찰과 행성 도감을 한 번 더 살펴보면 만점도 문제없어요!';
+  } else {
+    badgeEmoji.textContent = '🌱';
+    badgeTitle.textContent = '새싹 우주 탐험대원!';
+    badgeComment.textContent = '첫 우주 탐험을 무사히 마쳤어요! ①번 3D 태양계에서 행성들을 클릭해 특징을 살펴본 뒤 다시 도전해 보세요!';
+  }
+}
+
+function restartQuiz() {
+  playSound('click');
+  state.quizIndex = 0;
+  state.quizScore = 0;
+  renderQuizQuestion();
+}
+
+/* =========================================================================
+   13. PLANET ENCYCLOPEDIA MODAL (📖 행성 도감)
+   ========================================================================= */
+function openEncyclopediaModal() {
+  playSound('click');
+  renderEncyclopediaGrid();
+  document.getElementById('encyclopedia-modal').classList.remove('hidden');
+}
+
+function closeEncyclopediaModal() {
+  playSound('click');
+  document.getElementById('encyclopedia-modal').classList.add('hidden');
+}
+
+function renderEncyclopediaGrid() {
+  const grid = document.getElementById('encyclopedia-grid');
+  grid.innerHTML = '';
+
+  PLANETS_DATA.forEach(p => {
+    const isUnlocked = state.unlockedPlanets.has(p.id) || state.teacherMode;
+    const card = document.createElement('div');
+
+    if (isUnlocked) {
+      card.className = 'rounded-2xl p-3.5 bg-slate-900/90 border border-sky-400/35 flex flex-col justify-between';
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-title text-lg text-amber-300">${p.order}. ${p.emoji} ${p.name}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.type === 'terrestrial' ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">${p.typeLabel}</span>
+          </div>
+          <p class="text-xs text-slate-200 leading-relaxed mb-2.5">${p.desc}</p>
+        </div>
+        <div class="text-[11px] bg-slate-950/80 rounded-xl p-2 space-y-1 text-slate-300 border border-slate-800">
+          <div>📏 지름: <strong class="text-white">${p.diameterKm}</strong></div>
+          <div>🔄 공전: <strong class="text-white">${p.orbitPeriodText}</strong></div>
+          <div>🌙 위성: <strong class="text-white">${p.moonsText}</strong></div>
+        </div>
+      `;
+    } else {
+      card.className = 'rounded-2xl p-3.5 bg-slate-950/80 border border-dashed border-slate-700 flex flex-col items-center justify-center text-center min-h-[190px]';
+      card.innerHTML = `
+        <div class="text-3xl mb-1.5 opacity-50">🔒</div>
+        <div class="font-title text-base text-slate-400">${p.order}번째 행성</div>
+        <p class="text-xs text-slate-500 mt-1">3D 태양계 미션에서<br/>배치하면 도감이 열려요!</p>
+      `;
+    }
+    grid.appendChild(card);
+  });
+}
+
+/* =========================================================================
+   14. WINDOW ONLOAD INITIALIZATION
+   ========================================================================= */
+window.onload = function () {
+  initThreeJS();
+  initMissionState();
+  renderSchoolScaleTab();
+  initClassificationPlayground();
+  initPassportUI();
+  renderQuizQuestion();
+  animate();
+};
+</script>
+</body>
+</html>
