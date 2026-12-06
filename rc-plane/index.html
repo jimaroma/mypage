@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="light only" />
   <title>내 첫 RC 비행기 · PNP 조립 공방</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root { color-scheme: light only; }
@@ -238,54 +240,26 @@
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h2 class="font-jua text-base sm:text-lg text-blue-900">2. 스카이 서퍼 실사 조종기 & 3축 실험</h2>
-            <p class="text-xs text-slate-600">스틱을 움직여 실사 기체의 <strong>러더·엘리베이터·에일러론·프롭</strong>이 실제로 꺾이는 걸 봐요!</p>
+            <h2 class="font-jua text-base sm:text-lg text-blue-900">2. 스카이 서퍼 3D 조종기 & 3축 비행 실험</h2>
+            <p class="text-xs text-slate-600">화면을 <strong>손가락으로 돌려 360°</strong> 보면서, 스틱으로 러더·엘리베이터·에일러론을 움직여 봐요!</p>
           </div>
           <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-cam-reset" class="text-xs font-bold bg-sky-100 text-sky-900 px-2.5 py-1.5 rounded-xl border border-sky-300">🎥 시점 초기화</button>
             <button type="button" id="btn-reset-sticks" class="text-xs font-bold bg-slate-800 text-white px-3 py-1.5 rounded-xl hover:bg-slate-700">↺ 중립</button>
           </div>
         </div>
 
-        <!-- 비행기 실사 이미지 + 조종면 오버레이 SVG -->
-        <div class="bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 rounded-2xl p-3 border-2 border-sky-300 relative overflow-hidden space-y-2">
-          <div class="flex items-center justify-between text-[11px] font-bold text-slate-800">
+        <!-- Three.js 3D 비행기 캔버스 -->
+        <div class="bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 rounded-2xl p-2.5 border-2 border-sky-300 relative overflow-hidden space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 px-1">
             <span id="sim-status-badge" class="bg-white/95 px-2.5 py-0.5 rounded-full border border-sky-300">✈️ 수평 순항 중</span>
             <span id="sim-speed-badge" class="bg-amber-200 px-2.5 py-0.5 rounded-full text-slate-900">프로펠러: 0%</span>
           </div>
 
-          <div class="relative w-full max-w-md mx-auto rounded-xl overflow-hidden border-2 border-white shadow-md bg-slate-900">
-            <div id="plane-body" class="relative w-full transition-transform duration-75" style="transform-origin: center center;">
-              <img src="sky-surfer.jpg" alt="스카이 서퍼 1480mm 실사" class="w-full h-auto block select-none pointer-events-none" />
-              <!-- 실사 기체 조종면 위치에 맞춘 SVG 오버레이 (viewBox 1080 x 736 비율) -->
-              <svg viewBox="0 0 1000 680" class="absolute inset-0 w-full h-full pointer-events-none">
-                <!-- 왼쪽 에일러론 (날개 뒤쪽 테두리) -->
-                <polygon id="aileron-left" points="210,235 375,270 368,288 203,252" fill="#FACC15" fill-opacity="0.72" stroke="#1E3A8A" stroke-width="4" />
-                <!-- 오른쪽 에일러론 -->
-                <polygon id="aileron-right" points="585,365 775,455 765,474 575,382" fill="#FACC15" fill-opacity="0.72" stroke="#1E3A8A" stroke-width="4" />
-
-                <!-- 수평 꼬리날개 엘리베이터 (좌우) -->
-                <polygon id="elevator-flap" points="105,495 318,548 310,568 98,512" fill="#38BDF8" fill-opacity="0.75" stroke="#0C4A6E" stroke-width="4" />
-
-                <!-- 수직 꼬리날개 러더 (수직 힌지축 기준으로 좌우 꺾임 강조!) -->
-                <g id="rudder-group">
-                  <polygon id="rudder-flap" points="222,332 252,335 256,442 225,445" fill="#EF4444" fill-opacity="0.82" stroke="#FEF9C3" stroke-width="4" />
-                  <text id="rudder-arrow" x="238" y="318" text-anchor="middle" font-size="26" font-weight="bold" fill="#FEF08A" stroke="#0F172A" stroke-width="5" paint-order="stroke"></text>
-                </g>
-
-                <!-- 뒤쪽 푸셔 프로펠러 회전 효과 -->
-                <g id="propeller-group" transform="translate(442, 248)">
-                  <ellipse id="prop-blade" cx="0" cy="0" rx="52" ry="8" fill="#0F172A" fill-opacity="0.85" stroke="#F59E0B" stroke-width="3" />
-                  <circle cx="0" cy="0" r="9" fill="#F59E0B" stroke="#FFFFFF" stroke-width="3" />
-                </g>
-
-                <!-- 라벨 안내 -->
-                <g font-size="22" font-weight="bold" paint-order="stroke" stroke="#0F172A" stroke-width="5">
-                  <text x="235" y="220" fill="#FEF08A" text-anchor="middle">에일러론(L)</text>
-                  <text x="720" y="495" fill="#FEF08A" text-anchor="middle">에일러론(R)</text>
-                  <text x="155" y="595" fill="#7DD3FC" text-anchor="middle">엘리베이터</text>
-                  <text x="155" y="385" fill="#FCA5A5" text-anchor="middle">러더 👉</text>
-                </g>
-              </svg>
+          <div class="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden border-2 border-white shadow-inner bg-sky-300">
+            <canvas id="plane-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+            <div class="absolute bottom-2 left-2 bg-slate-900/65 text-white text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+              👆 드래그: 360° 자유 회전 · 핀치: 확대/축소
             </div>
           </div>
 
@@ -519,6 +493,9 @@
       Object.keys(sections).forEach(k => {
         sections[k].classList.toggle('hidden', k !== target);
       });
+      if (target === 'flight' && window.__resizePlane3D) {
+        setTimeout(window.__resizePlane3D, 30);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -548,16 +525,215 @@
       });
     });
 
-    // 3. 듀얼 조종기 스틱 시뮬레이터
+    // 3. 듀얼 조종기 스틱 + Three.js 3D 스카이 서퍼 시뮬레이터
     const stickState = { thr: 0, rud: 0, ele: 0, ail: 0 }; // thr: 0~100, others: -100~100
-    const planeBody = document.getElementById('plane-body');
-    const aileronLeft = document.getElementById('aileron-left');
-    const aileronRight = document.getElementById('aileron-right');
-    const elevatorFlap = document.getElementById('elevator-flap');
-    const rudderFlap = document.getElementById('rudder-flap');
-    const propBlade = document.getElementById('prop-blade');
     const simStatus = document.getElementById('sim-status-badge');
     const simSpeed = document.getElementById('sim-speed-badge');
+
+    // Three.js 3D 초기화
+    let planeGroup, aileronLPivot, aileronRPivot, elevatorPivot, rudderPivot, propGroup, groundGrid;
+    let scene, camera, renderer, controls;
+
+    function init3DPlane() {
+      const canvas = document.getElementById('plane-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7dd3fc);
+      scene.fog = new THREE.Fog(0xbae6fd, 12, 36);
+
+      const w = canvas.clientWidth || 340;
+      const h = canvas.clientHeight || 260;
+      camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+      camera.position.set(-4.2, 2.4, 4.6);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(w, h, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      controls = new THREE.OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 11;
+
+      // 조명
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 0.9);
+      sun.position.set(5, 10, 6);
+      scene.add(sun);
+
+      // 아래쪽 들판/활주로 그리드 (비행 속도감!)
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -3.2;
+      scene.add(ground);
+
+      groundGrid = new THREE.GridHelper(60, 30, 0x15803d, 0x22c55e);
+      groundGrid.position.y = -3.18;
+      scene.add(groundGrid);
+
+      // 구름 몇 개
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+      [[-5, 2.8, -6], [6, 3.2, -8], [0, 3.8, -11], [-8, 2.2, 3]].forEach(([cx, cy, cz]) => {
+        const cg = new THREE.Group();
+        [0, 0.7, -0.6].forEach((ox, i) => {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.65 - i * 0.1, 12, 12), cloudMat);
+          puff.position.set(ox, i === 0 ? 0.15 : 0, 0);
+          cg.add(puff);
+        });
+        cg.position.set(cx, cy, cz);
+        scene.add(cg);
+      });
+
+      // 스카이 서퍼 3D 기체 조립 (앞: -Z, 뒤: +Z, 위: +Y, 오른쪽: +X)
+      planeGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshPhongMaterial({ color: 0xf8fafc, shininess: 40 });
+      const blueMat = new THREE.MeshPhongMaterial({ color: 0x2563eb, shininess: 50 });
+      const canopyMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 100 });
+      const ailMat = new THREE.MeshPhongMaterial({ color: 0xfacc15 });
+      const eleMat = new THREE.MeshPhongMaterial({ color: 0x38bdf8 });
+      const rudMat = new THREE.MeshPhongMaterial({ color: 0xef4444 });
+      const darkMat = new THREE.MeshPhongMaterial({ color: 0x334155 });
+
+      // 동체 앞부분 & 꼬리 붐
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), whiteMat);
+      nose.scale.set(0.95, 0.9, 2.6);
+      nose.position.set(0, 0, -0.7);
+      planeGroup.add(nose);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), canopyMat);
+      canopy.scale.set(0.85, 0.8, 1.7);
+      canopy.position.set(0, 0.14, -0.75);
+      planeGroup.add(canopy);
+
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 2.1, 14), whiteMat);
+      boom.rotation.x = Math.PI / 2;
+      boom.position.set(0, 0.02, 0.6);
+      planeGroup.add(boom);
+
+      // 주날개 (1480mm 느낌의 긴 글라이더 날개 + 양끝 상반각!)
+      const centerWing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.52), whiteMat);
+      centerWing.position.set(0, 0.18, -0.2);
+      planeGroup.add(centerWing);
+
+      const tipGeo = new THREE.BoxGeometry(0.95, 0.055, 0.44);
+      const leftTip = new THREE.Mesh(tipGeo, blueMat);
+      leftTip.position.set(-1.52, 0.27, -0.18);
+      leftTip.rotation.z = -0.18; // 상반각!
+      planeGroup.add(leftTip);
+
+      const rightTip = new THREE.Mesh(tipGeo, blueMat);
+      rightTip.position.set(1.52, 0.27, -0.18);
+      rightTip.rotation.z = 0.18;
+      planeGroup.add(rightTip);
+
+      // 왼쪽/오른쪽 에일러론 (힌지 피벗!)
+      aileronLPivot = new THREE.Group();
+      aileronLPivot.position.set(-0.85, 0.18, 0.06);
+      const ailLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.045, 0.12), ailMat);
+      ailLMesh.position.set(0, 0, 0.06);
+      aileronLPivot.add(ailLMesh);
+      planeGroup.add(aileronLPivot);
+
+      aileronRPivot = new THREE.Group();
+      aileronRPivot.position.set(0.85, 0.18, 0.06);
+      const ailRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.045, 0.12), ailMat);
+      ailRMesh.position.set(0, 0, 0.06);
+      aileronRPivot.add(ailRMesh);
+      planeGroup.add(aileronRPivot);
+
+      // 날개 위쪽 뒤 푸셔 모터 포드 & 프로펠러!
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.36, 14), whiteMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(0, 0.34, 0.02);
+      planeGroup.add(pod);
+
+      propGroup = new THREE.Group();
+      propGroup.position.set(0, 0.34, 0.22);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.02), darkMat);
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 12), new THREE.MeshPhongMaterial({ color: 0xf59e0b }));
+      spinner.rotation.x = Math.PI / 2;
+      spinner.position.z = 0.05;
+      propGroup.add(blade, spinner);
+      planeGroup.add(propGroup);
+
+      // 수평 꼬리날개 + 엘리베이터 (피벗!)
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.28), whiteMat);
+      hStab.position.set(0, 0.05, 1.56);
+      planeGroup.add(hStab);
+
+      elevatorPivot = new THREE.Group();
+      elevatorPivot.position.set(0, 0.05, 1.70);
+      const eleMesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.038, 0.13), eleMat);
+      eleMesh.position.set(0, 0, 0.065);
+      elevatorPivot.add(eleMesh);
+      planeGroup.add(elevatorPivot);
+
+      // 수직 꼬리날개 + 빨간 러더 (수직 힌지축 피벗!)
+      const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.28), whiteMat);
+      vStab.position.set(0, 0.30, 1.55);
+      planeGroup.add(vStab);
+
+      rudderPivot = new THREE.Group();
+      rudderPivot.position.set(0, 0.30, 1.69);
+      const rudMesh = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.46, 0.16), rudMat);
+      rudMesh.position.set(0, 0, 0.08);
+      rudderPivot.add(rudMesh);
+      planeGroup.add(rudderPivot);
+
+      scene.add(planeGroup);
+
+      window.__resizePlane3D = () => {
+        const nw = canvas.clientWidth;
+        const nh = canvas.clientHeight;
+        if (!nw || !nh) return;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh, false);
+      };
+      window.addEventListener('resize', window.__resizePlane3D);
+
+      document.getElementById('btn-cam-reset').addEventListener('click', () => {
+        camera.position.set(-4.2, 2.4, 4.6);
+        controls.target.set(0, 0, 0);
+        controls.update();
+      });
+
+      let t = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        t += 0.03;
+        const { thr, rud, ele, ail } = stickState;
+
+        // 프로펠러 회전 & 들판 스크롤 (비행 속도감)
+        const speed = 0.02 + (thr / 100) * 0.45;
+        if (thr > 2) propGroup.rotation.z += speed * 1.6;
+        groundGrid.position.z = (groundGrid.position.z + speed * 0.4) % 2;
+
+        // 3D 조종면 힌지 꺾임
+        const ailRad = (ail / 100) * 0.55;
+        aileronLPivot.rotation.x = ailRad;
+        aileronRPivot.rotation.x = -ailRad;
+        elevatorPivot.rotation.x = (-ele / 100) * 0.55;
+        rudderPivot.rotation.y = (-rud / 100) * 0.65;
+
+        // 기체 자세 (롤·피치·요 + 약간의 비행 부유감)
+        const targetRoll = -(ail / 100) * 0.48;
+        const targetPitch = (-ele / 100) * 0.35;
+        const targetYaw = -(rud / 100) * 0.32;
+        planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.12;
+        planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.12;
+        planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.12;
+        planeGroup.position.y = Math.sin(t) * 0.06 + (thr / 100) * 0.18;
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+    init3DPlane();
 
     function updatePlaneVisual() {
       const { thr, rud, ele, ail } = stickState;
@@ -571,39 +747,6 @@
       }
 
       simSpeed.textContent = `프로펠러: ${Math.round(thr)}%`;
-      if (thr > 5) {
-        const dur = Math.max(0.06, 0.5 - (thr / 100) * 0.44);
-        propBlade.classList.add('prop-spin');
-        propBlade.style.animationDuration = `${dur}s`;
-      } else {
-        propBlade.classList.remove('prop-spin');
-      }
-
-      // 비행기 전체 자세 변환 (실사 이미지 살짝 기울기/이동)
-      const rollDeg = (ail / 100) * 14;
-      const shiftY = (ele / 100) * -10;
-      const shiftX = (rud / 100) * 12;
-      planeBody.style.transform = `translate(${shiftX}px, ${shiftY}px) rotate(${rollDeg}deg)`;
-
-      // 실사 오버레이 조종면 실제 꺾임 반영
-      const ailDy = (ail / 100) * 18;
-      aileronLeft.setAttribute('points', `210,${235 + ailDy} 375,${270 + ailDy} 368,${288 + ailDy} 203,${252 + ailDy}`);
-      aileronRight.setAttribute('points', `585,${365 - ailDy} 775,${455 - ailDy} 765,${474 - ailDy} 575,${382 - ailDy}`);
-
-      const eleDy = (ele / 100) * -18;
-      elevatorFlap.setAttribute('points', `105,${495 + eleDy} 318,${548 + eleDy} 310,${568 + eleDy} 98,${512 + eleDy}`);
-
-      // 러더: 수직 힌지축(x≈248)에서 뒤쪽 끝(x≈222)이 좌우로 확실히 꺾여 보이게!
-      const rudDx = (rud / 100) * 34;
-      rudderFlap.setAttribute('points', `${222 + rudDx},332 252,335 256,442 ${225 + rudDx},445`);
-      const rudderArrow = document.getElementById('rudder-arrow');
-      if (Math.abs(rud) < 10) {
-        rudderArrow.textContent = '';
-      } else if (rud > 0) {
-        rudderArrow.textContent = '➡️ 우회전';
-      } else {
-        rudderArrow.textContent = '⬅️ 좌회전';
-      }
 
       const msgs = [];
       if (thr > 20) msgs.push('추력 작동');
