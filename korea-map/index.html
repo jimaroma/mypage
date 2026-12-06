@@ -304,6 +304,11 @@
       }
     };
 
+    const REGIONS_ORDERED = [...REGIONS].sort((a, b) => {
+      const isCity = (c) => ['11','21','22','23','24','25','26','29'].includes(c) ? 1 : 0;
+      return isCity(a.code) - isCity(b.code);
+    });
+
     function getRegionByCode(code) {
       return REGIONS.find((r) => r.code === code) || REGIONS[0];
     }
@@ -339,7 +344,7 @@
 
     function renderExploreMap() {
       const svg = document.getElementById('explore-map-svg');
-      const pathsHtml = REGIONS.map((r) => {
+      const pathsHtml = REGIONS_ORDERED.map((r) => {
         const isSel = r.code === exploreSelectedCode;
         return `<path d="${r.d}" data-code="${r.code}"
           fill="${r.color}" fill-opacity="${isSel ? 0.96 : 0.72}"
@@ -347,7 +352,7 @@
           class="map-path explore-region" />`;
       }).join('');
 
-      const labelsHtml = exploreShowLabels ? REGIONS.map((r) => {
+      const labelsHtml = exploreShowLabels ? REGIONS_ORDERED.map((r) => {
         const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
         return labelBadgeHtml(r, fs);
       }).join('') : '';
@@ -449,7 +454,8 @@
       }
 
       const svg = document.getElementById('puzzle-map-svg');
-      const pathsHtml = REGIONS.map((r) => {
+      const sortedForPuzzle = [...REGIONS_ORDERED].sort((a, b) => (a.code === targetCode ? 1 : b.code === targetCode ? -1 : 0));
+      const pathsHtml = sortedForPuzzle.map((r) => {
         const isSolved = puzzleState.solved.has(r.code);
         const isTarget = r.code === targetCode && !isSolved;
         return `<path d="${r.d}" data-code="${r.code}"
@@ -459,7 +465,7 @@
           class="${isTarget ? 'target-pulse' : ''}" />`;
       }).join('');
 
-      const labelsHtml = REGIONS.filter((r) => puzzleState.solved.has(r.code)).map((r) => {
+      const labelsHtml = REGIONS_ORDERED.filter((r) => puzzleState.solved.has(r.code)).map((r) => {
         const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
         return labelBadgeHtml(r, fs);
       }).join('');
@@ -565,7 +571,8 @@
         : '지도에서 진한 빨간색으로 빛나는 곳은 어디일까요?';
 
       const svg = document.getElementById('quiz-map-svg');
-      svg.innerHTML = REGIONS.map((r) => {
+      const sortedForQuiz = [...REGIONS_ORDERED].sort((a, b) => (a.code === q.target.code ? 1 : b.code === q.target.code ? -1 : 0));
+      svg.innerHTML = sortedForQuiz.map((r) => {
         const isTarget = r.code === q.target.code;
         return `<path d="${r.d}" fill="${isTarget ? '#E11D48' : '#DBEAFE'}"
           fill-opacity="0.95"
