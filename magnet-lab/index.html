@@ -64,6 +64,12 @@
             <span id="comp-count" class="font-jua text-xs sm:text-sm text-sky-900 w-7 text-center">6개</span>
             <button type="button" id="btn-comp-plus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">+</button>
           </div>
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-300">
+            <span class="text-xs font-bold text-slate-700">🧲 크기</span>
+            <button type="button" id="btn-size-minus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">-</button>
+            <span id="mag-size-label" class="font-jua text-xs sm:text-sm text-rose-900 w-9 text-center">보통</span>
+            <button type="button" id="btn-size-plus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">+</button>
+          </div>
           <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-300 cursor-pointer">
             <input type="checkbox" id="chk-field" checked class="w-4 h-4 accent-sky-600 rounded" />
             <span>철가루 보기</span>
@@ -105,10 +111,17 @@
       { x: 0.33, y: 0.2 }, { x: 0.67, y: 0.82 }
     ];
 
+    const SIZE_STEPS = [
+      { scale: 0.7, label: '작게', power: 0.5 },
+      { scale: 1.0, label: '보통', power: 1.0 },
+      { scale: 1.4, label: '크게', power: 1.9 }
+    ];
+
     const state = {
       magnets: [
         { x: 0.35, y: 0.5, angle: 0, flipped: false }
       ],
+      magSizeIdx: 1,
       compasses: DEFAULT_COMPASSES.slice(0, 6).map(c => ({ ...c })),
       selectedIdx: 0,
       showField: true,
@@ -129,10 +142,11 @@
     // (px, py)에서의 자기장 벡터 계산
     function getFieldAt(px, py, w, h) {
       let bx = 0.04, by = -0.02; // 약한 지구 자기장 기본값
+      const { scale, power } = SIZE_STEPS[state.magSizeIdx];
       state.magnets.forEach((m) => {
         const mx = m.x * w;
         const my = m.y * h;
-        const halfLen = 42;
+        const halfLen = 42 * scale;
         const cos = Math.cos(m.angle);
         const sin = Math.sin(m.angle);
         const sign = m.flipped ? -1 : 1;
@@ -146,14 +160,14 @@
         const dnx = px - nx, dny = py - ny;
         const dn2 = Math.max(400, dnx * dnx + dny * dny);
         const dn = Math.sqrt(dn2);
-        bx += (dnx / (dn * dn2)) * 90000;
-        by += (dny / (dn * dn2)) * 90000;
+        bx += (dnx / (dn * dn2)) * 90000 * power;
+        by += (dny / (dn * dn2)) * 90000 * power;
 
         const dsx = px - sx, dsy = py - sy;
         const ds2 = Math.max(400, dsx * dsx + dsy * dsy);
         const ds = Math.sqrt(ds2);
-        bx -= (dsx / (ds * ds2)) * 90000;
-        by -= (dsy / (ds * ds2)) * 90000;
+        bx -= (dsx / (ds * ds2)) * 90000 * power;
+        by -= (dsy / (ds * ds2)) * 90000 * power;
       });
       return { bx, by, ang: Math.atan2(by, bx) };
     }
@@ -227,12 +241,14 @@
       });
 
       // 3. 막대자석 & 회전 손잡이 그리기
+      const magScale = SIZE_STEPS[state.magSizeIdx].scale;
       state.magnets.forEach((m, idx) => {
         const mx = m.x * w;
         const my = m.y * h;
         ctx.save();
         ctx.translate(mx, my);
         ctx.rotate(m.angle);
+        ctx.scale(magScale, magScale);
 
         if (idx === state.selectedIdx) {
           ctx.strokeStyle = '#F59E0B';
@@ -315,13 +331,14 @@
       const w = rect.width, h = rect.height;
 
       // 1) 자석 & 회전 핸들 먼저 확인
+      const magScale = SIZE_STEPS[state.magSizeIdx].scale;
       for (let i = state.magnets.length - 1; i >= 0; i--) {
         const m = state.magnets[i];
         const mx = m.x * w;
         const my = m.y * h;
-        const hx = mx + Math.sin(m.angle) * 38;
-        const hy = my - Math.cos(m.angle) * 38;
-        if (Math.hypot(px - hx, py - hy) < 18) {
+        const hx = mx + Math.sin(m.angle) * 38 * magScale;
+        const hy = my - Math.cos(m.angle) * 38 * magScale;
+        if (Math.hypot(px - hx, py - hy) < 18 * magScale) {
           state.dragMode = 'rotate';
           state.dragIdx = i;
           state.selectedIdx = i;
@@ -332,7 +349,7 @@
         const dx = px - mx, dy = py - my;
         const lx = dx * Math.cos(-m.angle) - dy * Math.sin(-m.angle);
         const ly = dx * Math.sin(-m.angle) + dy * Math.cos(-m.angle);
-        if (Math.abs(lx) < 60 && Math.abs(ly) < 26) {
+        if (Math.abs(lx) < 60 * magScale && Math.abs(ly) < 26 * magScale) {
           state.dragMode = 'move';
           state.dragIdx = i;
           state.selectedIdx = i;
@@ -437,6 +454,20 @@
         state.selectedIdx = 0;
         e.target.textContent = '➕ 두 번째 자석 추가';
       }
+      draw();
+    });
+
+    document.getElementById('btn-size-minus').addEventListener('click', () => {
+      if (state.magSizeIdx <= 0) return;
+      state.magSizeIdx--;
+      document.getElementById('mag-size-label').textContent = SIZE_STEPS[state.magSizeIdx].label;
+      draw();
+    });
+
+    document.getElementById('btn-size-plus').addEventListener('click', () => {
+      if (state.magSizeIdx >= SIZE_STEPS.length - 1) return;
+      state.magSizeIdx++;
+      document.getElementById('mag-size-label').textContent = SIZE_STEPS[state.magSizeIdx].label;
       draw();
     });
 
