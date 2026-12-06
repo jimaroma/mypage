@@ -99,7 +99,7 @@
           </label>
         </div>
 
-        <div id="explore-info-card" class="bg-[#FEF3C7] rounded-2xl border-2 border-[#F59E0B] px-3.5 py-2.5 mb-3 shadow-xs">
+        <div id="explore-info-card" class="bg-[#FEF3C7] rounded-2xl border-2 border-[#F59E0B] px-3.5 py-2.5 mb-3 shadow-xs min-h-[100px] sm:min-h-[88px] flex flex-col justify-center">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
             <div class="flex items-center gap-2">
               <h2 id="info-title" class="font-jua text-lg sm:text-xl text-[#78350F]">서울특별시</h2>
@@ -329,9 +329,10 @@
     let exploreSelectedCode = '11';
     let exploreShowLabels = true;
 
-    function labelBadgeHtml(r, fontSize) {
-      const w = r.short.length * (fontSize + 2) + 8;
-      const h = fontSize + 6;
+    function labelBadgeHtml(r) {
+      const fontSize = 10.5;
+      const w = 30;
+      const h = 16;
       return `
         <g class="pointer-events-none select-none">
           <rect x="${r.lx - w / 2}" y="${r.ly - h / 2 - 1}" width="${w}" height="${h}" rx="4"
@@ -352,10 +353,7 @@
           class="map-path explore-region" />`;
       }).join('');
 
-      const labelsHtml = exploreShowLabels ? REGIONS_ORDERED.map((r) => {
-        const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
-        return labelBadgeHtml(r, fs);
-      }).join('') : '';
+      const labelsHtml = exploreShowLabels ? REGIONS_ORDERED.map((r) => labelBadgeHtml(r)).join('') : '';
 
       svg.innerHTML = pathsHtml + dokdoSvgHtml() + labelsHtml;
 
@@ -465,10 +463,7 @@
           class="${isTarget ? 'target-pulse' : ''}" />`;
       }).join('');
 
-      const labelsHtml = REGIONS_ORDERED.filter((r) => puzzleState.solved.has(r.code)).map((r) => {
-        const fs = ['11','23','25','29','24','22','26','21'].includes(r.code) ? 9.5 : 11.5;
-        return labelBadgeHtml(r, fs);
-      }).join('');
+      const labelsHtml = REGIONS_ORDERED.filter((r) => puzzleState.solved.has(r.code)).map((r) => labelBadgeHtml(r)).join('');
 
       svg.innerHTML = pathsHtml + dokdoSvgHtml() + labelsHtml;
 
