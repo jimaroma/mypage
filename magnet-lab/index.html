@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>🧲 자석과 나침반 실험실</title>
+  <meta property="og:title" content="🧲 자석과 나침반 실험실" />
+  <meta property="og:description" content="자석을 움직여 나침반 바늘 회전과 N·S극 인력·척력, 철가루 자기장을 실험해 보세요!" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light only; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #F0F9FF;
+      background-image: radial-gradient(#BAE6FD 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    .btn-3d { transition: transform 0.08s ease; }
+    .btn-3d:active { transform: translateY(2px); }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-8">
+
+  <header class="bg-white/95 backdrop-blur border-b-2 border-sky-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-rose-600 text-[#FEF9C3] flex items-center justify-center text-xl shadow-xs shrink-0">🧲</div>
+        <div class="min-w-0">
+          <h1 class="font-jua text-lg sm:text-2xl text-slate-900 truncate">자석과 나침반 실험실</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">자석을 손가락으로 끌어 나침반 바늘과 철가루가 움직이는 모습을 관찰해요!</p>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-900 border border-sky-300 shrink-0">초등 3학년 과학</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-6 pt-3.5">
+    <div class="bg-white rounded-3xl border-2 border-sky-200 shadow-md p-3 sm:p-5">
+
+      <!-- 컨트롤 바 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-flip" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-rose-600 text-white border-b-2 border-rose-800">
+            🔄 N·S극 뒤집기
+          </button>
+          <button type="button" id="btn-second" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-sky-600 text-white border-b-2 border-sky-800">
+            ➕ 두 번째 자석 추가
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-300 cursor-pointer">
+            <input type="checkbox" id="chk-field" checked class="w-4 h-4 accent-sky-600 rounded" />
+            <span>철가루(자기장) 보기</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 상태 안내 배너 -->
+      <div id="mag-status" class="rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-sky-950 text-center">
+        👆 막대자석을 드래그해서 주변 나침반 바늘이 어떻게 돌아가는지 살펴보세요!
+      </div>
+
+      <!-- 실험 캔버스 -->
+      <div class="rounded-2xl border-2 border-slate-300 bg-[#FFFDF7] overflow-hidden mb-3">
+        <canvas id="mag-canvas" class="w-full h-[340px] sm:h-[400px] block cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <!-- 핵심 원리 요약 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+        <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-rose-950">
+          <b>🔴 빨간색 N극 & 🔵 파란색 S극:</b> 나침반의 빨간 바늘(N극)은 자석의 <b>S극 쪽</b>으로 끌려가고, <b>N극과는 서로 밀어내요!</b>
+        </div>
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-amber-950">
+          <b>✨ 철가루 자기장 선:</b> 눈에 보이지 않는 자석의 힘(자기력)이 양 극 주변에 둥글게 뻗어나가는 모습을 볼 수 있어요!
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('mag-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      magnets: [
+        { x: 0.35, y: 0.5, angle: 0, flipped: false }
+      ],
+      showField: true,
+      dragIdx: -1,
+      dragOffX: 0,
+      dragOffY: 0
+    };
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // (px, py)에서의 자기장 벡터 계산
+    function getFieldAt(px, py, w, h) {
+      let bx = 0.04, by = -0.02; // 약한 지구 자기장 기본값
+      state.magnets.forEach((m) => {
+        const mx = m.x * w;
+        const my = m.y * h;
+        const halfLen = 42;
+        const cos = Math.cos(m.angle);
+        const sin = Math.sin(m.angle);
+        const sign = m.flipped ? -1 : 1;
+
+        // N극(+1), S극(-1) 위치
+        const nx = mx - cos * halfLen * sign;
+        const ny = my - sin * halfLen * sign;
+        const sx = mx + cos * halfLen * sign;
+        const sy = my + sin * halfLen * sign;
+
+        const dnx = px - nx, dny = py - ny;
+        const dn2 = Math.max(400, dnx * dnx + dny * dny);
+        const dn = Math.sqrt(dn2);
+        bx += (dnx / (dn * dn2)) * 90000;
+        by += (dny / (dn * dn2)) * 90000;
+
+        const dsx = px - sx, dsy = py - sy;
+        const ds2 = Math.max(400, dsx * dsx + dsy * dsy);
+        const ds = Math.sqrt(ds2);
+        bx -= (dsx / (ds * ds2)) * 90000;
+        by -= (dsy / (ds * ds2)) * 90000;
+      });
+      return { bx, by, ang: Math.atan2(by, bx) };
+    }
+
+    function draw() {
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. 철가루(자기장 작은 선분 격자)
+      if (state.showField) {
+        const step = 28;
+        for (let gx = 20; gx < w - 10; gx += step) {
+          for (let gy = 20; gy < h - 10; gy += step) {
+            const { bx, by, ang } = getFieldAt(gx, gy, w, h);
+            const mag = Math.min(1, Math.hypot(bx, by) * 2.2);
+            ctx.save();
+            ctx.translate(gx, gy);
+            ctx.rotate(ang);
+            ctx.strokeStyle = `rgba(30, 58, 138, ${0.15 + mag * 0.55})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(-6, 0);
+            ctx.lineTo(6, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // 2. 나침반 6개 배치 (상/하 3개씩)
+      const compassSpots = [
+        [0.16, 0.2], [0.5, 0.16], [0.84, 0.2],
+        [0.16, 0.82], [0.5, 0.84], [0.84, 0.82]
+      ];
+      compassSpots.forEach(([cxp, cyp]) => {
+        const cx = cxp * w;
+        const cy = cyp * h;
+        const { ang } = getFieldAt(cx, cy, w, h);
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 바늘 회전
+        ctx.rotate(ang);
+        // N극 빨강
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(0, -5);
+        ctx.lineTo(0, 5);
+        ctx.closePath();
+        ctx.fill();
+        // S극 파랑
+        ctx.fillStyle = '#2563EB';
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(0, -5);
+        ctx.lineTo(0, 5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#0F172A';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 3. 막대자석 그리기
+      state.magnets.forEach((m, idx) => {
+        const mx = m.x * w;
+        const my = m.y * h;
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(m.angle);
+
+        const leftColor = m.flipped ? '#2563EB' : '#DC2626';
+        const rightColor = m.flipped ? '#DC2626' : '#2563EB';
+        const leftTxt = m.flipped ? 'S' : 'N';
+        const rightTxt = m.flipped ? 'N' : 'S';
+
+        ctx.fillStyle = leftColor;
+        ctx.fillRect(-54, -18, 54, 36);
+        ctx.fillStyle = rightColor;
+        ctx.fillRect(0, -18, 54, 36);
+
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(-54, -18, 108, 36);
+
+        ctx.fillStyle = '#FEF9C3';
+        ctx.font = 'bold 16px Jua, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(leftTxt, -27, 0);
+        ctx.fillText(rightTxt, 27, 0);
+        ctx.restore();
+      });
+
+      // 두 자석 인력/척력 판정
+      const banner = document.getElementById('mag-status');
+      if (state.magnets.length === 2) {
+        const m1 = state.magnets[0], m2 = state.magnets[1];
+        const dx = (m2.x - m1.x) * w;
+        const dy = (m2.y - m1.y) * h;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 170) {
+          const sameFacing = (m1.x < m2.x)
+            ? (m1.flipped === !m2.flipped)
+            : (m2.flipped === !m1.flipped);
+          if (sameFacing) {
+            banner.textContent = '💥 같은 극끼리 마주 봐서 서로 밀어내는 척력이 작용해요!';
+            banner.className = 'rounded-2xl bg-rose-50 border border-rose-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-rose-900 text-center';
+          } else {
+            banner.textContent = '🧲 다른 극끼리 마주 봐서 서로 끌어당기는 인력이 작용해요!';
+            banner.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-emerald-900 text-center';
+          }
+        } else {
+          banner.textContent = '👆 두 자석을 가까이 대어 인력과 척력을 확인해 보세요!';
+          banner.className = 'rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-sky-950 text-center';
+        }
+      } else {
+        banner.textContent = '👆 막대자석을 드래그해서 주변 나침반 바늘이 어떻게 돌아가는지 살펴보세요!';
+        banner.className = 'rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-sky-950 text-center';
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+      const w = rect.width, h = rect.height;
+      for (let i = state.magnets.length - 1; i >= 0; i--) {
+        const mx = state.magnets[i].x * w;
+        const my = state.magnets[i].y * h;
+        if (Math.abs(px - mx) < 62 && Math.abs(py - my) < 28) {
+          state.dragIdx = i;
+          state.dragOffX = px - mx;
+          state.dragOffY = py - my;
+          canvas.setPointerCapture(e.pointerId);
+          break;
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (state.dragIdx === -1) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left - state.dragOffX;
+      const py = e.clientY - rect.top - state.dragOffY;
+      state.magnets[state.dragIdx].x = Math.max(0.12, Math.min(0.88, px / rect.width));
+      state.magnets[state.dragIdx].y = Math.max(0.15, Math.min(0.85, py / rect.height));
+      draw();
+    });
+
+    window.addEventListener('pointerup', () => { state.dragIdx = -1; });
+
+    document.getElementById('btn-flip').addEventListener('click', () => {
+      state.magnets[0].flipped = !state.magnets[0].flipped;
+      draw();
+    });
+
+    document.getElementById('btn-second').addEventListener('click', (e) => {
+      if (state.magnets.length === 1) {
+        state.magnets.push({ x: 0.7, y: 0.5, angle: 0, flipped: false });
+        e.target.textContent = '➖ 두 번째 자석 빼기';
+      } else {
+        state.magnets.pop();
+        e.target.textContent = '➕ 두 번째 자석 추가';
+      }
+      draw();
+    });
+
+    document.getElementById('chk-field').addEventListener('change', (e) => {
+      state.showField = e.target.checked;
+      draw();
+    });
+
+    window.addEventListener('resize', () => { resize(); draw(); });
+    resize();
+    draw();
+  </script>
+</body>
+</html>
