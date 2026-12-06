@@ -1711,13 +1711,21 @@ function initSongMode() {
     updateSongVisuals();
   });
 
-  // 따라 불기용 세로형 9음 패드 렌더링 (높은 음이 위쪽 / 낮은 도가 아래쪽)
+  // 첫 곡 로드 (곡별 사용 계이름 패드도 selectSong 내부에서 함께 갱신)
+  selectSong('airplane');
+}
+
+function renderSongNotePads(song) {
   const songPadsContainer = document.getElementById('song-note-pads');
-  songPadsContainer.innerHTML = [...RECORDER_NOTES].reverse().map((note) => `
+  if (!songPadsContainer || !song) return;
+  const usedNoteIds = new Set(song.notes.map((item) => item.noteId));
+  const usedNotes = [...RECORDER_NOTES].reverse().filter((note) => usedNoteIds.has(note.id));
+
+  songPadsContainer.innerHTML = usedNotes.map((note) => `
     <button type="button" data-song-pad="${note.id}"
-      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-1.5 sm:py-2 px-2 sm:px-3 flex items-center justify-between shadow-sm select-none">
-      <span class="font-jua text-sm sm:text-lg leading-tight">${note.shortName}</span>
-      <span class="text-[9px] sm:text-xs font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded">
+      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-2 sm:py-2.5 px-2 sm:px-3 flex items-center justify-between gap-1 shadow-sm select-none">
+      <span class="font-jua text-sm sm:text-lg leading-tight whitespace-nowrap">${note.shortName}</span>
+      <span class="text-[9px] sm:text-xs font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded shrink-0">
         ${note.key}
       </span>
     </button>
@@ -1728,9 +1736,6 @@ function initSongMode() {
       handleSongInputNote(btn.dataset.songPad);
     });
   });
-
-  // 첫 곡 로드
-  selectSong('airplane');
 }
 
 function getCurrentSong() {
@@ -1756,6 +1761,7 @@ function selectSong(songId) {
 
   const song = getCurrentSong();
   document.getElementById('song-current-title').textContent = song.title;
+  renderSongNotePads(song);
 
   // 악보 음표 카드 생성
   const grid = document.getElementById('song-notes-grid');
