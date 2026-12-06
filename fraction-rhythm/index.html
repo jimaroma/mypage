@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>🎵 전체와 부분 · 분수 리듬 공방</title>
+  <meta property="og:title" content="🎵 전체와 부분 · 분수 리듬 공방" />
+  <meta property="og:description" content="가로 막대를 등분하여 분수와 음표 박자(리듬)를 함께 배우는 인터랙티브 웹앱" />
+  <meta property="og:image" content="https://jimaroma.github.io/mypage/bts.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #FFF9EE;
+      background-image: radial-gradient(#EBDCCB 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #3D2516;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    .btn-3d { transition: transform 0.1s ease; }
+    .btn-3d:active { transform: translateY(2px); }
+    .seg-card {
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    }
+    .seg-playing {
+      transform: scaleY(1.07);
+      filter: brightness(1.18);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.7);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-8">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white/95 backdrop-blur border-b-2 border-[#EADBC2] sticky top-0 z-30 shadow-xs">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-2xl shrink-0">
+          🎵
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-jua text-lg sm:text-2xl text-[#5D331A] truncate">전체와 부분 · 분수 리듬 공방</h1>
+          <p class="text-[11px] sm:text-xs text-stone-500 truncate">막대를 등분하면 분수가 음악 리듬으로 변신해요!</p>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
+        초등 3~4학년
+      </span>
+    </div>
+
+    <nav class="max-w-4xl mx-auto px-3 sm:px-6 pb-2.5">
+      <div class="grid grid-cols-2 gap-2 bg-[#F5EBDC] p-1 rounded-2xl border border-[#E5D2B5]">
+        <button type="button" data-tab="lab"
+          class="tab-btn font-jua text-sm sm:text-base py-2 px-2 rounded-xl bg-white text-[#5D331A] shadow-sm border border-amber-300 transition">
+          🎛️ 분수 리듬 만들기
+        </button>
+        <button type="button" data-tab="mission"
+          class="tab-btn font-jua text-sm sm:text-base py-2 px-2 rounded-xl text-stone-600 hover:bg-white/60 transition">
+          🎯 리듬 따라 만들기
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 pt-4">
+
+    <!-- ============================================================
+         탭 1: 분수 리듬 만들기
+         ============================================================ -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-3.5 sm:p-6">
+
+        <!-- 재생 컨트롤 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-amber-100">
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-play"
+              class="btn-3d px-4 py-2 rounded-2xl font-jua text-sm sm:text-base bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-xs">
+              ▶ 리듬 듣기
+            </button>
+            <button type="button" id="btn-stop"
+              class="btn-3d px-3.5 py-2 rounded-2xl font-jua text-sm sm:text-base bg-rose-500 text-white border-b-4 border-rose-700 shadow-xs hidden">
+              ⏹ 정지
+            </button>
+            <label class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-stone-700 bg-[#FAF3E3] px-2.5 py-1.5 rounded-xl border border-[#E5D2B5] cursor-pointer">
+              <input type="checkbox" id="chk-loop" checked class="w-4 h-4 accent-amber-600 rounded" />
+              <span>반복</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2 bg-[#FAF3E3] px-3 py-1.5 rounded-xl border border-[#E5D2B5]">
+            <span class="text-xs font-bold text-stone-600">빠르기</span>
+            <input type="range" id="bpm-slider" min="60" max="140" value="95" class="w-20 sm:w-28 accent-amber-600 cursor-pointer" />
+            <span id="bpm-label" class="font-jua text-xs sm:text-sm text-[#5D331A] w-14 text-right">95 BPM</span>
+          </div>
+        </div>
+
+        <!-- 동요 반주 합주 선택 -->
+        <div class="flex flex-wrap items-center gap-1.5 mb-3 bg-[#FFFDF7] px-3 py-2 rounded-2xl border border-[#E5D2B5]">
+          <span class="text-xs font-bold text-[#5D331A] mr-1">🎶 동요 합주:</span>
+          <button type="button" data-song="none" class="song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#D97706] text-[#FEF9C3]">🔇 비트만</button>
+          <button type="button" data-song="airplane" class="song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-stone-700 border border-amber-300">✈️ 비행기</button>
+          <button type="button" data-song="twinkle" class="song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-stone-700 border border-amber-300">⭐ 작은 별</button>
+          <button type="button" data-song="school" class="song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-stone-700 border border-amber-300">🏫 학교종</button>
+          <button type="button" data-song="bears" class="song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-stone-700 border border-amber-300">🐻 곰 세 마리</button>
+        </div>
+
+        <!-- 기준 막대 (전체 = 1) -->
+        <div class="mb-2">
+          <div class="flex items-center justify-between text-[11px] sm:text-xs font-bold text-stone-500 mb-1">
+            <span>📏 기준 막대 (전체 = 1 · 온음표 4박)</span>
+            <span id="formula-display" class="text-amber-800 font-jua text-xs sm:text-sm">1/2 + 1/4 + 1/4 = 1</span>
+          </div>
+          <div class="w-full h-7 rounded-xl bg-[#DBEAFE] border-2 border-[#3B82F6] flex items-center justify-center font-jua text-xs sm:text-sm text-[#1E3A8A]">
+            전체 (1)
+          </div>
+        </div>
+
+        <!-- 분수 리듬 막대 (인터랙티브) -->
+        <div class="relative mb-4">
+          <div id="rhythm-bar" class="w-full h-24 sm:h-28 rounded-2xl bg-[#F5EBDC] border-2 border-[#D6C2A3] p-1 flex gap-1 relative overflow-hidden">
+            <!-- JS 렌더링 -->
+          </div>
+          <!-- 재생 바(플레이헤드) -->
+          <div id="playhead" class="hidden absolute top-0 bottom-0 w-1 bg-[#E11D48] shadow-[0_0_8px_#E11D48] pointer-events-none z-20 rounded-full" style="left: 0%;"></div>
+        </div>
+
+        <!-- 선택한 조각 편집 패널 -->
+        <div class="bg-[#FFFDF7] rounded-2xl border-2 border-[#F59E0B] p-3.5 sm:p-4 mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#D97706] text-[#FEF9C3]">선택한 조각</span>
+              <span id="sel-info" class="font-jua text-base sm:text-lg text-[#5D331A]">1/2 (2분음표 · 2박)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-undo" class="btn-3d px-2.5 py-1 rounded-xl text-xs font-jua bg-stone-200 text-stone-800 border border-stone-300">
+                ↩️ 되돌리기
+              </button>
+              <button type="button" id="btn-reset-whole" class="btn-3d px-2.5 py-1 rounded-xl text-xs font-jua bg-amber-100 text-[#5D331A] border border-amber-300">
+                🔄 전체(1)로
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 등분(나누기) 버튼 -->
+            <div class="bg-[#FAF3E3] rounded-xl p-2.5 border border-[#E5D2B5]">
+              <div class="text-xs font-bold text-stone-600 mb-2">✂️ 선택한 조각 등분하기</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-split="2" class="split-btn btn-3d py-2 rounded-xl font-jua text-sm bg-[#2563EB] text-[#FEF9C3] border-b-2 border-[#1E3A8A]">
+                  ÷ 2등분
+                </button>
+                <button type="button" data-split="3" class="split-btn btn-3d py-2 rounded-xl font-jua text-sm bg-[#7C3AED] text-[#FEF9C3] border-b-2 border-[#5B21B6]">
+                  ÷ 3등분
+                </button>
+                <button type="button" data-split="4" class="split-btn btn-3d py-2 rounded-xl font-jua text-sm bg-[#0D9488] text-[#FEF9C3] border-b-2 border-[#115E59]">
+                  ÷ 4등분
+                </button>
+              </div>
+            </div>
+
+            <!-- 소리 바꾸기 버튼 -->
+            <div class="bg-[#FAF3E3] rounded-xl p-2.5 border border-[#E5D2B5]">
+              <div class="text-xs font-bold text-stone-600 mb-2">🔊 리듬 소리 바꾸기</div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <button type="button" data-snd="kick" class="snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-stone-800 border-2 border-amber-300">
+                  🥁 쿵
+                </button>
+                <button type="button" data-snd="snare" class="snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-stone-800 border-2 border-amber-300">
+                  🪘 따
+                </button>
+                <button type="button" data-snd="bell" class="snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-stone-800 border-2 border-amber-300">
+                  ✨ 딩
+                </button>
+                <button type="button" data-snd="rest" class="snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-stone-800 border-2 border-amber-300">
+                  🤫 쉼
+                </button>
+              </div>
+            </div>
+          </div>
+          <p id="lab-notice" class="text-xs font-bold text-rose-600 mt-2 min-h-[16px]"></p>
+        </div>
+
+        <!-- 추천 리듬 프리셋 -->
+        <div class="bg-[#FAF3E3] rounded-2xl border border-[#E5D2B5] p-3">
+          <div class="text-xs font-bold text-stone-600 mb-2">⚡ 바로 들어 보는 예시 리듬</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-preset="kung_ttatta" class="preset-btn btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-white border border-amber-300 text-[#5D331A] hover:bg-amber-50">
+              🥁 쿵~ 따따 (1/2 + 1/4 + 1/4)
+            </button>
+            <button type="button" data-preset="four" class="preset-btn btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-white border border-amber-300 text-[#5D331A] hover:bg-amber-50">
+              🎵 네 박자 (1/4 × 4)
+            </button>
+            <button type="button" data-preset="triplet" class="preset-btn btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-white border border-amber-300 text-[#5D331A] hover:bg-amber-50">
+              🎶 셋잇단 (1/3 × 3)
+            </button>
+            <button type="button" data-preset="fast" class="preset-btn btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-white border border-amber-300 text-[#5D331A] hover:bg-amber-50">
+              ⚡ 쿵 따 다다 쿵 (1/2 + 1/4 + 1/8 + 1/8)
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         탭 2: 리듬 따라 만들기 미션
+         ============================================================ -->
+    <section id="tab-mission" class="tab-panel hidden">
+      <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-3.5 sm:p-6 max-w-3xl mx-auto">
+        <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-100">
+          <span id="mission-badge" class="font-jua text-sm sm:text-base px-3 py-1 rounded-full bg-amber-100 text-[#5D331A] border border-amber-300">
+            미션 1 / 5
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-mission-listen"
+              class="btn-3d px-3.5 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-[#2563EB] text-[#FEF9C3] border-b-2 border-[#1E3A8A]">
+              🔊 목표 리듬 듣기
+            </button>
+            <button type="button" id="btn-mission-next"
+              class="btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-stone-200 text-stone-700 border border-stone-300">
+              다음 문제 →
+            </button>
+          </div>
+        </div>
+
+        <h3 id="mission-title" class="font-jua text-lg sm:text-xl text-center text-[#5D331A] mb-1">
+          목표: "쿵~ 따 따" 리듬을 만들어 보세요!
+        </h3>
+        <p id="mission-hint" class="text-xs sm:text-sm text-center text-stone-500 mb-3">
+          힌트: 전체를 2등분한 뒤, 오른쪽 1/2을 다시 2등분해 보세요!
+        </p>
+
+        <!-- 미션 막대 -->
+        <div id="mission-bar" class="w-full h-24 rounded-2xl bg-[#F5EBDC] border-2 border-[#D6C2A3] p-1 flex gap-1 mb-4"></div>
+
+        <!-- 미션 등분 버튼 -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <button type="button" data-msplit="2" class="msplit-btn btn-3d px-4 py-2 rounded-xl font-jua text-sm bg-[#2563EB] text-[#FEF9C3] border-b-2 border-[#1E3A8A]">
+            ✂️ ÷ 2등분
+          </button>
+          <button type="button" data-msplit="3" class="msplit-btn btn-3d px-4 py-2 rounded-xl font-jua text-sm bg-[#7C3AED] text-[#FEF9C3] border-b-2 border-[#5B21B6]">
+            ✂️ ÷ 3등분
+          </button>
+          <button type="button" id="btn-mission-play" class="btn-3d px-4 py-2 rounded-xl font-jua text-sm bg-emerald-500 text-white border-b-2 border-emerald-700">
+            ▶ 내 리듬 듣기
+          </button>
+          <button type="button" id="btn-mission-reset" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-sm bg-amber-100 text-[#5D331A] border border-amber-300">
+            🔄 초기화
+          </button>
+          <button type="button" id="btn-mission-check" class="btn-3d px-5 py-2 rounded-xl font-jua text-sm bg-[#D97706] text-[#FEF9C3] border-b-2 border-[#9A3412]">
+            ✅ 정답 확인
+          </button>
+        </div>
+
+        <div id="mission-feedback" class="text-center font-jua text-base sm:text-lg min-h-[28px]"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ============================================================
+    // Web Audio 리듬 신시사이저
+    // ============================================================
+    const audio = {
+      ctx: null,
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      trigger(soundType, durSec, idx) {
+        if (soundType === 'rest') return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const len = Math.min(Math.max(durSec * 0.85, 0.12), 1.4);
+
+        if (soundType === 'kick') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + Math.min(0.22, len));
+          g.gain.setValueAtTime(0.65, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + len);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + len + 0.02);
+        } else if (soundType === 'snare') {
+          // 톡 튀는 우드 스네어 ('따')
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+          g.gain.setValueAtTime(0.38, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.18, len));
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.2);
+
+          // 짧은 노이즈 버스트
+          const bufSize = Math.floor(ctx.sampleRate * 0.08);
+          const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
+          const noise = ctx.createBufferSource();
+          noise.buffer = buf;
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.22, now);
+          noise.connect(ng); ng.connect(ctx.destination);
+          noise.start(now);
+        } else if (soundType === 'bell') {
+          const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+          const freq = notes[idx % notes.length];
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + len);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + len + 0.02);
+        }
+      },
+      playMelody(freq, durSec) {
+        if (!freq) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + Math.max(durSec * 0.9, 0.14));
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(now); osc.stop(now + Math.max(durSec, 0.16));
+      },
+      playSuccess() {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = ctx.currentTime + i * 0.08;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.15, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t); osc.stop(t + 0.25);
+        });
+      }
+    };
+
+    const SOUND_META = {
+      kick: { label: '🥁 쿵', color: '#EF4444', border: '#991B1B', text: '#FEF9C3' },
+      snare: { label: '🪘 따', color: '#2563EB', border: '#1E3A8A', text: '#FEF9C3' },
+      bell: { label: '✨ 딩', color: '#10B981', border: '#065F46', text: '#FEF9C3' },
+      rest: { label: '🤫 쉼', color: '#CBD5E1', border: '#64748B', text: '#1E293B' }
+    };
+
+    function noteSymbol(num, den) {
+      const val = num / den;
+      if (Math.abs(val - 1) < 0.001) return { sym: '𝅝', name: '온음표 · 4박' };
+      if (Math.abs(val - 0.5) < 0.001) return { sym: '𝅗𝅥', name: '2분음표 · 2박' };
+      if (Math.abs(val - 0.25) < 0.001) return { sym: '𝅘𝅥', name: '4분음표 · 1박' };
+      if (Math.abs(val - 0.125) < 0.001) return { sym: '𝅘𝅥𝅮', name: '8분음표 · 반박' };
+      if (Math.abs(val - 1/3) < 0.01) return { sym: '𝅗𝅥³', name: '셋잇단음표' };
+      return { sym: '🎵', name: `${((val) * 4).toFixed(2).replace(/\.?0+$/, '')}박` };
+    }
+
+    // ============================================================
+    // 탭 1: 분수 리듬 공방 상태
+    // ============================================================
+    let nextId = 1;
+    function mkSeg(num, den, sound = 'kick') {
+      return { id: nextId++, num, den, sound };
+    }
+
+    // 동요 멜로디 데이터 (16분음표 1스텝 기준, 4마디 = 64스텝, 4박자 루프와 동기화)
+    const NF = { C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880.00, C6:1046.50 };
+    const SONGS = {
+      none: null,
+      airplane: [
+        [0,NF.E5,3],[3,NF.D5,1],[4,NF.C5,2],[6,NF.D5,2],[8,NF.E5,2],[10,NF.E5,2],[12,NF.E5,4],
+        [16,NF.D5,2],[18,NF.D5,2],[20,NF.D5,4],[24,NF.E5,2],[26,NF.G5,2],[28,NF.G5,4],
+        [32,NF.E5,3],[35,NF.D5,1],[36,NF.C5,2],[38,NF.D5,2],[40,NF.E5,2],[42,NF.E5,2],[44,NF.E5,4],
+        [48,NF.D5,2],[50,NF.D5,2],[52,NF.E5,2],[54,NF.D5,2],[56,NF.C5,8]
+      ],
+      twinkle: [
+        [0,NF.C5,2],[2,NF.C5,2],[4,NF.G5,2],[6,NF.G5,2],[8,NF.A5,2],[10,NF.A5,2],[12,NF.G5,4],
+        [16,NF.F5,2],[18,NF.F5,2],[20,NF.E5,2],[22,NF.E5,2],[24,NF.D5,2],[26,NF.D5,2],[28,NF.C5,4],
+        [32,NF.G5,2],[34,NF.G5,2],[36,NF.F5,2],[38,NF.F5,2],[40,NF.E5,2],[42,NF.E5,2],[44,NF.D5,4],
+        [48,NF.C5,2],[50,NF.C5,2],[52,NF.G5,2],[54,NF.G5,2],[56,NF.A5,2],[58,NF.A5,2],[60,NF.G5,4]
+      ],
+      school: [
+        [0,NF.G5,2],[2,NF.G5,2],[4,NF.A5,2],[6,NF.A5,2],[8,NF.G5,2],[10,NF.G5,2],[12,NF.E5,4],
+        [16,NF.G5,2],[18,NF.G5,2],[20,NF.E5,2],[22,NF.E5,2],[24,NF.D5,8],
+        [32,NF.G5,2],[34,NF.G5,2],[36,NF.A5,2],[38,NF.A5,2],[40,NF.G5,2],[42,NF.G5,2],[44,NF.E5,4],
+        [48,NF.G5,2],[50,NF.E5,2],[52,NF.D5,2],[54,NF.E5,2],[56,NF.C5,8]
+      ],
+      bears: [
+        [0,NF.C5,2],[2,NF.C5,1],[3,NF.C5,1],[4,NF.C5,2],[6,NF.C5,2],[8,NF.E5,2],[10,NF.G5,1],[11,NF.G5,1],[12,NF.E5,2],[14,NF.C5,2],
+        [16,NF.G5,1],[17,NF.G5,1],[18,NF.E5,2],[20,NF.G5,1],[21,NF.G5,1],[22,NF.E5,2],[24,NF.C5,2],[26,NF.C5,2],[28,NF.C5,4],
+        [32,NF.G5,2],[34,NF.G5,2],[36,NF.E5,2],[38,NF.C5,2],[40,NF.G5,2],[42,NF.G5,2],[44,NF.G5,4],
+        [48,NF.G5,2],[50,NF.G5,2],[52,NF.E5,2],[54,NF.C5,2],[56,NF.G5,2],[58,NF.G5,2],[60,NF.C5,4]
+      ]
+    };
+
+    const labState = {
+      segments: [mkSeg(1, 2, 'kick'), mkSeg(1, 4, 'snare'), mkSeg(1, 4, 'snare')],
+      history: [],
+      selectedId: null,
+      bpm: 95,
+      song: 'none',
+      playing: false,
+      rafId: null,
+      startTime: 0,
+      lastIdx: -1,
+      lastBar: -1,
+      lastSongStep: -1
+    };
+    labState.selectedId = labState.segments[0].id;
+
+    function pushHistory() {
+      labState.history.push(JSON.parse(JSON.stringify(labState.segments)));
+      if (labState.history.length > 20) labState.history.shift();
+    }
+
+    function renderLab() {
+      const bar = document.getElementById('rhythm-bar');
+      bar.innerHTML = labState.segments.map((seg, i) => {
+        const pct = (seg.num / seg.den) * 100;
+        const sm = SOUND_META[seg.sound];
+        const nm = noteSymbol(seg.num, seg.den);
+        const isSel = seg.id === labState.selectedId;
+        return `
+          <button type="button" data-id="${seg.id}" data-idx="${i}"
+            style="width: ${pct}%; background-color: ${sm.color}; border-color: ${isSel ? '#FDE047' : sm.border}; color: ${sm.text};"
+            class="seg-card h-full rounded-xl border-2 flex flex-col items-center justify-center overflow-hidden px-0.5 cursor-pointer relative ${isSel ? 'ring-2 ring-[#F59E0B]' : ''}">
+            <span class="text-base sm:text-xl leading-none">${nm.sym}</span>
+            <span class="font-jua text-xs sm:text-sm leading-tight mt-0.5">${seg.num}/${seg.den}</span>
+            <span class="text-[10px] sm:text-xs font-bold opacity-95 truncate max-w-full">${sm.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('.seg-card').forEach((el) => {
+        el.addEventListener('click', () => {
+          labState.selectedId = Number(el.dataset.id);
+          const seg = labState.segments.find((s) => s.id === labState.selectedId);
+          if (seg) audio.trigger(seg.sound, (60 / labState.bpm) * 4 * (seg.num / seg.den), Number(el.dataset.idx));
+          renderLab();
+        });
+      });
+
+      const sel = labState.segments.find((s) => s.id === labState.selectedId) || labState.segments[0];
+      if (sel) {
+        labState.selectedId = sel.id;
+        const nm = noteSymbol(sel.num, sel.den);
+        document.getElementById('sel-info').textContent = `${sel.num}/${sel.den} (${nm.name})`;
+      }
+      document.getElementById('formula-display').textContent =
+        labState.segments.map((s) => `${s.num}/${s.den}`).join(' + ') + ' = 1';
+
+      document.querySelectorAll('.snd-btn').forEach((b) => {
+        const active = sel && b.dataset.snd === sel.sound;
+        b.className = active
+          ? 'snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-[#D97706] text-[#FEF9C3] border-2 border-[#9A3412]'
+          : 'snd-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-stone-800 border-2 border-amber-300';
+      });
+    }
+
+    function splitSelected(parts) {
+      const notice = document.getElementById('lab-notice');
+      notice.textContent = '';
+      const idx = labState.segments.findIndex((s) => s.id === labState.selectedId);
+      if (idx === -1) return;
+      const seg = labState.segments[idx];
+      const newDen = seg.den * parts;
+      if (newDen > 16) {
+        notice.textContent = '1/16보다 더 작게 쪼개면 소리가 너무 빨라져서 16등분까지만 가능해요!';
+        return;
+      }
+      pushHistory();
+      const created = [];
+      for (let i = 0; i < parts; i++) {
+        const snd = i === 0 ? seg.sound : (seg.sound === 'kick' ? 'snare' : seg.sound);
+        created.push(mkSeg(seg.num, newDen, snd));
+      }
+      labState.segments.splice(idx, 1, ...created);
+      labState.selectedId = created[0].id;
+      renderLab();
+    }
+
+    function startPlay() {
+      audio.ensure();
+      labState.playing = true;
+      labState.lastIdx = -1;
+      labState.lastBar = -1;
+      labState.lastSongStep = -1;
+      labState.startTime = performance.now();
+      document.getElementById('btn-play').classList.add('hidden');
+      document.getElementById('btn-stop').classList.remove('hidden');
+      document.getElementById('playhead').classList.remove('hidden');
+
+      function tick(now) {
+        if (!labState.playing) return;
+        const barMs = (60 / labState.bpm) * 4 * 1000;
+        const elapsed = now - labState.startTime;
+        const loop = document.getElementById('chk-loop').checked;
+        if (!loop && elapsed >= barMs) {
+          stopPlay();
+          return;
+        }
+        const curBar = Math.floor(elapsed / barMs);
+        const frac = (elapsed % barMs) / barMs;
+        document.getElementById('playhead').style.left = `${frac * 100}%`;
+
+        let acc = 0;
+        let curIdx = 0;
+        for (let i = 0; i < labState.segments.length; i++) {
+          const w = labState.segments[i].num / labState.segments[i].den;
+          if (frac >= acc && frac < acc + w + 0.0001) {
+            curIdx = i;
+            break;
+          }
+          acc += w;
+        }
+
+        if (curIdx !== labState.lastIdx || curBar !== labState.lastBar) {
+          labState.lastIdx = curIdx;
+          labState.lastBar = curBar;
+          const seg = labState.segments[curIdx];
+          if (seg) {
+            audio.trigger(seg.sound, (barMs / 1000) * (seg.num / seg.den), curIdx);
+          }
+          document.querySelectorAll('#rhythm-bar .seg-card').forEach((el, idx) => {
+            el.classList.toggle('seg-playing', idx === curIdx);
+          });
+        }
+
+        // 동요 반주 멜로디 재생 (64스텝 = 4마디 주기)
+        const songData = SONGS[labState.song];
+        if (songData) {
+          const totalStep = Math.floor(((elapsed % (barMs * 4)) / (barMs * 4)) * 64);
+          if (totalStep !== labState.lastSongStep) {
+            labState.lastSongStep = totalStep;
+            const note = songData.find((n) => n[0] === totalStep);
+            if (note) {
+              audio.playMelody(note[1], (barMs / 1000 / 16) * note[2]);
+            }
+          }
+        }
+        labState.rafId = requestAnimationFrame(tick);
+      }
+      labState.rafId = requestAnimationFrame(tick);
+    }
+
+    function stopPlay() {
+      labState.playing = false;
+      if (labState.rafId) cancelAnimationFrame(labState.rafId);
+      document.getElementById('btn-play').classList.remove('hidden');
+      document.getElementById('btn-stop').classList.add('hidden');
+      document.getElementById('playhead').classList.add('hidden');
+      document.querySelectorAll('#rhythm-bar .seg-card').forEach((el) => el.classList.remove('seg-playing'));
+    }
+
+    // ============================================================
+    // 탭 2: 리듬 따라 만들기 미션
+    // ============================================================
+    const MISSIONS = [
+      {
+        title: '목표: "쿵~ 따 따" (1/2 + 1/4 + 1/4) 리듬 만들기',
+        hint: '힌트: 먼저 전체를 ÷2등분한 뒤, 오른쪽 1/2을 다시 ÷2등분해 보세요!',
+        target: [{ num: 1, den: 2, sound: 'kick' }, { num: 1, den: 4, sound: 'snare' }, { num: 1, den: 4, sound: 'snare' }]
+      },
+      {
+        title: '목표: "따 따 쿵~" (1/4 + 1/4 + 1/2) 리듬 만들기',
+        hint: '힌트: 전체를 ÷2등분한 뒤, 이번엔 왼쪽 1/2을 ÷2등분해 보세요!',
+        target: [{ num: 1, den: 4, sound: 'snare' }, { num: 1, den: 4, sound: 'snare' }, { num: 1, den: 2, sound: 'kick' }]
+      },
+      {
+        title: '목표: "딩 딩 딩" (1/3 + 1/3 + 1/3) 셋잇단 리듬 만들기',
+        hint: '힌트: 전체(1)를 한 번에 ÷3등분해 보세요!',
+        target: [{ num: 1, den: 3, sound: 'bell' }, { num: 1, den: 3, sound: 'bell' }, { num: 1, den: 3, sound: 'bell' }]
+      },
+      {
+        title: '목표: "쿵~ 딩 딩 딩 딩" (1/2 + 1/8×4) 리듬 만들기',
+        hint: '힌트: ÷2등분한 뒤, 오른쪽 1/2을 4등분(÷2 후 또 ÷2, 또는 두 번 쪼개기)!',
+        target: [
+          { num: 1, den: 2, sound: 'kick' },
+          { num: 1, den: 8, sound: 'bell' }, { num: 1, den: 8, sound: 'bell' },
+          { num: 1, den: 8, sound: 'bell' }, { num: 1, den: 8, sound: 'bell' }
+        ]
+      },
+      {
+        title: '목표: "쿵~ 따 다다" (1/2 + 1/4 + 1/8 + 1/8) 리듬 만들기',
+        hint: '힌트: 1/2 + 1/4 + 1/4을 만든 다음, 맨 마지막 1/4을 ÷2등분해 보세요!',
+        target: [
+          { num: 1, den: 2, sound: 'kick' }, { num: 1, den: 4, sound: 'snare' },
+          { num: 1, den: 8, sound: 'bell' }, { num: 1, den: 8, sound: 'bell' }
+        ]
+      }
+    ];
+
+    const missionState = {
+      idx: 0,
+      segments: [mkSeg(1, 1, 'kick')],
+      selectedId: null
+    };
+
+    function initMission(idx) {
+      missionState.idx = idx % MISSIONS.length;
+      missionState.segments = [mkSeg(1, 1, 'kick')];
+      missionState.selectedId = missionState.segments[0].id;
+      const m = MISSIONS[missionState.idx];
+      document.getElementById('mission-badge').textContent = `미션 ${missionState.idx + 1} / ${MISSIONS.length}`;
+      document.getElementById('mission-title').textContent = m.title;
+      document.getElementById('mission-hint').textContent = m.hint;
+      document.getElementById('mission-feedback').textContent = '';
+      renderMission();
+    }
+
+    function renderMission() {
+      const bar = document.getElementById('mission-bar');
+      bar.innerHTML = missionState.segments.map((seg) => {
+        const pct = (seg.num / seg.den) * 100;
+        const isSel = seg.id === missionState.selectedId;
+        return `
+          <button type="button" data-id="${seg.id}"
+            style="width: ${pct}%;"
+            class="mseg-card h-full rounded-xl border-2 flex flex-col items-center justify-center transition ${
+              isSel ? 'bg-[#D97706] text-[#FEF9C3] border-[#FDE047] ring-2 ring-[#F59E0B]' : 'bg-[#2563EB] text-[#FEF9C3] border-[#1E3A8A]'
+            }">
+            <span class="text-base sm:text-xl leading-none">${noteSymbol(seg.num, seg.den).sym}</span>
+            <span class="font-jua text-xs sm:text-sm mt-0.5">${seg.num}/${seg.den}</span>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('.mseg-card').forEach((el) => {
+        el.addEventListener('click', () => {
+          missionState.selectedId = Number(el.dataset.id);
+          renderMission();
+        });
+      });
+    }
+
+    function playSequence(segs) {
+      audio.ensure();
+      const barMs = 2400;
+      let acc = 0;
+      segs.forEach((s, i) => {
+        const delay = acc * barMs;
+        const dur = (s.num / s.den) * (barMs / 1000);
+        setTimeout(() => audio.trigger(s.sound || 'snare', dur, i), delay);
+        acc += s.num / s.den;
+      });
+    }
+
+    // ============================================================
+    // 초기화
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopPlay();
+          const t = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'tab-btn font-jua text-sm sm:text-base py-2 px-2 rounded-xl bg-white text-[#5D331A] shadow-sm border border-amber-300 transition'
+              : 'tab-btn font-jua text-sm sm:text-base py-2 px-2 rounded-xl text-stone-600 hover:bg-white/60 transition';
+          });
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${t}`).classList.remove('hidden');
+        });
+      });
+
+      document.getElementById('btn-play').addEventListener('click', startPlay);
+      document.getElementById('btn-stop').addEventListener('click', stopPlay);
+      document.querySelectorAll('.song-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          labState.song = b.dataset.song;
+          labState.lastSongStep = -1;
+          document.querySelectorAll('.song-btn').forEach((sb) => {
+            sb.className = sb === b
+              ? 'song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#D97706] text-[#FEF9C3]'
+              : 'song-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-stone-700 border border-amber-300';
+          });
+          if (labState.song !== 'none' && !labState.playing) startPlay();
+        });
+      });
+      document.getElementById('bpm-slider').addEventListener('input', (e) => {
+        labState.bpm = Number(e.target.value);
+        document.getElementById('bpm-label').textContent = `${labState.bpm} BPM`;
+      });
+
+      document.querySelectorAll('.split-btn').forEach((b) => {
+        b.addEventListener('click', () => splitSelected(Number(b.dataset.split)));
+      });
+
+      document.querySelectorAll('.snd-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const seg = labState.segments.find((s) => s.id === labState.selectedId);
+          if (!seg) return;
+          pushHistory();
+          seg.sound = b.dataset.snd;
+          audio.trigger(seg.sound, 0.3, 0);
+          renderLab();
+        });
+      });
+
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (!labState.history.length) return;
+        labState.segments = labState.history.pop();
+        labState.selectedId = labState.segments[0]?.id || null;
+        document.getElementById('lab-notice').textContent = '';
+        renderLab();
+      });
+
+      document.getElementById('btn-reset-whole').addEventListener('click', () => {
+        pushHistory();
+        labState.segments = [mkSeg(1, 1, 'kick')];
+        labState.selectedId = labState.segments[0].id;
+        document.getElementById('lab-notice').textContent = '';
+        renderLab();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          pushHistory();
+          const p = b.dataset.preset;
+          if (p === 'kung_ttatta') labState.segments = [mkSeg(1,2,'kick'), mkSeg(1,4,'snare'), mkSeg(1,4,'snare')];
+          else if (p === 'four') labState.segments = [mkSeg(1,4,'kick'), mkSeg(1,4,'snare'), mkSeg(1,4,'kick'), mkSeg(1,4,'snare')];
+          else if (p === 'triplet') labState.segments = [mkSeg(1,3,'bell'), mkSeg(1,3,'bell'), mkSeg(1,3,'bell')];
+          else if (p === 'fast') labState.segments = [mkSeg(1,2,'kick'), mkSeg(1,4,'snare'), mkSeg(1,8,'bell'), mkSeg(1,8,'bell')];
+          labState.selectedId = labState.segments[0].id;
+          document.getElementById('lab-notice').textContent = '';
+          renderLab();
+          if (!labState.playing) startPlay();
+        });
+      });
+
+      // 미션 이벤트
+      document.querySelectorAll('.msplit-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          const parts = Number(b.dataset.msplit);
+          const idx = missionState.segments.findIndex((s) => s.id === missionState.selectedId);
+          if (idx === -1) return;
+          const seg = missionState.segments[idx];
+          if (seg.den * parts > 16) return;
+          const created = Array.from({ length: parts }, () => mkSeg(seg.num, seg.den * parts, 'snare'));
+          missionState.segments.splice(idx, 1, ...created);
+          missionState.selectedId = created[0].id;
+          renderMission();
+        });
+      });
+
+      document.getElementById('btn-mission-listen').addEventListener('click', () => playSequence(MISSIONS[missionState.idx].target));
+      document.getElementById('btn-mission-play').addEventListener('click', () => playSequence(missionState.segments));
+      document.getElementById('btn-mission-reset').addEventListener('click', () => initMission(missionState.idx));
+      document.getElementById('btn-mission-next').addEventListener('click', () => initMission(missionState.idx + 1));
+      document.getElementById('btn-mission-check').addEventListener('click', () => {
+        const target = MISSIONS[missionState.idx].target;
+        const ok = missionState.segments.length === target.length &&
+          missionState.segments.every((s, i) => s.num === target[i].num && s.den === target[i].den);
+        const fb = document.getElementById('mission-feedback');
+        if (ok) {
+          audio.playSuccess();
+          fb.textContent = '정답이에요! 분수 리듬을 정확히 쪼갰어요! 🎉';
+          fb.className = 'text-center font-jua text-base sm:text-lg text-emerald-700';
+        } else {
+          fb.textContent = '조금 달라요! 목표 리듬을 다시 듣고 등분해 보세요.';
+          fb.className = 'text-center font-jua text-base sm:text-lg text-rose-700';
+        }
+      });
+
+      renderLab();
+      initMission(0);
+    });
+  </script>
+</body>
+</html>
