@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🪈 교실 리코더 · 계이름 연습기</title>
+<!-- Tailwind CSS CDN -->
+<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com/)"></script>
+<!-- Google Fonts: 둥글고 가독성 좋은 Jua 및 Noto Sans KR -->
+<link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com/)" />
+<link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com/)" crossorigin />
+<link href="[https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap](https://fonts.googleapis.com/css2?family=Jua&family=Noto%20Sans%20KR%3Awght%40400%3B500%3B700%3B900&display=swap)" rel="stylesheet" />
+<script>
+tailwind.config = {
+theme: {
+extend: {
+fontFamily: {
+jua: ['"Jua"', 'sans-serif'],
+sans: ['"Noto Sans KR"', 'sans-serif'],
+},
+colors: {
+cream: '#FFFDF7',
+warmBg: '#FAF3E3',
+woodLight: '#E5B880',
+woodMid: '#B97A45',
+woodDark: '#6B3E26',
+mintSoft: '#E2F6F0',
+mintAccent: '#14B8A6',
+skySoft: '#E0F2FE',
+skyAccent: '#0284C7',
+coralSoft: '#FFE4E6',
+coralAccent: '#F43F5E',
+}
+}
+}
+};
+</script>
+<style>
+body {
+background-color: #FFFDF7;
+background-image: radial-gradient(#E9DEC8 1px, transparent 1px);
+background-size: 24px 24px;
+color: #3E2723;
+user-select: none;
+-webkit-tap-highlight-color: transparent;
+}
+/* 부드러운 버튼 입체 효과 */
+.btn-3d {
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+}
+.btn-3d:active, .btn-3d.is-pressed {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2) !important;
+}
+
+/* 따라 불기 현재 음표 반짝임 애니메이션 */
+@keyframes pulseNote {
+  0%, 100% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35);
+  }
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.15);
+  }
+}
+.active-target-note {
+  animation: pulseNote 1.2s infinite ease-in-out;
+}
+
+/* 오답 흔들림 애니메이션 */
+@keyframes shakeError {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.shake-anim {
+  animation: shakeError 0.38s ease-in-out;
+}
+
+/* 축하 꽃가루 애니메이션 */
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(420px) rotate(720deg); opacity: 0; }
+}
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  animation: confettiFall 2.4s ease-out forwards;
+}
+
+/* 커스텀 스크롤바 (악보 영역) */
+.sheet-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+.sheet-scroll::-webkit-scrollbar-track {
+  background: #F5ECD8;
+  border-radius: 999px;
+}
+.sheet-scroll::-webkit-scrollbar-thumb {
+  background: #C99A6B;
+  border-radius: 999px;
+}
+</style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+<!-- ==================== 상단 헤더 ==================== -->
+<header class="bg-gradient-to-r from-[#FFF8EB] via-[#FFFDF7] to-[#F3FAF8] border-b-2 border-[#E6D5B8] shadow-sm sticky top-0 z-30">
+<div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+<!-- 앱 타이틀 & 부제 -->
+<div class="flex items-center gap-2.5">
+<div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-2xl sm:text-3xl shadow-inner">
+🪈
+</div>
+<div>
+<h1 class="font-jua text-xl sm:text-2xl md:text-3xl text-[#5D331A] tracking-tight leading-tight">
+교실 리코더 · 계이름 연습기
+</h1>
+<p class="text-xs sm:text-sm text-[#8C5A3C] font-medium">
+운지법을 눌러 소리를 듣고 동요를 따라 연주해 보아요!
+</p>
+</div>
+</div>
+  <!-- 우측 컨트롤 버튼 그룹 -->
+  <div class="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+    <!-- 소리 ON/OFF -->
+    <button id="btn-sound-toggle" type="button"
+      class="btn-3d px-3 py-2 rounded-xl font-jua text-sm sm:text-base bg-emerald-500 text-white border-b-4 border-emerald-700 shadow flex items-center gap-1.5">
+      <span id="sound-icon">🔊</span>
+      <span id="sound-label">소리 ON</span>
+    </button>
+
+    <!-- 메트로놈 ON/OFF + 박자 램프 -->
+    <button id="btn-metro-toggle" type="button"
+      class="btn-3d px-3 py-2 rounded-xl font-jua text-sm sm:text-base bg-amber-100 text-[#6B3E26] border-2 border-amber-300 border-b-4 shadow flex items-center gap-2">
+      <span>🎵</span>
+      <span id="metro-label">메트로놈 OFF</span>
+      <!-- 4박자 LED 램프 -->
+      <span id="metro-lamps" class="hidden sm:inline-flex items-center gap-1 ml-0.5">
+        <span class="metro-dot w-2.5 h-2.5 rounded-full bg-amber-300 transition-transform"></span>
+        <span class="metro-dot w-2.5 h-2.5 rounded-full bg-amber-300 transition-transform"></span>
+        <span class="metro-dot w-2.5 h-2.5 rounded-full bg-amber-300 transition-transform"></span>
+        <span class="metro-dot w-2.5 h-2.5 rounded-full bg-amber-300 transition-transform"></span>
+      </span>
+    </button>
+
+    <!-- 운지표 전체 보기 모달 버튼 -->
+    <button id="btn-open-chart" type="button"
+      class="btn-3d px-3 py-2 rounded-xl font-jua text-sm sm:text-base bg-sky-500 text-white border-b-4 border-sky-700 shadow flex items-center gap-1.5">
+      <span>📖</span>
+      <span>운지표 전체 보기</span>
+    </button>
+  </div>
+</div>
+
+<!-- 3개 메인 모드 탭 내비게이션 -->
+<nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 pt-1">
+  <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-[#F3E7D3] p-1.5 rounded-2xl border border-[#DFC9A6]">
+    <button data-tab="free" type="button"
+      class="tab-btn font-jua text-sm sm:text-lg py-2 sm:py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 bg-white text-[#5D331A] shadow-md border-2 border-amber-400">
+      <span>🎹</span>
+      <span class="truncate">자유 연주 & 운지 익히기</span>
+    </button>
+    <button data-tab="song" type="button"
+      class="tab-btn font-jua text-sm sm:text-lg py-2 sm:py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 text-[#7B5237] hover:bg-white/60">
+      <span>🎶</span>
+      <span class="truncate">동요 따라 연주</span>
+    </button>
+    <button data-tab="quiz" type="button"
+      class="tab-btn font-jua text-sm sm:text-lg py-2 sm:py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 text-[#7B5237] hover:bg-white/60">
+      <span>👂</span>
+      <span class="truncate">계이름 청음 퀴즈</span>
+    </button>
+  </div>
+</nav>
+</header>
+<!-- 토스트 안내 메시지 박스 (alert 대체) -->
+<div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+<div id="toast-text" class="bg-[#4A2B18] text-white font-jua text-base sm:text-lg px-5 py-2.5 rounded-full shadow-xl border-2 border-amber-300">
+안내 메시지
+</div>
+</div>
+<!-- ==================== 메인 콘텐츠 영역 ==================== -->
+<main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5">
+<!-- ============================================================
+     탭 ①: 자유 연주 & 운지 익히기
+     ============================================================ -->
+<section id="tab-free" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+  <!-- 좌측: 세로형 바로크식 소프라노 리코더 SVG 모형 (5칸) -->
+  <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-5 flex flex-col items-center justify-between relative">
+    <div class="w-full flex items-center justify-between mb-1">
+      <span class="font-jua text-base sm:text-lg text-[#6B3E26] bg-amber-100 px-3 py-1 rounded-full border border-amber-300">
+        바로크식(영국식) 운지
+      </span>
+      <button id="btn-reset-holes" type="button"
+        class="text-xs sm:text-sm font-bold text-[#8C5A3C] hover:text-[#5D331A] bg-[#FAF3E3] hover:bg-amber-100 px-3 py-1.5 rounded-xl border border-[#DFC9A6] transition">
+        🔄 구멍 모두 열기
+      </button>
+    </div>
+
+    <p class="text-xs sm:text-sm text-stone-500 text-center mb-2">
+      구멍을 직접 눌러 막거나 아래 계이름 버튼을 눌러보세요!
+    </p>
+
+    <!-- 리코더 SVG + 왼손/오른손 가이드 래퍼 -->
+    <div class="w-full flex items-center justify-center my-auto py-1">
+      <svg id="free-recorder-svg" viewBox="0 0 320 490" class="w-full max-w-[290px] sm:max-w-[310px] h-auto drop-shadow-md">
+        <defs>
+          <!-- 따뜻한 메이플/배나무 우드 그라데이션 -->
+          <linearGradient id="woodBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#C88A4B" />
+            <stop offset="28%" stop-color="#F2C994" />
+            <stop offset="55%" stop-color="#E3AC6B" />
+            <stop offset="85%" stop-color="#B97638" />
+            <stop offset="100%" stop-color="#9A5C25" />
+          </linearGradient>
+          <linearGradient id="woodRingGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#8A4F1E" />
+            <stop offset="45%" stop-color="#D99B5A" />
+            <stop offset="100%" stop-color="#6E3B12" />
+          </linearGradient>
+        </defs>
+
+        <!-- 리코더 취구(윗부분) -->
+        <path d="M142,14 L178,14 L184,82 L136,82 Z" fill="url(#woodBodyGrad)" stroke="#7C471E" stroke-width="2.5" stroke-linejoin="round" />
+        <!-- 취구 바람길(라비움 창) -->
+        <rect x="151" y="52" width="18" height="15" rx="3" fill="#4A250C" stroke="#7C471E" stroke-width="1.5" />
+        <polygon points="151,52 169,52 166,44 154,44" fill="#8E5224" />
+
+        <!-- 윗관 장식 링 -->
+        <rect x="131" y="80" width="58" height="12" rx="6" fill="url(#woodRingGrad)" stroke="#6B3A14" stroke-width="2" />
+
+        <!-- 리코더 본체 몸통 -->
+        <rect x="137" y="92" width="46" height="295" rx="6" fill="url(#woodBodyGrad)" stroke="#7C471E" stroke-width="2.5" />
+
+        <!-- 가운뎃관 연결 링 -->
+        <rect x="132" y="242" width="56" height="11" rx="5.5" fill="url(#woodRingGrad)" stroke="#6B3A14" stroke-width="2" />
+
+        <!-- 아랫관 벨(나팔관) -->
+        <rect x="131" y="387" width="58" height="12" rx="6" fill="url(#woodRingGrad)" stroke="#6B3A14" stroke-width="2" />
+        <path d="M136,399 L184,399 L192,456 Q160,468 128,456 Z" fill="url(#woodBodyGrad)" stroke="#7C471E" stroke-width="2.5" />
+        <ellipse cx="160" cy="458" rx="31" ry="6" fill="#5D3010" opacity="0.55" />
+
+        <!-- 손 위치 안내 브래킷 (왼손 1~3 / 오른손 4~7) -->
+        <!-- 왼손 영역 표시 -->
+        <rect x="202" y="106" width="106" height="126" rx="14" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="255" y="126" text-anchor="middle" font-family="Jua" font-size="15" fill="#E11D48">✋ 왼손</text>
+        <text x="255" y="148" text-anchor="middle" font-size="12" font-weight="700" fill="#9F1239">1번 · 검지</text>
+        <text x="255" y="182" text-anchor="middle" font-size="12" font-weight="700" fill="#9F1239">2번 · 중지</text>
+        <text x="255" y="216" text-anchor="middle" font-size="12" font-weight="700" fill="#9F1239">3번 · 약지</text>
+
+        <!-- 오른손 영역 표시 -->
+        <rect x="202" y="256" width="106" height="156" rx="14" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="255" y="276" text-anchor="middle" font-family="Jua" font-size="15" fill="#0F766E">🤚 오른손</text>
+        <text x="255" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#115E59">4번 · 검지</text>
+        <text x="255" y="332" text-anchor="middle" font-size="12" font-weight="700" fill="#115E59">5번 · 중지</text>
+        <text x="255" y="366" text-anchor="middle" font-size="12" font-weight="700" fill="#115E59">6번 · 약지</text>
+        <text x="255" y="400" text-anchor="middle" font-size="12" font-weight="700" fill="#115E59">7번 · 새끼</text>
+
+        <!-- 뒤 엄지 구멍(0번) 왼쪽 배치 -->
+        <rect x="14" y="96" width="102" height="76" rx="16" fill="#FFFBEB" stroke="#FCD34D" stroke-width="2" />
+        <text x="65" y="116" text-anchor="middle" font-family="Jua" font-size="14" fill="#B45309">뒤 구멍 (0번)</text>
+        <text x="65" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#92400E">왼손 엄지</text>
+        <line x1="116" y1="138" x2="137" y2="138" stroke="#D97706" stroke-width="2" stroke-dasharray="3 3" />
+
+        <!-- 인터랙티브 구멍 0~7번 그룹 (JS에서 상태 업데이트 및 클릭 바인딩) -->
+        <!-- 0번: 뒤 엄지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="0">
+          <circle cx="65" cy="138" r="14" fill="#FFFDF7" stroke="#F59E0B" stroke-width="3.5" class="hole-circle" />
+          <text x="65" y="143" text-anchor="middle" font-family="Jua" font-size="13" fill="#78350F" class="hole-num pointer-events-none">0</text>
+        </g>
+
+        <!-- 1번: 왼손 검지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="1">
+          <circle cx="160" cy="144" r="12.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="3" class="hole-circle" />
+          <text x="160" y="149" text-anchor="middle" font-family="Jua" font-size="12" fill="#881337" class="hole-num pointer-events-none">1</text>
+        </g>
+
+        <!-- 2번: 왼손 중지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="2">
+          <circle cx="160" cy="178" r="12.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="3" class="hole-circle" />
+          <text x="160" y="183" text-anchor="middle" font-family="Jua" font-size="12" fill="#881337" class="hole-num pointer-events-none">2</text>
+        </g>
+
+        <!-- 3번: 왼손 약지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="3">
+          <circle cx="160" cy="212" r="12.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="3" class="hole-circle" />
+          <text x="160" y="217" text-anchor="middle" font-family="Jua" font-size="12" fill="#881337" class="hole-num pointer-events-none">3</text>
+        </g>
+
+        <!-- 4번: 오른손 검지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="4">
+          <circle cx="160" cy="294" r="12.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="3" class="hole-circle" />
+          <text x="160" y="299" text-anchor="middle" font-family="Jua" font-size="12" fill="#134E4A" class="hole-num pointer-events-none">4</text>
+        </g>
+
+        <!-- 5번: 오른손 중지 -->
+        <g class="hole-toggle cursor-pointer" data-hole="5">
+          <circle cx="160" cy="328" r="12.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="3" class="hole-circle" />
+          <text x="160" y="333" text-anchor="middle" font-family="Jua" font-size="12" fill="#134E4A" class="hole-num pointer-events-none">5</text>
+        </g>
+
+        <!-- 6번: 오른손 약지 (더블홀 표현) -->
+        <g class="hole-toggle cursor-pointer" data-hole="6">
+          <rect x="146" y="352" width="28" height="20" rx="10" fill="#FFFDF7" stroke="#14B8A6" stroke-width="3" class="hole-circle" />
+          <circle cx="154" cy="362" r="2.2" fill="#94A3B8" class="double-dot pointer-events-none" />
+          <circle cx="166" cy="362" r="2.2" fill="#94A3B8" class="double-dot pointer-events-none" />
+          <text x="160" y="366" text-anchor="middle" font-family="Jua" font-size="11" fill="#134E4A" class="hole-num pointer-events-none">6</text>
+        </g>
+
+        <!-- 7번: 오른손 새끼 (더블홀 표현) -->
+        <g class="hole-toggle cursor-pointer" data-hole="7">
+          <rect x="148" y="394" width="28" height="20" rx="10" fill="#FFFDF7" stroke="#14B8A6" stroke-width="3" class="hole-circle" />
+          <circle cx="156" cy="404" r="2.2" fill="#94A3B8" class="double-dot pointer-events-none" />
+          <circle cx="168" cy="404" r="2.2" fill="#94A3B8" class="double-dot pointer-events-none" />
+          <text x="162" y="408" text-anchor="middle" font-family="Jua" font-size="11" fill="#134E4A" class="hole-num pointer-events-none">7</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 범례 -->
+    <div class="w-full flex items-center justify-center gap-4 text-xs sm:text-sm font-bold pt-2 border-t border-amber-100">
+      <span class="flex items-center gap-1.5">
+        <span class="w-4 h-4 rounded-full bg-[#291D18] inline-block border border-stone-700"></span>
+        막은 구멍
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-4 h-4 rounded-full bg-[#FFFDF7] inline-block border-2 border-stone-400"></span>
+        연 구멍
+      </span>
+    </div>
+  </div>
+
+  <!-- 우측: 실시간 오선보 + 계이름/손가락 설명 + 9음 피아노 건반 패드 (7칸) -->
+  <div class="lg:col-span-7 flex flex-col gap-4 justify-between">
+
+    <!-- 상단 카드: 오선보 & 현재 음 정보 -->
+    <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-6">
+      <div class="flex flex-col md:flex-row items-center gap-4 sm:gap-6">
+
+        <!-- 높은음자리표 오선보 SVG -->
+        <div class="w-full md:w-1/2 bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-3 flex flex-col items-center">
+          <span class="text-xs font-bold text-[#8C5A3C] mb-1">🎼 오선보 자리</span>
+          <svg id="free-staff-svg" viewBox="0 0 260 155" class="w-full max-w-[250px] h-auto">
+            <!-- 오선 5줄 (위에서 아래로: 5째줄 y=36, 4째줄 y=52, 3째줄 y=68, 2째줄 y=84, 1째줄 y=100) -->
+            <line x1="20" y1="36" x2="240" y2="36" stroke="#78716C" stroke-width="1.8" />
+            <line x1="20" y1="52" x2="240" y2="52" stroke="#78716C" stroke-width="1.8" />
+            <line x1="20" y1="68" x2="240" y2="68" stroke="#78716C" stroke-width="1.8" />
+            <line x1="20" y1="84" x2="240" y2="84" stroke="#78716C" stroke-width="1.8" />
+            <line x1="20" y1="100" x2="240" y2="100" stroke="#78716C" stroke-width="1.8" />
+
+            <!-- 높은음자리표 장식 텍스트/패스 -->
+            <text x="30" y="96" font-size="78" font-family="serif" fill="#5D331A">𝄞</text>
+
+            <!-- 가온 도(C5) 아래 덧줄 (필요할 때만 표시) -->
+            <line id="free-ledger-line" x1="136" y1="116" x2="178" y2="116" stroke="#E11D48" stroke-width="2.5" class="hidden" />
+
+            <!-- 음표 그룹 -->
+            <g id="free-note-head-group" transform="translate(157, 84)">
+              <!-- 음표 기둥 -->
+              <line id="free-note-stem" x1="10" y1="0" x2="10" y2="-40" stroke="#E11D48" stroke-width="3" stroke-linecap="round" />
+              <!-- 음표 머리 -->
+              <ellipse cx="0" cy="0" rx="11.5" ry="8.5" transform="rotate(-18)" fill="#E11D48" />
+              <!-- 음표 옆 계이름 라벨 -->
+              <text id="free-staff-note-label" x="24" y="6" font-family="Jua" font-size="20" fill="#E11D48">솔</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 현재 선택된 음 & 손가락 안내 카드 -->
+        <div class="w-full md:w-1/2 flex flex-col justify-center items-center md:items-start text-center md:text-left">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">
+              현재 계이름
+            </span>
+            <span id="free-baroque-badge" class="hidden text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300">
+              ⭐ 바로크식 주의!
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-2.5 my-1">
+            <h2 id="free-note-name" class="font-jua text-5xl sm:text-6xl text-[#5D331A]">솔</h2>
+            <span id="free-note-code" class="font-jua text-xl sm:text-2xl text-amber-600">(G5)</span>
+          </div>
+
+          <!-- 손가락 설명 박스 -->
+          <div class="w-full bg-[#FAF3E3] rounded-2xl p-3.5 border border-[#E5D2B5] mt-2">
+            <p class="text-xs font-bold text-[#8C5A3C] mb-1">✋ 이렇게 막아 보세요!</p>
+            <p id="free-finger-desc" class="font-jua text-base sm:text-lg text-[#4A2B18] leading-snug">
+              왼손 엄지(0) · 1 · 2 · 3번을 막아요!
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 카드: 9개 큰 계이름 연주 버튼 (마우스/터치 홀드 + PC 키보드 지원) -->
+    <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-5 flex-1 flex flex-col justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h3 class="font-jua text-lg sm:text-xl text-[#5D331A] flex items-center gap-1.5">
+          <span>🎹 계이름 버튼 눌러 소리 내기</span>
+        </h3>
+        <span class="text-xs sm:text-sm text-stone-500 bg-stone-100 px-3 py-1 rounded-full font-medium">
+          누르고 있으면 소리가 이어져요! (키보드 A ~ L)
+        </span>
+      </div>
+
+      <!-- 9개 계이름 패드 그리드 -->
+      <div id="free-note-pads" class="grid grid-cols-3 sm:grid-cols-9 gap-2 sm:gap-2.5">
+        <!-- JS로 9개 버튼 자동 생성 -->
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     탭 ②: 동요 따라 연주 (자동 악보 & 반주)
+     ============================================================ -->
+<section id="tab-song" class="tab-panel hidden space-y-4">
+
+  <!-- 상단 동요 선택 & 모드/속도 컨트롤 바 -->
+  <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-amber-100">
+      <!-- 동요 5곡 선택 버튼 -->
+      <div class="flex flex-wrap items-center gap-2" id="song-selector-group">
+        <!-- JS에서 5곡 버튼 렌더링 -->
+      </div>
+
+      <!-- 속도 조절 (자동 시범 연주용) -->
+      <div class="flex items-center gap-1.5 bg-[#FAF3E3] p-1.5 rounded-2xl border border-[#E5D2B5] self-start lg:self-auto">
+        <span class="text-xs sm:text-sm font-bold text-[#6B3E26] px-2">⏱️ 빠르기:</span>
+        <button data-speed="0.7" type="button" class="speed-btn px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm text-[#7B5237] hover:bg-white/70">
+          느리게 0.7x
+        </button>
+        <button data-speed="1.0" type="button" class="speed-btn px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white shadow">
+          보통 1.0x
+        </button>
+        <button data-speed="1.3" type="button" class="speed-btn px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm text-[#7B5237] hover:bg-white/70">
+          빠르게 1.3x
+        </button>
+      </div>
+    </div>
+
+    <!-- 연습 방식 버튼 줄 -->
+    <div class="pt-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btn-song-auto" type="button"
+          class="btn-3d px-4 py-2.5 rounded-2xl font-jua text-base sm:text-lg bg-sky-500 text-white border-b-4 border-sky-700 shadow flex items-center gap-2">
+          <span id="song-auto-icon">▶</span>
+          <span id="song-auto-label">자동 시범 연주</span>
+        </button>
+
+        <button id="btn-song-follow" type="button"
+          class="btn-3d px-4 py-2.5 rounded-2xl font-jua text-base sm:text-lg bg-emerald-500 text-white border-b-4 border-emerald-700 shadow flex items-center gap-2">
+          <span>🖐️</span>
+          <span>내가 직접 따라 불기</span>
+        </button>
+
+        <button id="btn-song-stop" type="button"
+          class="btn-3d px-3.5 py-2.5 rounded-2xl font-jua text-base bg-stone-200 text-stone-700 border-b-4 border-stone-400 shadow flex items-center gap-1.5">
+          <span>⏹</span>
+          <span>처음부터</span>
+        </button>
+      </div>
+
+      <!-- 힌트 토글 & 진행률 표시 -->
+      <div class="flex items-center gap-3">
+        <label class="inline-flex items-center gap-2 cursor-pointer bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200">
+          <input id="chk-follow-hint" type="checkbox" checked class="w-4 h-4 accent-amber-600 rounded" />
+          <span class="text-xs sm:text-sm font-bold text-[#6B3E26]">운지 힌트 보기</span>
+        </label>
+        <div class="font-jua text-base sm:text-lg text-[#5D331A] bg-[#FAF3E3] px-3.5 py-1.5 rounded-xl border border-[#E5D2B5]">
+          진행: <span id="song-progress-text" class="text-emerald-600">0 / 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 중단: 좌측 실시간 연동 미니 리코더 + 우측 동요 계이름/가사 악보 카드 -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+    <!-- 좌측 연동 리코더 & 현재 음 가이드 (4칸) -->
+    <div class="lg:col-span-4 bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 flex flex-col items-center justify-between">
+      <div class="w-full flex items-center justify-between">
+        <span id="song-mode-badge" class="font-jua text-sm px-3 py-1 rounded-full bg-sky-100 text-sky-800">
+          시범 연주 대기 중
+        </span>
+        <span id="song-current-note-badge" class="font-jua text-xl text-[#5D331A]">
+          -
+        </span>
+      </div>
+
+      <!-- 연동 미니 리코더 SVG -->
+      <div class="my-2 flex items-center justify-center w-full">
+        <svg id="song-recorder-svg" viewBox="0 0 240 370" class="w-full max-w-[205px] h-auto">
+          <defs>
+            <linearGradient id="songWoodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#C88A4B" />
+              <stop offset="35%" stop-color="#F2C994" />
+              <stop offset="75%" stop-color="#D99B5A" />
+              <stop offset="100%" stop-color="#9A5C25" />
+            </linearGradient>
+          </defs>
+          <!-- 취구 & 몸통 -->
+          <path d="M116,10 L144,10 L148,58 L112,58 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+          <rect x="123" y="36" width="14" height="11" rx="2" fill="#4A250C" />
+          <rect x="108" y="57" width="44" height="9" rx="4.5" fill="#9A5C25" />
+          <rect x="113" y="66" width="34" height="225" rx="5" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+          <rect x="109" y="180" width="42" height="8" rx="4" fill="#9A5C25" />
+          <path d="M112,291 L148,291 L155,342 Q130,352 105,342 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+
+          <!-- 뒤 엄지(0번) -->
+          <rect x="18" y="72" width="72" height="58" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8" />
+          <text x="54" y="88" text-anchor="middle" font-family="Jua" font-size="12" fill="#B45309">뒤 엄지(0)</text>
+          <circle cx="54" cy="109" r="11" fill="#FFFDF7" stroke="#F59E0B" stroke-width="2.5" data-song-hole="0" />
+          <text x="54" y="113" text-anchor="middle" font-family="Jua" font-size="11" fill="#78350F" data-song-hole-text="0">0</text>
+
+          <!-- 1~7번 구멍 -->
+          <circle cx="130" cy="102" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="1" />
+          <text x="130" y="106" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="1">1</text>
+
+          <circle cx="130" cy="128" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="2" />
+          <text x="130" y="132" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="2">2</text>
+
+          <circle cx="130" cy="154" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="3" />
+          <text x="130" y="158" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="3">3</text>
+
+          <circle cx="130" cy="212" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="4" />
+          <text x="130" y="216" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="4">4</text>
+
+          <circle cx="130" cy="238" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="5" />
+          <text x="130" y="242" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="5">5</text>
+
+          <circle cx="130" cy="264" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="6" />
+          <text x="130" y="268" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="6">6</text>
+
+          <circle cx="133" cy="296" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="7" />
+          <text x="133" y="300" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="7">7</text>
+
+          <!-- 손 구분 라벨 -->
+          <text x="192" y="132" text-anchor="middle" font-family="Jua" font-size="13" fill="#E11D48">왼손(1~3)</text>
+          <text x="192" y="254" text-anchor="middle" font-family="Jua" font-size="13" fill="#0F766E">오른손(4~7)</text>
+        </svg>
+      </div>
+
+      <div id="song-finger-hint-box" class="w-full bg-[#FAF3E3] rounded-2xl p-2.5 text-center border border-[#E5D2B5]">
+        <p id="song-finger-hint-text" class="font-jua text-sm sm:text-base text-[#5D331A]">
+          동요를 선택하고 연주를 시작해 보세요!
+        </p>
+      </div>
+    </div>
+
+    <!-- 우측 악보 카드 영역 (8칸) -->
+    <div class="lg:col-span-8 bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+      <!-- 완주 축하 배너 & 콘페티 영역 -->
+      <div id="song-celebration-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
+        <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        <div class="text-6xl sm:text-7xl mb-2 animate-bounce">🏆</div>
+        <span class="font-jua text-sm px-4 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 mb-2">
+          참 잘했어요! 최고 연주자 배지 획득!
+        </span>
+        <h3 id="celebration-title" class="font-jua text-2xl sm:text-4xl text-[#5D331A] mb-2">
+          「비행기」 완주 성공!
+        </h3>
+        <p class="text-stone-600 font-medium mb-5">
+          바른 운지법으로 끝까지 멋지게 연주했어요! ⭐⭐⭐
+        </p>
+        <button id="btn-celebration-replay" type="button"
+          class="btn-3d px-6 py-3 rounded-2xl font-jua text-lg bg-amber-500 text-white border-b-4 border-amber-700 shadow-lg">
+          🔄 한 번 더 연주하기
+        </button>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="song-current-title" class="font-jua text-xl sm:text-2xl text-[#5D331A]">
+            ✈️ 비행기
+          </h3>
+          <span class="text-xs sm:text-sm text-stone-500 font-medium">
+            노란색으로 빛나는 음표를 연주하세요!
+          </span>
+        </div>
+
+        <!-- 음표 카드 그리드 (자동 스크롤 및 줄바꿈) -->
+        <div id="song-notes-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5 max-h-[290px] overflow-y-auto p-1.5">
+          <!-- JS로 음표 카드 렌더링 -->
+        </div>
+      </div>
+
+      <!-- 하단: 따라 불기용 9음 연주 패드 -->
+      <div class="mt-4 pt-3 border-t-2 border-dashed border-amber-200">
+        <p class="text-xs sm:text-sm font-bold text-[#6B3E26] mb-2 flex items-center justify-between">
+          <span>🎹 따라 불기 계이름 버튼 (키보드 A ~ L 도 가능!)</span>
+          <span id="follow-feedback-msg" class="text-emerald-600 font-jua"></span>
+        </p>
+        <div id="song-note-pads" class="grid grid-cols-3 sm:grid-cols-9 gap-1.5 sm:gap-2">
+          <!-- JS로 9개 버튼 렌더링 -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     탭 ③: 계이름 청음 & 운지 퀴즈
+     ============================================================ -->
+<section id="tab-quiz" class="tab-panel hidden max-w-4xl mx-auto">
+
+  <!-- 퀴즈 진행 카드 -->
+  <div id="quiz-active-card" class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-5 sm:p-8">
+    <!-- 상단 진행바 -->
+    <div class="flex items-center justify-between gap-4 mb-4">
+      <span id="quiz-step-badge" class="font-jua text-base sm:text-lg px-4 py-1.5 rounded-full bg-amber-100 text-[#6B3E26] border border-amber-300">
+        문제 1 / 8
+      </span>
+      <div class="flex-1 h-3.5 bg-amber-100 rounded-full overflow-hidden border border-amber-200">
+        <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-300" style="width: 12.5%"></div>
+      </div>
+      <span class="font-jua text-base sm:text-lg text-emerald-700">
+        점수: <span id="quiz-score-text">0</span>점
+      </span>
+    </div>
+
+    <!-- 문제 질문 영역 -->
+    <div class="bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-5 sm:p-6 text-center mb-6">
+      <span id="quiz-type-tag" class="inline-block text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800 mb-2">
+        👂 청음 문제
+      </span>
+      <h2 id="quiz-question-title" class="font-jua text-xl sm:text-3xl text-[#5D331A] mb-4">
+        소리를 잘 듣고 어떤 계이름인지 맞혀 보세요!
+      </h2>
+
+      <button id="btn-quiz-play-sound" type="button"
+        class="btn-3d px-6 py-3.5 rounded-2xl font-jua text-lg sm:text-xl bg-amber-500 hover:bg-amber-600 text-white border-b-4 border-amber-700 shadow-lg inline-flex items-center gap-2.5">
+        <span class="text-2xl">🔊</span>
+        <span>문제 소리 다시 듣기</span>
+      </button>
+    </div>
+
+    <!-- 4지선다 보기 영역 -->
+    <div id="quiz-options-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <!-- JS에서 4개 보기 생성 -->
+    </div>
+
+    <!-- 정답/오답 피드백 & 해설 영역 -->
+    <div id="quiz-feedback-box" class="hidden mt-6 rounded-2xl p-4 sm:p-5 border-2 transition-all">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h4 id="quiz-feedback-title" class="font-jua text-xl sm:text-2xl mb-1">정답이에요! 🎉</h4>
+          <p id="quiz-feedback-desc" class="text-sm sm:text-base font-medium text-stone-700"></p>
+        </div>
+        <button id="btn-quiz-next" type="button"
+          class="btn-3d px-5 py-3 rounded-2xl font-jua text-base sm:text-lg bg-[#5D331A] text-white border-b-4 border-[#361C0D] shadow self-end sm:self-center shrink-0">
+          다음 문제 ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 퀴즈 최종 결과 카드 -->
+  <div id="quiz-result-card" class="hidden bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-6 sm:p-10 text-center">
+    <div id="quiz-result-trophy" class="text-7xl mb-3">🏆</div>
+    <span id="quiz-result-rank" class="inline-block font-jua text-base sm:text-lg px-4 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 mb-2">
+      리코더 박사님!
+    </span>
+    <h2 class="font-jua text-3xl sm:text-4xl text-[#5D331A] mb-2">
+      8문제 중 <span id="quiz-final-correct" class="text-emerald-600">8</span>문제를 맞혔어요!
+    </h2>
+    <p id="quiz-final-comment" class="text-stone-600 text-base sm:text-lg mb-6">
+      귀도 밝고 바로크식 리코더 운지법도 완벽하게 이해했네요!
+    </p>
+
+    <!-- 문항별 결과 요약 -->
+    <div id="quiz-review-list" class="max-w-2xl mx-auto text-left bg-[#FAF3E3] rounded-2xl p-4 border border-[#E5D2B5] mb-6 space-y-2 max-h-60 overflow-y-auto">
+      <!-- JS 렌더링 -->
+    </div>
+
+    <button id="btn-quiz-restart" type="button"
+      class="btn-3d px-7 py-3.5 rounded-2xl font-jua text-xl bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-lg inline-flex items-center gap-2">
+      <span>🔄</span>
+      <span>새로운 퀴즈 다시 도전하기</span>
+    </button>
+  </div>
+
+</section>
+</main>
+<!-- ==================== 모달: 운지표 전체 보기 ==================== -->
+<div id="modal-chart" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+<div class="bg-[#FFFDF7] rounded-3xl border-2 border-[#DFC9A6] shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+<!-- 모달 헤더 -->
+<div class="px-5 py-4 bg-[#FAF3E3] border-b border-[#E5D2B5] flex items-center justify-between">
+<div>
+<h3 class="font-jua text-xl sm:text-2xl text-[#5D331A]">📖 바로크식 소프라노 리코더 전체 운지표</h3>
+<p class="text-xs sm:text-sm text-[#8C5A3C]">카드를 누르면 해당 계이름의 리코더 소리를 바로 들을 수 있어요!</p>
+</div>
+<button id="btn-close-chart" type="button"
+class="w-10 h-10 rounded-full bg-white border border-stone-300 hover:bg-rose-50 hover:text-rose-600 font-bold text-xl flex items-center justify-center shadow-xs">
+✕
+</button>
+</div>
+  <!-- 9음 전체 운지 카드 그리드 -->
+  <div id="chart-cards-container" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2.5 sm:gap-3">
+    <!-- JS에서 9음 미니 운지 카드 생성 -->
+  </div>
+
+  <!-- 모달 하단 팁 -->
+  <div class="px-5 py-3 bg-amber-50 border-t border-amber-200 text-center text-xs sm:text-sm font-bold text-[#6B3E26]">
+    💡 팁: <span class="text-rose-600">파(F5)</span>는 5번 구멍을 열고 6·7번을 막아요! <span class="text-sky-700">높은 레(D6)</span>는 뒤 엄지(0번)를 떼고 2번만 막아요!
+  </div>
+</div>
+</div>
+<!-- ==================== JavaScript 애플리케이션 로직 ==================== -->
+<script>
+/**
+* 1. 정확한 바로크식(영국식) 소프라노 리코더 9음 데이터 정의 (C5 ~ D6)
+* - holes: 막아야 하는 구멍 번호 배열 [0(뒤엄지), 1~3(왼손), 4~7(오른손)]
+* - staffY: 오선보 SVG 내 음표 머리 중심 Y좌표
+*   (오선 기준: 5째줄=36, 4째줄=52, 3째줄=68, 2째줄=84, 1째줄=100, 아래덧줄=116)
+*/
+const RECORDER_NOTES = [
+{
+id: 'C5',
+name: '도',
+shortName: '도',
+freq: 523.25,
+key: 'A',
+holes: [0, 1, 2, 3, 4, 5, 6, 7],
+staffY: 116,
+needsLedger: true,
+stemDown: false,
+color: 'bg-rose-500 border-rose-700',
+fingerDesc: '왼손 엄지(0)·1·2·3 + 오른손 4·5·6·7 (모두 막아요!)'
+},
+{
+id: 'D5',
+name: '레',
+shortName: '레',
+freq: 587.33,
+key: 'S',
+holes: [0, 1, 2, 3, 4, 5, 6],
+staffY: 108,
+needsLedger: false,
+stemDown: false,
+color: 'bg-orange-500 border-orange-700',
+fingerDesc: '왼손 엄지(0)·1·2·3 + 오른손 4·5·6번 (7번만 열기)'
+},
+{
+id: 'E5',
+name: '미',
+shortName: '미',
+freq: 659.25,
+key: 'D',
+holes: [0, 1, 2, 3, 4, 5],
+staffY: 100,
+needsLedger: false,
+stemDown: false,
+color: 'bg-amber-500 border-amber-700',
+fingerDesc: '왼손 엄지(0)·1·2·3 + 오른손 4·5번을 막아요!'
+},
+{
+id: 'F5',
+name: '파',
+shortName: '파',
+freq: 698.46,
+key: 'F',
+holes: [0, 1, 2, 3, 4, 6, 7],
+staffY: 92,
+needsLedger: false,
+stemDown: false,
+isBaroqueSpecial: true,
+color: 'bg-emerald-500 border-emerald-700',
+fingerDesc: '왼손 엄지(0)·1·2·3 + 오른손 4·6·7번 (※ 5번 구멍 열기!)'
+},
+{
+id: 'G5',
+name: '솔',
+shortName: '솔',
+freq: 783.99,
+key: 'G',
+holes: [0, 1, 2, 3],
+staffY: 84,
+needsLedger: false,
+stemDown: false,
+color: 'bg-teal-500 border-teal-700',
+fingerDesc: '왼손 엄지(0)·1·2·3번만 막아요! (오른손 모두 열기)'
+},
+{
+id: 'A5',
+name: '라',
+shortName: '라',
+freq: 880.00,
+key: 'H',
+holes: [0, 1, 2],
+staffY: 76,
+needsLedger: false,
+stemDown: false,
+color: 'bg-sky-500 border-sky-700',
+fingerDesc: '왼손 엄지(0)·1·2번을 막아요!'
+},
+{
+id: 'B5',
+name: '시',
+shortName: '시',
+freq: 987.77,
+key: 'J',
+holes: [0, 1],
+staffY: 68,
+needsLedger: false,
+stemDown: true,
+color: 'bg-indigo-500 border-indigo-700',
+fingerDesc: '왼손 엄지(0)와 1번(검지)만 막아요!'
+},
+{
+id: 'C6',
+name: '높은 도',
+shortName: '도↑',
+freq: 1046.50,
+key: 'K',
+holes: [0, 2],
+staffY: 60,
+needsLedger: false,
+stemDown: true,
+color: 'bg-purple-500 border-purple-700',
+fingerDesc: '왼손 엄지(0)와 2번(중지)만 막아요! (1번 열기)'
+},
+{
+id: 'D6',
+name: '높은 레',
+shortName: '레↑',
+freq: 1174.66,
+key: 'L',
+holes: [2],
+staffY: 52,
+needsLedger: false,
+stemDown: true,
+color: 'bg-pink-500 border-pink-700',
+fingerDesc: '뒤 엄지(0번)를 떼고 왼손 2번(중지)만 막아요!'
+}
+];
+/**
+ * 2. 초등 음악 교과서 · 인기 동요 5곡 악보 데이터
+ * - beats: 1 = 4분음표(1박), 2 = 2분음표(2박), 0.5 = 8분음표(반박), 4 = 온음표(4박)
+ */
+const SONGS_DATA = [
+  {
+    id: 'airplane',
+    title: '✈️ 비행기',
+    bpm: 104,
+    notes: [
+      { noteId: 'E5', lyric: '떴', beats: 1 },
+      { noteId: 'D5', lyric: '다', beats: 1 },
+      { noteId: 'C5', lyric: '떴', beats: 1 },
+      { noteId: 'D5', lyric: '다', beats: 1 },
+      { noteId: 'E5', lyric: '비', beats: 1 },
+      { noteId: 'E5', lyric: '행', beats: 1 },
+      { noteId: 'E5', lyric: '기', beats: 2 },
+
+      { noteId: 'D5', lyric: '날', beats: 1 },
+      { noteId: 'D5', lyric: '아', beats: 1 },
+      { noteId: 'D5', lyric: '라', beats: 2 },
+      { noteId: 'E5', lyric: '날', beats: 1 },
+      { noteId: 'G5', lyric: '아', beats: 1 },
+      { noteId: 'G5', lyric: '라', beats: 2 },
+
+      { noteId: 'E5', lyric: '높', beats: 1 },
+      { noteId: 'D5', lyric: '이', beats: 1 },
+      { noteId: 'C5', lyric: '높', beats: 1 },
+      { noteId: 'D5', lyric: '이', beats: 1 },
+      { noteId: 'E5', lyric: '날', beats: 1 },
+      { noteId: 'E5', lyric: '아', beats: 1 },
+      { noteId: 'E5', lyric: '라', beats: 2 },
+
+      { noteId: 'D5', lyric: '우', beats: 1 },
+      { noteId: 'D5', lyric: '리', beats: 1 },
+      { noteId: 'E5', lyric: '비', beats: 1 },
+      { noteId: 'D5', lyric: '행', beats: 1 },
+      { noteId: 'C5', lyric: '기', beats: 3 }
+    ]
+  },
+  {
+    id: 'twinkle',
+    title: '🌟 작은 별',
+    bpm: 100,
+    notes: [
+      { noteId: 'C5', lyric: '반', beats: 1 },
+      { noteId: 'C5', lyric: '짝', beats: 1 },
+      { noteId: 'G5', lyric: '반', beats: 1 },
+      { noteId: 'G5', lyric: '짝', beats: 1 },
+      { noteId: 'A5', lyric: '작', beats: 1 },
+      { noteId: 'A5', lyric: '은', beats: 1 },
+      { noteId: 'G5', lyric: '별', beats: 2 },
+
+      { noteId: 'F5', lyric: '아', beats: 1 },
+      { noteId: 'F5', lyric: '름', beats: 1 },
+      { noteId: 'E5', lyric: '답', beats: 1 },
+      { noteId: 'E5', lyric: '게', beats: 1 },
+      { noteId: 'D5', lyric: '비', beats: 1 },
+      { noteId: 'D5', lyric: '치', beats: 1 },
+      { noteId: 'C5', lyric: '네', beats: 2 },
+
+      { noteId: 'G5', lyric: '동', beats: 1 },
+      { noteId: 'G5', lyric: '쪽', beats: 1 },
+      { noteId: 'F5', lyric: '하', beats: 1 },
+      { noteId: 'F5', lyric: '늘', beats: 1 },
+      { noteId: 'E5', lyric: '에', beats: 1 },
+      { noteId: 'E5', lyric: '서', beats: 1 },
+      { noteId: 'D5', lyric: '도', beats: 2 },
+
+      { noteId: 'G5', lyric: '서', beats: 1 },
+      { noteId: 'G5', lyric: '쪽', beats: 1 },
+      { noteId: 'F5', lyric: '하', beats: 1 },
+      { noteId: 'F5', lyric: '늘', beats: 1 },
+      { noteId: 'E5', lyric: '에', beats: 1 },
+      { noteId: 'E5', lyric: '서', beats: 1 },
+      { noteId: 'D5', lyric: '도', beats: 2 }
+    ]
+  },
+  {
+    id: 'schoolbell',
+    title: '🏫 학교종',
+    bpm: 105,
+    notes: [
+      { noteId: 'G5', lyric: '학', beats: 1 },
+      { noteId: 'G5', lyric: '교', beats: 1 },
+      { noteId: 'A5', lyric: '종', beats: 1 },
+      { noteId: 'A5', lyric: '이', beats: 1 },
+      { noteId: 'G5', lyric: '땡', beats: 1 },
+      { noteId: 'G5', lyric: '땡', beats: 1 },
+      { noteId: 'E5', lyric: '땡', beats: 2 },
+
+      { noteId: 'G5', lyric: '어', beats: 1 },
+      { noteId: 'G5', lyric: '서', beats: 1 },
+      { noteId: 'E5', lyric: '모', beats: 1 },
+      { noteId: 'E5', lyric: '이', beats: 1 },
+      { noteId: 'D5', lyric: '자', beats: 3 },
+
+      { noteId: 'G5', lyric: '선', beats: 1 },
+      { noteId: 'G5', lyric: '생', beats: 1 },
+      { noteId: 'A5', lyric: '님', beats: 1 },
+      { noteId: 'A5', lyric: '이', beats: 1 },
+      { noteId: 'G5', lyric: '우', beats: 1 },
+      { noteId: 'G5', lyric: '리', beats: 1 },
+      { noteId: 'E5', lyric: '를', beats: 2 },
+
+      { noteId: 'G5', lyric: '기', beats: 1 },
+      { noteId: 'E5', lyric: '다', beats: 1 },
+      { noteId: 'D5', lyric: '리', beats: 1 },
+      { noteId: 'E5', lyric: '신', beats: 1 },
+      { noteId: 'C5', lyric: '다', beats: 3 }
+    ]
+  },
+  {
+    id: 'butterfly',
+    title: '🦋 나비야',
+    bpm: 102,
+    notes: [
+      { noteId: 'G5', lyric: '나', beats: 1 },
+      { noteId: 'E5', lyric: '비', beats: 1 },
+      { noteId: 'E5', lyric: '야', beats: 2 },
+      { noteId: 'F5', lyric: '나', beats: 1 },
+      { noteId: 'D5', lyric: '비', beats: 1 },
+      { noteId: 'D5', lyric: '야', beats: 2 },
+
+      { noteId: 'C5', lyric: '이', beats: 1 },
+      { noteId: 'D5', lyric: '리', beats: 1 },
+      { noteId: 'E5', lyric: '날', beats: 1 },
+      { noteId: 'F5', lyric: '아', beats: 1 },
+      { noteId: 'G5', lyric: '오', beats: 1 },
+      { noteId: 'G5', lyric: '너', beats: 1 },
+      { noteId: 'G5', lyric: '라', beats: 2 },
+
+      { noteId: 'G5', lyric: '노', beats: 1 },
+      { noteId: 'E5', lyric: '랑', beats: 1 },
+      { noteId: 'E5', lyric: '나', beats: 1 },
+      { noteId: 'E5', lyric: '비', beats: 1 },
+      { noteId: 'F5', lyric: '흰', beats: 1 },
+      { noteId: 'D5', lyric: '나', beats: 1 },
+      { noteId: 'D5', lyric: '비', beats: 2 },
+
+      { noteId: 'C5', lyric: '춤', beats: 1 },
+      { noteId: 'E5', lyric: '을', beats: 1 },
+      { noteId: 'G5', lyric: '추', beats: 1 },
+      { noteId: 'G5', lyric: '며', beats: 1 },
+      { noteId: 'E5', lyric: '오', beats: 1 },
+      { noteId: 'E5', lyric: '너', beats: 1 },
+      { noteId: 'E5', lyric: '라', beats: 2 }
+    ]
+  },
+  {
+    id: 'threebears',
+    title: '🐻 곰 세 마리',
+    bpm: 108,
+    notes: [
+      { noteId: 'C5', lyric: '곰', beats: 1 },
+      { noteId: 'C5', lyric: '세', beats: 0.5 },
+      { noteId: 'C5', lyric: '마', beats: 0.5 },
+      { noteId: 'C5', lyric: '리', beats: 1 },
+      { noteId: 'C5', lyric: '가', beats: 1 },
+
+      { noteId: 'E5', lyric: '한', beats: 1 },
+      { noteId: 'G5', lyric: '집', beats: 0.5 },
+      { noteId: 'G5', lyric: '에', beats: 0.5 },
+      { noteId: 'E5', lyric: '있', beats: 1 },
+      { noteId: 'C5', lyric: '어', beats: 1 },
+
+      { noteId: 'G5', lyric: '아', beats: 0.5 },
+      { noteId: 'G5', lyric: '빠', beats: 0.5 },
+      { noteId: 'E5', lyric: '곰', beats: 1 },
+      { noteId: 'G5', lyric: '엄', beats: 0.5 },
+      { noteId: 'G5', lyric: '마', beats: 0.5 },
+      { noteId: 'E5', lyric: '곰', beats: 1 },
+
+      { noteId: 'C5', lyric: '애', beats: 1 },
+      { noteId: 'C5', lyric: '기', beats: 1 },
+      { noteId: 'C5', lyric: '곰', beats: 2 },
+
+      { noteId: 'G5', lyric: '으', beats: 1 },
+      { noteId: 'G5', lyric: '쓱', beats: 1 },
+      { noteId: 'E5', lyric: '으', beats: 1 },
+      { noteId: 'C5', lyric: '쓱', beats: 1 },
+
+      { noteId: 'G5', lyric: '잘', beats: 1 },
+      { noteId: 'G5', lyric: '한', beats: 1 },
+      { noteId: 'G5', lyric: '다', beats: 2 }
+    ]
+  }
+];
+
+/**
+ * 3. Web Audio API 리코더 음색 & 효과음/메트로놈 합성 엔진
+ */
+class RecorderAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.isMuted = false;
+    this.activeVoices = new Map(); // 홀드 중인 음 관리
+    this.noiseBuffer = null;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.createNoiseBuffer();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  // 리코더 취구 숨소리(에어 노이즈)용 짧은 화이트노이즈 버퍼 생성
+  createNoiseBuffer() {
+    if (!this.ctx) return;
+    const bufferSize = this.ctx.sampleRate * 1.5;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.15;
+    }
+    this.noiseBuffer = buffer;
+  }
+
+  /**
+   * 리코더 지속음 시작 (누르고 있는 동안 유지)
+   */
+  startNote(key, freq) {
+    if (this.isMuted) return;
+    this.init();
+
+    // 이미 같은 키로 울리는 소리가 있다면 먼저 정지
+    if (this.activeVoices.has(key)) {
+      this.stopNote(key, true);
+    }
+
+    const now = this.ctx.currentTime;
+
+    // 마스터 엔벨로프 게인
+    const masterGain = this.ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, now);
+    // 부드러운 목관 어택 (45ms)
+    masterGain.gain.exponentialRampToValueAtTime(0.28, now + 0.045);
+    masterGain.gain.exponentialRampToValueAtTime(0.23, now + 0.16);
+    masterGain.connect(this.ctx.destination);
+
+    // 1) 기본파 (맑은 사인파)
+    const osc1 = this.ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+    // 미세한 입김 피치 인입 효과
+    osc1.frequency.setValueAtTime(freq * 0.992, now);
+    osc1.frequency.exponentialRampToValueAtTime(freq, now + 0.05);
+
+    const gain1 = this.ctx.createGain();
+    gain1.gain.setValueAtTime(0.78, now);
+    osc1.connect(gain1);
+    gain1.connect(masterGain);
+
+    // 2) 2배음 (옥타브 위 배음 - 리코더 특유의 목관 둥근 울림)
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    const gain2 = this.ctx.createGain();
+    gain2.gain.setValueAtTime(0.22, now);
+    osc2.connect(gain2);
+    gain2.connect(masterGain);
+
+    // 3) 3배음 (아주 미세한 12도 배음)
+    const osc3 = this.ctx.createOscillator();
+    osc3.type = 'triangle';
+    osc3.frequency.setValueAtTime(freq * 3, now);
+
+    const gain3 = this.ctx.createGain();
+    gain3.gain.setValueAtTime(0.045, now);
+    osc3.connect(gain3);
+    gain3.connect(masterGain);
+
+    // 4) 미세한 입김 바람 소리 필터
+    let noiseSrc = null;
+    if (this.noiseBuffer) {
+      noiseSrc = this.ctx.createBufferSource();
+      noiseSrc.buffer = this.noiseBuffer;
+      noiseSrc.loop = true;
+
+      const bandpass = this.ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(freq * 1.5, now);
+      bandpass.Q.setValueAtTime(3.0, now);
+
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.06, now);
+
+      noiseSrc.connect(bandpass);
+      bandpass.connect(noiseGain);
+      noiseGain.connect(masterGain);
+      noiseSrc.start(now);
+    }
+
+    osc1.start(now);
+    osc2.start(now);
+    osc3.start(now);
+
+    this.activeVoices.set(key, { osc1, osc2, osc3, noiseSrc, masterGain });
+  }
+
+  /**
+   * 리코더 지속음 정지 (부드러운 릴리즈)
+   */
+  stopNote(key, immediate = false) {
+    const voice = this.activeVoices.get(key);
+    if (!voice || !this.ctx) return;
+
+    const now = this.ctx.currentTime;
+    const releaseTime = immediate ? 0.02 : 0.09;
+
+    try {
+      voice.masterGain.gain.cancelScheduledValues(now);
+      voice.masterGain.gain.setValueAtTime(Math.max(voice.masterGain.gain.value, 0.001), now);
+      voice.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + releaseTime);
+
+      const stopAt = now + releaseTime + 0.01;
+      voice.osc1.stop(stopAt);
+      voice.osc2.stop(stopAt);
+      voice.osc3.stop(stopAt);
+      if (voice.noiseSrc) voice.noiseSrc.stop(stopAt);
+    } catch (e) {
+      // 이미 정지된 노드 예외 무시
+    }
+
+    this.activeVoices.delete(key);
+  }
+
+  stopAll() {
+    Array.from(this.activeVoices.keys()).forEach((k) => this.stopNote(k, true));
+  }
+
+  /**
+   * 지정된 시간(초)만큼 단일 음 재생 (자동 연주 / 퀴즈용)
+   */
+  playTimedNote(freq, durationSec = 0.55) {
+    if (this.isMuted) return;
+    const token = 'timed_' + Date.now() + '_' + Math.random();
+    this.startNote(token, freq);
+    setTimeout(() => {
+      this.stopNote(token);
+    }, Math.max(120, durationSec * 1000 * 0.88));
+  }
+
+  /**
+   * 메트로놈 우드블록 틱/톡 소리
+   */
+  playMetronomeTick(isAccent = false) {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(isAccent ? 1150 : 820, now);
+    osc.frequency.exponentialRampToValueAtTime(isAccent ? 520 : 380, now + 0.045);
+
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  /**
+   * 오답 시 부드러운 띠용 알림음
+   */
+  playGentleBoing() {
+    if (this.isMuted) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(310, now);
+    osc.frequency.linearRampToValueAtTime(220, now + 0.18);
+
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  }
+
+  /**
+   * 완주 / 정답 팡파르 아르페지오
+   */
+  playSuccessFanfare() {
+    if (this.isMuted) return;
+    const notes = [523.25, 659.25, 783.99, 1046.50];
+    notes.forEach((f, idx) => {
+      setTimeout(() => this.playTimedNote(f, 0.28), idx * 110);
+    });
+  }
+}
+
+const audio = new RecorderAudioEngine();
+
+/**
+ * 4. 전역 상태 관리
+ */
+const state = {
+  activeTab: 'free',
+  // 자유 연주 상태
+  closedHoles: new Set([0, 1, 2, 3]), // 기본값: 솔(G5)
+  activeNoteId: 'G5',
+  // 메트로놈 상태
+  metroOn: false,
+  metroTimer: null,
+  metroBeat: 0,
+  // 동요 따라 연주 상태
+  selectedSongId: 'airplane',
+  songMode: 'idle', // 'idle' | 'auto' | 'follow'
+  songSpeed: 1.0,
+  songStepIndex: 0,
+  autoTimer: null,
+  // 퀴즈 상태
+  quizQuestions: [],
+  quizIndex: 0,
+  quizScore: 0,
+  quizAnswered: false,
+  quizHistory: []
+};
+
+/**
+ * 유틸: noteId로 음 객체 찾기
+ */
+function getNoteById(id) {
+  return RECORDER_NOTES.find((n) => n.id === id) || RECORDER_NOTES[4];
+}
+
+/**
+ * 유틸: 막힌 구멍 Set과 정확히 일치하는 계이름 찾기
+ */
+function findNoteByHoles(holeSet) {
+  return RECORDER_NOTES.find((note) => {
+    if (note.holes.length !== holeSet.size) return false;
+    return note.holes.every((h) => holeSet.has(h));
+  }) || null;
+}
+
+/**
+ * 유틸: 화면 하단 부드러운 토스트 메시지 표시
+ */
+let toastTimer = null;
+function showToast(msg) {
+  const box = document.getElementById('toast-box');
+  const text = document.getElementById('toast-text');
+  text.textContent = msg;
+  box.classList.remove('opacity-0');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    box.classList.add('opacity-0');
+  }, 2000);
+}
+
+/**
+ * 5. 상단 헤더 기능 (소리 토글, 메트로놈, 운지표 전체 모달)
+ */
+function initHeaderControls() {
+  // 소리 ON/OFF
+  const btnSound = document.getElementById('btn-sound-toggle');
+  btnSound.addEventListener('click', () => {
+    audio.isMuted = !audio.isMuted;
+    const icon = document.getElementById('sound-icon');
+    const label = document.getElementById('sound-label');
+    if (audio.isMuted) {
+      audio.stopAll();
+      icon.textContent = '🔇';
+      label.textContent = '소리 OFF';
+      btnSound.className = 'btn-3d px-3 py-2 rounded-xl font-jua text-sm sm:text-base bg-stone-400 text-white border-b-4 border-stone-600 shadow flex items-center gap-1.5';
+      showToast('소리가 꺼졌어요 🔇');
+    } else {
+      audio.init();
+      icon.textContent = '🔊';
+      label.textContent = '소리 ON';
+      btnSound.className = 'btn-3d px-3 py-2 rounded-xl font-jua text-sm sm:text-base bg-emerald-500 text-white border-b-4 border-emerald-700 shadow flex items-center gap-1.5';
+      showToast('리코더 소리가 켜졌어요! 🔊');
+    }
+  });
+
+  // 메트로놈 ON/OFF (BPM 96)
+  const btnMetro = document.getElementById('btn-metro-toggle');
+  btnMetro.addEventListener('click', () => {
+    state.metroOn = !state.metroOn;
+    const label = document.getElementById('metro-label');
+    const dots = document.querySelectorAll('.metro-dot');
+
+    if (state.metroOn) {
+      audio.init();
+      label.textContent = '메트로놈 ON';
+      btnMetro.classList.remove('bg-amber-100', 'text-[#6B3E26]');
+      btnMetro.classList.add('bg-amber-500', 'text-white', 'border-amber-700');
+      state.metroBeat = 0;
+
+      const tick = () => {
+        const beatIdx = state.metroBeat % 4;
+        audio.playMetronomeTick(beatIdx === 0);
+        dots.forEach((dot, i) => {
+          if (i === beatIdx) {
+            dot.classList.remove('bg-amber-300', 'bg-amber-200');
+            dot.classList.add(i === 0 ? 'bg-rose-500' : 'bg-white', 'scale-125');
+          } else {
+            dot.classList.remove('bg-rose-500', 'bg-white', 'scale-125');
+            dot.classList.add('bg-amber-200');
+          }
+        });
+        state.metroBeat++;
+      };
+
+      tick();
+      const intervalMs = Math.round(60000 / 96); // BPM 96
+      state.metroTimer = setInterval(tick, intervalMs);
+      showToast('메트로놈 시작! (BPM 96 똑딱똑딱)');
+    } else {
+      clearInterval(state.metroTimer);
+      state.metroTimer = null;
+      label.textContent = '메트로놈 OFF';
+      btnMetro.classList.add('bg-amber-100', 'text-[#6B3E26]');
+      btnMetro.classList.remove('bg-amber-500', 'text-white', 'border-amber-700');
+      dots.forEach((dot) => {
+        dot.className = 'metro-dot w-2.5 h-2.5 rounded-full bg-amber-300 transition-transform';
+      });
+    }
+  });
+
+  // 운지표 전체 보기 모달
+  const modalChart = document.getElementById('modal-chart');
+  document.getElementById('btn-open-chart').addEventListener('click', () => {
+    renderFullFingeringChart();
+    modalChart.classList.remove('hidden');
+  });
+  document.getElementById('btn-close-chart').addEventListener('click', () => {
+    modalChart.classList.add('hidden');
+  });
+  modalChart.addEventListener('click', (e) => {
+    if (e.target === modalChart) modalChart.classList.add('hidden');
+  });
+}
+
+/**
+ * 미니 운지 SVG 생성기 (운지표 모달 및 퀴즈 보기 공용)
+ */
+function createMiniRecorderSVG(holesArray, width = 76, height = 165) {
+  const closed = new Set(holesArray);
+  const holeFill = (h) => (closed.has(h) ? '#291D18' : '#FFFDF7');
+  const holeStroke = (h) => (h === 0 ? '#D97706' : h <= 3 ? '#F43F5E' : '#14B8A6');
+
+  return `
+    <svg viewBox="0 0 110 230" width="${width}" height="${height}" class="mx-auto">
+      <rect x="44" y="10" width="22" height="205" rx="7" fill="#E8B87D" stroke="#8C5327" stroke-width="2.5" />
+      <rect x="49" y="20" width="12" height="9" rx="2" fill="#5D3010" />
+      <line x1="42" y1="42" x2="68" y2="42" stroke="#8C5327" stroke-width="3" />
+      <line x1="42" y1="130" x2="68" y2="130" stroke="#8C5327" stroke-width="3" />
+
+      <!-- 뒤 엄지 0번 -->
+      <text x="19" y="54" text-anchor="middle" font-family="Jua" font-size="11" fill="#B45309">뒤0</text>
+      <circle cx="19" cy="68" r="8.5" fill="${holeFill(0)}" stroke="${holeStroke(0)}" stroke-width="2.5" />
+
+      <!-- 앞 1~7번 -->
+      <circle cx="55" cy="64" r="7.5" fill="${holeFill(1)}" stroke="${holeStroke(1)}" stroke-width="2.2" />
+      <circle cx="55" cy="86" r="7.5" fill="${holeFill(2)}" stroke="${holeStroke(2)}" stroke-width="2.2" />
+      <circle cx="55" cy="108" r="7.5" fill="${holeFill(3)}" stroke="${holeStroke(3)}" stroke-width="2.2" />
+
+      <circle cx="55" cy="148" r="7.5" fill="${holeFill(4)}" stroke="${holeStroke(4)}" stroke-width="2.2" />
+      <circle cx="55" cy="170" r="7.5" fill="${holeFill(5)}" stroke="${holeStroke(5)}" stroke-width="2.2" />
+      <circle cx="55" cy="192" r="7.5" fill="${holeFill(6)}" stroke="${holeStroke(6)}" stroke-width="2.2" />
+      <circle cx="57" cy="210" r="6.8" fill="${holeFill(7)}" stroke="${holeStroke(7)}" stroke-width="2.2" />
+    </svg>
+  `;
+}
+
+/**
+ * 전체 운지표 모달 렌더링
+ */
+function renderFullFingeringChart() {
+  const container = document.getElementById('chart-cards-container');
+  container.innerHTML = RECORDER_NOTES.map((note) => `
+    <button type="button" data-chart-note="${note.id}"
+      class="btn-3d bg-white hover:bg-amber-50 rounded-2xl border-2 ${note.isBaroqueSpecial ? 'border-rose-400 ring-2 ring-rose-100' : 'border-[#E6D5B8]'} p-2.5 flex flex-col items-center text-center shadow-sm">
+      <span class="font-jua text-lg sm:text-xl text-[#5D331A]">${note.name}</span>
+      <span class="text-xs font-bold text-amber-700 mb-1">${note.id}</span>
+      ${createMiniRecorderSVG(note.holes, 70, 148)}
+      ${note.isBaroqueSpecial ? '<span class="mt-1 text-[11px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-full">5번 열기!</span>' : '<span class="mt-1 text-[11px] text-stone-400">눌러서 듣기 🔊</span>'}
+    </button>
+  `).join('');
+
+  container.querySelectorAll('[data-chart-note]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const note = getNoteById(btn.dataset.chartNote);
+      audio.playTimedNote(note.freq, 0.65);
+      showToast(`🪈 ${note.name} (${note.id}) 소리를 들려드려요!`);
+    });
+  });
+}
+
+/**
+ * 6. 탭 전환 관리
+ */
+function initTabs() {
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      if (state.activeTab === target) return;
+
+      // 탭 이동 시 진행 중인 소리/자동연주 안전 정지
+      audio.stopAll();
+      stopSongAutoPlay();
+
+      state.activeTab = target;
+
+      tabBtns.forEach((b) => {
+        if (b.dataset.tab === target) {
+          b.className = 'tab-btn font-jua text-sm sm:text-lg py-2 sm:py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 bg-white text-[#5D331A] shadow-md border-2 border-amber-400';
+        } else {
+          b.className = 'tab-btn font-jua text-sm sm:text-lg py-2 sm:py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 text-[#7B5237] hover:bg-white/60';
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      document.getElementById(`tab-${target}`).classList.remove('hidden');
+
+      if (target === 'quiz' && state.quizQuestions.length === 0) {
+        startNewQuiz();
+      }
+    });
+  });
+}
+
+/**
+ * 7. 탭 ①: 자유 연주 & 운지 익히기 로직
+ */
+function initFreePlayMode() {
+  // 9개 계이름 버튼 생성
+  const padsContainer = document.getElementById('free-note-pads');
+  padsContainer.innerHTML = RECORDER_NOTES.map((note) => `
+    <button type="button" data-free-note="${note.id}" data-key="${note.key}"
+      class="free-pad btn-3d ${note.color} text-white rounded-2xl border-b-4 py-3 sm:py-4 px-1.5 flex flex-col items-center justify-center shadow-md select-none">
+      <span class="font-jua text-lg sm:text-2xl leading-tight">${note.shortName}</span>
+      <span class="text-[11px] sm:text-xs font-bold opacity-90 mt-0.5">${note.name}</span>
+      <span class="mt-1.5 text-[11px] font-mono font-bold bg-black/20 px-2 py-0.5 rounded-md">
+        ${note.key}
+      </span>
+    </button>
+  `).join('');
+
+  // 버튼 홀드(누르는 동안 소리 유지) 이벤트 등록
+  padsContainer.querySelectorAll('.free-pad').forEach((btn) => {
+    const noteId = btn.dataset.freeNote;
+    const note = getNoteById(noteId);
+
+    const pressDown = (e) => {
+      e.preventDefault();
+      btn.classList.add('is-pressed');
+      selectFreeNote(noteId, false);
+      audio.startNote('pad_' + noteId, note.freq);
+    };
+
+    const releaseUp = () => {
+      btn.classList.remove('is-pressed');
+      audio.stopNote('pad_' + noteId);
+    };
+
+    btn.addEventListener('mousedown', pressDown);
+    btn.addEventListener('mouseup', releaseUp);
+    btn.addEventListener('mouseleave', releaseUp);
+    btn.addEventListener('touchstart', pressDown, { passive: false });
+    btn.addEventListener('touchend', releaseUp);
+    btn.addEventListener('touchcancel', releaseUp);
+  });
+
+  // 리코더 구멍 직접 클릭 토글
+  document.querySelectorAll('#free-recorder-svg .hole-toggle').forEach((holeEl) => {
+    holeEl.addEventListener('click', () => {
+      const holeNum = Number(holeEl.dataset.hole);
+      if (state.closedHoles.has(holeNum)) {
+        state.closedHoles.delete(holeNum);
+      } else {
+        state.closedHoles.add(holeNum);
+      }
+
+      const matchedNote = findNoteByHoles(state.closedHoles);
+      updateFreeRecorderVisuals(matchedNote);
+
+      if (matchedNote) {
+        state.activeNoteId = matchedNote.id;
+        audio.playTimedNote(matchedNote.freq, 0.55);
+      }
+    });
+  });
+
+  // 구멍 모두 열기 버튼
+  document.getElementById('btn-reset-holes').addEventListener('click', () => {
+    state.closedHoles.clear();
+    updateFreeRecorderVisuals(null);
+    showToast('모든 구멍을 열었어요!');
+  });
+
+  // 초기 상태 렌더링: 솔(G5)
+  selectFreeNote('G5', false);
+}
+
+/**
+ * 자유 연주 모드에서 특정 음 선택 시 구멍 및 화면 동기화
+ */
+function selectFreeNote(noteId, playPreview = true) {
+  const note = getNoteById(noteId);
+  state.activeNoteId = note.id;
+  state.closedHoles = new Set(note.holes);
+  updateFreeRecorderVisuals(note);
+  if (playPreview) {
+    audio.playTimedNote(note.freq, 0.55);
+  }
+}
+
+/**
+ * 자유 연주 리코더 SVG + 오선보 + 설명 카드 UI 갱신
+ */
+function updateFreeRecorderVisuals(matchedNote) {
+  // 1) 구멍 0~7번 채우기 갱신
+  document.querySelectorAll('#free-recorder-svg .hole-toggle').forEach((holeEl) => {
+    const h = Number(holeEl.dataset.hole);
+    const isClosed = state.closedHoles.has(h);
+    const shape = holeEl.querySelector('.hole-circle');
+    const numText = holeEl.querySelector('.hole-num');
+    const doubleDots = holeEl.querySelectorAll('.double-dot');
+
+    if (isClosed) {
+      shape.setAttribute('fill', '#291D18');
+      numText.setAttribute('fill', '#FFFFFF');
+      doubleDots.forEach((d) => d.setAttribute('fill', '#57534E'));
+    } else {
+      shape.setAttribute('fill', '#FFFDF7');
+      numText.setAttribute('fill', h === 0 ? '#78350F' : h <= 3 ? '#881337' : '#134E4A');
+      doubleDots.forEach((d) => d.setAttribute('fill', '#94A3B8'));
+    }
+  });
+
+  // 2) 오선보 및 텍스트 카드 갱신
+  const nameEl = document.getElementById('free-note-name');
+  const codeEl = document.getElementById('free-note-code');
+  const descEl = document.getElementById('free-finger-desc');
+  const badgeEl = document.getElementById('free-baroque-badge');
+  const noteGroup = document.getElementById('free-note-head-group');
+  const ledgerLine = document.getElementById('free-ledger-line');
+  const stemLine = document.getElementById('free-note-stem');
+  const staffLabel = document.getElementById('free-staff-note-label');
+
+  if (matchedNote) {
+    nameEl.textContent = matchedNote.name;
+    codeEl.textContent = `(${matchedNote.id})`;
+    descEl.textContent = matchedNote.fingerDesc;
+
+    if (matchedNote.isBaroqueSpecial) {
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
+
+    // 오선보 위치 이동
+    noteGroup.style.opacity = '1';
+    noteGroup.setAttribute('transform', `translate(157, ${matchedNote.staffY})`);
+    staffLabel.textContent = matchedNote.shortName;
+
+    if (matchedNote.needsLedger) {
+      ledgerLine.classList.remove('hidden');
+    } else {
+      ledgerLine.classList.add('hidden');
+    }
+
+    // 시(B5) 이상은 음표 기둥을 아래로 향하게 표준 기보법 적용
+    if (matchedNote.stemDown) {
+      stemLine.setAttribute('x1', '-10');
+      stemLine.setAttribute('y1', '0');
+      stemLine.setAttribute('x2', '-10');
+      stemLine.setAttribute('y2', '40');
+    } else {
+      stemLine.setAttribute('x1', '10');
+      stemLine.setAttribute('y1', '0');
+      stemLine.setAttribute('x2', '10');
+      stemLine.setAttribute('y2', '-40');
+    }
+  } else {
+    nameEl.textContent = '운지 확인 중';
+    codeEl.textContent = '';
+    badgeEl.classList.add('hidden');
+    const closedList = Array.from(state.closedHoles).sort((a, b) => a - b);
+    descEl.textContent = closedList.length === 0
+      ? '구멍이 모두 열려 있어요. 아래 계이름 버튼을 눌러보세요!'
+      : `현재 막은 구멍: ${closedList.join(', ')}번 (일치하는 기본 계이름이 없어요)`;
+    noteGroup.style.opacity = '0.25';
+    ledgerLine.classList.add('hidden');
+  }
+}
+
+/**
+ * 8. 탭 ②: 동요 따라 연주 (자동 악보 & 반주)
+ */
+function initSongMode() {
+  // 동요 5곡 선택 버튼 렌더링
+  const selectorGroup = document.getElementById('song-selector-group');
+  selectorGroup.innerHTML = SONGS_DATA.map((song) => `
+    <button type="button" data-song-id="${song.id}"
+      class="song-select-btn btn-3d px-3.5 py-2 rounded-2xl font-jua text-sm sm:text-base transition border-2">
+      ${song.title}
+    </button>
+  `).join('');
+
+  selectorGroup.querySelectorAll('.song-select-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectSong(btn.dataset.songId);
+    });
+  });
+
+  // 빠르기(속도) 버튼
+  document.querySelectorAll('.speed-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.songSpeed = parseFloat(btn.dataset.speed);
+      document.querySelectorAll('.speed-btn').forEach((b) => {
+        if (b === btn) {
+          b.className = 'speed-btn px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white shadow';
+        } else {
+          b.className = 'speed-btn px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm text-[#7B5237] hover:bg-white/70';
+        }
+      });
+      showToast(`빠르기를 ${state.songSpeed}x 로 설정했어요!`);
+    });
+  });
+
+  // 자동 시범 연주 버튼
+  document.getElementById('btn-song-auto').addEventListener('click', () => {
+    if (state.songMode === 'auto') {
+      stopSongAutoPlay();
+    } else {
+      startSongAutoPlay();
+    }
+  });
+
+  // 내가 직접 따라 불기 버튼
+  document.getElementById('btn-song-follow').addEventListener('click', () => {
+    startSongFollowMode();
+  });
+
+  // 처음부터(정지) 버튼
+  document.getElementById('btn-song-stop').addEventListener('click', () => {
+    resetSongProgress();
+  });
+
+  // 완주 축하 화면 다시 연주 버튼
+  document.getElementById('btn-celebration-replay').addEventListener('click', () => {
+    document.getElementById('song-celebration-overlay').classList.add('hidden');
+    startSongFollowMode();
+  });
+
+  // 힌트 체크박스 토글
+  document.getElementById('chk-follow-hint').addEventListener('change', () => {
+    updateSongVisuals();
+  });
+
+  // 하단 따라 불기용 9음 패드 렌더링
+  const songPadsContainer = document.getElementById('song-note-pads');
+  songPadsContainer.innerHTML = RECORDER_NOTES.map((note) => `
+    <button type="button" data-song-pad="${note.id}"
+      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-2.5 px-1 flex flex-col items-center justify-center shadow">
+      <span class="font-jua text-base sm:text-lg leading-none">${note.shortName}</span>
+      <span class="text-[10px] font-mono opacity-85 mt-1">${note.key}</span>
+    </button>
+  `).join('');
+
+  songPadsContainer.querySelectorAll('.song-pad').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      handleSongInputNote(btn.dataset.songPad);
+    });
+  });
+
+  // 첫 곡 로드
+  selectSong('airplane');
+}
+
+function getCurrentSong() {
+  return SONGS_DATA.find((s) => s.id === state.selectedSongId) || SONGS_DATA[0];
+}
+
+function selectSong(songId) {
+  stopSongAutoPlay();
+  state.selectedSongId = songId;
+  state.songMode = 'idle';
+  state.songStepIndex = 0;
+
+  document.getElementById('song-celebration-overlay').classList.add('hidden');
+
+  // 곡 선택 버튼 활성화 스타일 갱신
+  document.querySelectorAll('.song-select-btn').forEach((btn) => {
+    if (btn.dataset.songId === songId) {
+      btn.className = 'song-select-btn btn-3d px-3.5 py-2 rounded-2xl font-jua text-sm sm:text-base bg-amber-500 text-white border-2 border-amber-600 shadow';
+    } else {
+      btn.className = 'song-select-btn btn-3d px-3.5 py-2 rounded-2xl font-jua text-sm sm:text-base bg-[#FAF3E3] text-[#6B3E26] border-2 border-[#E5D2B5] hover:bg-amber-100';
+    }
+  });
+
+  const song = getCurrentSong();
+  document.getElementById('song-current-title').textContent = song.title;
+
+  // 악보 음표 카드 생성
+  const grid = document.getElementById('song-notes-grid');
+  grid.innerHTML = song.notes.map((item, idx) => {
+    const note = getNoteById(item.noteId);
+    const beatDots = item.beats >= 2 ? '──' : item.beats === 0.5 ? '♪' : '';
+    return `
+      <div id="song-note-card-${idx}" data-idx="${idx}"
+        class="song-note-card cursor-pointer rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] p-2 flex flex-col items-center justify-between transition-all">
+        <span class="text-[11px] font-bold text-stone-400">${idx + 1}</span>
+        <span class="font-jua text-lg sm:text-xl text-[#5D331A] leading-tight">${note.shortName}</span>
+        <span class="text-xs font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full mt-1">
+          ${item.lyric}${beatDots}
+        </span>
+      </div>
+    `;
+  }).join('');
+
+  // 악보 카드를 직접 클릭해도 해당 위치부터 확인 가능
+  grid.querySelectorAll('.song-note-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      const idx = Number(card.dataset.idx);
+      state.songStepIndex = idx;
+      const note = getNoteById(song.notes[idx].noteId);
+      audio.playTimedNote(note.freq, 0.5);
+      updateSongVisuals();
+    });
+  });
+
+  updateSongVisuals();
+}
+
+function resetSongProgress() {
+  stopSongAutoPlay();
+  state.songMode = 'idle';
+  state.songStepIndex = 0;
+  document.getElementById('song-celebration-overlay').classList.add('hidden');
+  document.getElementById('follow-feedback-msg').textContent = '';
+  updateSongVisuals();
+}
+
+function stopSongAutoPlay() {
+  if (state.autoTimer) {
+    clearTimeout(state.autoTimer);
+    state.autoTimer = null;
+  }
+  if (state.songMode === 'auto') {
+    state.songMode = 'idle';
+  }
+  const autoBtn = document.getElementById('btn-song-auto');
+  document.getElementById('song-auto-icon').textContent = '▶';
+  document.getElementById('song-auto-label').textContent = '자동 시범 연주';
+  autoBtn.classList.remove('bg-rose-500', 'border-rose-700');
+  autoBtn.classList.add('bg-sky-500', 'border-sky-700');
+}
+
+/**
+ * [▶ 자동 시범 연주] 실행
+ */
+function startSongAutoPlay() {
+  stopSongAutoPlay();
+  audio.init();
+  document.getElementById('song-celebration-overlay').classList.add('hidden');
+  document.getElementById('follow-feedback-msg').textContent = '';
+
+  const song = getCurrentSong();
+  if (state.songStepIndex >= song.notes.length) {
+    state.songStepIndex = 0;
+  }
+
+  state.songMode = 'auto';
+  const autoBtn = document.getElementById('btn-song-auto');
+  document.getElementById('song-auto-icon').textContent = '⏸';
+  document.getElementById('song-auto-label').textContent = '시범 연주 멈춤';
+  autoBtn.classList.remove('bg-sky-500', 'border-sky-700');
+  autoBtn.classList.add('bg-rose-500', 'border-rose-700');
+
+  const playStep = () => {
+    if (state.songMode !== 'auto') return;
+
+    if (state.songStepIndex >= song.notes.length) {
+      stopSongAutoPlay();
+      state.songStepIndex = 0;
+      updateSongVisuals();
+      showToast(`🎶 「${song.title}」 시범 연주가 끝났어요!`);
+      return;
+    }
+
+    const item = song.notes[state.songStepIndex];
+    const note = getNoteById(item.noteId);
+    const beatDurationSec = (60 / song.bpm) * item.beats / state.songSpeed;
+
+    updateSongVisuals();
+    audio.playTimedNote(note.freq, beatDurationSec * 0.92);
+
+    state.songStepIndex++;
+    state.autoTimer = setTimeout(playStep, beatDurationSec * 1000);
+  };
+
+  playStep();
+}
+
+/**
+ * [🖐️ 내가 직접 따라 불기] 시작
+ */
+function startSongFollowMode() {
+  stopSongAutoPlay();
+  audio.init();
+  document.getElementById('song-celebration-overlay').classList.add('hidden');
+
+  const song = getCurrentSong();
+  if (state.songStepIndex >= song.notes.length) {
+    state.songStepIndex = 0;
+  }
+
+  state.songMode = 'follow';
+  document.getElementById('follow-feedback-msg').textContent = '반짝이는 음표의 계이름을 눌러보세요!';
+  updateSongVisuals();
+  showToast('🖐️ 따라 불기 시작! 노란 음표를 연주해 보세요!');
+}
+
+/**
+ * 동요 따라 불기 중 학생이 계이름 버튼(또는 키보드)을 눌렀을 때 판정
+ */
+function handleSongInputNote(inputNoteId) {
+  const song = getCurrentSong();
+  const inputNote = getNoteById(inputNoteId);
+
+  // 따라 불기 모드가 아닐 때도 소리 미리듣기 제공
+  if (state.songMode !== 'follow') {
+    audio.playTimedNote(inputNote.freq, 0.5);
+    updateMiniRecorderHoles(inputNote.holes, `${inputNote.name} (${inputNote.id})`);
+    return;
+  }
+
+  const targetItem = song.notes[state.songStepIndex];
+  if (!targetItem) return;
+
+  const targetNote = getNoteById(targetItem.noteId);
+
+  if (inputNoteId === targetItem.noteId) {
+    // 정답!
+    audio.playTimedNote(targetNote.freq, 0.48);
+    const fb = document.getElementById('follow-feedback-msg');
+    fb.textContent = `참 잘했어요! (${targetNote.name}) ✨`;
+    fb.className = 'text-emerald-600 font-jua';
+
+    state.songStepIndex++;
+
+    if (state.songStepIndex >= song.notes.length) {
+      // 곡 완주!
+      state.songMode = 'idle';
+      updateSongVisuals();
+      triggerSongCelebration(song.title);
+    } else {
+      updateSongVisuals();
+    }
+  } else {
+    // 오답 안내
+    audio.playGentleBoing();
+    const fb = document.getElementById('follow-feedback-msg');
+    fb.textContent = `아쉬워요! '${targetNote.name}' 버튼을 눌러보세요 💡`;
+    fb.className = 'text-rose-600 font-jua';
+
+    const currentCard = document.getElementById(`song-note-card-${state.songStepIndex}`);
+    if (currentCard) {
+      currentCard.classList.remove('shake-anim');
+      void currentCard.offsetWidth;
+      currentCard.classList.add('shake-anim');
+    }
+  }
+}
+
+/**
+ * 동요 악보 카드 & 연동 리코더 UI 업데이트
+ */
+function updateSongVisuals() {
+  const song = getCurrentSong();
+  const total = song.notes.length;
+  const currentIdx = Math.min(state.songStepIndex, total - 1);
+  const currentItem = song.notes[currentIdx];
+  const currentNote = getNoteById(currentItem.noteId);
+
+  document.getElementById('song-progress-text').textContent = `${state.songStepIndex} / ${total}`;
+
+  const badge = document.getElementById('song-mode-badge');
+  if (state.songMode === 'auto') {
+    badge.textContent = '▶ 자동 시범 연주 중';
+    badge.className = 'font-jua text-sm px-3 py-1 rounded-full bg-sky-500 text-white';
+  } else if (state.songMode === 'follow') {
+    badge.textContent = '🖐️ 직접 따라 부는 중';
+    badge.className = 'font-jua text-sm px-3 py-1 rounded-full bg-emerald-500 text-white';
+  } else {
+    badge.textContent = '🎵 연주 준비 완료';
+    badge.className = 'font-jua text-sm px-3 py-1 rounded-full bg-amber-100 text-[#6B3E26]';
+  }
+
+  // 악보 카드 하이라이트
+  song.notes.forEach((_, idx) => {
+    const card = document.getElementById(`song-note-card-${idx}`);
+    if (!card) return;
+    card.className = 'song-note-card cursor-pointer rounded-2xl border-2 p-2 flex flex-col items-center justify-between transition-all';
+
+    if (idx < state.songStepIndex) {
+      // 이미 연주 완료한 음
+      card.classList.add('bg-emerald-50', 'border-emerald-300', 'opacity-70');
+    } else if (idx === state.songStepIndex) {
+      // 현재 연주할 음
+      card.classList.add('bg-amber-100', 'border-amber-500', 'ring-2', 'ring-amber-300');
+      if (state.songMode === 'follow') {
+        card.classList.add('active-target-note');
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } else {
+      card.classList.add('bg-[#FFFDF7]', 'border-[#E6D5B8]');
+    }
+  });
+
+  // 연동 리코더 구멍 및 힌트 업데이트
+  const showHint = document.getElementById('chk-follow-hint').checked || state.songMode !== 'follow';
+  if (showHint) {
+    updateMiniRecorderHoles(currentNote.holes, `${currentNote.name} (${currentNote.id})`);
+    document.getElementById('song-finger-hint-text').textContent = currentNote.fingerDesc;
+  } else {
+    updateMiniRecorderHoles([], '힌트 숨김 (?)');
+    document.getElementById('song-finger-hint-text').textContent = '운지 힌트가 숨겨져 있어요! 기억해서 불어보세요!';
+  }
+}
+
+function updateMiniRecorderHoles(holesArr, titleLabel) {
+  const closed = new Set(holesArr);
+  document.getElementById('song-current-note-badge').textContent = titleLabel;
+
+  for (let h = 0; h <= 7; h++) {
+    const circle = document.querySelector(`[data-song-hole="${h}"]`);
+    const text = document.querySelector(`[data-song-hole-text="${h}"]`);
+    if (!circle || !text) continue;
+
+    if (closed.has(h)) {
+      circle.setAttribute('fill', '#291D18');
+      text.setAttribute('fill', '#FFFFFF');
+    } else {
+      circle.setAttribute('fill', '#FFFDF7');
+      text.setAttribute('fill', h === 0 ? '#78350F' : h <= 3 ? '#881337' : '#134E4A');
+    }
+  }
+}
+
+/**
+ * 동요 완주 축하 콘페티 + 팡파르
+ */
+function triggerSongCelebration(songTitle) {
+  audio.playSuccessFanfare();
+  const overlay = document.getElementById('song-celebration-overlay');
+  const confettiBox = document.getElementById('confetti-container');
+  document.getElementById('celebration-title').textContent = `「${songTitle}」 완주 성공!`;
+
+  confettiBox.innerHTML = '';
+  const colors = ['#F43F5E', '#F59E0B', '#10B981', '#0EA5E9', '#8B5CF6'];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = -15 - Math.random() * 40 + 'px';
+    piece.style.backgroundColor = colors[i % colors.length];
+    piece.style.animationDelay = (Math.random() * 0.7) + 's';
+    confettiBox.appendChild(piece);
+  }
+
+  overlay.classList.remove('hidden');
+}
+
+/**
+ * 9. 탭 ③: 계이름 청음 & 운지 퀴즈 (8문항)
+ */
+function initQuizMode() {
+  document.getElementById('btn-quiz-play-sound').addEventListener('click', () => {
+    const q = state.quizQuestions[state.quizIndex];
+    if (q) {
+      audio.playTimedNote(q.targetNote.freq, 0.75);
+    }
+  });
+
+  document.getElementById('btn-quiz-next').addEventListener('click', () => {
+    state.quizIndex++;
+    if (state.quizIndex >= state.quizQuestions.length) {
+      showQuizFinalResult();
+    } else {
+      renderCurrentQuizQuestion();
+    }
+  });
+
+  document.getElementById('btn-quiz-restart').addEventListener('click', () => {
+    startNewQuiz();
+  });
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function startNewQuiz() {
+  // 8문항 생성: 4문제는 '소리 듣고 계이름 맞히기', 4문제는 '소리 듣고 운지 그림 맞히기'
+  const pool = shuffleArray(RECORDER_NOTES);
+  const selected8 = pool.slice(0, 8);
+
+  const types = shuffleArray([
+    'name', 'name', 'name', 'name',
+    'fingering', 'fingering', 'fingering', 'fingering'
+  ]);
+
+  state.quizQuestions = selected8.map((targetNote, idx) => {
+    const distractors = shuffleArray(RECORDER_NOTES.filter((n) => n.id !== targetNote.id)).slice(0, 3);
+    const options = shuffleArray([targetNote, ...distractors]);
+    return {
+      type: types[idx],
+      targetNote,
+      options
+    };
+  });
+
+  state.quizIndex = 0;
+  state.quizScore = 0;
+  state.quizAnswered = false;
+  state.quizHistory = [];
+
+  document.getElementById('quiz-active-card').classList.remove('hidden');
+  document.getElementById('quiz-result-card').classList.add('hidden');
+
+  renderCurrentQuizQuestion();
+}
+
+function renderCurrentQuizQuestion() {
+  const q = state.quizQuestions[state.quizIndex];
+  state.quizAnswered = false;
+
+  document.getElementById('quiz-step-badge').textContent = `문제 ${state.quizIndex + 1} / 8`;
+  document.getElementById('quiz-progress-bar').style.width = `${((state.quizIndex + 1) / 8) * 100}%`;
+  document.getElementById('quiz-score-text').textContent = state.quizScore;
+  document.getElementById('quiz-feedback-box').classList.add('hidden');
+
+  const typeTag = document.getElementById('quiz-type-tag');
+  const titleEl = document.getElementById('quiz-question-title');
+
+  if (q.type === 'name') {
+    typeTag.textContent = '👂 청음 · 계이름 맞히기';
+    typeTag.className = 'inline-block text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800 mb-2';
+    titleEl.textContent = '소리를 잘 듣고 어떤 계이름인지 골라 보세요!';
+  } else {
+    typeTag.textContent = '🪈 청음 · 바른 운지 그림 맞히기';
+    typeTag.className = 'inline-block text-xs sm:text-sm font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800 mb-2';
+    titleEl.textContent = '방금 들린 음을 내기 위한 리코더 운지법은 어느 것일까요?';
+  }
+
+  // 4지선다 보기 렌더링
+  const optionsGrid = document.getElementById('quiz-options-grid');
+  optionsGrid.innerHTML = q.options.map((optNote, idx) => {
+    if (q.type === 'name') {
+      return `
+        <button type="button" data-opt-id="${optNote.id}"
+          class="quiz-opt-btn btn-3d bg-white hover:bg-amber-50 rounded-2xl border-2 border-[#DFC9A6] border-b-4 p-4 sm:p-6 flex flex-col items-center justify-center shadow-sm">
+          <span class="text-xs font-bold text-stone-400 mb-1">${idx + 1}번</span>
+          <span class="font-jua text-2xl sm:text-3xl text-[#5D331A]">${optNote.name}</span>
+          <span class="text-xs sm:text-sm font-bold text-amber-700 mt-1">(${optNote.id})</span>
+        </button>
+      `;
+    } else {
+      return `
+        <button type="button" data-opt-id="${optNote.id}"
+          class="quiz-opt-btn btn-3d bg-white hover:bg-amber-50 rounded-2xl border-2 border-[#DFC9A6] border-b-4 p-3 flex flex-col items-center justify-center shadow-sm">
+          <span class="text-xs font-bold text-stone-500 mb-1">${idx + 1}번 보기</span>
+          ${createMiniRecorderSVG(optNote.holes, 68, 142)}
+        </button>
+      `;
+    }
+  }).join('');
+
+  optionsGrid.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => handleQuizAnswer(btn.dataset.optId));
+  });
+
+  // 문제 진입 시 자동으로 1회 소리 재생
+  setTimeout(() => {
+    if (state.activeTab === 'quiz') {
+      audio.playTimedNote(q.targetNote.freq, 0.75);
+    }
+  }, 250);
+}
+
+function handleQuizAnswer(selectedId) {
+  if (state.quizAnswered) return;
+  state.quizAnswered = true;
+
+  const q = state.quizQuestions[state.quizIndex];
+  const isCorrect = selectedId === q.targetNote.id;
+
+  if (isCorrect) {
+    state.quizScore += 12.5;
+    audio.playSuccessFanfare();
+  } else {
+    audio.playGentleBoing();
+  }
+
+  state.quizHistory.push({
+    num: state.quizIndex + 1,
+    targetNote: q.targetNote,
+    isCorrect,
+    type: q.type
+  });
+
+  document.getElementById('quiz-score-text').textContent = Math.round(state.quizScore);
+
+  // 보기 버튼 색상 표시
+  document.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+    const id = btn.dataset.optId;
+    btn.disabled = true;
+    if (id === q.targetNote.id) {
+      btn.classList.remove('bg-white', 'border-[#DFC9A6]');
+      btn.classList.add('bg-emerald-100', 'border-emerald-500', 'ring-2', 'ring-emerald-300');
+    } else if (id === selectedId && !isCorrect) {
+      btn.classList.remove('bg-white', 'border-[#DFC9A6]');
+      btn.classList.add('bg-rose-100', 'border-rose-400', 'opacity-85');
+    } else {
+      btn.classList.add('opacity-50');
+    }
+  });
+
+  // 해설 표시
+  const fbBox = document.getElementById('quiz-feedback-box');
+  const fbTitle = document.getElementById('quiz-feedback-title');
+  const fbDesc = document.getElementById('quiz-feedback-desc');
+
+  fbBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+  if (isCorrect) {
+    fbBox.classList.add('bg-emerald-50', 'border-emerald-300');
+    fbTitle.textContent = `정답이에요! '${q.targetNote.name}' (${q.targetNote.id}) 🎉`;
+    fbTitle.className = 'font-jua text-xl sm:text-2xl text-emerald-700 mb-1';
+  } else {
+    fbBox.classList.add('bg-rose-50', 'border-rose-300');
+    fbTitle.textContent = `아쉬워요! 정답은 '${q.targetNote.name}' (${q.targetNote.id})이에요 💡`;
+    fbTitle.className = 'font-jua text-xl sm:text-2xl text-rose-700 mb-1';
+  }
+
+  fbDesc.textContent = `운지법 설명: ${q.targetNote.fingerDesc}`;
+}
+
+function showQuizFinalResult() {
+  document.getElementById('quiz-active-card').classList.add('hidden');
+  const resultCard = document.getElementById('quiz-result-card');
+  resultCard.classList.remove('hidden');
+
+  const correctCount = state.quizHistory.filter((h) => h.isCorrect).length;
+  document.getElementById('quiz-final-correct').textContent = correctCount;
+
+  const trophy = document.getElementById('quiz-result-trophy');
+  const rank = document.getElementById('quiz-result-rank');
+  const comment = document.getElementById('quiz-final-comment');
+
+  if (correctCount >= 7) {
+    trophy.textContent = '🏆';
+    rank.textContent = '최고 등급 · 교실 리코더 마스터! 🎶';
+    comment.textContent = '귀도 밝고 바로크식 리코더 운지법도 완벽하게 마스터했어요!';
+    audio.playSuccessFanfare();
+  } else if (correctCount >= 5) {
+    trophy.textContent = '🥇';
+    rank.textContent = '우수 등급 · 성실한 리코더 연주자! 🌟';
+    comment.textContent = '아주 잘했어요! 헷갈렸던 운지법만 한 번 더 복습하면 완벽해요!';
+  } else {
+    trophy.textContent = '🌱';
+    rank.textContent = '새싹 연주자 · 조금만 더 연습해 봐요! 💪';
+    comment.textContent = '자유 연주 탭에서 계이름 소리를 들어보며 다시 도전해 보아요!';
+  }
+
+  const reviewList = document.getElementById('quiz-review-list');
+  reviewList.innerHTML = state.quizHistory.map((item) => `
+    <div class="flex items-center justify-between bg-white px-3.5 py-2 rounded-xl border border-[#EADBC2] text-sm">
+      <div class="flex items-center gap-2">
+        <span class="font-jua text-stone-500">${item.num}번</span>
+        <span class="font-jua text-base text-[#5D331A]">${item.targetNote.name} (${item.targetNote.id})</span>
+        <span class="text-xs text-stone-400">· ${item.type === 'name' ? '계이름 맞히기' : '운지 그림 맞히기'}</span>
+      </div>
+      <span class="font-jua ${item.isCorrect ? 'text-emerald-600' : 'text-rose-500'}">
+        ${item.isCorrect ? '⭕ 정답' : '❌ 오답'}
+      </span>
+    </div>
+  `).join('');
+}
+
+/**
+ * 10. PC 키보드 단축키(A S D F G H J K L) 전역 바인딩
+ */
+function initKeyboardShortcuts() {
+  const pressedKeys = new Set();
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const keyChar = e.key.toUpperCase();
+    const note = RECORDER_NOTES.find((n) => n.key === keyChar);
+    if (!note) return;
+
+    pressedKeys.add(keyChar);
+
+    if (state.activeTab === 'free') {
+      const pad = document.querySelector(`.free-pad[data-free-note="${note.id}"]`);
+      if (pad) pad.classList.add('is-pressed');
+      selectFreeNote(note.id, false);
+      audio.startNote('key_' + keyChar, note.freq);
+    } else if (state.activeTab === 'song') {
+      const pad = document.querySelector(`.song-pad[data-song-pad="${note.id}"]`);
+      if (pad) pad.classList.add('is-pressed');
+      handleSongInputNote(note.id);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const keyChar = e.key.toUpperCase();
+    if (!pressedKeys.has(keyChar)) return;
+    pressedKeys.delete(keyChar);
+
+    const note = RECORDER_NOTES.find((n) => n.key === keyChar);
+    if (!note) return;
+
+    document.querySelectorAll(`[data-free-note="${note.id}"], [data-song-pad="${note.id}"]`).forEach((el) => {
+      el.classList.remove('is-pressed');
+    });
+
+    audio.stopNote('key_' + keyChar);
+  });
+}
+
+/**
+ * 앱 초기화
+ */
+window.addEventListener('DOMContentLoaded', () => {
+  initHeaderControls();
+  initTabs();
+  initFreePlayMode();
+  initSongMode();
+  initQuizMode();
+  initKeyboardShortcuts();
+});
+</script>
+</body>
+</html>
