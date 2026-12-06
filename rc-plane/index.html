@@ -795,21 +795,22 @@
         if (thr > 2) propGroup.rotation.z += speed * 1.6;
         groundGrid.position.z = (groundGrid.position.z + speed * 0.4) % 2;
 
-        // 3D 조종면 힌지 꺾임
+        // 3D 조종면 힌지 꺾임 (스로틀과 무관하게 스틱대로 항상 움직임!)
         const ailRad = (ail / 100) * 0.55;
         aileronLPivot.rotation.x = ailRad;
         aileronRPivot.rotation.x = -ailRad;
         elevatorPivot.rotation.x = (-ele / 100) * 0.55;
         rudderPivot.rotation.y = (-rud / 100) * 0.65;
 
-        // 기체 자세 (롤·피치·요 + 약간의 비행 부유감)
-        const targetRoll = -(ail / 100) * 0.48;
-        const targetPitch = (-ele / 100) * 0.35;
-        const targetYaw = -(rud / 100) * 0.32;
+        // 기체 자세는 프로펠러 회전 속도(추력)에 비례해서만 움직임! (스로틀 0%면 몸체 고정)
+        const airFlow = thr <= 10 ? 0 : (thr - 10) / 90;
+        const targetRoll = -(ail / 100) * 0.52 * airFlow;
+        const targetPitch = (-ele / 100) * 0.38 * airFlow;
+        const targetYaw = -(rud / 100) * 0.36 * airFlow;
         planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.12;
         planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.12;
         planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.12;
-        planeGroup.position.y = Math.sin(t) * 0.06 + (thr / 100) * 0.18;
+        planeGroup.position.y = (Math.sin(t) * 0.06 + 0.16) * airFlow;
 
         controls.update();
         renderer.render(scene, camera);
