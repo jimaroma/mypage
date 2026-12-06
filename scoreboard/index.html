@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>⏱️ 우리 반 모둠 점수판 & 타이머</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard / Noto Sans KR 웹폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'system-ui', 'sans-serif'],
+          },
+          keyframes: {
+            heartbeat: {
+              '0%, 100%': { transform: 'scale(1)' },
+              '25%': { transform: 'scale(1.06)' },
+              '50%': { transform: 'scale(0.98)' },
+              '75%': { transform: 'scale(1.05)' },
+            },
+            popIn: {
+              '0%': { transform: 'scale(0.8)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            crownBounce: {
+              '0%, 100%': { transform: 'translateY(0) rotate(-6deg)' },
+              '50%': { transform: 'translateY(-5px) rotate(6deg)' },
+            }
+          },
+          animation: {
+            heartbeat: 'heartbeat 0.8s ease-in-out infinite',
+            popIn: 'popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            crownBounce: 'crownBounce 1.8s ease-in-out infinite',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input {
+      user-select: text;
+    }
+    body {
+      font-family: 'Noto Sans KR', system-ui, sans-serif;
+    }
+    /* 원형 게이지 부드러운 애니메이션 */
+    #timerRing {
+      transition: stroke-dashoffset 0.35s linear, stroke 0.4s ease;
+    }
+    /* 숫자 고정폭 */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* 버튼 눌림 효과 */
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+    /* 룰렛 하이라이트 */
+    .roulette-active {
+      ring: 6px;
+      transform: scale(1.04) !important;
+      box-shadow: 0 0 0 6px #facc15, 0 20px 30px -10px rgba(250, 204, 21, 0.6) !important;
+      z-index: 20;
+    }
+    /* 색종이 폭죽 캔버스 */
+    #confettiCanvas {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- 색종이 폭죽 효과용 캔버스 -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- ==================== 1. 상단 툴바 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b-2 border-slate-200 dark:border-slate-800 shadow-sm px-3 py-2.5 lg:px-6">
+    <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- 1) 앱 제목 -->
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl sm:text-3xl">⏱️</span>
+        <h1 class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          우리 반 모둠 점수판 & 타이머
+        </h1>
+      </div>
+
+      <!-- 2) 보기 모드 전환 -->
+      <nav aria-label="보기 모드 전환" class="flex flex-wrap items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 order-3 lg:order-2 w-full lg:w-auto justify-center">
+        <button data-mode="both" class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all btn-press">
+          📊 함께 보기
+        </button>
+        <button data-mode="timer" class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all btn-press">
+          ⏱️ 타이머 크게
+        </button>
+        <button data-mode="scoreboard" class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all btn-press">
+          🏆 점수판 크게
+        </button>
+        <button data-mode="buzzer" class="mode-btn flex-1 lg:flex-initial px-3 sm:px-4 py-2 rounded-xl font-bold text-sm sm:text-base transition-all btn-press">
+          🔔 퀴즈 부저
+        </button>
+      </nav>
+
+      <!-- 3) 우측 유틸 버튼 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3">
+        <button id="themeToggleBtn" title="밝은/어두운 테마 전환" class="px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition btn-press">
+          ☀️ <span class="hidden sm:inline">밝은 테마</span>
+        </button>
+        <button id="soundToggleBtn" title="효과음 켜기/끄기" class="px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 transition btn-press">
+          🔊 <span class="hidden sm:inline">소리 ON</span>
+        </button>
+        <button id="fullscreenBtn" title="전체화면 전환" class="px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition btn-press">
+          ⛶ <span class="hidden md:inline">전체화면</span>
+        </button>
+        <button id="openSettingsBtn" class="px-3.5 py-2 rounded-xl font-bold text-sm sm:text-base bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition btn-press">
+          ⚙️ 모둠 설정
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. 메인 작업 영역 ==================== -->
+  <main class="flex-1 max-w-[1920px] w-full mx-auto p-3 sm:p-4 lg:p-6 flex flex-col gap-4">
+
+    <!-- [뷰 A] 함께 보기 / 타이머 / 점수판 영역 -->
+    <div id="mainWorkspace" class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
+
+      <!-- 좌측/상단: 모둠 점수판 패널 -->
+      <section id="scoreboardPanel" class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-lg p-4 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3 sm:mb-4">
+            <h2 class="text-xl sm:text-2xl font-black flex items-center gap-2">
+              <span>🏆</span> 모둠별 점수 현황
+              <span id="teamCountBadge" class="text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">6모둠</span>
+            </h2>
+            <span id="leaderSummaryText" class="text-sm sm:text-base font-bold text-amber-600 dark:text-amber-400"></span>
+          </div>
+
+          <!-- 모둠 카드 그리드 (JS 동적 렌더링) -->
+          <div id="teamsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"></div>
+        </div>
+
+        <!-- 하단 액션 버튼 바 -->
+        <div class="mt-5 pt-4 border-t-2 border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <button id="randomPickBtn" class="py-3.5 px-4 rounded-2xl font-black text-base sm:text-lg bg-amber-400 hover:bg-amber-500 text-slate-950 shadow-md transition flex items-center justify-center gap-2 btn-press">
+            🎲 랜덤 모둠 뽑기
+          </button>
+          <button id="announceWinnerBtn" class="py-3.5 px-4 rounded-2xl font-black text-base sm:text-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-md transition flex items-center justify-center gap-2 btn-press">
+            🎉 오늘의 우승 모둠 발표
+          </button>
+          <button id="resetScoresBtn" class="py-3.5 px-4 rounded-2xl font-bold text-base sm:text-lg bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-rose-950/60 dark:hover:text-rose-300 transition flex items-center justify-center gap-2 btn-press">
+            🔄 점수 초기화
+          </button>
+        </div>
+      </section>
+
+      <!-- 우측/하단: 시각적 교실 타이머 패널 -->
+      <section id="timerPanel" class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-lg p-4 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xl sm:text-2xl font-black flex items-center gap-2">
+            <span>⏳</span> 활동 타이머
+          </h2>
+          <span id="timerStatusBadge" class="px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+            준비됨
+          </span>
+        </div>
+
+        <!-- 원형 도넛 게이지 + 대형 디지털 시간 -->
+        <div class="my-auto py-2 flex flex-col items-center justify-center relative">
+          <div id="timerVisualWrapper" class="relative w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 flex items-center justify-center">
+            <svg class="w-full h-full -rotate-90 transform" viewBox="0 0 260 260">
+              <!-- 배경 트랙 -->
+              <circle
+                cx="130" cy="130" r="110"
+                stroke-width="22"
+                fill="transparent"
+                class="stroke-slate-200 dark:stroke-slate-800"
+              />
+              <!-- 진행 게이지 -->
+              <circle
+                id="timerRing"
+                cx="130" cy="130" r="110"
+                stroke-width="22"
+                stroke-linecap="round"
+                fill="transparent"
+                stroke="#10b981"
+                stroke-dasharray="691.15"
+                stroke-dashoffset="0"
+              />
+            </svg>
+            <!-- 중앙 시간 텍스트 -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <div id="timerDisplay" class="text-6xl sm:text-7xl font-black tabular-nums tracking-tight text-slate-900 dark:text-white">
+                05:00
+              </div>
+              <div id="timerSubText" class="mt-1 text-sm sm:text-base font-bold text-slate-500 dark:text-slate-400">
+                설정 시간 05:00
+              </div>
+            </div>
+          </div>
+
+          <!-- 시간 종료 배너 (평소 숨김) -->
+          <div id="timesUpBanner" class="hidden mt-3 w-full bg-rose-600 text-white rounded-2xl p-3.5 text-center shadow-lg animate-bounce">
+            <div class="text-2xl sm:text-3xl font-black">⏰ 시간 종료!</div>
+            <button id="stopAlarmBtn" class="mt-2 px-5 py-1.5 bg-white text-rose-700 font-black rounded-xl text-base shadow btn-press">
+              🔕 알람 멈춤
+            </button>
+          </div>
+        </div>
+
+        <!-- 타이머 컨트롤 & 프리셋 -->
+        <div class="space-y-3 mt-3">
+          <!-- 메인 시작 / 일시정지 / 리셋 버튼 -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button id="timerStartPauseBtn" class="col-span-2 py-4 rounded-2xl font-black text-xl sm:text-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition btn-press">
+              ▶ 시작
+            </button>
+            <button id="timerResetBtn" class="py-4 rounded-2xl font-black text-lg sm:text-xl bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 transition btn-press">
+              ↺ 리셋
+            </button>
+          </div>
+
+          <!-- 빠른 프리셋 버튼 -->
+          <div class="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+            <button data-preset="60" class="preset-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 transition btn-press">1분</button>
+            <button data-preset="180" class="preset-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 transition btn-press">3분</button>
+            <button data-preset="300" class="preset-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 transition btn-press">5분</button>
+            <button data-preset="600" class="preset-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 transition btn-press">10분</button>
+            <button data-preset="900" class="preset-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-slate-100 hover:bg-indigo-100 text-slate-800 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 transition btn-press">15분</button>
+            <button data-add="30" class="add-time-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-950 dark:text-sky-300 transition btn-press">+30초</button>
+            <button data-add="60" class="add-time-btn py-2.5 rounded-xl font-extrabold text-sm sm:text-base bg-sky-100 hover:bg-sky-200 text-sky-800 dark:bg-sky-950 dark:text-sky-300 transition btn-press">+1분</button>
+          </div>
+
+          <!-- 직접 분/초 입력 -->
+          <form id="customTimeForm" class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <span class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 pl-2 whitespace-nowrap">직접 입력:</span>
+            <input id="customMinInput" type="number" min="0" max="99" placeholder="분" class="w-full py-1.5 px-2.5 rounded-xl text-center font-bold text-base bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="font-black">:</span>
+            <input id="customSecInput" type="number" min="0" max="59" placeholder="초" class="w-full py-1.5 px-2.5 rounded-xl text-center font-bold text-base bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-4 py-1.5 rounded-xl font-bold text-sm sm:text-base bg-indigo-600 hover:bg-indigo-700 text-white whitespace-nowrap btn-press">
+              설정
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- [뷰 B] 🔔 퀴즈 부저 모드 영역 -->
+    <section id="buzzerWorkspace" class="hidden flex-1 bg-white dark:bg-slate-900 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-lg p-4 sm:p-6 flex flex-col justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-100 dark:border-slate-800 pb-4">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-black flex items-center gap-2">
+            <span>🔔</span> 스피드 퀴즈 부저!
+          </h2>
+          <p class="text-sm sm:text-base font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+            태블릿·전자칠판에서 자기 모둠 버튼을 터치하거나, PC 키보드 숫자키 <kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-bold">1</kbd>~<kbd class="px-2 py-0.5 bg-slate-200 dark:bg-slate-800 rounded font-bold">8</kbd>을 누르세요!
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="awardBuzzerWinnerBtn" disabled class="px-4 sm:px-5 py-3 rounded-2xl font-black text-base sm:text-lg bg-amber-400 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-slate-950 shadow transition btn-press">
+            🎯 1등 모둠 +1점 주기
+          </button>
+          <button id="resetBuzzerBtn" class="px-4 sm:px-5 py-3 rounded-2xl font-black text-base sm:text-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow transition btn-press">
+            🔄 다음 문제 (부저 초기화)
+          </button>
+        </div>
+      </div>
+
+      <!-- 1~3등 실시간 순위 결과 보드 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4" id="buzzerPodium">
+        <!-- JS에서 1등, 2등, 3등 슬롯 렌더링 -->
+      </div>
+
+      <!-- 대형 모둠 부저 버튼 그리드 -->
+      <div id="buzzerButtonsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 flex-1 min-h-[240px]">
+        <!-- JS에서 모둠별 대형 버튼 렌더링 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 3. 모둠 설정 모달 ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl animate-popIn">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-xl sm:text-2xl font-black">⚙️ 우리 반 모둠 설정</h3>
+        <button id="closeSettingsBtn" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 font-black text-xl hover:bg-slate-200 dark:hover:bg-slate-700">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- 모둠 수 선택 (2~8모둠) -->
+        <div>
+          <label class="block text-base font-extrabold mb-2">모둠 개수 선택 (2 ~ 8모둠)</label>
+          <div id="teamCountSelector" class="grid grid-cols-7 gap-2">
+            <!-- JS에서 2~8 버튼 생성 -->
+          </div>
+        </div>
+
+        <!-- 각 모둠 이름 & 색상 편집 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-base font-extrabold">모둠 이름 및 대표 색상</label>
+            <button id="defaultNamesBtn" type="button" class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+              기본 이름(1모둠~)으로 채우기
+            </button>
+          </div>
+          <div id="teamEditList" class="space-y-2.5">
+            <!-- JS 동적 생성 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
+        <button id="cancelSettingsBtn" class="px-5 py-3 rounded-2xl font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 btn-press">취소</button>
+        <button id="saveSettingsBtn" class="px-6 py-3 rounded-2xl font-black bg-indigo-600 hover:bg-indigo-700 text-white shadow-md btn-press">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 우승 발표 & 랜덤 뽑기 결과 오버레이 모달 ==================== -->
+  <div id="celebrationModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border-4 border-amber-400 rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center shadow-2xl animate-popIn">
+      <div id="celebrationEmoji" class="text-6xl sm:text-7xl mb-3">🏆</div>
+      <div id="celebrationSubtitle" class="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 mb-1">
+        오늘의 최고 모둠을 축하합니다!
+      </div>
+      <h3 id="celebrationTitle" class="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white my-3 leading-tight">
+        1모둠
+      </h3>
+      <p id="celebrationScoreText" class="text-xl sm:text-2xl font-bold text-slate-600 dark:text-slate-300 mb-6">
+        총 15점 달성!
+      </p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <button id="celebrationBonusBtn" class="hidden px-6 py-3.5 rounded-2xl font-black text-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow btn-press">
+          ⭐ 발표 보너스 +1점 주기
+        </button>
+        <button id="closeCelebrationBtn" class="px-8 py-3.5 rounded-2xl font-black text-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow btn-press">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. 확인 대화상자 (점수 초기화용 커스텀 모달) ==================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl animate-popIn">
+      <div class="text-5xl mb-3">🔄</div>
+      <h3 class="text-2xl font-black mb-2">모든 모둠 점수를 초기화할까요?</h3>
+      <p class="text-slate-600 dark:text-slate-400 font-medium mb-6">
+        현재 기록된 모든 모둠의 점수가 <strong>0점</strong>으로 돌아갑니다.
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        <button id="cancelConfirmBtn" class="py-3 rounded-2xl font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 btn-press">
+          취소
+        </button>
+        <button id="okConfirmBtn" class="py-3 rounded-2xl font-black bg-rose-600 hover:bg-rose-700 text-white shadow btn-press">
+          초기화하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 배너 -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessage" class="px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-extrabold text-base shadow-xl"></div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT 로직 ==================== -->
+  <script>
+    /**
+     * 1. 색상 팔레트 및 기본 데이터 정의
+     */
+    const COLOR_PALETTE = [
+      { id: 'red',    name: '빨강',   bg: '#ef4444', softBg: 'bg-red-50 dark:bg-red-950/40',     border: 'border-red-400',    badge: 'bg-red-500 text-white' },
+      { id: 'orange', name: '주황',   bg: '#f97316', softBg: 'bg-orange-50 dark:bg-orange-950/40', border: 'border-orange-400', badge: 'bg-orange-500 text-white' },
+      { id: 'amber',  name: '노랑',   bg: '#eab308', softBg: 'bg-amber-50 dark:bg-amber-950/40',   border: 'border-amber-400',  badge: 'bg-amber-500 text-slate-950' },
+      { id: 'green',  name: '초록',   bg: '#10b981', softBg: 'bg-emerald-50 dark:bg-emerald-950/40', border: 'border-emerald-400', badge: 'bg-emerald-500 text-white' },
+      { id: 'blue',   name: '파랑',   bg: '#3b82f6', softBg: 'bg-blue-50 dark:bg-blue-950/40',   border: 'border-blue-400',   badge: 'bg-blue-500 text-white' },
+      { id: 'indigo', name: '남색',   bg: '#6366f1', softBg: 'bg-indigo-50 dark:bg-indigo-950/40', border: 'border-indigo-400', badge: 'bg-indigo-500 text-white' },
+      { id: 'purple', name: '보라',   bg: '#a855f7', softBg: 'bg-purple-50 dark:bg-purple-950/40', border: 'border-purple-400', badge: 'bg-purple-500 text-white' },
+      { id: 'pink',   name: '분홍',   bg: '#ec4899', softBg: 'bg-pink-50 dark:bg-pink-950/40',   border: 'border-pink-400',   badge: 'bg-pink-500 text-white' }
+    ];
+
+    const STORAGE_KEY = 'classroom_board_timer_v1';
+
+    const DEFAULT_STATE = {
+      darkMode: false,
+      soundEnabled: true,
+      viewMode: 'both', // 'both' | 'timer' | 'scoreboard' | 'buzzer'
+      teams: [
+        { id: 1, name: '1모둠', score: 0, colorId: 'red' },
+        { id: 2, name: '2모둠', score: 0, colorId: 'orange' },
+        { id: 3, name: '3모둠', score: 0, colorId: 'amber' },
+        { id: 4, name: '4모둠', score: 0, colorId: 'green' },
+        { id: 5, name: '5모둠', score: 0, colorId: 'blue' },
+        { id: 6, name: '6모둠', score: 0, colorId: 'purple' }
+      ],
+      timerDuration: 300 // 기본 5분(300초)
+    };
+
+    let state = loadState();
+
+    // 타이머 런타임 상태
+    let timerState = {
+      totalSeconds: state.timerDuration,
+      remainingSeconds: state.timerDuration,
+      isRunning: false,
+      intervalId: null,
+      alarmTimeoutId: null,
+      alarmIntervalId: null
+    };
+
+    // 퀴즈 부저 런타임 상태
+    let buzzerState = {
+      entries: [], // { teamIndex, time }
+      firstTimestamp: null,
+      awarded: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          teams: Array.isArray(parsed.teams) && parsed.teams.length >= 2
+            ? parsed.teams
+            : structuredClone(DEFAULT_STATE.teams)
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('저장 실패:', e);
+      }
+    }
+
+    /**
+     * 2. Web Audio API 합성 효과음 엔진 (외부 오디오 파일 불필요)
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return this.ctx;
+      }
+
+      // 경쾌한 딩동! (+1점, +5점)
+      playDingDong(isBig = false) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = isBig ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 880]; // 도-미-솔-높은도 or 미-라
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.36);
+        });
+      }
+
+      // 감점 효과음 (-1점)
+      playMinus() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.linearRampToValueAtTime(220, now + 0.18);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      // 룰렛 틱 소리
+      playTick(pitch = 600) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      }
+
+      // 부저 벨 소리
+      playBuzzer(rank = 1) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const baseFreq = rank === 1 ? 880 : rank === 2 ? 660 : 520;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.12);
+
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+
+      // 부드럽고 명확한 교실 차임벨 (타이머 종료 시 1회 울림 패턴)
+      playClassroomChime() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // 4음 교실 차임: 미 - 도 - 레 - 솔
+        const melody = [659.25, 523.25, 587.33, 392.00];
+        melody.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.22);
+
+          gain.gain.setValueAtTime(0.001, now + i * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.32, now + i * 0.22 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.22 + 0.55);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.22);
+          osc.stop(now + i * 0.22 + 0.56);
+        });
+      }
+
+      // 우승 팡파레
+      playFanfare() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const notes = [
+          { f: 523.25, t: 0,    d: 0.15 },
+          { f: 659.25, t: 0.14, d: 0.15 },
+          { f: 783.99, t: 0.28, d: 0.15 },
+          { f: 1046.5, t: 0.44, d: 0.55 }
+        ];
+        notes.forEach(n => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.28, now + n.t);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.02);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    /**
+     * 3. 유틸리티 (토스트 알림, 색상 헬퍼)
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      box.classList.remove('opacity-0');
+      box.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100');
+        box.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function getColorObj(colorId) {
+      return COLOR_PALETTE.find(c => c.id === colorId) || COLOR_PALETTE[0];
+    }
+
+    /**
+     * 4. 상단 툴바 & 보기 모드 전환 로직
+     */
+    function applyTheme() {
+      const html = document.documentElement;
+      const btn = document.getElementById('themeToggleBtn');
+      if (state.darkMode) {
+        html.classList.add('dark');
+        btn.innerHTML = '🌙 <span class="hidden sm:inline">다크 테마</span>';
+      } else {
+        html.classList.remove('dark');
+        btn.innerHTML = '☀️ <span class="hidden sm:inline">밝은 테마</span>';
+      }
+    }
+
+    function applySoundButton() {
+      const btn = document.getElementById('soundToggleBtn');
+      if (state.soundEnabled) {
+        btn.innerHTML = '🔊 <span class="hidden sm:inline">소리 ON</span>';
+        btn.className = 'px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 transition btn-press';
+      } else {
+        btn.innerHTML = '🔇 <span class="hidden sm:inline">소리 OFF</span>';
+        btn.className = 'px-3 py-2 rounded-xl font-bold text-sm sm:text-base bg-slate-200 hover:bg-slate-300 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-300 dark:border-slate-700 transition btn-press';
+      }
+    }
+
+    function applyViewMode() {
+      const mode = state.viewMode;
+      const mainWorkspace = document.getElementById('mainWorkspace');
+      const scoreboardPanel = document.getElementById('scoreboardPanel');
+      const timerPanel = document.getElementById('timerPanel');
+      const buzzerWorkspace = document.getElementById('buzzerWorkspace');
+
+      // 탭 버튼 스타일 업데이트
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        if (btn.dataset.mode === mode) {
+          btn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-700', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
+        } else {
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-700', 'dark:text-slate-300', 'hover:bg-slate-200', 'dark:hover:bg-slate-700');
+        }
+      });
+
+      if (mode === 'buzzer') {
+        mainWorkspace.classList.add('hidden');
+        buzzerWorkspace.classList.remove('hidden');
+        renderBuzzerView();
+        return;
+      }
+
+      buzzerWorkspace.classList.add('hidden');
+      mainWorkspace.classList.remove('hidden');
+
+      if (mode === 'both') {
+        scoreboardPanel.classList.remove('hidden', 'lg:col-span-12');
+        scoreboardPanel.classList.add('lg:col-span-7');
+        timerPanel.classList.remove('hidden', 'lg:col-span-12');
+        timerPanel.classList.add('lg:col-span-5');
+      } else if (mode === 'timer') {
+        scoreboardPanel.classList.add('hidden');
+        timerPanel.classList.remove('hidden', 'lg:col-span-5');
+        timerPanel.classList.add('lg:col-span-12');
+      } else if (mode === 'scoreboard') {
+        timerPanel.classList.add('hidden');
+        scoreboardPanel.classList.remove('hidden', 'lg:col-span-7');
+        scoreboardPanel.classList.add('lg:col-span-12');
+      }
+      renderScoreboard();
+    }
+
+    /**
+     * 5. 모둠 점수판 렌더링 및 조작
+     */
+    function renderScoreboard() {
+      const grid = document.getElementById('teamsGrid');
+      const countBadge = document.getElementById('teamCountBadge');
+      const leaderText = document.getElementById('leaderSummaryText');
+      const teams = state.teams;
+
+      countBadge.textContent = `${teams.length}모둠`;
+
+      // 점수판 크게 모드일 때는 그리드 열 확장
+      if (state.viewMode === 'scoreboard') {
+        grid.className = teams.length <= 4
+          ? 'grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5'
+          : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5';
+      } else {
+        grid.className = teams.length <= 4
+          ? 'grid grid-cols-2 gap-3 sm:gap-4'
+          : 'grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4';
+      }
+
+      // 최고 점수 계산 (1점 이상일 때 왕관 부여)
+      const maxScore = Math.max(...teams.map(t => t.score));
+      const leaders = maxScore > 0 ? teams.filter(t => t.score === maxScore) : [];
+
+      if (leaders.length > 0) {
+        const names = leaders.map(l => l.name).join(', ');
+        leaderText.textContent = `👑 현재 1등: ${names} (${maxScore}점)`;
+      } else {
+        leaderText.textContent = '점수를 획득해 1등에 도전하세요!';
+      }
+
+      grid.innerHTML = '';
+      teams.forEach((team, index) => {
+        const color = getColorObj(team.colorId);
+        const isLeader = maxScore > 0 && team.score === maxScore;
+
+        const card = document.createElement('div');
+        card.id = `team-card-${index}`;
+        card.className = `relative rounded-2xl border-2 ${color.border} ${color.softBg} p-3.5 sm:p-4 flex flex-col justify-between transition-all duration-200 shadow-sm ${
+          isLeader ? 'ring-4 ring-amber-400/80 shadow-md' : ''
+        }`;
+
+        card.innerHTML = `
+          <!-- 상단 모둠 이름 및 왕관 배지 -->
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="px-2.5 py-1 rounded-xl text-sm sm:text-base lg:text-lg font-black truncate ${color.badge} shadow-xs">
+              ${escapeHtml(team.name)}
+            </span>
+            ${isLeader
+              ? `<span title="현재 1등!" class="text-2xl sm:text-3xl animate-crownBounce select-none">👑</span>`
+              : `<span class="text-xs font-bold text-slate-400 dark:text-slate-500">#${index + 1}</span>`
+            }
+          </div>
+
+          <!-- 중앙 대형 점수 숫자 -->
+          <div class="my-2 sm:my-3 text-center">
+            <span class="text-5xl sm:text-6xl lg:text-7xl font-black tabular-nums tracking-tight text-slate-900 dark:text-white">
+              ${team.score}
+            </span>
+            <span class="text-base sm:text-lg font-extrabold text-slate-500 dark:text-slate-400 ml-0.5">점</span>
+          </div>
+
+          <!-- 터치하기 쉬운 대형 점수 조절 버튼 -->
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <button data-idx="${index}" data-delta="1" class="score-btn py-2.5 sm:py-3 rounded-xl font-black text-base sm:text-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition btn-press">
+              +1
+            </button>
+            <button data-idx="${index}" data-delta="5" class="score-btn py-2.5 sm:py-3 rounded-xl font-black text-base sm:text-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs transition btn-press">
+              +5
+            </button>
+            <button data-idx="${index}" data-delta="-1" class="score-btn py-2.5 sm:py-3 rounded-xl font-black text-base sm:text-lg bg-slate-200 hover:bg-rose-200 text-slate-800 hover:text-rose-800 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-rose-950 transition btn-press">
+              -1
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // 버튼 이벤트 바인딩
+      grid.querySelectorAll('.score-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const delta = Number(btn.dataset.delta);
+          updateTeamScore(idx, delta);
+        });
+      });
+    }
+
+    function updateTeamScore(teamIndex, delta) {
+      const team = state.teams[teamIndex];
+      if (!team) return;
+      team.score = Math.max(0, team.score + delta);
+      saveState();
+      renderScoreboard();
+
+      if (delta > 0) {
+        sound.playDingDong(delta >= 5);
+      } else {
+        sound.playMinus();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * 6. 하단 액션: 랜덤 모둠 뽑기 / 우승 발표 / 점수 초기화
+     */
+    let isRouletteRunning = false;
+    function runRandomTeamPicker() {
+      if (isRouletteRunning) return;
+      // 점수판이 숨겨져 있으면 함께 보기로 전환
+      if (state.viewMode === 'timer' || state.viewMode === 'buzzer') {
+        state.viewMode = 'both';
+        applyViewMode();
+      }
+
+      isRouletteRunning = true;
+      const totalSteps = 18 + Math.floor(Math.random() * 8);
+      let step = 0;
+      let currentIdx = Math.floor(Math.random() * state.teams.length);
+
+      function nextStep() {
+        document.querySelectorAll('[id^="team-card-"]').forEach(el => el.classList.remove('roulette-active'));
+        currentIdx = (currentIdx + 1) % state.teams.length;
+        const targetCard = document.getElementById(`team-card-${currentIdx}`);
+        if (targetCard) targetCard.classList.add('roulette-active');
+
+        sound.playTick(500 + step * 18);
+        step++;
+
+        if (step < totalSteps) {
+          const delay = 65 + Math.pow(step / totalSteps, 2) * 210;
+          setTimeout(nextStep, delay);
+        } else {
+          isRouletteRunning = false;
+          sound.playFanfare();
+          const chosenTeam = state.teams[currentIdx];
+          openCelebrationModal({
+            emoji: '🎲',
+            subtitle: '두구두구~ 오늘의 당첨 모둠은!',
+            title: chosenTeam.name,
+            scoreText: `현재 점수: ${chosenTeam.score}점`,
+            bonusTeamIndex: currentIdx,
+            withConfetti: false
+          });
+        }
+      }
+      nextStep();
+    }
+
+    function announceTodayWinner() {
+      const maxScore = Math.max(...state.teams.map(t => t.score));
+      const winners = state.teams.filter(t => t.score === maxScore);
+      const winnerNames = winners.map(w => w.name).join(' · ');
+
+      sound.playFanfare();
+      openCelebrationModal({
+        emoji: '🏆',
+        subtitle: winners.length > 1 ? '공동 1등 우승 모둠을 축하합니다!' : '오늘의 영예의 1등 우승 모둠!',
+        title: winnerNames,
+        scoreText: `최종 점수 ${maxScore}점 달성! 🎉`,
+        bonusTeamIndex: null,
+        withConfetti: true
+      });
+    }
+
+    function openCelebrationModal({ emoji, subtitle, title, scoreText, bonusTeamIndex, withConfetti }) {
+      const modal = document.getElementById('celebrationModal');
+      document.getElementById('celebrationEmoji').textContent = emoji;
+      document.getElementById('celebrationSubtitle').textContent = subtitle;
+      document.getElementById('celebrationTitle').textContent = title;
+      document.getElementById('celebrationScoreText').textContent = scoreText;
+
+      const bonusBtn = document.getElementById('celebrationBonusBtn');
+      if (bonusTeamIndex !== null && bonusTeamIndex !== undefined) {
+        bonusBtn.classList.remove('hidden');
+        bonusBtn.onclick = () => {
+          updateTeamScore(bonusTeamIndex, 1);
+          showToast(`⭐ ${state.teams[bonusTeamIndex].name}에 보너스 +1점 추가!`);
+          closeCelebrationModal();
+        };
+      } else {
+        bonusBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      if (withConfetti) {
+        launchConfetti();
+      }
+    }
+
+    function closeCelebrationModal() {
+      document.getElementById('celebrationModal').classList.add('hidden');
+      document.querySelectorAll('[id^="team-card-"]').forEach(el => el.classList.remove('roulette-active'));
+    }
+
+    /**
+     * 7. 색종이(Confetti) 폭죽 효과
+     */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+      const particles = Array.from({ length: 140 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        w: 8 + Math.random() * 8,
+        h: 12 + Math.random() * 10,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 5,
+        angle: Math.random() * 360,
+        vAngle: (Math.random() - 0.5) * 10
+      }));
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.angle += p.vAngle;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.angle * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 190) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    /**
+     * 8. 시각적 교실 타이머 로직
+     */
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 110; // ~691.15
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const display = document.getElementById('timerDisplay');
+      const subText = document.getElementById('timerSubText');
+      const ring = document.getElementById('timerRing');
+      const wrapper = document.getElementById('timerVisualWrapper');
+      const badge = document.getElementById('timerStatusBadge');
+      const startBtn = document.getElementById('timerStartPauseBtn');
+
+      const rem = timerState.remainingSeconds;
+      const total = Math.max(1, timerState.totalSeconds);
+      display.textContent = formatMMSS(rem);
+      subText.textContent = `설정 시간 ${formatMMSS(timerState.totalSeconds)}`;
+
+      // 원형 게이지 offset 계산 (남은 비율만큼 채워짐)
+      const ratio = Math.min(1, Math.max(0, rem / total));
+      const offset = RING_CIRCUMFERENCE * (1 - ratio);
+      ring.style.strokeDashoffset = offset;
+
+      // 남은 시간에 따른 색상 및 심장박동 애니메이션
+      wrapper.classList.remove('animate-heartbeat');
+      display.classList.remove('text-rose-600', 'dark:text-rose-400', 'text-amber-600', 'dark:text-amber-400');
+
+      if (rem === 0) {
+        ring.style.stroke = '#e11d48'; // 빨강
+        display.classList.add('text-rose-600', 'dark:text-rose-400');
+      } else if (rem <= 10) {
+        ring.style.stroke = '#e11d48'; // 빨강
+        display.classList.add('text-rose-600', 'dark:text-rose-400');
+        if (timerState.isRunning) wrapper.classList.add('animate-heartbeat');
+      } else if (rem <= 60) {
+        ring.style.stroke = '#f59e0b'; // 주황
+        display.classList.add('text-amber-600', 'dark:text-amber-400');
+      } else {
+        ring.style.stroke = '#10b981'; // 초록
+      }
+
+      // 시작/일시정지 버튼 및 배지 상태
+      if (timerState.isRunning) {
+        startBtn.textContent = '⏸ 일시정지';
+        startBtn.className = 'col-span-2 py-4 rounded-2xl font-black text-xl sm:text-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-md transition btn-press';
+        badge.textContent = '진행 중';
+        badge.className = 'px-3 py-1 rounded-full text-sm font-extrabold bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300';
+      } else {
+        startBtn.textContent = rem === 0 ? '▶ 다시 시작' : '▶ 시작';
+        startBtn.className = 'col-span-2 py-4 rounded-2xl font-black text-xl sm:text-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition btn-press';
+        badge.textContent = rem === 0 ? '종료됨' : (rem < timerState.totalSeconds ? '일시정지' : '준비됨');
+        badge.className = 'px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+      }
+    }
+
+    function startTimer() {
+      stopAlarm();
+      if (timerState.remainingSeconds <= 0) {
+        timerState.remainingSeconds = timerState.totalSeconds;
+      }
+      if (timerState.isRunning) return;
+
+      timerState.isRunning = true;
+      updateTimerUI();
+
+      timerState.intervalId = setInterval(() => {
+        if (timerState.remainingSeconds > 0) {
+          timerState.remainingSeconds--;
+          if (timerState.remainingSeconds <= 5 && timerState.remainingSeconds > 0) {
+            sound.playTick(750);
+          }
+          updateTimerUI();
+        }
+        if (timerState.remainingSeconds <= 0) {
+          pauseTimer();
+          handleTimerComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      timerState.isRunning = false;
+      clearInterval(timerState.intervalId);
+      timerState.intervalId = null;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      stopAlarm();
+      timerState.totalSeconds = state.timerDuration;
+      timerState.remainingSeconds = state.timerDuration;
+      updateTimerUI();
+      sound.playTick(520);
+      showToast(`↺ 타이머가 ${formatMMSS(state.timerDuration)}(으)로 초기화되었습니다.`);
+    }
+
+    function setTimerDuration(seconds) {
+      pauseTimer();
+      stopAlarm();
+      const safeSec = Math.max(1, Math.min(5999, seconds));
+      timerState.totalSeconds = safeSec;
+      timerState.remainingSeconds = safeSec;
+      state.timerDuration = safeSec;
+      saveState();
+      updateTimerUI();
+    }
+
+    function addTimerSeconds(delta) {
+      stopAlarm();
+      timerState.remainingSeconds = Math.max(0, timerState.remainingSeconds + delta);
+      if (timerState.remainingSeconds > timerState.totalSeconds) {
+        timerState.totalSeconds = timerState.remainingSeconds;
+      }
+      updateTimerUI();
+    }
+
+    function handleTimerComplete() {
+      document.getElementById('timesUpBanner').classList.remove('hidden');
+      // 3초간 교실 차임벨 반복 후 자동 종료 (멈춤 버튼으로도 즉시 중지)
+      sound.playClassroomChime();
+      timerState.alarmIntervalId = setInterval(() => {
+        sound.playClassroomChime();
+      }, 1450);
+
+      timerState.alarmTimeoutId = setTimeout(() => {
+        clearInterval(timerState.alarmIntervalId);
+        timerState.alarmIntervalId = null;
+      }, 3100);
+    }
+
+    function stopAlarm() {
+      document.getElementById('timesUpBanner').classList.add('hidden');
+      clearInterval(timerState.alarmIntervalId);
+      clearTimeout(timerState.alarmTimeoutId);
+      timerState.alarmIntervalId = null;
+      timerState.alarmTimeoutId = null;
+    }
+
+    /**
+     * 9. 퀴즈 부저 모드 로직
+     */
+    function pressBuzzer(teamIndex) {
+      if (state.viewMode !== 'buzzer') return;
+      if (teamIndex < 0 || teamIndex >= state.teams.length) return;
+      // 이미 누른 모둠은 중복 등록 방지
+      if (buzzerState.entries.some(e => e.teamIndex === teamIndex)) return;
+
+      const now = performance.now();
+      if (buzzerState.entries.length === 0) {
+        buzzerState.firstTimestamp = now;
+      }
+      buzzerState.entries.push({
+        teamIndex,
+        diffSeconds: (now - buzzerState.firstTimestamp) / 1000
+      });
+
+      const rank = buzzerState.entries.length;
+      sound.playBuzzer(rank);
+      renderBuzzerView();
+    }
+
+    function resetBuzzer() {
+      buzzerState = {
+        entries: [],
+        firstTimestamp: null,
+        awarded: false
+      };
+      sound.playTick(550);
+      renderBuzzerView();
+    }
+
+    function renderBuzzerView() {
+      const podium = document.getElementById('buzzerPodium');
+      const grid = document.getElementById('buzzerButtonsGrid');
+      const awardBtn = document.getElementById('awardBuzzerWinnerBtn');
+
+      // 1등이 있고 아직 점수를 안 주었을 때 버튼 활성화
+      if (buzzerState.entries.length > 0 && !buzzerState.awarded) {
+        awardBtn.disabled = false;
+        const firstTeam = state.teams[buzzerState.entries[0].teamIndex];
+        awardBtn.textContent = `🎯 1등(${firstTeam.name}) +1점 주기`;
+      } else {
+        awardBtn.disabled = true;
+        awardBtn.textContent = buzzerState.awarded ? '✅ 점수 지급 완료!' : '🎯 1등 모둠 +1점 주기';
+      }
+
+      // 1~3등 순위 슬롯 렌더링
+      const rankMeta = [
+        { rank: 1, medal: '🥇 1등', border: 'border-amber-400 bg-amber-50 dark:bg-amber-950/40' },
+        { rank: 2, medal: '🥈 2등', border: 'border-slate-400 bg-slate-50 dark:bg-slate-800/70' },
+        { rank: 3, medal: '🥉 3등', border: 'border-orange-400 bg-orange-50 dark:bg-orange-950/30' }
+      ];
+
+      podium.innerHTML = rankMeta.map((meta, idx) => {
+        const entry = buzzerState.entries[idx];
+        if (!entry) {
+          return `
+            <div class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-4 flex items-center justify-between opacity-65">
+              <span class="text-lg sm:text-xl font-black">${meta.medal}</span>
+              <span class="text-sm sm:text-base font-bold text-slate-400">대기 중...</span>
+            </div>
+          `;
+        }
+        const team = state.teams[entry.teamIndex];
+        const diffText = idx === 0 ? '가장 빠름!' : `+${entry.diffSeconds.toFixed(2)}초`;
+        return `
+          <div class="rounded-2xl border-2 ${meta.border} p-4 flex items-center justify-between shadow-sm animate-popIn">
+            <div>
+              <div class="text-sm font-black text-slate-500 dark:text-slate-400">${meta.medal}</div>
+              <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">${escapeHtml(team.name)}</div>
+            </div>
+            <span class="px-3 py-1 rounded-xl font-black text-sm sm:text-base bg-white dark:bg-slate-900 shadow-xs tabular-nums">
+              ${diffText}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // 모둠별 대형 부저 버튼 렌더링
+      grid.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const color = getColorObj(team.colorId);
+        const pressedRankIdx = buzzerState.entries.findIndex(e => e.teamIndex === idx);
+        const isPressed = pressedRankIdx !== -1;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.style.backgroundColor = isPressed ? '' : color.bg;
+        btn.className = `relative rounded-3xl p-5 flex flex-col items-center justify-center text-center transition-all shadow-lg btn-press ${
+          isPressed
+            ? 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 scale-[0.98] ring-4 ring-slate-400'
+            : 'text-white hover:brightness-110'
+        }`;
+
+        btn.innerHTML = `
+          <span class="absolute top-3 left-3.5 px-2.5 py-0.5 rounded-lg text-xs sm:text-sm font-black bg-black/25 text-white">
+            키보드 ${idx + 1}
+          </span>
+          ${isPressed
+            ? `<span class="text-3xl sm:text-4xl font-black mb-1">${pressedRankIdx + 1}등 도착!</span>`
+            : `<span class="text-4xl sm:text-5xl mb-2">🔔</span>`
+          }
+          <span class="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight">
+            ${escapeHtml(team.name)}
+          </span>
+          <span class="mt-1 text-sm font-bold opacity-90">현재 ${team.score}점</span>
+        `;
+
+        btn.addEventListener('click', () => pressBuzzer(idx));
+        grid.appendChild(btn);
+      });
+    }
+
+    /**
+     * 10. 모둠 설정 모달 로직 (2~8모둠, 이름, 색상 편집)
+     */
+    let draftTeams = [];
+
+    function openSettingsModal() {
+      draftTeams = structuredClone(state.teams);
+      renderSettingsModal();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function renderSettingsModal() {
+      const countSelector = document.getElementById('teamCountSelector');
+      const editList = document.getElementById('teamEditList');
+
+      // 2~8모둠 선택 버튼
+      countSelector.innerHTML = '';
+      for (let count = 2; count <= 8; count++) {
+        const active = draftTeams.length === count;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = `${count}모둠`;
+        btn.className = `py-2.5 rounded-xl font-black text-sm sm:text-base transition btn-press ${
+          active
+            ? 'bg-indigo-600 text-white shadow'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+        }`;
+        btn.addEventListener('click', () => {
+          adjustDraftTeamCount(count);
+          renderSettingsModal();
+        });
+        countSelector.appendChild(btn);
+      }
+
+      // 각 모둠 이름 및 색상 팔레트
+      editList.innerHTML = '';
+      draftTeams.forEach((team, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700';
+
+        const colorDots = COLOR_PALETTE.map(c => {
+          const selected = team.colorId === c.id;
+          return `
+            <button type="button" data-idx="${idx}" data-color="${c.id}" title="${c.name}"
+              style="background-color: ${c.bg}"
+              class="color-dot-btn w-7 h-7 rounded-full transition transform ${selected ? 'scale-125 ring-2 ring-offset-2 ring-slate-900 dark:ring-white' : 'opacity-75 hover:opacity-100'}">
+            </button>
+          `;
+        }).join('');
+
+        row.innerHTML = `
+          <span class="w-8 text-center font-black text-slate-500">${idx + 1}</span>
+          <input type="text" maxlength="12" value="${escapeHtml(team.name)}" data-idx="${idx}"
+            class="team-name-input flex-1 min-w-[120px] px-3 py-2 rounded-xl font-bold text-base bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div class="flex items-center gap-1.5">${colorDots}</div>
+        `;
+        editList.appendChild(row);
+      });
+
+      editList.querySelectorAll('.team-name-input').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          draftTeams[idx].name = e.target.value;
+        });
+      });
+
+      editList.querySelectorAll('.color-dot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          draftTeams[idx].colorId = btn.dataset.color;
+          renderSettingsModal();
+        });
+      });
+    }
+
+    function adjustDraftTeamCount(targetCount) {
+      while (draftTeams.length < targetCount) {
+        const nextNum = draftTeams.length + 1;
+        const paletteItem = COLOR_PALETTE[(nextNum - 1) % COLOR_PALETTE.length];
+        draftTeams.push({
+          id: nextNum,
+          name: `${nextNum}모둠`,
+          score: 0,
+          colorId: paletteItem.id
+        });
+      }
+      if (draftTeams.length > targetCount) {
+        draftTeams = draftTeams.slice(0, targetCount);
+      }
+    }
+
+    /**
+     * 11. 이벤트 리스너 초기화
+     */
+    function initEvents() {
+      // 보기 모드 전환
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.viewMode = btn.dataset.mode;
+          saveState();
+          applyViewMode();
+        });
+      });
+
+      // 테마 전환
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        applyTheme();
+      });
+
+      // 소리 ON/OFF
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        applySoundButton();
+        if (state.soundEnabled) sound.playDingDong(false);
+      });
+
+      // 전체화면 토글
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {
+            showToast('브라우저에서 전체화면을 지원하지 않습니다.');
+          });
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      // 점수판 하단 액션
+      document.getElementById('randomPickBtn').addEventListener('click', runRandomTeamPicker);
+      document.getElementById('announceWinnerBtn').addEventListener('click', announceTodayWinner);
+      document.getElementById('resetScoresBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.remove('hidden');
+      });
+
+      // 점수 초기화 확인 모달
+      document.getElementById('cancelConfirmBtn').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.add('hidden');
+      });
+      document.getElementById('okConfirmBtn').addEventListener('click', () => {
+        state.teams.forEach(t => (t.score = 0));
+        saveState();
+        renderScoreboard();
+        if (state.viewMode === 'buzzer') renderBuzzerView();
+        document.getElementById('confirmModal').classList.add('hidden');
+        sound.playMinus();
+        showToast('🔄 모든 모둠 점수가 0점으로 초기화되었습니다.');
+      });
+
+      // 우승/랜덤 모달 닫기
+      document.getElementById('closeCelebrationBtn').addEventListener('click', closeCelebrationModal);
+
+      // 타이머 컨트롤
+      document.getElementById('timerStartPauseBtn').addEventListener('click', () => {
+        if (timerState.isRunning) pauseTimer();
+        else startTimer();
+      });
+      document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
+      document.getElementById('stopAlarmBtn').addEventListener('click', stopAlarm);
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setTimerDuration(Number(btn.dataset.preset));
+          sound.playTick(650);
+        });
+      });
+
+      document.querySelectorAll('.add-time-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          addTimerSeconds(Number(btn.dataset.add));
+          sound.playTick(720);
+        });
+      });
+
+      document.getElementById('customTimeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mins = Math.max(0, parseInt(document.getElementById('customMinInput').value || '0', 10));
+        const secs = Math.max(0, parseInt(document.getElementById('customSecInput').value || '0', 10));
+        const total = mins * 60 + secs;
+        if (total <= 0) {
+          showToast('1초 이상의 시간을 입력해 주세요.');
+          return;
+        }
+        setTimerDuration(total);
+        document.getElementById('customMinInput').value = '';
+        document.getElementById('customSecInput').value = '';
+        sound.playTick(680);
+      });
+
+      // 퀴즈 부저 액션
+      document.getElementById('resetBuzzerBtn').addEventListener('click', resetBuzzer);
+      document.getElementById('awardBuzzerWinnerBtn').addEventListener('click', () => {
+        if (buzzerState.entries.length === 0 || buzzerState.awarded) return;
+        const winnerIdx = buzzerState.entries[0].teamIndex;
+        buzzerState.awarded = true;
+        updateTeamScore(winnerIdx, 1);
+        renderBuzzerView();
+        showToast(`🎉 1등 ${state.teams[winnerIdx].name}에 +1점이 추가되었습니다!`);
+      });
+
+      // PC 키보드 단축키 (1~8번 키로 퀴즈 부저 누르기)
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (state.viewMode === 'buzzer' && e.key >= '1' && e.key <= '8') {
+          const idx = Number(e.key) - 1;
+          pressBuzzer(idx);
+        }
+      });
+
+      // 모둠 설정 모달
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettingsModal);
+      document.getElementById('defaultNamesBtn').addEventListener('click', () => {
+        draftTeams.forEach((t, i) => (t.name = `${i + 1}모둠`));
+        renderSettingsModal();
+      });
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        draftTeams.forEach((t, i) => {
+          t.name = t.name.trim() || `${i + 1}모둠`;
+        });
+        state.teams = draftTeams;
+        saveState();
+        renderScoreboard();
+        if (state.viewMode === 'buzzer') renderBuzzerView();
+        closeSettingsModal();
+        showToast('✅ 모둠 설정이 저장되었습니다.');
+      });
+    }
+
+    // 앱 초기 부팅
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      applySoundButton();
+      applyViewMode();
+      updateTimerUI();
+      initEvents();
+    });
+  </script>
+</body>
+</html>
