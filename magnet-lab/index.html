@@ -61,7 +61,7 @@
           <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-300">
             <span class="text-xs font-bold text-slate-700">🧭 나침반</span>
             <button type="button" id="btn-comp-minus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">-</button>
-            <span id="comp-count" class="font-jua text-xs sm:text-sm text-sky-900 w-7 text-center">6개</span>
+            <span id="comp-count" class="font-jua text-xs sm:text-sm text-sky-900 w-7 text-center">2개</span>
             <button type="button" id="btn-comp-plus" class="btn-3d w-6 h-6 rounded-lg bg-white border border-slate-300 font-jua text-sm text-slate-800 flex items-center justify-center">+</button>
           </div>
           <div class="inline-flex items-center gap-1.5 bg-slate-100 px-2.5 py-1 rounded-xl border border-slate-300">
@@ -105,9 +105,10 @@
     const ctx = canvas.getContext('2d');
 
     const DEFAULT_COMPASSES = [
-      { x: 0.16, y: 0.2 }, { x: 0.5, y: 0.16 }, { x: 0.84, y: 0.2 },
-      { x: 0.16, y: 0.82 }, { x: 0.5, y: 0.84 }, { x: 0.84, y: 0.82 },
-      { x: 0.16, y: 0.5 }, { x: 0.84, y: 0.5 },
+      { x: 0.5, y: 0.18 }, { x: 0.5, y: 0.82 },
+      { x: 0.18, y: 0.2 }, { x: 0.82, y: 0.2 },
+      { x: 0.18, y: 0.82 }, { x: 0.82, y: 0.82 },
+      { x: 0.18, y: 0.5 }, { x: 0.82, y: 0.5 },
       { x: 0.33, y: 0.2 }, { x: 0.67, y: 0.82 }
     ];
 
@@ -122,7 +123,7 @@
         { x: 0.35, y: 0.5, angle: 0, flipped: false }
       ],
       magSizeIdx: 1,
-      compasses: DEFAULT_COMPASSES.slice(0, 6).map(c => ({ ...c })),
+      compasses: DEFAULT_COMPASSES.slice(0, 2).map(c => ({ ...c })),
       selectedIdx: 0,
       showField: true,
       dragMode: null, // 'move' | 'rotate' | 'compass'
@@ -303,7 +304,7 @@
         if (pair && pair.snapped) {
           banner.textContent = '🧲 철컥! 다른 극끼리 끌어당겨 딱 붙었어요!';
           banner.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-emerald-900 text-center';
-        } else if (pair && pair.dist < 140 * magScale) {
+        } else if (pair && pair.dist < (pair.same ? 75 : 115) * magScale) {
           if (pair.same) {
             banner.textContent = '💥 같은 극끼리 마주 봐서 서로 밀어내요!';
             banner.className = 'rounded-2xl bg-rose-50 border border-rose-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-rose-900 text-center';
@@ -390,13 +391,13 @@
           const move0 = state.dragIdx !== 0;
           const move1 = state.dragIdx !== 1;
 
-          if (pair && pair.same && pair.dist < 145 * scale) {
-            // 척력: 같은 극끼리 밀어냄
+          if (pair && pair.same && pair.dist < 72 * scale) {
+            // 척력: 같은 극끼리 적당한 거리까지만 밀어냄
             wasSnapped = false;
             const dx = (m1.x - m0.x) * w;
             const dy = (m1.y - m0.y) * h;
             const len = Math.max(1, Math.hypot(dx, dy));
-            const force = ((145 * scale - pair.dist) / (145 * scale)) * 5.5 * power;
+            const force = ((72 * scale - pair.dist) / (72 * scale)) * 4.0 * power;
             const ux = (dx / len) * force / w;
             const uy = (dy / len) * force / h;
             if (move1 && !move0) {
