@@ -154,18 +154,21 @@
           </div>
         </div>
 
-        <div class="bg-[#FEF3C7] border-2 border-[#F59E0B] rounded-2xl px-3 py-2.5 mb-3 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-xs sm:text-sm font-bold text-[#78350F]">🎯 지금 찾을 지역:</span>
-            <span id="puzzle-target-pill" class="font-jua text-base sm:text-xl px-3 py-0.5 rounded-xl bg-[#D97706] text-[#FEF9C3] shadow-xs">경기도</span>
+        <div class="bg-[#FEF3C7] border-2 border-[#F59E0B] rounded-2xl px-3 py-2 mb-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <svg id="puzzle-preview-svg" viewBox="0 0 100 100" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-[#EFF6FF] border-2 border-[#3B82F6] p-1 shrink-0"></svg>
+            <div class="min-w-0">
+              <div class="text-[11px] sm:text-xs font-bold text-[#78350F]">🎯 지금 끼울 조각</div>
+              <div id="puzzle-target-pill" class="font-jua text-base sm:text-xl text-[#9A3412] truncate">경기도</div>
+            </div>
           </div>
           <button type="button" id="btn-puzzle-skip"
-            class="btn-3d px-2.5 py-1 rounded-xl font-jua text-xs sm:text-sm bg-[#1E3A8A] text-[#FEF9C3] shrink-0">
-            ⏭️ 다른 지역 먼저
+            class="btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-[#1E3A8A] text-[#FEF9C3] shrink-0">
+            ⏭️ 다른 조각
           </button>
         </div>
         <div id="puzzle-guide-banner" class="text-xs sm:text-sm font-bold text-[#5D331A] text-center mb-3">
-          위에 나온 지역을 지도에서 찾아 콕 눌러 보세요!
+          왼쪽 조각 모양과 이름을 보고 아래 지도에서 알맞은 빈칸을 콕 눌러 보세요!
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
@@ -418,6 +421,27 @@
       const selR = puzzleState.selectedCode ? getRegionByCode(puzzleState.selectedCode) : null;
       document.getElementById('puzzle-selected-badge').textContent = selR ? `선택됨: ${selR.short}` : '';
       document.getElementById('puzzle-target-pill').textContent = selR ? selR.official : '모두 완료! 🎉';
+
+      const prevSvg = document.getElementById('puzzle-preview-svg');
+      if (selR) {
+        const nums = selR.d.match(/-?\d+(\.\d+)?/g).map(Number);
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i < nums.length - 1; i += 2) {
+          if (nums[i] < minX) minX = nums[i];
+          if (nums[i] > maxX) maxX = nums[i];
+          if (nums[i + 1] < minY) minY = nums[i + 1];
+          if (nums[i + 1] > maxY) maxY = nums[i + 1];
+        }
+        const pad = Math.max(maxX - minX, maxY - minY) * 0.14 + 2;
+        const size = Math.max(maxX - minX, maxY - minY) + pad * 2;
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        prevSvg.setAttribute('viewBox', `${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`);
+        prevSvg.innerHTML = `<path d="${selR.d}" fill="${selR.color}" stroke="#1E3A8A" stroke-width="${(size * 0.03).toFixed(2)}" />`;
+      } else {
+        prevSvg.setAttribute('viewBox', '0 0 100 100');
+        prevSvg.innerHTML = `<text x="50" y="62" text-anchor="middle" font-size="44">🎉</text>`;
+      }
 
       const svg = document.getElementById('puzzle-map-svg');
       const pathsHtml = REGIONS.map((r) => {
