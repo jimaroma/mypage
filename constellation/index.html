@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>✨ 별자리 탐험대 - 초등 인터랙티브 천문 교구</title>
+<!-- Tailwind CSS CDN -->
+<script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com/)"></script>
+<!-- Noto Sans KR & Jua (친근한 초등학생용 포인트 폰트) -->
+<link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com/)">
+<link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com/)" crossorigin>
+<link href="[https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap](https://fonts.googleapis.com/css2?family=Jua&family=Noto%20Sans%20KR%3Awght%40400%3B500%3B700%3B900&display=swap)" rel="stylesheet">
+<style>
+body {
+font-family: 'Noto Sans KR', sans-serif;
+background: radial-gradient(ellipse at top, #1B254B 0%, #0B1026 70%, #060917 100%);
+color: #F8FAFC;
+overflow-x: hidden;
+user-select: none;
+-webkit-tap-highlight-color: transparent;
+}
+.font-jua {
+font-family: 'Jua', sans-serif;
+}
+/* 은은한 별빛 반짝임 애니메이션 /
+@keyframes twinkle {
+0%, 100% { opacity: 0.25; transform: scale(0.85); }
+50% { opacity: 1; transform: scale(1.2); }
+}
+.star-twinkle {
+animation: twinkle var(--duration, 3s) infinite ease-in-out;
+animation-delay: var(--delay, 0s);
+}
+/ 오답 시 부드러운 흔들림 애니메이션 /
+@keyframes gentleShake {
+0%, 100% { transform: translateX(0); }
+20% { transform: translateX(-6px); }
+40% { transform: translateX(6px); }
+60% { transform: translateX(-4px); }
+80% { transform: translateX(4px); }
+}
+.animate-shake {
+animation: gentleShake 0.4s ease-in-out;
+}
+/ 반짝이는 후광 효과 /
+@keyframes pulseGlow {
+0%, 100% { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.7)); }
+50% { filter: drop-shadow(0 0 18px rgba(250, 204, 21, 1)); }
+}
+.glow-gold {
+animation: pulseGlow 2s infinite ease-in-out;
+}
+/ 실루엣 등장 페이드인 /
+@keyframes silhouetteAppear {
+from { opacity: 0; transform: scale(0.95); }
+to { opacity: 0.28; transform: scale(1); }
+}
+.silhouette-reveal {
+animation: silhouetteAppear 1.2s ease-out forwards;
+}
+/ 커스텀 스크롤바 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(11, 16, 38, 0.6); }
+::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.4); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.7); }
+</style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+<!-- 배경 반짝이는 별 레이어 -->
+<div id="bg-stars" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+<!-- 상단 헤더 -->
+<header class="relative z-10 bg-[#0B1026]/80 backdrop-blur-md border-b border-sky-500/20 px-3 sm:px-6 py-2.5 sm:py-3 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <!-- 좌측 타이틀 -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-300 via-yellow-400 to-amber-600 flex items-center justify-center shadow-md shadow-amber-500/30 text-[#0B1026] text-xl sm:text-2xl font-bold">
+                ✨
+            </div>
+            <div>
+                <h1 class="font-jua text-xl sm:text-2xl md:text-3xl tracking-wide text-amber-300 drop-shadow">
+                    별자리 탐험대
+                </h1>
+                <p class="text-[11px] sm:text-xs text-sky-200/80 hidden sm:block">
+                    별을 이어 나만의 밤하늘 도감을 완성해요!
+                </p>
+            </div>
+        </div>
+
+        <!-- 중앙 3개 메인 탭 (데스크탑/태블릿용) -->
+        <nav class="order-3 md:order-2 w-full md:w-auto flex justify-center gap-1.5 sm:gap-2 bg-[#131B3A] p-1 rounded-2xl border border-sky-400/20">
+            <button onclick="switchTab('connect')" id="tab-btn-connect"
+                class="tab-btn flex-1 md:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 bg-sky-500 text-[#0B1026] shadow-md">
+                ① 별 잇기 탐험
+            </button>
+            <button onclick="switchTab('seasonal')" id="tab-btn-seasonal"
+                class="tab-btn flex-1 md:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-sky-200 hover:bg-sky-500/20">
+                ② 계절별 하늘 &amp; 북극성
+            </button>
+            <button onclick="switchTab('quiz')" id="tab-btn-quiz"
+                class="tab-btn flex-1 md:flex-initial px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 text-sky-200 hover:bg-sky-500/20">
+                ③ 별자리 퀴즈
+            </button>
+        </nav>
+
+        <!-- 우측 컨트롤: 교사용 보기 토글 & 도감 진행도 -->
+        <div class="order-2 md:order-3 flex items-center gap-2">
+            <!-- 교사용 보기 토글 -->
+            <button onclick="toggleTeacherMode()" id="teacher-toggle-btn"
+                title="별 이름과 연결 안내선을 미리 보여줍니다"
+                class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all duration-200 bg-[#162044] border-sky-400/30 text-sky-200 hover:border-sky-400">
+                <span id="teacher-icon">👩‍🏫</span>
+                <span class="hidden sm:inline">교사용 힌트</span>
+                <span id="teacher-status" class="px-1.5 py-0.5 text-[10px] rounded-md bg-slate-700 text-slate-300">OFF</span>
+            </button>
+
+            <!-- 도감 진행도 버튼 -->
+            <button onclick="openCollectionModal()"
+                class="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-400/15 border border-amber-400/50 text-amber-300 hover:bg-amber-400/25 transition-all shadow-sm">
+                <span>📖 도감</span>
+                <span id="progress-badge" class="bg-amber-400 text-[#0B1026] px-2 py-0.5 rounded-full text-xs font-extrabold">0/12</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- 메인 컨텐츠 영역 -->
+<main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col">
+
+    <!-- =========================================================
+         탭 ①: 별 잇기 탐험 (핵심 활동)
+    ========================================================== -->
+    <section id="view-connect" class="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-4">
+        <!-- 좌측/상단: 계절 필터 및 12종 별자리 선택 패널 -->
+        <aside class="w-full lg:w-80 flex flex-col gap-2.5 bg-[#121936]/90 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-sky-400/20 shadow-xl shrink-0">
+            <div class="flex items-center justify-between">
+                <h2 class="font-jua text-lg sm:text-xl text-sky-300 flex items-center gap-1.5">
+                    🔭 계절별 별자리 선택
+                </h2>
+                <span class="text-xs text-slate-400">13종 수록</span>
+            </div>
+
+            <!-- 계절 필터 버튼 -->
+            <div class="grid grid-cols-5 gap-1 bg-[#0B1026] p-1 rounded-xl border border-slate-700/60">
+                <button onclick="filterSeason('all')" data-season="all" class="season-filter-btn py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-[#0B1026] transition">전체</button>
+                <button onclick="filterSeason('봄')" data-season="봄" class="season-filter-btn py-1.5 rounded-lg text-xs font-bold text-pink-300 hover:bg-white/10 transition">🌸봄</button>
+                <button onclick="filterSeason('여름')" data-season="여름" class="season-filter-btn py-1.5 rounded-lg text-xs font-bold text-emerald-300 hover:bg-white/10 transition">🌿여름</button>
+                <button onclick="filterSeason('가을')" data-season="가을" class="season-filter-btn py-1.5 rounded-lg text-xs font-bold text-amber-300 hover:bg-white/10 transition">🍁가을</button>
+                <button onclick="filterSeason('겨울')" data-season="겨울" class="season-filter-btn py-1.5 rounded-lg text-xs font-bold text-sky-300 hover:bg-white/10 transition">❄️겨울</button>
+            </div>
+
+            <!-- 별자리 목록 그리드 (모바일에선 가로 스크롤 또는 2열, 데스크탑에선 리스트) -->
+            <div id="constellation-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 max-h-40 sm:max-h-48 lg:max-h-[460px] overflow-y-auto pr-1">
+                <!-- JS로 동적 렌더링 -->
+            </div>
+        </aside>
+
+        <!-- 중앙 + 우측/하단: 밤하늘 별 잇기 무대 & 이야기 카드 -->
+        <div class="flex-1 flex flex-col gap-3">
+            <!-- 밤하늘 인터랙티브 무대 -->
+            <div id="sky-stage-container" class="relative flex-1 min-h-[340px] sm:min-h-[420px] bg-gradient-to-b from-[#070B1E] via-[#0E1636] to-[#15204A] rounded-3xl border-2 border-sky-400/30 shadow-2xl overflow-hidden flex flex-col justify-between">
+
+                <!-- 무대 상단 안내 바 -->
+                <div class="relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#0B1026]/75 backdrop-blur-sm border-b border-white/10">
+                    <div class="flex items-center gap-2">
+                        <span id="stage-season-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-400/30">봄철 별자리</span>
+                        <h3 id="stage-title" class="font-jua text-lg sm:text-2xl text-amber-300">큰곰자리 (북두칠성)</h3>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <span id="connect-step-counter" class="text-xs sm:text-sm font-bold text-sky-300 bg-sky-950/80 px-2.5 py-1 rounded-xl border border-sky-500/30">
+                            연결: 0 / 6
+                        </span>
+                        <button onclick="useHint()" id="hint-btn"
+                            class="px-2.5 sm:px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40 transition active:scale-95">
+                            💡 힌트 보기
+                        </button>
+                        <button onclick="resetCurrentConstellation()"
+                            class="px-2.5 sm:px-3 py-1 rounded-xl text-xs sm:text-sm font-bold bg-slate-700/60 hover:bg-slate-600/70 text-slate-200 border border-slate-500/40 transition active:scale-95">
+                            🔄 다시 잇기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 피드백 토스트 배너 -->
+                <div id="stage-feedback" class="relative z-20 mx-auto mt-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-[#16224A]/90 border border-sky-400/40 text-sky-100 shadow-lg transition-all duration-300">
+                    ✨ 빛나는 별을 차례대로 클릭하거나 터치해 선을 이어 보세요!
+                </div>
+
+                <!-- SVG 밤하늘 캔버스 -->
+                <div class="relative flex-1 w-full h-full flex items-center justify-center p-2">
+                    <svg id="constellation-svg" viewBox="0 0 800 500" class="w-full h-full max-h-[460px] touch-none select-none">
+                        <defs>
+                            <!-- 별 후광 필터 -->
+                            <filter id="starGlow" x="-50%" y="-50%" width="200%" height="200%">
+                                <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                            <filter id="goldLineGlow" x="-30%" y="-30%" width="160%" height="160%">
+                                <feGaussianBlur stdDeviation="3" result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+                        <!-- 배경 장식용 잔별 -->
+                        <g id="svg-bg-stars"></g>
+                        <!-- 완성 시 나타나는 SVG 별자리 실루엣 일러스트 -->
+                        <g id="svg-silhouette-layer" class="opacity-0 transition-opacity duration-1000"></g>
+                        <!-- 교사용/힌트 점선 가이드 레이어 -->
+                        <g id="svg-guide-lines"></g>
+                        <!-- 사용자가 연결한 금빛/하늘색 선 레이어 -->
+                        <g id="svg-user-lines"></g>
+                        <!-- 드래그 중인 임시 선 -->
+                        <line id="svg-drag-line" x1="0" y1="0" x2="0" y2="0" stroke="#38BDF8" stroke-width="3" stroke-dasharray="6,6" class="hidden pointer-events-none" />
+                        <!-- 별 노드(클릭/터치 포인트) 레이어 -->
+                        <g id="svg-stars-layer"></g>
+                        <!-- 별 이름 라벨 레이어 -->
+                        <g id="svg-labels-layer"></g>
+                    </svg>
+                </div>
+
+                <!-- 하단 1등성 안내 바 -->
+                <div class="relative z-20 px-4 py-2 bg-[#0B1026]/70 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-slate-300 gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-full bg-amber-300 shadow shadow-amber-300"></span> 1등성/길잡이 별</span>
+                        <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-200"></span> 주요 별</span>
+                    </div>
+                    <span class="text-sky-300/90">💡 별을 하나씩 누르거나 드래그해서 연결할 수 있어요!</span>
+                </div>
+            </div>
+
+            <!-- 완성 시 열리는 [별자리 이야기 카드] -->
+            <div id="story-card" class="hidden bg-gradient-to-r from-[#162147] via-[#1C2A59] to-[#162147] rounded-2xl p-4 sm:p-5 border-2 border-amber-400/60 shadow-2xl transition-all duration-500">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-300/20">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl sm:text-3xl">🎉</span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h4 id="story-title" class="font-jua text-xl sm:text-2xl text-amber-300">큰곰자리 탐험 완료!</h4>
+                                <span id="story-season" class="px-2 py-0.5 text-xs font-bold rounded-full bg-amber-400/20 text-amber-200">봄철</span>
+                            </div>
+                            <p class="text-xs sm:text-sm text-sky-200">도감에 자동으로 저장되었습니다! 🌟</p>
+                        </div>
+                    </div>
+                    <button onclick="nextConstellation()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1026] font-bold text-xs sm:text-sm shadow-md transition active:scale-95">
+                        다음 별자리 탐험하기 ➔
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                    <div class="bg-[#0B1026]/60 p-3 rounded-xl border border-sky-400/20">
+                        <div class="text-xs font-bold text-amber-300 mb-1">⭐ 가장 밝은 별 (길잡이 별)</div>
+                        <p id="story-brightest" class="text-slate-100 font-medium leading-relaxed"></p>
+                    </div>
+                    <div class="bg-[#0B1026]/60 p-3 rounded-xl border border-sky-400/20">
+                        <div class="text-xs font-bold text-sky-300 mb-1">📜 재미있는 별자리 이야기</div>
+                        <p id="story-myth" class="text-slate-200 leading-relaxed text-xs sm:text-sm"></p>
+                    </div>
+                    <div class="bg-[#0B1026]/60 p-3 rounded-xl border border-sky-400/20">
+                        <div class="text-xs font-bold text-emerald-300 mb-1">🔭 밤하늘에서 찾는 꿀팁</div>
+                        <p id="story-tip" class="text-slate-200 leading-relaxed text-xs sm:text-sm"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         탭 ②: 계절별 하늘 & 북극성 찾기
+    ========================================================== -->
+    <section id="view-seasonal" class="hidden flex-1 flex flex-col gap-3 sm:gap-4">
+        <!-- 상단 컨트롤 바 -->
+        <div class="bg-[#121936]/90 backdrop-blur-md rounded-2xl p-3 sm:p-4 border border-sky-400/20 shadow-lg flex flex-wrap items-center justify-between gap-3">
+            <!-- 계절 선택 -->
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span class="text-xs sm:text-sm font-bold text-sky-300 mr-1">📅 계절(밤 9시):</span>
+                <button onclick="setSkySeason('봄')" data-sky-season="봄" class="sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-pink-400 text-[#0B1026] shadow">🌸 봄</button>
+                <button onclick="setSkySeason('여름')" data-sky-season="여름" class="sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#1B254B] text-emerald-300 hover:bg-emerald-500/20">🌿 여름</button>
+                <button onclick="setSkySeason('가을')" data-sky-season="가을" class="sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#1B254B] text-amber-300 hover:bg-amber-500/20">🍁 가을</button>
+                <button onclick="setSkySeason('겨울')" data-sky-season="겨울" class="sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#1B254B] text-sky-300 hover:bg-sky-500/20">❄️ 겨울</button>
+            </div>
+
+            <!-- 남쪽/북쪽 하늘 전환 및 북극성 챌린지 버튼 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="flex bg-[#0B1026] p-1 rounded-xl border border-sky-400/30">
+                    <button onclick="setSkyDirection('south')" id="dir-south-btn" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-sky-500 text-[#0B1026] transition">
+                        ☀️ 남쪽 하늘
+                    </button>
+                    <button onclick="setSkyDirection('north')" id="dir-north-btn" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 transition">
+                        🧭 북쪽 하늘
+                    </button>
+                </div>
+
+                <button onclick="startPolarisChallenge()" id="polaris-challenge-btn"
+                    class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-400 to-yellow-500 text-[#0B1026] shadow-md shadow-amber-500/25 hover:brightness-110 transition active:scale-95">
+                    🧭 북극성 찾기 챌린지
+                </button>
+            </div>
+        </div>
+
+        <!-- 밤하늘 돔 시뮬레이션 무대 -->
+        <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] bg-gradient-to-b from-[#060919] via-[#0D1638] to-[#1A2756] rounded-3xl border-2 border-sky-400/30 shadow-2xl overflow-hidden flex flex-col justify-between">
+
+            <!-- 북극성 챌린지 미션 배너 (챌린지 활성화 시 표시) -->
+            <div id="polaris-banner" class="hidden relative z-20 mx-3 sm:mx-auto mt-3 px-4 py-2.5 rounded-2xl bg-[#162352]/95 border-2 border-amber-400 text-center max-w-2xl shadow-xl">
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-400 text-[#0B1026]">🧭 북극성 찾기 미션</span>
+                    <button onclick="exitPolarisChallenge()" class="text-xs text-slate-300 hover:text-white underline">챌린지 종료</button>
+                </div>
+                <p id="polaris-instruction" class="text-sm sm:text-base font-bold text-amber-200">
+                    1단계: 북두칠성 국자 끝 두 별(두베와 메라크)을 눌러 보세요!
+                </p>
+            </div>
+
+            <!-- 말풍선 정보 카드 (별자리 클릭 시 표시) -->
+            <div id="sky-tooltip-card" class="hidden absolute top-16 left-4 right-4 sm:left-auto sm:right-6 sm:w-80 z-30 bg-[#131C40]/95 backdrop-blur-md border-2 border-sky-400 rounded-2xl p-4 shadow-2xl">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h4 id="tooltip-title" class="font-jua text-lg text-amber-300">별자리 이름</h4>
+                    <button onclick="closeSkyTooltip()" class="text-slate-400 hover:text-white text-sm font-bold px-1.5">✕</button>
+                </div>
+                <p id="tooltip-desc" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-2"></p>
+                <div id="tooltip-tag" class="text-xs font-semibold text-sky-300 bg-sky-950/80 px-2.5 py-1 rounded-lg inline-block"></div>
+            </div>
+
+            <!-- SVG 하늘 돔 -->
+            <div class="relative flex-1 w-full flex items-center justify-center">
+                <svg id="seasonal-svg" viewBox="0 0 900 500" class="w-full h-full max-h-[480px] select-none">
+                    <defs>
+                        <radialGradient id="horizonGlow" cx="50%" cy="100%" r="70%">
+                            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+                            <stop offset="100%" stop-color="#0B1026" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- 지평선 은은한 빛 -->
+                    <rect x="0" y="340" width="900" height="160" fill="url(#horizonGlow)" />
+                    <!-- 배경 별 -->
+                    <g id="seasonal-bg-stars"></g>
+                    <!-- 계절별/북쪽 하늘 별자리 군집 -->
+                    <g id="seasonal-constellations-layer"></g>
+                    <!-- 북극성 5배 연장선 가이드 레이어 -->
+                    <g id="polaris-guide-layer"></g>
+                    <!-- 지평선 실루엣 (산/나무/방위 표시) -->
+                    <path d="M0,455 Q150,430 300,450 T600,445 T900,455 L900,500 L0,500 Z" fill="#070B1A" />
+                    <line x1="0" y1="455" x2="900" y2="455" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="1.5" />
+
+                    <!-- 방위 표지판 -->
+                    <g id="compass-labels">
+                        <text id="dir-left" x="70" y="483" fill="#94A3B8" font-size="15" font-weight="bold" text-anchor="middle">동쪽 (E)</text>
+                        <text id="dir-center" x="450" y="485" fill="#FACC15" font-size="18" font-weight="bold" text-anchor="middle">남쪽 하늘 (S)</text>
+                        <text id="dir-right" x="830" y="483" fill="#94A3B8" font-size="15" font-weight="bold" text-anchor="middle">서쪽 (W)</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- 하단 설명 바 -->
+            <div class="relative z-20 px-4 py-2 bg-[#0B1026]/80 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-sky-200 gap-2">
+                <span id="seasonal-summary-text">🌸 봄철 남쪽 하늘에서는 사자자리, 처녀자리, 목동자리를 볼 수 있어요. 별자리를 눌러 보세요!</span>
+                <span class="text-slate-400">※ 우리나라 밤 9시 기준 대표 별자리 배치</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         탭 ③: 별자리 퀴즈
+    ========================================================== -->
+    <section id="view-quiz" class="hidden flex-1 flex flex-col items-center justify-center py-2">
+        <div class="w-full max-w-3xl bg-[#121936]/95 backdrop-blur-md rounded-3xl p-5 sm:p-8 border-2 border-sky-400/30 shadow-2xl">
+
+            <!-- 퀴즈 진행 화면 -->
+            <div id="quiz-active-box">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 font-bold text-xs sm:text-sm">초등 과학 4~6학년</span>
+                        <span id="quiz-progress-text" class="font-jua text-lg sm:text-xl text-amber-300">문제 1 / 10</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-bold text-emerald-300 bg-emerald-950/70 px-3 py-1 rounded-xl border border-emerald-500/30">
+                        현재 점수: <span id="quiz-current-score">0</span>점
+                    </div>
+                </div>
+
+                <!-- 진행 바 -->
+                <div class="w-full h-2.5 bg-[#0B1026] rounded-full overflow-hidden mb-6">
+                    <div id="quiz-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-amber-300 transition-all duration-300" style="width: 10%;"></div>
+                </div>
+
+                <!-- 질문 -->
+                <div class="mb-6">
+                    <span id="quiz-type-badge" class="inline-block px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-400/20 text-amber-300 mb-2">4지선다</span>
+                    <h3 id="quiz-question" class="text-lg sm:text-2xl font-bold text-white leading-snug">
+                        질문 내용이 여기에 표시됩니다.
+                    </h3>
+                </div>
+
+                <!-- 선택지 영역 -->
+                <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                    <!-- JS 동적 생성 -->
+                </div>
+
+                <!-- 즉시 정답/해설 박스 -->
+                <div id="quiz-explanation-box" class="hidden p-4 rounded-2xl mb-5 border transition-all">
+                    <div class="flex items-center gap-2 font-bold text-base sm:text-lg mb-1" id="quiz-result-heading">
+                        ⭕ 정답입니다!
+                    </div>
+                    <p id="quiz-explanation-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <!-- 다음 버튼 -->
+                <div class="flex justify-end">
+                    <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0B1026] font-bold text-sm sm:text-base shadow-lg transition active:scale-95">
+                        다음 문제 ➔
+                    </button>
+                </div>
+            </div>
+
+            <!-- 퀴즈 최종 결과 & 배지 수여 화면 -->
+            <div id="quiz-result-box" class="hidden text-center py-4">
+                <div class="text-6xl sm:text-7xl mb-3 animate-bounce" id="badge-emoji">🏆</div>
+                <div class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-bold mb-2">
+                    별자리 탐험대 공식 인증 배지
+                </div>
+                <h3 id="badge-title" class="font-jua text-3xl sm:text-4xl text-amber-300 mb-2">우주 박사</h3>
+                <p class="text-lg sm:text-xl font-bold text-white mb-3">
+                    총 10문제 중 <span id="final-correct-count" class="text-sky-300">10</span>문제 정답! (<span id="final-score" class="text-amber-300">100</span>점)
+                </p>
+                <p id="badge-message" class="text-sm sm:text-base text-slate-300 max-w-md mx-auto mb-6 leading-relaxed">
+                    밤하늘의 별자리와 북극성 찾는 법을 완벽하게 이해했군요! 정말 훌륭한 우주 박사입니다!
+                </p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="restartQuiz()" class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-[#0B1026] font-bold text-sm sm:text-base shadow-lg transition">
+                        🔄 퀴즈 다시 도전하기
+                    </button>
+                    <button onclick="switchTab('connect')" class="px-6 py-3 rounded-xl bg-[#1B254B] hover:bg-[#253366] text-amber-300 border border-amber-400/40 font-bold text-sm sm:text-base transition">
+                        ✨ 별 잇기 도감 채우러 가기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<!-- 나의 별자리 도감 모달 -->
+<div id="collection-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121936] border-2 border-amber-400/50 rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="px-5 py-4 bg-[#0B1026] border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">📖</span>
+                <h3 class="font-jua text-xl sm:text-2xl text-amber-300">나의 밤하늘 별자리 도감</h3>
+                <span id="modal-progress-text" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400 text-[#0B1026]">0 / 12 완성</span>
+            </div>
+            <button onclick="closeCollectionModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+        </div>
+        <div id="collection-grid" class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto">
+            <!-- JS 동적 렌더링 -->
+        </div>
+        <div class="px-5 py-3 bg-[#0B1026] border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>별 잇기를 완성하면 도감 카드가 빛나요!</span>
+            <button onclick="resetAllProgress()" class="text-rose-400 hover:underline">도감 초기화</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* =====================================================================
+       1. 핵심 데이터: 12개 대표 별자리 (좌표, 연결선, 1등성, 신화, 찾기 팁, SVG 실루엣)
+    ===================================================================== */
+    const CONSTELLATIONS = [
+        {
+            id: 'ursa_major',
+            name: '큰곰자리 (북두칠성)',
+            shortName: '큰곰자리',
+            season: '봄',
+            brightest: '알리오스 & 두베 (국자 모양의 7개 밝은 별)',
+            myth: '제우스 왕의 사랑을 받은 아름다운 요정 칼리스토가 질투심 많은 헤라 여신의 마법으로 큰 곰이 되었어요. 훗날 하늘로 올라가 북쪽 하늘을 지키는 큰곰자리가 되었답니다.',
+            tip: '봄철 저녁 북동쪽 하늘에서 커다란 국자 모양의 별 7개(북두칠성)를 먼저 찾아보세요!',
+            stars: [
+                { id: 0, name: '알카이드', x: 150, y: 210, major: true },
+                { id: 1, name: '미자르', x: 245, y: 185, major: true },
+                { id: 2, name: '알리오스', x: 335, y: 205, major: true },
+                { id: 3, name: '메그레즈', x: 425, y: 235, major: true },
+                { id: 4, name: '페크다', x: 445, y: 325, major: true },
+                { id: 5, name: '메라크', x: 565, y: 335, major: true },
+                { id: 6, name: '두베', x: 585, y: 230, major: true }
+            ],
+            edges: [[0,1], [1,2], [2,3], [3,4], [4,5], [5,6], [6,3]],
+            silhouette: `<path d="M130,220 Q230,150 380,170 Q520,160 630,210 Q660,260 610,330 L570,380 L530,380 L535,335 L440,340 L420,385 L380,385 L395,320 Q280,300 200,260 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'leo',
+            name: '사자자리',
+            shortName: '사자자리',
+            season: '봄',
+            brightest: '레굴루스 (사자의 심장, 1등성)',
+            myth: '그리스 신화의 영웅 헤라클레스가 물리친 무시무시한 네메아의 황금 사자예요. 제우스가 헤라클레스의 용맹함을 기념하기 위해 하늘의 별자리로 만들어 주었어요.',
+            tip: '봄철 남쪽 하늘에서 물음표(?)를 거꾸로 뒤집어 놓은 듯한 낫 모양을 찾으면 사자의 머리와 가슴이에요!',
+            stars: [
+                { id: 0, name: '알기에바', x: 255, y: 170, major: false },
+                { id: 1, name: '아다페라', x: 220, y: 130, major: false },
+                { id: 2, name: '라살라스', x: 265, y: 95, major: false },
+                { id: 3, name: '알게누비', x: 315, y: 115, major: false },
+                { id: 4, name: '에타별', x: 245, y: 230, major: false },
+                { id: 5, name: '레굴루스', x: 265, y: 295, major: true },
+                { id: 6, name: '조스마', x: 465, y: 235, major: false },
+                { id: 7, name: '데네볼라', x: 595, y: 285, major: true },
+                { id: 8, name: '체르탄', x: 475, y: 310, major: false }
+            ],
+            edges: [[3,2], [2,1], [1,0], [0,4], [4,5], [0,6], [6,7], [7,8], [8,5]],
+            silhouette: `<path d="M210,120 Q270,70 330,115 Q310,180 350,210 L480,215 L615,280 L570,310 L470,325 L260,320 L225,250 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'virgo',
+            name: '처녀자리',
+            shortName: '처녀자리',
+            season: '봄',
+            brightest: '스피카 (보리 이삭, 1등성)',
+            myth: '대지와 곡식의 여신 데메테르의 딸 페르세포네의 모습이에요. 한 손에 황금빛 보리 이삭(스피카)을 들고 있어 봄철 농사의 풍년을 알려주는 별자리랍니다.',
+            tip: '북두칠성 손잡이의 곡선을 따라 쭉 내려오면 밝은 목동자리의 아크투루스를 거쳐 푸른빛의 스피카를 만날 수 있어요!',
+            stars: [
+                { id: 0, name: '자비야바', x: 210, y: 185, major: false },
+                { id: 1, name: '포리마', x: 310, y: 210, major: false },
+                { id: 2, name: '빈데미아트릭스', x: 345, y: 125, major: false },
+                { id: 3, name: '아우바', x: 410, y: 205, major: false },
+                { id: 4, name: '헤제', x: 435, y: 285, major: false },
+                { id: 5, name: '스피카', x: 530, y: 355, major: true },
+                { id: 6, name: '시르마', x: 575, y: 245, major: false }
+            ],
+            edges: [[0,1], [1,2], [1,3], [3,4], [4,5], [3,6]],
+            silhouette: `<path d="M195,180 Q320,100 430,190 L590,240 L535,375 L415,300 L295,225 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'lyra',
+            name: '거문고자리 (직녀성)',
+            shortName: '거문고자리',
+            season: '여름',
+            brightest: '베가 (직녀성, 여름철 대삼각형의 1등성)',
+            myth: '음악의 천재 오르페우스가 연주하던 황금 하프(거문고)예요. 우리나라에서는 칠월 칠석날 견우와 만나는 베틀 짜는 직녀의 별(직녀성)로 잘 알려져 있답니다.',
+            tip: '여름밤 머리 위에서 가장 푸르고 밝게 빛나는 베가(직녀성)와 그 옆의 작은 평행사변형을 찾아보세요!',
+            stars: [
+                { id: 0, name: '베가(직녀성)', x: 320, y: 145, major: true },
+                { id: 1, name: '엡실론별', x: 270, y: 205, major: false },
+                { id: 2, name: '제타별', x: 365, y: 220, major: false },
+                { id: 3, name: '셸리아크', x: 340, y: 345, major: false },
+                { id: 4, name: '술라파트', x: 440, y: 360, major: false }
+            ],
+            edges: [[0,1], [0,2], [1,2], [1,3], [3,4], [4,2]],
+            silhouette: `<path d="M260,190 Q320,120 380,210 L455,370 L325,360 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        },
+        {
+            id: 'aquila',
+            name: '독수리자리 (견우성)',
+            shortName: '독수리자리',
+            season: '여름',
+            brightest: '알타이르 (견우성, 1등성)',
+            myth: '제우스 왕의 심부름을 하던 용맹한 독수리의 모습이에요. 은하수를 사이에 두고 직녀성(베가)과 마주 보고 있는 소 모는 목동 견우의 별(견우성)이기도 해요.',
+            tip: '은하수 건너편에서 양쪽에 작은 별 두 개를 거느리고 밝게 빛나는 알타이르(견우성)를 찾으면 날개를 편 독수리가 보여요!',
+            stars: [
+                { id: 0, name: '타라제드', x: 375, y: 165, major: false },
+                { id: 1, name: '알타이르(견우성)', x: 405, y: 205, major: true },
+                { id: 2, name: '알샤인', x: 435, y: 245, major: false },
+                { id: 3, name: '데네브 오카브', x: 265, y: 255, major: false },
+                { id: 4, name: '오카브', x: 525, y: 155, major: false },
+                { id: 5, name: '테타별', x: 345, y: 355, major: false }
+            ],
+            edges: [[0,1], [1,2], [1,3], [1,4], [2,5]],
+            silhouette: `<path d="M245,255 L385,155 L540,145 L445,250 L345,370 L370,235 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        },
+        {
+            id: 'cygnus',
+            name: '백조자리',
+            shortName: '백조자리',
+            season: '여름',
+            brightest: '데네브 (백조의 꼬리, 1등성)',
+            myth: '제우스가 아름다운 백조로 변신해 하늘을 날아가는 모습이에요. 은하수 한가운데서 커다란 십자가 모양을 이루고 있어 "북십자성"이라고도 불린답니다.',
+            tip: '여름철 은하수 속에서 커다란 십자가(+) 모양으로 날개를 활짝 편 백조를 찾아보세요!',
+            stars: [
+                { id: 0, name: '데네브', x: 400, y: 105, major: true },
+                { id: 1, name: '사드르', x: 400, y: 225, major: false },
+                { id: 2, name: '알비레오', x: 400, y: 390, major: true },
+                { id: 3, name: '기에나', x: 245, y: 245, major: false },
+                { id: 4, name: '델타별', x: 555, y: 210, major: false }
+            ],
+            edges: [[0,1], [1,2], [3,1], [1,4]],
+            silhouette: `<path d="M400,90 L425,205 L575,205 L425,245 L410,405 L390,405 L375,245 L225,245 L375,205 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        },
+        {
+            id: 'scorpius',
+            name: '전갈자리',
+            shortName: '전갈자리',
+            season: '여름',
+            brightest: '안타레스 (전갈의 심장, 붉은 1등성)',
+            myth: '거만한 사냥꾼 오리온을 물리치기 위해 대지의 여신 가이아가 보낸 커다란 전갈이에요. 그래서 전갈자리가 떠오르면 오리온자리는 서쪽 하늘로 숨어버린답니다.',
+            tip: '여름밤 남쪽 지평선 근처에서 붉게 반짝이는 안타레스와 S자 모양으로 휘어진 전갈 꼬리를 찾아보세요!',
+            stars: [
+                { id: 0, name: '그라피아스', x: 235, y: 155, major: false },
+                { id: 1, name: '주바', x: 220, y: 205, major: false },
+                { id: 2, name: '피별', x: 235, y: 255, major: false },
+                { id: 3, name: '안타레스', x: 315, y: 220, major: true },
+                { id: 4, name: '라라와트', x: 385, y: 285, major: false },
+                { id: 5, name: '사르가스', x: 425, y: 365, major: false },
+                { id: 6, name: '샤울라(독침)', x: 545, y: 345, major: true }
+            ],
+            edges: [[0,3], [1,3], [2,3], [3,4], [4,5], [5,6]],
+            silhouette: `<path d="M210,145 L325,205 L400,275 L435,350 L520,365 L560,335 L535,390 L410,385 L310,240 L205,265 Z" fill="#F43F5E" stroke="#F43F5E" stroke-width="2"/>`
+        },
+        {
+            id: 'cassiopeia',
+            name: '카시오페이아자리',
+            shortName: '카시오페이아',
+            season: '가을',
+            brightest: '셰다르 (여왕의 가슴)',
+            myth: '에티오피아의 허영심 많은 왕비 카시오페이아가 의자에 앉아 거울을 보는 모습이에요. 일 년 내내 북쪽 하늘에서 지지 않고 돌며 북극성을 찾는 길잡이가 되어 줘요.',
+            tip: '가을밤 북쪽 하늘에서 알파벳 W자(또는 M자) 모양으로 반짝이는 다섯 개의 별을 찾아보세요!',
+            stars: [
+                { id: 0, name: '카프', x: 230, y: 195, major: false },
+                { id: 1, name: '셰다르', x: 315, y: 310, major: true },
+                { id: 2, name: '나비', x: 405, y: 225, major: true },
+                { id: 3, name: '루크바', x: 495, y: 315, major: false },
+                { id: 4, name: '세긴', x: 575, y: 185, major: false }
+            ],
+            edges: [[0,1], [1,2], [2,3], [3,4]],
+            silhouette: `<path d="M215,185 L315,330 L405,245 L495,335 L590,175 L560,175 L490,290 L405,205 L315,285 L245,185 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'pegasus',
+            name: '페가수스자리 (가을철 사각형)',
+            shortName: '페가수스자리',
+            season: '가을',
+            brightest: '마르카브 & 알페라츠 (커다란 사각형)',
+            myth: '영웅 페르세우스가 메두사를 물리쳤을 때 태어난 날개 달린 천마 페가수스예요. 하늘을 힘차게 날아오르는 말의 몸통이 커다란 사각형 모양을 이루고 있어요.',
+            tip: '가을밤 머리 위 하늘에서 커다란 운동장처럼 뻥 뚫린 네모 모양(가을철 대사각형)을 찾아보세요!',
+            stars: [
+                { id: 0, name: '알페라츠', x: 275, y: 165, major: true },
+                { id: 1, name: '셰아트', x: 485, y: 165, major: true },
+                { id: 2, name: '마르카브', x: 485, y: 325, major: true },
+                { id: 3, name: '알게니브', x: 275, y: 325, major: false },
+                { id: 4, name: '에니프(말의 코)', x: 635, y: 245, major: false }
+            ],
+            edges: [[0,1], [1,2], [2,3], [3,0], [1,4], [2,4]],
+            silhouette: `<path d="M265,155 L495,155 L650,245 L495,335 L265,335 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'andromeda',
+            name: '안드로메다자리',
+            shortName: '안드로메다자리',
+            season: '가을',
+            brightest: '알페라츠 (페가수스와 공유하는 별)',
+            myth: '카시오페이아 왕비의 딸 안드로메다 공주의 별자리예요. 괴물 고래에게 바쳐질 위기에 처했을 때 영웅 페르세우스가 날개 달린 말 페가수스를 타고 구해주었답니다.',
+            tip: '페가수스 사각형의 왼쪽 위 꼭짓점(알페라츠)에서 북동쪽으로 길게 뻗어 나가는 두 줄기 별을 따라가 보세요!',
+            stars: [
+                { id: 0, name: '알페라츠', x: 225, y: 280, major: true },
+                { id: 1, name: '델타별', x: 345, y: 245, major: false },
+                { id: 2, name: '미라크', x: 465, y: 215, major: true },
+                { id: 3, name: '알마크', x: 585, y: 175, major: true },
+                { id: 4, name: '뮤별', x: 435, y: 145, major: false }
+            ],
+            edges: [[0,1], [1,2], [2,3], [2,4]],
+            silhouette: `<path d="M210,285 L430,135 L600,170 L470,230 L225,295 Z" fill="#FACC15" stroke="#FACC15" stroke-width="2"/>`
+        },
+        {
+            id: 'orion',
+            name: '오리온자리',
+            shortName: '오리온자리',
+            season: '겨울',
+            brightest: '베텔게우스(붉은 1등성) & 리겔(푸른 1등성)',
+            myth: '바다의 신 포세이돈의 아들이자 가장 뛰어난 사냥꾼 오리온의 모습이에요. 허리띠에 나란히 빛나는 세 개의 별(삼태성) 덕분에 겨울밤 가장 찾기 쉬운 별자리랍니다.',
+            tip: '겨울밤 남쪽 하늘에서 나란히 줄지어 빛나는 허리띠 별 3개(삼태성)와 그 주변의 큰 사각형을 찾아보세요!',
+            stars: [
+                { id: 0, name: '베텔게우스', x: 305, y: 120, major: true },
+                { id: 1, name: '벨라트릭스', x: 495, y: 135, major: false },
+                { id: 2, name: '알니타크', x: 365, y: 245, major: false },
+                { id: 3, name: '알닐람(삼태성)', x: 400, y: 238, major: true },
+                { id: 4, name: '민타카', x: 435, y: 230, major: false },
+                { id: 5, name: '사이프', x: 315, y: 375, major: false },
+                { id: 6, name: '리겔', x: 505, y: 365, major: true }
+            ],
+            edges: [[0,1], [0,2], [1,4], [2,3], [3,4], [2,5], [4,6], [5,6]],
+            silhouette: `<path d="M295,110 L505,125 L450,230 L520,375 L305,385 L355,240 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        },
+        {
+            id: 'canis_major',
+            name: '큰개자리 (시리우스)',
+            shortName: '큰개자리',
+            season: '겨울',
+            brightest: '시리우스 (밤하늘에서 가장 밝은 1등성)',
+            myth: '사냥꾼 오리온을 충직하게 따라다니던 사냥개 시리우스의 별자리예요. 밤하늘의 모든 별 중에서 가장 밝게 반짝이는 시리우스를 품고 있어 "천랑성"이라고도 불러요.',
+            tip: '오리온자리의 허리띠(삼태성) 세 별을 왼쪽 아래로 쭉 연장하면 눈부시게 빛나는 시리우스를 바로 만날 수 있어요!',
+            stars: [
+                { id: 0, name: '시리우스', x: 350, y: 135, major: true },
+                { id: 1, name: '미르잠', x: 255, y: 165, major: false },
+                { id: 2, name: '물리펜', x: 425, y: 155, major: false },
+                { id: 3, name: '웨젠', x: 365, y: 275, major: false },
+                { id: 4, name: '아다라', x: 315, y: 355, major: true },
+                { id: 5, name: '알루드라', x: 465, y: 350, major: false }
+            ],
+            edges: [[1,0], [0,2], [0,3], [3,4], [3,5]],
+            silhouette: `<path d="M240,165 L350,115 L440,155 L385,270 L480,355 L300,365 L345,270 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        },
+        {
+            id: 'gemini',
+            name: '쌍둥이자리',
+            shortName: '쌍둥이자리',
+            season: '겨울',
+            brightest: '폴룩스 (1등성) & 카스토르 (쌍둥이 형제)',
+            myth: '우애가 깊었던 쌍둥이 형제 카스토르와 폴룩스의 이야기예요. 형 카스토르가 세상을 떠나자 동생 폴룩스가 자신의 불멸의 생명을 형과 나누어 하늘에서 영원히 함께 빛나게 되었답니다.',
+            tip: '오리온자리 왼쪽 위에서 나란히 사이좋게 빛나는 두 개의 밝은 머리 별(카스토르와 폴룩스)을 찾아보세요!',
+            stars: [
+                { id: 0, name: '카스토르(형)', x: 335, y: 115, major: true },
+                { id: 1, name: '폴룩스(동생)', x: 445, y: 135, major: true },
+                { id: 2, name: '메브수타', x: 310, y: 235, major: false },
+                { id: 3, name: '와사트', x: 425, y: 245, major: false },
+                { id: 4, name: '테자트', x: 285, y: 365, major: false },
+                { id: 5, name: '알헤나', x: 410, y: 375, major: false }
+            ],
+            edges: [[0,1], [0,2], [2,4], [1,3], [3,5], [2,3]],
+            silhouette: `<path d="M320,105 L460,125 L430,385 L270,375 Z" fill="#38BDF8" stroke="#38BDF8" stroke-width="2"/>`
+        }
+    ];
+
+    /* =====================================================================
+       2. 퀴즈 데이터 (초등 4~6학년 과학 교육과정 10문항)
+    ===================================================================== */
+    const QUIZ_DATA = [
+        {
+            type: '4지선다',
+            question: '밤하늘에서 방향을 찾을 때 기준이 되며, 밤새 거의 움직이지 않고 북쪽 하늘 같은 자리에 있는 별은 무엇일까요?',
+            options: ['북극성', '시리우스', '직녀성', '베텔게우스'],
+            answer: 0,
+            explanation: '북극성은 지구의 자전축 북쪽 연장선 가까이에 있어서, 밤새 다른 별들이 도는 동안에도 거의 움직이지 않고 항상 북쪽을 알려줍니다.'
+        },
+        {
+            type: 'O/X 퀴즈',
+            question: '계절마다 밤 9시에 보이는 별자리가 달라지는 까닭은 지구가 태양 주위를 공전하기 때문이다.',
+            options: ['O (맞다)', 'X (틀리다)'],
+            answer: 0,
+            explanation: '정답은 O! 지구가 태양 주위를 일 년에 한 바퀴씩 공전하기 때문에 계절에 따라 밤하늘에서 보이는 별자리가 달라집니다.'
+        },
+        {
+            type: '4지선다',
+            question: '북두칠성을 이용해 북극성을 찾을 때, 국자 끝부분의 두 별(두베와 메라크) 간격의 약 몇 배만큼 연장하면 북극성이 나올까요?',
+            options: ['약 2배', '약 5배', '약 10배', '약 20배'],
+            answer: 1,
+            explanation: '북두칠성의 국자 끝 두 별을 잇고, 국자 입구 쪽 방향으로 두 별 거리의 약 5배만큼 연장하면 밝게 빛나는 북극성을 찾을 수 있어요!'
+        },
+        {
+            type: '4지선다',
+            question: '다음 중 봄철에 볼 수 있는 대표적인 별자리가 아닌 것은 무엇일까요?',
+            options: ['큰곰자리(북두칠성)', '사자자리', '처녀자리', '오리온자리'],
+            answer: 3,
+            explanation: '오리온자리는 겨울철 밤하늘을 대표하는 별자리입니다. 봄철에는 큰곰자리, 사자자리, 처녀자리 등을 볼 수 있어요.'
+        },
+        {
+            type: '4지선다',
+            question: '여름철 밤하늘에서 은하수를 사이에 두고 만나는 두 주인공 별인 "직녀성"과 "견우성"이 속한 별자리 짝은?',
+            options: ['거문고자리 - 독수리자리', '백조자리 - 전갈자리', '카시오페이아 - 페가수스', '큰개자리 - 쌍둥이자리'],
+            answer: 0,
+            explanation: '직녀성(베가)은 거문고자리에, 견우성(알타이르)은 독수리자리에 속해 있으며, 백조자리의 데네브와 함께 "여름철 대삼각형"을 이룹니다.'
+        },
+        {
+            type: 'O/X 퀴즈',
+            question: '가을철 밤하늘 북쪽에서는 알파벳 W자 모양의 카시오페이아자리를 이용해 북극성을 찾을 수 있다.',
+            options: ['O (맞다)', 'X (틀리다)'],
+            answer: 0,
+            explanation: '정답은 O! 북두칠성이 지평선 아래로 내려가는 가을과 겨울에는 W자 모양의 카시오페이아자리를 이용해 북극성을 쉽게 찾을 수 있습니다.'
+        },
+        {
+            type: '4지선다',
+            question: '가을철 밤하늘 머리 위에서 커다란 네모 모양(가을철 대사각형)을 이루는 별자리는 무엇일까요?',
+            options: ['페가수스자리', '전갈자리', '큰개자리', '거문고자리'],
+            answer: 0,
+            explanation: '페가수스자리의 몸통 부분에 있는 4개의 밝은 별은 커다란 사각형(가을철 대사각형)을 이루어 가을 별자리를 찾는 길잡이가 됩니다.'
+        },
+        {
+            type: '4지선다',
+            question: '겨울철 대표 별자리인 오리온자리에서 사냥꾼의 허리띠에 나란히 빛나는 세 개의 별을 무엇이라고 부를까요?',
+            options: ['삼태성', '북두칠성', '북십자성', '칠석성'],
+            answer: 0,
+            explanation: '오리온자리 한가운데 나란히 줄지어 있는 세 개의 별을 "삼태성"이라고 부릅니다.'
+        },
+        {
+            type: '4지선다',
+            question: '겨울철 큰개자리의 으뜸별이자, 밤하늘의 모든 별 중에서 가장 밝게 빛나는 1등성은 무엇일까요?',
+            options: ['시리우스', '스피카', '안타레스', '폴룩스'],
+            answer: 0,
+            explanation: '큰개자리의 "시리우스"는 밤하늘에서 가장 밝게 빛나는 별입니다. 오리온자리 삼태성을 왼쪽 아래로 연장하면 쉽게 찾을 수 있어요.'
+        },
+        {
+            type: 'O/X 퀴즈',
+            question: '별자리는 지구에서 보기에 비슷한 방향에 있는 별들을 선으로 이어 이름을 붙인 것으로, 실제로는 별들 사이의 거리가 서로 다르다.',
+            options: ['O (맞다)', 'X (틀리다)'],
+            answer: 0,
+            explanation: '정답은 O! 별자리를 이루는 별들은 지구에서 같은 방향에 보일 뿐, 실제로 지구로부터 떨어진 거리는 각각 다릅니다.'
+        }
+    ];
+
+    /* =====================================================================
+       3. 상태 관리 (State)
+    ===================================================================== */
+    let state = {
+        currentTab: 'connect',
+        teacherMode: false,
+        completedIds: JSON.parse(localStorage.getItem('star_explorer_completed') || '[]'),
+        selectedSeason: 'all',
+        currentConstellationIndex: 0,
+        connectedEdges: [], // 완료된 간선 인덱스 배열 [0, 1, ...]
+        activeStarId: null, // 현재 선택(시작)된 별 ID
+        isDragging: false,
+        hintEdgeIndex: null,
+
+        // 탭 2: 계절별 하늘 & 북극성
+        skySeason: '봄',
+        skyDirection: 'south', // 'south' | 'north'
+        polarisChallengeActive: false,
+        polarisStep: 0, // 0: 비활성, 1: 두베/메라크 클릭 대기, 2: 북극성 클릭 대기, 3: 완료
+        polarisClickedDipperStars: [],
+
+        // 탭 3: 퀴즈
+        quizIndex: 0,
+        quizScore: 0,
+        quizAnswered: false
+    };
+
+    /* =====================================================================
+       4. 초기화 및 공통 UI 제어
+    ===================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+        createBackgroundStars();
+        updateProgressUI();
+        renderConstellationList();
+        loadConstellation(0);
+        renderSeasonalSky();
+        renderQuiz();
+        setupSvgInteractions();
+    });
+
+    // 배경 반짝이는 별 생성
+    function createBackgroundStars() {
+        const container = document.getElementById('bg-stars');
+        const count = 55;
+        for (let i = 0; i < count; i++) {
+            const star = document.createElement('div');
+            const size = Math.random() * 2.5 + 1;
+            star.className = 'absolute rounded-full bg-white star-twinkle';
+            star.style.width = `${size}px`;
+            star.style.height = `${size}px`;
+            star.style.left = `${Math.random() * 100}%`;
+            star.style.top = `${Math.random() * 100}%`;
+            star.style.setProperty('--duration', `${Math.random() * 3 + 2}s`);
+            star.style.setProperty('--delay', `${Math.random() * 3}s`);
+            container.appendChild(star);
+        }
+    }
+
+    // 메인 탭 전환
+    function switchTab(tabName) {
+        state.currentTab = tabName;
+        ['connect', 'seasonal', 'quiz'].forEach(t => {
+            const view = document.getElementById(`view-${t}`);
+            const btn = document.getElementById(`tab-btn-${t}`);
+            if (t === tabName) {
+                view.classList.remove('hidden');
+                btn.classList.add('bg-sky-500', 'text-[#0B1026]', 'shadow-md');
+                btn.classList.remove('text-sky-200', 'hover:bg-sky-500/20');
+            } else {
+                view.classList.add('hidden');
+                btn.classList.remove('bg-sky-500', 'text-[#0B1026]', 'shadow-md');
+                btn.classList.add('text-sky-200', 'hover:bg-sky-500/20');
+            }
+        });
+
+        if (tabName === 'seasonal') {
+            renderSeasonalSky();
+        }
+    }
+
+    // 교사용 보기 토글 (별 이름 & 연결선 힌트 표시)
+    function toggleTeacherMode() {
+        state.teacherMode = !state.teacherMode;
+        const btn = document.getElementById('teacher-toggle-btn');
+        const badge = document.getElementById('teacher-status');
+        if (state.teacherMode) {
+            btn.classList.add('border-amber-400', 'bg-amber-400/20', 'text-amber-200');
+            badge.textContent = 'ON';
+            badge.className = 'px-1.5 py-0.5 text-[10px] rounded-md bg-amber-400 text-[#0B1026] font-extrabold';
+        } else {
+            btn.classList.remove('border-amber-400', 'bg-amber-400/20', 'text-amber-200');
+            badge.textContent = 'OFF';
+            badge.className = 'px-1.5 py-0.5 text-[10px] rounded-md bg-slate-700 text-slate-300';
+        }
+        renderConstellationStage();
+    }
+
+    // 도감 진행도 업데이트
+    function updateProgressUI() {
+        const count = state.completedIds.length;
+        const total = CONSTELLATIONS.length;
+        document.getElementById('progress-badge').textContent = `${count}/${total}`;
+        document.getElementById('modal-progress-text').textContent = `${count} / ${total} 완성`;
+    }
+
+    /* =====================================================================
+       5. 탭 ①: 별 잇기 탐험 로직
+    ===================================================================== */
+    function filterSeason(season) {
+        state.selectedSeason = season;
+        document.querySelectorAll('.season-filter-btn').forEach(btn => {
+            if (btn.dataset.season === season) {
+                btn.classList.add('bg-sky-500', 'text-[#0B1026]');
+                btn.classList.remove('hover:bg-white/10');
+            } else {
+                btn.classList.remove('bg-sky-500', 'text-[#0B1026]');
+                btn.classList.add('hover:bg-white/10');
+            }
+        });
+        renderConstellationList();
+    }
+
+    function renderConstellationList() {
+        const listEl = document.getElementById('constellation-list');
+        listEl.innerHTML = '';
+
+        const seasonColors = {
+            '봄': 'text-pink-300 bg-pink-500/15 border-pink-400/30',
+            '여름': 'text-emerald-300 bg-emerald-500/15 border-emerald-400/30',
+            '가을': 'text-amber-300 bg-amber-500/15 border-amber-400/30',
+            '겨울': 'text-sky-300 bg-sky-500/15 border-sky-400/30'
+        };
+
+        CONSTELLATIONS.forEach((c, idx) => {
+            if (state.selectedSeason !== 'all' && c.season !== state.selectedSeason) return;
+
+            const isSelected = idx === state.currentConstellationIndex;
+            const isDone = state.completedIds.includes(c.id);
+
+            const btn = document.createElement('button');
+            btn.onclick = () => loadConstellation(idx);
+            btn.className = `w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center justify-between gap-1.5 ${
+                isSelected
+                    ? 'bg-sky-500/25 border-sky-400 text-white shadow-md'
+                    : 'bg-[#0B1026]/60 border-white/10 text-slate-300 hover:bg-white/10'
+            }`;
+
+            btn.innerHTML = `
+                <div class="flex items-center gap-1.5 truncate">
+                    <span class="text-xs px-1.5 py-0.5 rounded font-bold border ${seasonColors[c.season]}">${c.season}</span>
+                    <span class="text-xs sm:text-sm font-bold truncate">${c.shortName}</span>
+                </div>
+                <span class="text-sm shrink-0">${isDone ? '⭐' : '⚪'}</span>
+            `;
+            listEl.appendChild(btn);
+        });
+    }
+
+    function loadConstellation(index) {
+        state.currentConstellationIndex = index;
+        state.connectedEdges = [];
+        state.activeStarId = null;
+        state.hintEdgeIndex = null;
+
+        const c = CONSTELLATIONS[index];
+        document.getElementById('stage-title').textContent = c.name;
+
+        const badge = document.getElementById('stage-season-badge');
+        badge.textContent = `${c.season}철 별자리`;
+        const badgeStyles = {
+            '봄': 'bg-pink-500/20 text-pink-300 border-pink-400/30',
+            '여름': 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+            '가을': 'bg-amber-500/20 text-amber-300 border-amber-400/30',
+            '겨울': 'bg-sky-500/20 text-sky-300 border-sky-400/30'
+        };
+        badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${badgeStyles[c.season]}`;
+
+        document.getElementById('story-card').classList.add('hidden');
+        setFeedback('✨ 빛나는 별을 차례대로 클릭하거나 드래그해 선을 이어 보세요!', 'normal');
+
+        renderConstellationList();
+        renderConstellationStage();
+    }
+
+    function resetCurrentConstellation() {
+        loadConstellation(state.currentConstellationIndex);
+    }
+
+    function nextConstellation() {
+        const nextIdx = (state.currentConstellationIndex + 1) % CONSTELLATIONS.length;
+        loadConstellation(nextIdx);
+    }
+
+    function setFeedback(msg, type = 'normal') {
+        const el = document.getElementById('stage-feedback');
+        el.textContent = msg;
+        el.classList.remove('animate-shake', 'border-rose-400', 'text-rose-200', 'border-amber-400', 'text-amber-200', 'border-sky-400/40', 'text-sky-100');
+        void el.offsetWidth; // reflow
+        if (type === 'error') {
+            el.classList.add('animate-shake', 'border-rose-400', 'text-rose-200');
+        } else if (type === 'success') {
+            el.classList.add('border-amber-400', 'text-amber-200');
+        } else {
+            el.classList.add('border-sky-400/40', 'text-sky-100');
+        }
+    }
+
+    function useHint() {
+        const c = CONSTELLATIONS[state.currentConstellationIndex];
+        // 아직 연결되지 않은 첫 번째 간선 찾기
+        for (let i = 0; i < c.edges.length; i++) {
+            if (!state.connectedEdges.includes(i)) {
+                state.hintEdgeIndex = i;
+                const [s1, s2] = c.edges[i];
+                setFeedback(`💡 힌트: 반짝이는 점선(${c.stars[s1].name} ↔ ${c.stars[s2].name})을 이어 보세요!`, 'success');
+                renderConstellationStage();
+                return;
+            }
+        }
+    }
+
+    // SVG 무대 렌더링
+    function renderConstellationStage() {
+        const c = CONSTELLATIONS[state.currentConstellationIndex];
+        const isComplete = state.connectedEdges.length === c.edges.length;
+
+        document.getElementById('connect-step-counter').textContent = `연결: ${state.connectedEdges.length} / ${c.edges.length}`;
+
+        // 1. 배경 잔별 (최초 1회 생성)
+        const bgGroup = document.getElementById('svg-bg-stars');
+        if (bgGroup.children.length === 0) {
+            for (let i = 0; i < 45; i++) {
+                const circle = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                circle.setAttribute('cx', Math.random() * 800);
+                circle.setAttribute('cy', Math.random() * 500);
+                circle.setAttribute('r', Math.random() * 1.4 + 0.5);
+                circle.setAttribute('fill', '#94A3B8');
+                circle.setAttribute('opacity', Math.random() * 0.5 + 0.2);
+                bgGroup.appendChild(circle);
+            }
+        }
+
+        // 2. 실루엣 레이어
+        const silGroup = document.getElementById('svg-silhouette-layer');
+        silGroup.innerHTML = c.silhouette || '';
+        if (isComplete) {
+            silGroup.classList.remove('opacity-0');
+            silGroup.classList.add('silhouette-reveal');
+        } else {
+            silGroup.classList.add('opacity-0');
+            silGroup.classList.remove('silhouette-reveal');
+        }
+
+        // 3. 가이드 선 (교사용 토글 ON 또는 힌트 버튼 클릭 시)
+        const guideGroup = document.getElementById('svg-guide-lines');
+        guideGroup.innerHTML = '';
+        c.edges.forEach((edge, idx) => {
+            if (state.connectedEdges.includes(idx)) return;
+            const showGuide = state.teacherMode || state.hintEdgeIndex === idx;
+            if (!showGuide) return;
+
+            const s1 = c.stars[edge[0]];
+            const s2 = c.stars[edge[1]];
+            const line = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+            line.setAttribute('x1', s1.x);
+            line.setAttribute('y1', s1.y);
+            line.setAttribute('x2', s2.x);
+            line.setAttribute('y2', s2.y);
+            line.setAttribute('stroke', state.hintEdgeIndex === idx ? '#FACC15' : '#38BDF8');
+            line.setAttribute('stroke-width', state.hintEdgeIndex === idx ? '3.5' : '2');
+            line.setAttribute('stroke-dasharray', '7,7');
+            line.setAttribute('opacity', state.hintEdgeIndex === idx ? '0.9' : '0.45');
+            guideGroup.appendChild(line);
+        });
+
+        // 4. 사용자가 연결한 선
+        const userLinesGroup = document.getElementById('svg-user-lines');
+        userLinesGroup.innerHTML = '';
+        state.connectedEdges.forEach(idx => {
+            const [i1, i2] = c.edges[idx];
+            const s1 = c.stars[i1];
+            const s2 = c.stars[i2];
+            const line = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+            line.setAttribute('x1', s1.x);
+            line.setAttribute('y1', s1.y);
+            line.setAttribute('x2', s2.x);
+            line.setAttribute('y2', s2.y);
+            line.setAttribute('stroke', isComplete ? '#FACC15' : '#38BDF8');
+            line.setAttribute('stroke-width', isComplete ? '4.5' : '3.5');
+            line.setAttribute('stroke-linecap', 'round');
+            if (isComplete) {
+                line.setAttribute('filter', 'url(#goldLineGlow)');
+            }
+            userLinesGroup.appendChild(line);
+        });
+
+        // 5. 별 노드 & 라벨 렌더링
+        const starsGroup = document.getElementById('svg-stars-layer');
+        const labelsGroup = document.getElementById('svg-labels-layer');
+        starsGroup.innerHTML = '';
+        labelsGroup.innerHTML = '';
+
+        c.stars.forEach(star => {
+            const isSelected = state.activeStarId === star.id;
+            const g = document.createElementNS('<http://www.w3.org/2000/svg>', 'g');
+            g.style.cursor = 'pointer';
+
+            // 터치/클릭 영역 확대를 위한 투명 원
+            const hitArea = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+            hitArea.setAttribute('cx', star.x);
+            hitArea.setAttribute('cy', star.y);
+            hitArea.setAttribute('r', '26');
+            hitArea.setAttribute('fill', 'transparent');
+            g.appendChild(hitArea);
+
+            // 선택된 별 외곽 링
+            if (isSelected) {
+                const ring = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                ring.setAttribute('cx', star.x);
+                ring.setAttribute('cy', star.y);
+                ring.setAttribute('r', '18');
+                ring.setAttribute('fill', 'none');
+                ring.setAttribute('stroke', '#38BDF8');
+                ring.setAttribute('stroke-width', '2.5');
+                ring.setAttribute('stroke-dasharray', '4,3');
+                g.appendChild(ring);
+            }
+
+            // 1등성/주요 별 반짝임 후광
+            if (star.major || isComplete) {
+                const halo = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                halo.setAttribute('cx', star.x);
+                halo.setAttribute('cy', star.y);
+                halo.setAttribute('r', star.major ? '13' : '9');
+                halo.setAttribute('fill', star.major ? 'rgba(250, 204, 21, 0.25)' : 'rgba(56, 189, 248, 0.22)');
+                halo.classList.add('star-twinkle');
+                g.appendChild(halo);
+            }
+
+            // 실제 별 본체
+            const core = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+            core.setAttribute('cx', star.x);
+            core.setAttribute('cy', star.y);
+            core.setAttribute('r', star.major ? '7.5' : '5.5');
+            core.setAttribute('fill', isSelected ? '#38BDF8' : (star.major ? '#FACC15' : '#F8FAFC'));
+            core.setAttribute('filter', 'url(#starGlow)');
+            g.appendChild(core);
+
+            // 별 클릭 / 터치 시작 이벤트
+            const handleSelect = (e) => {
+                e.stopPropagation();
+                handleStarInteraction(star.id);
+                state.isDragging = true;
+            };
+            g.addEventListener('mousedown', handleSelect);
+            g.addEventListener('touchstart', handleSelect, { passive: true });
+
+            // 드래그 중 다른 별 위로 진입 시 자동 연결
+            g.addEventListener('mouseenter', () => {
+                if (state.isDragging && state.activeStarId !== null && state.activeStarId !== star.id) {
+                    handleStarInteraction(star.id);
+                }
+            });
+
+            starsGroup.appendChild(g);
+
+            // 별 이름 라벨 (교사용 토글 ON이거나, 별자리 완성 시, 또는 주요 1등성일 때 표시)
+            if (state.teacherMode || isComplete || star.major) {
+                const text = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+                text.setAttribute('x', star.x);
+                text.setAttribute('y', star.y - 14);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('fill', star.major ? '#FDE047' : '#BAE6FD');
+                text.setAttribute('font-size', star.major ? '13' : '11');
+                text.setAttribute('font-weight', 'bold');
+                text.textContent = star.name;
+                labelsGroup.appendChild(text);
+            }
+        });
+    }
+
+    // 별 클릭/드래그 연결 판정 로직
+    function handleStarInteraction(starId) {
+        const c = CONSTELLATIONS[state.currentConstellationIndex];
+        if (state.connectedEdges.length === c.edges.length) return; // 이미 완성
+
+        // 첫 번째 별 선택
+        if (state.activeStarId === null) {
+            state.activeStarId = starId;
+            setFeedback(`⭐ [${c.stars[starId].name}] 선택! 이어질 다음 별을 눌러 보세요.`, 'normal');
+            renderConstellationStage();
+            return;
+        }
+
+        // 같은 별을 다시 누르면 선택 해제
+        if (state.activeStarId === starId) {
+            state.activeStarId = null;
+            renderConstellationStage();
+            return;
+        }
+
+        // 두 별 사이에 유효한 간선이 있는지 확인
+        const edgeIdx = c.edges.findIndex(([a, b]) =>
+            (a === state.activeStarId && b === starId) || (b === state.activeStarId && a === starId)
+        );
+
+        if (edgeIdx !== -1) {
+            if (!state.connectedEdges.includes(edgeIdx)) {
+                state.connectedEdges.push(edgeIdx);
+                if (state.hintEdgeIndex === edgeIdx) state.hintEdgeIndex = null;
+
+                // 연속해서 이어 그리기 편하도록 방금 연결한 별을 다음 시작점으로 유지
+                state.activeStarId = starId;
+
+                if (state.connectedEdges.length === c.edges.length) {
+                    onConstellationComplete(c);
+                } else {
+                    setFeedback(`👏 좋아요! 계속해서 다음 별을 이어 보세요. (${state.connectedEdges.length}/${c.edges.length})`, 'success');
+                }
+            } else {
+                state.activeStarId = starId;
+                setFeedback('이미 연결된 선이에요! 다른 별을 이어 보세요.', 'normal');
+            }
+        } else {
+            // 잘못된 연결 시도 -> 부드러운 흔들림 + 안내
+            state.activeStarId = starId; // 학생이 누른 별을 새 시작점으로 자연스럽게 전환
+            setFeedback('💫 가까운 다음 별을 이어 보세요! (막히면 💡힌트 보기를 눌러보세요)', 'error');
+        }
+
+        renderConstellationStage();
+    }
+
+    // SVG 마우스/터치 드래그 가이드 라인 처리
+    function setupSvgInteractions() {
+        const svg = document.getElementById('constellation-svg');
+        const dragLine = document.getElementById('svg-drag-line');
+
+        const getSvgPoint = (clientX, clientY) => {
+            const pt = svg.createSVGPoint();
+            pt.x = clientX;
+            pt.y = clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        };
+
+        const onMove = (clientX, clientY) => {
+            if (!state.isDragging || state.activeStarId === null) {
+                dragLine.classList.add('hidden');
+                return;
+            }
+            const c = CONSTELLATIONS[state.currentConstellationIndex];
+            const startStar = c.stars[state.activeStarId];
+            const loc = getSvgPoint(clientX, clientY);
+
+            dragLine.setAttribute('x1', startStar.x);
+            dragLine.setAttribute('y1', startStar.y);
+            dragLine.setAttribute('x2', loc.x);
+            dragLine.setAttribute('y2', loc.y);
+            dragLine.classList.remove('hidden');
+        };
+
+        svg.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+        svg.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                const touch = e.touches[0];
+                onMove(touch.clientX, touch.clientY);
+                // 터치 드래그 중 손가락 아래의 별 감지
+                const loc = getSvgPoint(touch.clientX, touch.clientY);
+                const c = CONSTELLATIONS[state.currentConstellationIndex];
+                c.stars.forEach(s => {
+                    const dist = Math.hypot(s.x - loc.x, s.y - loc.y);
+                    if (dist < 26 && s.id !== state.activeStarId) {
+                        handleStarInteraction(s.id);
+                    }
+                });
+            }
+        }, { passive: true });
+
+        const endDrag = () => {
+            state.isDragging = false;
+            dragLine.classList.add('hidden');
+        };
+        window.addEventListener('mouseup', endDrag);
+        window.addEventListener('touchend', endDrag);
+    }
+
+    // 별자리 완성 처리 & 이야기 카드 오픈 & 도감 저장
+    function onConstellationComplete(c) {
+        state.activeStarId = null;
+        setFeedback(`🎉 축하합니다! [${c.name}] 별자리를 완성했어요!`, 'success');
+
+        if (!state.completedIds.includes(c.id)) {
+            state.completedIds.push(c.id);
+            localStorage.setItem('star_explorer_completed', JSON.stringify(state.completedIds));
+            updateProgressUI();
+            renderConstellationList();
+        }
+
+        // 이야기 카드 채우기
+        document.getElementById('story-title').textContent = `${c.name} 탐험 완료!`;
+        document.getElementById('story-season').textContent = `${c.season}철 대표 별자리`;
+        document.getElementById('story-brightest').textContent = c.brightest;
+        document.getElementById('story-myth').textContent = c.myth;
+        document.getElementById('story-tip').textContent = c.tip;
+
+        const card = document.getElementById('story-card');
+        card.classList.remove('hidden');
+        setTimeout(() => {
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 150);
+    }
+
+    /* =====================================================================
+       6. 탭 ②: 계절별 하늘 & 북극성 찾기 챌린지
+    ===================================================================== */
+    const SEASONAL_SKY_DATA = {
+        '봄': {
+            summary: '🌸 봄철 남쪽 하늘(밤 9시)에서는 사자자리, 처녀자리, 목동자리가 높이 떠요. 별자리를 눌러 특징을 확인하세요!',
+            constellations: [
+                {
+                    name: '사자자리',
+                    desc: '거꾸로 된 물음표(?) 모양의 머리와 밝은 1등성 레굴루스가 빛나는 봄철 대표 별자리예요.',
+                    tag: '봄철 남쪽 하늘 중심',
+                    stars: [[240,180],[225,150],[250,130],[275,145],[245,215],[260,255],[375,215],[445,245],[380,260]],
+                    lines: [[3,2],[2,1],[1,0],[0,4],[4,5],[0,6],[6,7],[7,8],[8,5]]
+                },
+                {
+                    name: '처녀자리',
+                    desc: '풍년을 알리는 푸른 1등성 스피카가 보리 이삭처럼 반짝이는 커다란 별자리예요.',
+                    tag: '봄철 남동쪽 하늘',
+                    stars: [[530,240],[595,255],[615,205],[655,250],[670,300],[725,345],[750,275]],
+                    lines: [[0,1],[1,2],[1,3],[3,4],[4,5],[3,6]]
+                },
+                {
+                    name: '목동자리',
+                    desc: '오렌지빛으로 밝게 빛나는 아크투루스(1등성)를 품은 넥타이 모양의 별자리예요.',
+                    tag: '봄철 머리 위 근처',
+                    stars: [[460,85],[430,125],[495,125],[440,175],[490,175],[465,215]],
+                    lines: [[0,1],[0,2],[1,3],[2,4],[3,5],[4,5]]
+                }
+            ]
+        },
+        '여름': {
+            summary: '🌿 여름철 밤하늘에는 은하수를 따라 거문고자리(직녀), 독수리자리(견우), 백조자리가 "여름철 대삼각형"을 이루어요!',
+            constellations: [
+                {
+                    name: '거문고자리 (직녀성)',
+                    desc: '여름밤 가장 밝게 빛나는 직녀성(베가)과 작은 평행사변형 모양의 거문고 별자리예요.',
+                    tag: '여름철 대삼각형 꼭짓점 ①',
+                    stars: [[330,115],[305,150],[355,155],[340,210],[390,215]],
+                    lines: [[0,1],[0,2],[1,2],[1,3],[3,4],[4,2]]
+                },
+                {
+                    name: '백조자리',
+                    desc: '은하수 위에서 커다란 십자가 모양으로 날개를 펼친 백조예요. 꼬리별 데네브가 밝게 빛나요.',
+                    tag: '여름철 대삼각형 꼭짓점 ②',
+                    stars: [[485,95],[485,155],[485,235],[415,165],[555,145]],
+                    lines: [[0,1],[1,2],[3,1],[1,4]]
+                },
+                {
+                    name: '독수리자리 (견우성)',
+                    desc: '은하수 건너편에서 직녀성을 바라보는 견우성(알타이르)이 날개를 펼친 독수리 모양을 이루어요.',
+                    tag: '여름철 대삼각형 꼭짓점 ③',
+                    stars: [[415,265],[430,285],[445,305],[365,310],[490,260]],
+                    lines: [[0,1],[1,2],[1,3],[1,4]]
+                },
+                {
+                    name: '전갈자리',
+                    desc: '남쪽 지평선 낮게 붉은 심장 안타레스와 S자 모양의 전갈 꼬리가 멋지게 빛나요.',
+                    tag: '여름철 남쪽 지평선 근처',
+                    stars: [[210,310],[200,340],[255,335],[295,375],[320,415],[385,405]],
+                    lines: [[0,2],[1,2],[2,3],[3,4],[4,5]]
+                }
+            ]
+        },
+        '가을': {
+            summary: '🍁 가을철 남쪽 하늘에는 커다란 운동장 모양의 페가수스자리(가을철 대사각형)와 안드로메다자리가 높이 떠요!',
+            constellations: [
+                {
+                    name: '페가수스자리',
+                    desc: '날개 달린 천마 페가수스의 몸통이 커다란 사각형(가을철 대사각형)을 이루는 가을 대표 별자리예요.',
+                    tag: '가을철 하늘 중심 길잡이',
+                    stars: [[330,145],[480,145],[480,275],[330,275],[585,210]],
+                    lines: [[0,1],[1,2],[2,3],[3,0],[1,4],[2,4]]
+                },
+                {
+                    name: '안드로메다자리',
+                    desc: '페가수스 사각형의 꼭짓점에서 동쪽으로 길게 뻗어 나가는 아름다운 공주의 별자리예요.',
+                    tag: '가을철 동쪽 하늘',
+                    stars: [[480,145],[565,125],[650,105],[730,85]],
+                    lines: [[0,1],[1,2],[2,3]]
+                },
+                {
+                    name: '물고기자리',
+                    desc: '가을철 대사각형 아래에서 두 마리의 물고기가 리본 끈으로 연결된 V자 모양의 별자리예요.',
+                    tag: '가을철 남쪽 하늘',
+                    stars: [[260,310],[320,365],[395,390],[465,345],[530,315]],
+                    lines: [[0,1],[1,2],[2,3],[3,4]]
+                }
+            ]
+        },
+        '겨울': {
+            summary: '❄️ 겨울철 남쪽 하늘은 1등성이 가장 많아 화려해요! 오리온자리, 큰개자리(시리우스), 쌍둥이자리를 눌러 보세요!',
+            constellations: [
+                {
+                    name: '오리온자리',
+                    desc: '허리띠의 세 별(삼태성)과 붉은 베텔게우스, 푸른 리겔이 빛나는 겨울철 별자리의 왕자예요.',
+                    tag: '겨울철 남쪽 하늘 중심',
+                    stars: [[390,145],[485,155],[420,220],[440,215],[460,210],[395,295],[490,290]],
+                    lines: [[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6],[5,6]]
+                },
+                {
+                    name: '큰개자리 (시리우스)',
+                    desc: '밤하늘에서 가장 밝은 별 시리우스가 빛나는 오리온의 충직한 사냥개 별자리예요.',
+                    tag: '밤하늘 최고 밝기 1등성',
+                    stars: [[565,275],[520,290],[605,285],[575,355],[545,405],[625,400]],
+                    lines: [[1,0],[0,2],[0,3],[3,4],[3,5]]
+                },
+                {
+                    name: '쌍둥이자리',
+                    desc: '사이좋은 쌍둥이 형제 카스토르와 폴룩스가 나란히 서서 겨울 밤하늘을 비추고 있어요.',
+                    tag: '겨울철 북동쪽 하늘',
+                    stars: [[550,95],[610,110],[535,165],[595,175],[520,235],[585,245]],
+                    lines: [[0,1],[0,2],[2,4],[1,3],[3,5],[2,3]]
+                }
+            ]
+        }
+    };
+
+    function setSkySeason(season) {
+        state.skySeason = season;
+        if (state.polarisChallengeActive) {
+            exitPolarisChallenge();
+        }
+        document.querySelectorAll('.sky-season-btn').forEach(btn => {
+            if (btn.dataset.skySeason === season) {
+                btn.className = 'sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-300 text-[#0B1026] shadow';
+            } else {
+                btn.className = 'sky-season-btn px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-[#1B254B] text-sky-200 hover:bg-white/10';
+            }
+        });
+        closeSkyTooltip();
+        renderSeasonalSky();
+    }
+
+    function setSkyDirection(dir) {
+        state.skyDirection = dir;
+        const southBtn = document.getElementById('dir-south-btn');
+        const northBtn = document.getElementById('dir-north-btn');
+
+        if (dir === 'south') {
+            if (state.polarisChallengeActive) exitPolarisChallenge();
+            southBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-sky-500 text-[#0B1026] transition';
+            northBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 transition';
+            document.getElementById('dir-left').textContent = '동쪽 (E)';
+            document.getElementById('dir-center').textContent = '남쪽 하늘 (S)';
+            document.getElementById('dir-right').textContent = '서쪽 (W)';
+        } else {
+            northBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-bold bg-sky-500 text-[#0B1026] transition';
+            southBtn.className = 'px-3 py-1 rounded-lg text-xs sm:text-sm font-bold text-sky-200 hover:bg-white/10 transition';
+            document.getElementById('dir-left').textContent = '서쪽 (W)';
+            document.getElementById('dir-center').textContent = '북쪽 하늘 (N)';
+            document.getElementById('dir-right').textContent = '동쪽 (E)';
+        }
+        closeSkyTooltip();
+        renderSeasonalSky();
+    }
+
+    function startPolarisChallenge() {
+        setSkyDirection('north');
+        state.polarisChallengeActive = true;
+        state.polarisStep = 1;
+        state.polarisClickedDipperStars = [];
+
+        document.getElementById('polaris-banner').classList.remove('hidden');
+        document.getElementById('polaris-instruction').textContent =
+            '1단계: 북두칠성 국자 끝 두 별(두베와 메라크)을 차례로 눌러 보세요!';
+        closeSkyTooltip();
+        renderSeasonalSky();
+    }
+
+    function exitPolarisChallenge() {
+        state.polarisChallengeActive = false;
+        state.polarisStep = 0;
+        state.polarisClickedDipperStars = [];
+        document.getElementById('polaris-banner').classList.add('hidden');
+        renderSeasonalSky();
+    }
+
+    function showSkyTooltip(title, desc, tag) {
+        document.getElementById('tooltip-title').textContent = title;
+        document.getElementById('tooltip-desc').textContent = desc;
+        document.getElementById('tooltip-tag').textContent = tag;
+        document.getElementById('sky-tooltip-card').classList.remove('hidden');
+    }
+
+    function closeSkyTooltip() {
+        document.getElementById('sky-tooltip-card').classList.add('hidden');
+    }
+
+    function renderSeasonalSky() {
+        const bgGroup = document.getElementById('seasonal-bg-stars');
+        if (bgGroup.children.length === 0) {
+            for (let i = 0; i < 60; i++) {
+                const c = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                c.setAttribute('cx', Math.random() * 900);
+                c.setAttribute('cy', Math.random() * 430);
+                c.setAttribute('r', Math.random() * 1.4 + 0.5);
+                c.setAttribute('fill', '#CBD5E1');
+                c.setAttribute('opacity', Math.random() * 0.5 + 0.2);
+                bgGroup.appendChild(c);
+            }
+        }
+
+        const layer = document.getElementById('seasonal-constellations-layer');
+        const guideLayer = document.getElementById('polaris-guide-layer');
+        layer.innerHTML = '';
+        guideLayer.innerHTML = '';
+
+        // 남쪽 하늘 모드
+        if (state.skyDirection === 'south') {
+            const data = SEASONAL_SKY_DATA[state.skySeason];
+            document.getElementById('seasonal-summary-text').textContent = data.summary;
+
+            data.constellations.forEach(item => {
+                const g = document.createElementNS('<http://www.w3.org/2000/svg>', 'g');
+                g.style.cursor = 'pointer';
+
+                // 연결선
+                item.lines.forEach(([a, b]) => {
+                    const line = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+                    line.setAttribute('x1', item.stars[a][0]);
+                    line.setAttribute('y1', item.stars[a][1]);
+                    line.setAttribute('x2', item.stars[b][0]);
+                    line.setAttribute('y2', item.stars[b][1]);
+                    line.setAttribute('stroke', '#38BDF8');
+                    line.setAttribute('stroke-width', '2.5');
+                    line.setAttribute('stroke-opacity', '0.75');
+                    g.appendChild(line);
+                });
+
+                // 별 점
+                item.stars.forEach(([x, y], idx) => {
+                    const star = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                    star.setAttribute('cx', x);
+                    star.setAttribute('cy', y);
+                    star.setAttribute('r', idx === 0 ? '6' : '4.5');
+                    star.setAttribute('fill', idx === 0 ? '#FACC15' : '#F8FAFC');
+                    g.appendChild(star);
+                });
+
+                // 별자리 이름 라벨
+                const label = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+                label.setAttribute('x', item.stars[0][0]);
+                label.setAttribute('y', item.stars[0][1] - 14);
+                label.setAttribute('text-anchor', 'middle');
+                label.setAttribute('fill', '#FDE047');
+                label.setAttribute('font-size', '14');
+                label.setAttribute('font-weight', 'bold');
+                label.textContent = item.name;
+                g.appendChild(label);
+
+                g.addEventListener('click', () => {
+                    showSkyTooltip(item.name, item.desc, item.tag);
+                });
+
+                layer.appendChild(g);
+            });
+            return;
+        }
+
+        // 북쪽 하늘 모드 (북극성 + 북두칠성 + 카시오페이아자리)
+        document.getElementById('seasonal-summary-text').textContent =
+            '🧭 북쪽 하늘에서는 북극성을 중심으로 북두칠성과 카시오페이아자리가 시계 반대 방향으로 회전해요!';
+
+        // 계절에 따른 북두칠성과 카시오페이아의 북극성(450, 210) 중심 회전 각도
+        const rotationMap = { '봄': 0, '여름': -75, '가을': -165, '겨울': 85 };
+        const angleDeg = rotationMap[state.skySeason];
+        const rad = (angleDeg * Math.PI) / 180;
+        const cx = 450, cy = 210; // 북극성 고정 좌표
+
+        const rotatePt = (x, y) => {
+            const dx = x - cx;
+            const dy = y - cy;
+            return [
+                cx + dx * Math.cos(rad) - dy * Math.sin(rad),
+                cy + dx * Math.sin(rad) + dy * Math.cos(rad)
+            ];
+        };
+
+        // 기준 좌표(봄철 기준): 북두칠성 국자 끝 두 별(메라크->두베)의 5배 연장선이 정확히 (450, 210) 북극성을 향하도록 배치
+        const rawDipper = [
+            [170, 120], // 0: 알카이드
+            [215, 130], // 1: 미자르
+            [250, 148], // 2: 알리오스
+            [285, 175], // 3: 메그레즈
+            [285, 215], // 4: 페크다
+            [335, 225], // 5: 메라크 (국자 끝 아래)
+            [358, 222]  // 6: 두베 (국자 끝 위) -> 5에서 6 방향 5배 연장 시 (450, 210) 도달!
+        ];
+        const dipperPts = rawDipper.map(p => rotatePt(p[0], p[1]));
+        const dipperLines = [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]];
+
+        // 카시오페이아자리 (북극성 반대편)
+        const rawCass = [
+            [610, 165],
+            [585, 210],
+            [615, 235],
+            [595, 275],
+            [630, 305]
+        ];
+        const cassPts = rawCass.map(p => rotatePt(p[0], p[1]));
+        const cassLines = [[0,1],[1,2],[2,3],[3,4]];
+
+        // 1) 북두칠성 그리기
+        const dipperG = document.createElementNS('<http://www.w3.org/2000/svg>', 'g');
+        dipperLines.forEach(([a, b]) => {
+            const l = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+            l.setAttribute('x1', dipperPts[a][0]);
+            l.setAttribute('y1', dipperPts[a][1]);
+            l.setAttribute('x2', dipperPts[b][0]);
+            l.setAttribute('y2', dipperPts[b][1]);
+            l.setAttribute('stroke', '#38BDF8');
+            l.setAttribute('stroke-width', '2.5');
+            dipperG.appendChild(l);
+        });
+
+        dipperPts.forEach(([x, y], idx) => {
+            const isPointerStar = idx === 5 || idx === 6; // 메라크, 두베
+            const isClicked = state.polarisClickedDipperStars.includes(idx);
+
+            // 챌린지 1단계일 때 국자 끝 두 별 강조 링
+            if (state.polarisChallengeActive && state.polarisStep === 1 && isPointerStar) {
+                const pulse = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+                pulse.setAttribute('cx', x);
+                pulse.setAttribute('cy', y);
+                pulse.setAttribute('r', '16');
+                pulse.setAttribute('fill', isClicked ? 'rgba(250,204,21,0.35)' : 'rgba(56,189,248,0.25)');
+                pulse.setAttribute('stroke', '#FACC15');
+                pulse.setAttribute('stroke-width', '2');
+                pulse.classList.add('star-twinkle');
+                dipperG.appendChild(pulse);
+            }
+
+            const star = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+            star.setAttribute('cx', x);
+            star.setAttribute('cy', y);
+            star.setAttribute('r', isPointerStar ? '7' : '5.5');
+            star.setAttribute('fill', isClicked ? '#FACC15' : '#F8FAFC');
+            star.style.cursor = 'pointer';
+
+            star.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.polarisChallengeActive && state.polarisStep === 1) {
+                    if (isPointerStar) {
+                        if (!state.polarisClickedDipperStars.includes(idx)) {
+                            state.polarisClickedDipperStars.push(idx);
+                        }
+                        if (state.polarisClickedDipperStars.length === 2) {
+                            state.polarisStep = 2;
+                            document.getElementById('polaris-instruction').textContent =
+                                '2단계: 연장된 점선 끝에서 빛나는 [북극성]을 찾아 눌러 보세요!';
+                        } else {
+                            document.getElementById('polaris-instruction').textContent =
+                                '좋아요! 국자 끝의 나머지 한 별도 눌러 보세요!';
+                        }
+                        renderSeasonalSky();
+                    } else {
+                        document.getElementById('polaris-instruction').textContent =
+                            '💡 국자의 물이 쏟아지는 끝부분 두 별(가장 오른쪽 두 별)을 눌러 보세요!';
+                    }
+                } else {
+                    showSkyTooltip(
+                        '큰곰자리 (북두칠성)',
+                        '국자 모양의 7개 밝은 별이에요. 국자 끝 두 별의 간격을 5배 연장하면 북극성을 찾을 수 있답니다!',
+                        '북쪽 하늘 길잡이 별자리'
+                    );
+                }
+            });
+
+            dipperG.appendChild(star);
+        });
+
+        const dipperText = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+        dipperText.setAttribute('x', dipperPts[2][0]);
+        dipperText.setAttribute('y', dipperPts[2][1] - 18);
+        dipperText.setAttribute('text-anchor', 'middle');
+        dipperText.setAttribute('fill', '#7DD3FC');
+        dipperText.setAttribute('font-size', '14');
+        dipperText.setAttribute('font-weight', 'bold');
+        dipperText.textContent = '북두칠성 (큰곰자리)';
+        dipperG.appendChild(dipperText);
+        layer.appendChild(dipperG);
+
+        // 2) 카시오페이아자리 그리기
+        const cassG = document.createElementNS('<http://www.w3.org/2000/svg>', 'g');
+        cassG.style.cursor = 'pointer';
+        cassLines.forEach(([a, b]) => {
+            const l = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+            l.setAttribute('x1', cassPts[a][0]);
+            l.setAttribute('y1', cassPts[a][1]);
+            l.setAttribute('x2', cassPts[b][0]);
+            l.setAttribute('y2', cassPts[b][1]);
+            l.setAttribute('stroke', '#F472B6');
+            l.setAttribute('stroke-width', '2.5');
+            cassG.appendChild(l);
+        });
+        cassPts.forEach(([x, y]) => {
+            const s = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+            s.setAttribute('cx', x);
+            s.setAttribute('cy', y);
+            s.setAttribute('r', '5.5');
+            s.setAttribute('fill', '#F8FAFC');
+            cassG.appendChild(s);
+        });
+        const cassText = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+        cassText.setAttribute('x', cassPts[2][0] + 15);
+        cassText.setAttribute('y', cassPts[2][1] - 16);
+        cassText.setAttribute('text-anchor', 'middle');
+        cassText.setAttribute('fill', '#F9A8D4');
+        cassText.setAttribute('font-size', '14');
+        cassText.setAttribute('font-weight', 'bold');
+        cassText.textContent = '카시오페이아자리 (W)';
+        cassG.appendChild(cassText);
+        cassG.addEventListener('click', () => {
+            showSkyTooltip(
+                '카시오페이아자리',
+                '알파벳 W자 모양의 별자리예요. 북두칠성이 지평선 아래로 내려가는 가을·겨울철에 북극성을 찾는 중요한 길잡이가 됩니다.',
+                '북쪽 하늘 W자 길잡이'
+            );
+        });
+        layer.appendChild(cassG);
+
+        // 3) 북극성 5배 연장 점선 가이드 (챌린지 2단계 이상일 때)
+        if (state.polarisChallengeActive && state.polarisStep >= 2) {
+            const p5 = dipperPts[5];
+            const p6 = dipperPts[6];
+            const extLine = document.createElementNS('<http://www.w3.org/2000/svg>', 'line');
+            extLine.setAttribute('x1', p5[0]);
+            extLine.setAttribute('y1', p5[1]);
+            extLine.setAttribute('x2', cx);
+            extLine.setAttribute('y2', cy);
+            extLine.setAttribute('stroke', '#FACC15');
+            extLine.setAttribute('stroke-width', '3');
+            extLine.setAttribute('stroke-dasharray', '8,6');
+            guideLayer.appendChild(extLine);
+
+            const badgeText = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+            badgeText.setAttribute('x', (p6[0] + cx) / 2);
+            badgeText.setAttribute('y', (p6[1] + cy) / 2 - 10);
+            badgeText.setAttribute('fill', '#FACC15');
+            badgeText.setAttribute('font-size', '13');
+            badgeText.setAttribute('font-weight', 'bold');
+            badgeText.setAttribute('text-anchor', 'middle');
+            badgeText.textContent = '약 5배 연장!';
+            guideLayer.appendChild(badgeText);
+        }
+
+        // 4) 북극성 (정북쪽 고정 위치 cx=450, cy=210)
+        const polarisG = document.createElementNS('<http://www.w3.org/2000/svg>', 'g');
+        polarisG.style.cursor = 'pointer';
+
+        const polarisHalo = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+        polarisHalo.setAttribute('cx', cx);
+        polarisHalo.setAttribute('cy', cy);
+        polarisHalo.setAttribute('r', state.polarisStep === 3 ? '24' : '15');
+        polarisHalo.setAttribute('fill', 'rgba(250, 204, 21, 0.3)');
+        polarisHalo.classList.add('star-twinkle');
+        polarisG.appendChild(polarisHalo);
+
+        const polarisStar = document.createElementNS('<http://www.w3.org/2000/svg>', 'circle');
+        polarisStar.setAttribute('cx', cx);
+        polarisStar.setAttribute('cy', cy);
+        polarisStar.setAttribute('r', '8');
+        polarisStar.setAttribute('fill', '#FACC15');
+        polarisG.appendChild(polarisStar);
+
+        // 챌린지 중이 아니거나, 챌린지 완료(3단계)일 때 북극성 이름 표시
+        if (!state.polarisChallengeActive || state.polarisStep === 3) {
+            const pLabel = document.createElementNS('<http://www.w3.org/2000/svg>', 'text');
+            pLabel.setAttribute('x', cx);
+            pLabel.setAttribute('y', cy - 16);
+            pLabel.setAttribute('text-anchor', 'middle');
+            pLabel.setAttribute('fill', '#FACC15');
+            pLabel.setAttribute('font-size', '15');
+            pLabel.setAttribute('font-weight', 'bold');
+            pLabel.textContent = '⭐ 북극성 (항상 정북쪽)';
+            polarisG.appendChild(pLabel);
+        }
+
+        polarisG.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.polarisChallengeActive && state.polarisStep === 2) {
+                state.polarisStep = 3;
+                document.getElementById('polaris-instruction').textContent =
+                    '🎉 정답입니다! 북극성은 계절이 바뀌어도 밤새 같은 자리(북쪽)에 있어요!';
+                showSkyTooltip(
+                    '⭐ 북극성 찾기 성공!',
+                    '북극성은 지구의 자전축 북쪽 끝에 놓여 있어, 계절이 바뀌고 밤이 깊어져도 항상 정북쪽 같은 자리에서 방향을 알려준답니다!',
+                    '나침반이 없어도 북쪽을 찾는 비결!'
+                );
+                renderSeasonalSky();
+            } else {
+                showSkyTooltip(
+                    '북극성 (폴라리스)',
+                    '작은곰자리의 꼬리 끝에 있는 별이에요. 계절 버튼을 눌러 하늘을 돌려보아도 북극성만은 제자리에 가만히 있답니다!',
+                    '밤하늘의 나침반'
+                );
+            }
+        });
+
+        layer.appendChild(polarisG);
+    }
+
+    /* =====================================================================
+       7. 탭 ③: 별자리 퀴즈 로직
+    ===================================================================== */
+    function renderQuiz() {
+        const q = QUIZ_DATA[state.quizIndex];
+        document.getElementById('quiz-progress-text').textContent = `문제 ${state.quizIndex + 1} / ${QUIZ_DATA.length}`;
+        document.getElementById('quiz-current-score').textContent = state.quizScore;
+        document.getElementById('quiz-progress-bar').style.width = `${((state.quizIndex + 1) / QUIZ_DATA.length) * 100}%`;
+        document.getElementById('quiz-type-badge').textContent = q.type;
+        document.getElementById('quiz-question').textContent = q.question;
+
+        const optionsEl = document.getElementById('quiz-options');
+        optionsEl.innerHTML = '';
+
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.onclick = () => selectQuizOption(idx);
+            btn.className = 'quiz-opt-btn w-full text-left p-4 rounded-2xl border-2 border-sky-400/25 bg-[#0B1026]/80 hover:bg-sky-500/20 hover:border-sky-400 text-sm sm:text-base font-bold text-slate-100 transition-all flex items-center gap-3';
+            const prefix = q.type === 'O/X 퀴즈' ? '' : `${idx + 1}. `;
+            btn.innerHTML = `
+                <span class="w-7 h-7 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs font-extrabold shrink-0">
+                    ${q.type === 'O/X 퀴즈' ? (idx === 0 ? 'O' : 'X') : idx + 1}
+                </span>
+                <span>${prefix}${opt}</span>
+            `;
+            optionsEl.appendChild(btn);
+        });
+
+        document.getElementById('quiz-explanation-box').classList.add('hidden');
+        document.getElementById('quiz-next-btn').classList.add('hidden');
+        state.quizAnswered = false;
+    }
+
+    function selectQuizOption(selectedIdx) {
+        if (state.quizAnswered) return;
+        state.quizAnswered = true;
+
+        const q = QUIZ_DATA[state.quizIndex];
+        const isCorrect = selectedIdx === q.answer;
+        if (isCorrect) {
+            state.quizScore += 10;
+            document.getElementById('quiz-current-score').textContent = state.quizScore;
+        }
+
+        // 버튼 스타일 업데이트
+        const buttons = document.querySelectorAll('.quiz-opt-btn');
+        buttons.forEach((btn, idx) => {
+            btn.disabled = true;
+            if (idx === q.answer) {
+                btn.classList.remove('border-sky-400/25', 'bg-[#0B1026]/80');
+                btn.classList.add('border-emerald-400', 'bg-emerald-500/25', 'text-emerald-200');
+            } else if (idx === selectedIdx && !isCorrect) {
+                btn.classList.remove('border-sky-400/25', 'bg-[#0B1026]/80');
+                btn.classList.add('border-rose-400', 'bg-rose-500/25', 'text-rose-200');
+            } else {
+                btn.classList.add('opacity-50');
+            }
+        });
+
+        // 해설 박스 표시
+        const expBox = document.getElementById('quiz-explanation-box');
+        const heading = document.getElementById('quiz-result-heading');
+        const text = document.getElementById('quiz-explanation-text');
+
+        expBox.classList.remove('hidden', 'border-emerald-400', 'bg-emerald-950/60', 'border-rose-400', 'bg-rose-950/60');
+        if (isCorrect) {
+            expBox.classList.add('border-emerald-400', 'bg-emerald-950/60');
+            heading.textContent = '⭕ 정답입니다! (+10점)';
+            heading.className = 'flex items-center gap-2 font-bold text-base sm:text-lg mb-1 text-emerald-300';
+        } else {
+            expBox.classList.add('border-rose-400', 'bg-rose-950/60');
+            heading.textContent = '❌ 아쉬워요! 정답을 확인해 볼까요?';
+            heading.className = 'flex items-center gap-2 font-bold text-base sm:text-lg mb-1 text-rose-300';
+        }
+        text.textContent = q.explanation;
+
+        const nextBtn = document.getElementById('quiz-next-btn');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = state.quizIndex === QUIZ_DATA.length - 1 ? '🏆 최종 결과 보기' : '다음 문제 ➔';
+    }
+
+    function nextQuizQuestion() {
+        if (state.quizIndex < QUIZ_DATA.length - 1) {
+            state.quizIndex++;
+            renderQuiz();
+        } else {
+            showQuizFinalResult();
+        }
+    }
+
+    function showQuizFinalResult() {
+        document.getElementById('quiz-active-box').classList.add('hidden');
+        const resBox = document.getElementById('quiz-result-box');
+        resBox.classList.remove('hidden');
+
+        const correctCount = state.quizScore / 10;
+        document.getElementById('final-correct-count').textContent = correctCount;
+        document.getElementById('final-score').textContent = state.quizScore;
+
+        let emoji = '🌱', title = '꼬마 천문학자', msg = '별자리 탐험의 첫걸음을 멋지게 떼었어요! 별 잇기 탐험과 계절별 하늘을 한 번 더 살펴보고 다시 도전해 볼까요?';
+        if (state.quizScore >= 80) {
+            emoji = '🚀';
+            title = '우주 박사';
+            msg = '와우! 계절별 별자리와 북극성 찾는 법까지 완벽하게 마스터한 최고의 우주 박사입니다!';
+        } else if (state.quizScore >= 50) {
+            emoji = '🔭';
+            title = '별빛 탐험가';
+            msg = '훌륭해요! 밤하늘의 주요 별자리들을 아주 잘 알고 있는 멋진 별빛 탐험가입니다!';
+        }
+
+        document.getElementById('badge-emoji').textContent = emoji;
+        document.getElementById('badge-title').textContent = title;
+        document.getElementById('badge-message').textContent = msg;
+    }
+
+    function restartQuiz() {
+        state.quizIndex = 0;
+        state.quizScore = 0;
+        document.getElementById('quiz-result-box').classList.add('hidden');
+        document.getElementById('quiz-active-box').classList.remove('hidden');
+        renderQuiz();
+    }
+
+    /* =====================================================================
+       8. 나의 별자리 도감 모달
+    ===================================================================== */
+    function openCollectionModal() {
+        const grid = document.getElementById('collection-grid');
+        grid.innerHTML = '';
+
+        CONSTELLATIONS.forEach((c, idx) => {
+            const isDone = state.completedIds.includes(c.id);
+            const card = document.createElement('div');
+            card.onclick = () => {
+                closeCollectionModal();
+                switchTab('connect');
+                loadConstellation(idx);
+            };
+            card.className = `cursor-pointer p-3 rounded-2xl border transition-all flex flex-col justify-between ${
+                isDone
+                    ? 'bg-gradient-to-b from-amber-400/20 to-[#0B1026] border-amber-400/60 text-white shadow-md hover:scale-[1.02]'
+                    : 'bg-[#0B1026]/70 border-white/10 text-slate-500 hover:border-sky-400/40'
+            }`;
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-amber-400/20 text-amber-300' : 'bg-slate-800 text-slate-400'}">${c.season}</span>
+                    <span class="text-lg">${isDone ? '🌟' : '🔒'}</span>
+                </div>
+                <div class="font-jua text-base ${isDone ? 'text-amber-300' : 'text-slate-400'} mb-1">${c.shortName}</div>
+                <div class="text-[11px] ${isDone ? 'text-sky-200' : 'text-slate-500'}">
+                    ${isDone ? '탐험 완료! 클릭해 다시 보기' : '아직 미탐험 별자리'}
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+
+        document.getElementById('collection-modal').classList.remove('hidden');
+    }
+
+    function closeCollectionModal() {
+        document.getElementById('collection-modal').classList.add('hidden');
+    }
+
+    function resetAllProgress() {
+        state.completedIds = [];
+        localStorage.removeItem('star_explorer_completed');
+        updateProgressUI();
+        renderConstellationList();
+        openCollectionModal();
+    }
+</script>
+</body>
+</html>
