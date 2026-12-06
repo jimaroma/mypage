@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>🎹 나만의 리듬 & 멜로디 작곡기</title>
+  <meta property="og:title" content="🎹 나만의 리듬 & 멜로디 작곡기" />
+  <meta property="og:description" content="무지개 컬러 칸을 톡톡 찍어 나만의 멜로디와 드럼 비트를 만들어 보세요!" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light only; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#E2E8F0 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(2px);
+    }
+    .grid-cell {
+      transition: transform 0.08s ease, background-color 0.1s ease;
+      touch-action: manipulation;
+    }
+    .grid-cell:active {
+      transform: scale(0.92);
+    }
+    .step-col-active {
+      box-shadow: inset 0 0 0 2px #F59E0B;
+      background-color: rgba(254, 243, 199, 0.55) !important;
+    }
+    .beat-divider {
+      border-left: 2px solid #94A3B8 !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-8">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white/95 backdrop-blur border-b-2 border-indigo-100 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-[#FEF9C3] flex items-center justify-center text-xl shadow-xs shrink-0">
+          🎹
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-jua text-lg sm:text-2xl text-indigo-950 truncate">나만의 리듬 & 멜로디 작곡기</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">컬러 칸을 톡톡 찍어 나만의 음악을 만들어 보세요!</p>
+        </div>
+      </div>
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 shrink-0">
+        초등 음악 · 창작
+      </span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-6 pt-3.5">
+    <div class="bg-white rounded-3xl border-2 border-indigo-100 shadow-md p-3 sm:p-5">
+
+      <!-- 상단 재생 & 빠르기 컨트롤 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-3 mb-3 border-b border-slate-100">
+        <div class="flex items-center justify-between sm:justify-start gap-2">
+          <button type="button" id="btn-play"
+            class="btn-3d flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl font-jua text-base bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-xs">
+            ▶ 연주하기
+          </button>
+          <button type="button" id="btn-stop"
+            class="btn-3d flex-1 sm:flex-initial px-5 py-2.5 rounded-2xl font-jua text-base bg-rose-500 text-white border-b-4 border-rose-700 shadow-xs hidden">
+            ⏹ 멈추기
+          </button>
+          <button type="button" id="btn-clear"
+            class="btn-3d px-3.5 py-2.5 rounded-2xl font-jua text-sm bg-slate-100 text-slate-700 border border-slate-300">
+            🗑️ 비우기
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200">
+          <span class="text-xs font-bold text-slate-600 shrink-0">빠르기</span>
+          <input type="range" id="bpm-slider" min="70" max="150" value="110" class="flex-1 accent-indigo-600 cursor-pointer" />
+          <span id="bpm-label" class="font-jua text-xs sm:text-sm text-indigo-900 w-14 text-right shrink-0">110 BPM</span>
+        </div>
+      </div>
+
+      <!-- 악기 & 음계 선택 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+        <div class="flex items-center justify-between gap-1.5 bg-indigo-50/70 px-2.5 py-1.5 rounded-2xl border border-indigo-100">
+          <span class="text-[11px] sm:text-xs font-bold text-indigo-900 shrink-0">🎵 악기</span>
+          <div class="flex items-center gap-1 flex-wrap justify-end">
+            <button type="button" data-inst="marimba" class="inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-indigo-600 text-[#FEF9C3]">🎹 마림바</button>
+            <button type="button" data-inst="xylo" class="inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-slate-700 border border-slate-300">🔔 실로폰</button>
+            <button type="button" data-inst="synth" class="inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-slate-700 border border-slate-300">⚡ 신스</button>
+            <button type="button" data-inst="flute" class="inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-slate-700 border border-slate-300">🪈 플루트</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5 bg-amber-50/70 px-2.5 py-1.5 rounded-2xl border border-amber-200">
+          <span class="text-[11px] sm:text-xs font-bold text-amber-900 shrink-0">✨ 예시곡</span>
+          <div class="flex items-center gap-1 flex-wrap justify-end">
+            <button type="button" data-preset="twinkle" class="preset-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-amber-900 border border-amber-300">⭐ 작은 별</button>
+            <button type="button" data-preset="butterfly" class="preset-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-amber-900 border border-amber-300">🦋 나비야</button>
+            <button type="button" data-preset="groove" class="preset-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-amber-900 border border-amber-300">🕺 댄스</button>
+            <button type="button" data-preset="random" class="preset-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-amber-500 text-white border border-amber-600">🎲 랜덤</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 시퀀서 그리드 영역 -->
+      <div class="rounded-2xl border-2 border-slate-200 bg-slate-50 p-2 sm:p-3 mb-3 overflow-x-auto">
+        <div class="min-w-[540px]">
+          <!-- 박자 번호 헤더 (1~4박 × 4분할 = 16스텝) -->
+          <div class="grid gap-1 mb-1.5" style="grid-template-columns: 54px repeat(16, minmax(0, 1fr));">
+            <div class="text-[10px] font-bold text-slate-400 flex items-center justify-center">계이름</div>
+            <div class="col-span-4 text-center font-jua text-xs text-indigo-700 bg-indigo-50 rounded-md py-0.5 border border-indigo-100">1박</div>
+            <div class="col-span-4 text-center font-jua text-xs text-indigo-700 bg-indigo-50 rounded-md py-0.5 border border-indigo-100">2박</div>
+            <div class="col-span-4 text-center font-jua text-xs text-indigo-700 bg-indigo-50 rounded-md py-0.5 border border-indigo-100">3박</div>
+            <div class="col-span-4 text-center font-jua text-xs text-indigo-700 bg-indigo-50 rounded-md py-0.5 border border-indigo-100">4박</div>
+          </div>
+
+          <!-- 멜로디 8행 (높은도 ~ 도) -->
+          <div id="melody-grid" class="space-y-1 mb-2.5">
+            <!-- JS 생성 -->
+          </div>
+
+          <!-- 구분선 -->
+          <div class="border-t-2 border-dashed border-slate-300 my-2"></div>
+
+          <!-- 드럼 2행 (쿵 / 따) -->
+          <div id="drum-grid" class="space-y-1">
+            <!-- JS 생성 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 하단 안내 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+        <span>💡 <b>팁:</b> 칸을 톡 누르거나 <b>손가락으로 쓱~</b> 드래그해도 음이 찍혀요!</span>
+        <span id="note-count" class="font-jua text-indigo-700">찍힌 음표: 0개</span>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // ============================================================
+    // 음계 & 컬러 (다크모드에서도 선명한 유채색)
+    // ============================================================
+    const NOTES = [
+      { id: 'C5', label: '도↑', freq: 523.25, bg: '#EC4899', border: '#9D174D' }, // 분홍
+      { id: 'B4', label: '시',  freq: 493.88, bg: '#8B5CF6', border: '#5B21B6' }, // 보라
+      { id: 'A4', label: '라',  freq: 440.00, bg: '#3B82F6', border: '#1E3A8A' }, // 파랑
+      { id: 'G4', label: '솔',  freq: 392.00, bg: '#06B6D4', border: '#155E75' }, // 하늘
+      { id: 'F4', label: '파',  freq: 349.23, bg: '#10B981', border: '#065F46' }, // 초록
+      { id: 'E4', label: '미',  freq: 329.63, bg: '#EAB308', border: '#854D0E' }, // 노랑
+      { id: 'D4', label: '레',  freq: 293.66, bg: '#F97316', border: '#9A3412' }, // 주황
+      { id: 'C4', label: '도',  freq: 261.63, bg: '#EF4444', border: '#991B1B' }  // 빨강
+    ];
+
+    const DRUMS = [
+      { id: 'snare', label: '🪘 따', bg: '#0284C7', border: '#075985' },
+      { id: 'kick',  label: '🥁 쿵', bg: '#D97706', border: '#92400E' }
+    ];
+
+    const STEPS = 16;
+
+    const state = {
+      melody: Array.from({ length: NOTES.length }, () => Array(STEPS).fill(false)),
+      drums: Array.from({ length: DRUMS.length }, () => Array(STEPS).fill(false)),
+      inst: 'marimba',
+      bpm: 110,
+      playing: false,
+      currentStep: -1,
+      timer: null,
+      isDrawing: false,
+      drawMode: true // true: 켜기, false: 끄기
+    };
+
+    // ============================================================
+    // Web Audio API
+    // ============================================================
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playNoteSound(freq, inst = state.inst) {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      if (inst === 'marimba') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (inst === 'xylo') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq * 2, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.32, now + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } else if (inst === 'synth') {
+        osc.type = 'sawtooth';
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1800, now);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.2, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else {
+        // flute
+        osc.type = 'sine';
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1400, now);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.35, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.44);
+      }
+    }
+
+    function playDrumSound(type) {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime;
+      if (type === 'kick') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        gain.gain.setValueAtTime(0.65, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } else {
+        const bufSize = ctx.sampleRate * 0.1;
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(1100, now);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.38, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+      }
+    }
+
+    // ============================================================
+    // 그리드 렌더링
+    // ============================================================
+    function renderGrid() {
+      const melodyEl = document.getElementById('melody-grid');
+      const drumEl = document.getElementById('drum-grid');
+      melodyEl.innerHTML = '';
+      drumEl.innerHTML = '';
+
+      let count = 0;
+
+      // 멜로디 행
+      NOTES.forEach((note, rIdx) => {
+        const row = document.createElement('div');
+        row.className = 'grid gap-1 items-center';
+        row.style.gridTemplateColumns = '54px repeat(16, minmax(0, 1fr))';
+
+        const lbl = document.createElement('button');
+        lbl.type = 'button';
+        lbl.className = 'h-8 rounded-lg font-jua text-xs text-white shadow-2xs flex items-center justify-center';
+        lbl.style.backgroundColor = note.bg;
+        lbl.style.borderBottom = `2px solid ${note.border}`;
+        lbl.textContent = note.label;
+        lbl.addEventListener('click', () => playNoteSound(note.freq));
+        row.appendChild(lbl);
+
+        for (let c = 0; c < STEPS; c++) {
+          const active = state.melody[rIdx][c];
+          if (active) count++;
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.dataset.kind = 'melody';
+          cell.dataset.row = rIdx;
+          cell.dataset.col = c;
+          cell.className = `grid-cell h-8 rounded-lg border ${c > 0 && c % 4 === 0 ? 'beat-divider' : 'border-slate-200'} ${state.currentStep === c ? 'step-col-active' : ''}`;
+          if (active) {
+            cell.style.backgroundColor = note.bg;
+            cell.style.borderColor = note.border;
+            cell.innerHTML = `<span class="block w-2 h-2 rounded-full bg-white/85 mx-auto"></span>`;
+          } else {
+            cell.style.backgroundColor = Math.floor(c / 4) % 2 === 0 ? '#FFFFFF' : '#F1F5F9';
+          }
+          row.appendChild(cell);
+        }
+        melodyEl.appendChild(row);
+      });
+
+      // 드럼 행
+      DRUMS.forEach((drum, rIdx) => {
+        const row = document.createElement('div');
+        row.className = 'grid gap-1 items-center';
+        row.style.gridTemplateColumns = '54px repeat(16, minmax(0, 1fr))';
+
+        const lbl = document.createElement('button');
+        lbl.type = 'button';
+        lbl.className = 'h-8 rounded-lg font-jua text-xs text-white shadow-2xs flex items-center justify-center';
+        lbl.style.backgroundColor = drum.bg;
+        lbl.style.borderBottom = `2px solid ${drum.border}`;
+        lbl.textContent = drum.label;
+        lbl.addEventListener('click', () => playDrumSound(drum.id));
+        row.appendChild(lbl);
+
+        for (let c = 0; c < STEPS; c++) {
+          const active = state.drums[rIdx][c];
+          if (active) count++;
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.dataset.kind = 'drum';
+          cell.dataset.row = rIdx;
+          cell.dataset.col = c;
+          cell.className = `grid-cell h-8 rounded-lg border ${c > 0 && c % 4 === 0 ? 'beat-divider' : 'border-slate-200'} ${state.currentStep === c ? 'step-col-active' : ''}`;
+          if (active) {
+            cell.style.backgroundColor = drum.bg;
+            cell.style.borderColor = drum.border;
+            cell.innerHTML = drum.id === 'kick'
+              ? `<span class="block w-2.5 h-2.5 rounded-full bg-[#FEF9C3] mx-auto"></span>`
+              : `<span class="block w-2.5 h-2.5 rotate-45 bg-[#FEF9C3] mx-auto"></span>`;
+          } else {
+            cell.style.backgroundColor = Math.floor(c / 4) % 2 === 0 ? '#FFFFFF' : '#F1F5F9';
+          }
+          row.appendChild(cell);
+        }
+        drumEl.appendChild(row);
+      });
+
+      document.getElementById('note-count').textContent = `찍힌 음표: ${count}개`;
+    }
+
+    function updateStepHighlight(step) {
+      document.querySelectorAll('.grid-cell').forEach((cell) => {
+        const col = Number(cell.dataset.col);
+        cell.classList.toggle('step-col-active', col === step);
+      });
+    }
+
+    function toggleCell(kind, row, col, forceValue = null) {
+      if (kind === 'melody') {
+        const nextVal = forceValue !== null ? forceValue : !state.melody[row][col];
+        if (state.melody[row][col] === nextVal) return;
+        state.melody[row][col] = nextVal;
+        if (nextVal) playNoteSound(NOTES[row].freq);
+      } else {
+        const nextVal = forceValue !== null ? forceValue : !state.drums[row][col];
+        if (state.drums[row][col] === nextVal) return;
+        state.drums[row][col] = nextVal;
+        if (nextVal) playDrumSound(DRUMS[row].id);
+      }
+      renderGrid();
+    }
+
+    // 포인터 클릭 & 드래그 연속 입력
+    function bindGridPointer() {
+      const container = document.querySelector('.min-w-\\[540px\\]');
+      container.addEventListener('pointerdown', (e) => {
+        const cell = e.target.closest('.grid-cell');
+        if (!cell) return;
+        state.isDrawing = true;
+        const kind = cell.dataset.kind;
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.col);
+        const curr = kind === 'melody' ? state.melody[row][col] : state.drums[row][col];
+        state.drawMode = !curr;
+        toggleCell(kind, row, col, state.drawMode);
+      });
+
+      container.addEventListener('pointerover', (e) => {
+        if (!state.isDrawing) return;
+        const cell = e.target.closest('.grid-cell');
+        if (!cell) return;
+        const kind = cell.dataset.kind;
+        const row = Number(cell.dataset.row);
+        const col = Number(cell.dataset.col);
+        toggleCell(kind, row, col, state.drawMode);
+      });
+
+      window.addEventListener('pointerup', () => {
+        state.isDrawing = false;
+      });
+    }
+
+    // ============================================================
+    // 재생 엔진
+    // ============================================================
+    function startPlay() {
+      if (state.playing) return;
+      getAudioCtx();
+      state.playing = true;
+      state.currentStep = -1;
+      document.getElementById('btn-play').classList.add('hidden');
+      document.getElementById('btn-stop').classList.remove('hidden');
+
+      const tick = () => {
+        if (!state.playing) return;
+        state.currentStep = (state.currentStep + 1) % STEPS;
+        const col = state.currentStep;
+        updateStepHighlight(col);
+
+        NOTES.forEach((note, rIdx) => {
+          if (state.melody[rIdx][col]) playNoteSound(note.freq);
+        });
+        DRUMS.forEach((drum, rIdx) => {
+          if (state.drums[rIdx][col]) playDrumSound(drum.id);
+        });
+
+        const stepMs = (60 / state.bpm / 4) * 1000;
+        state.timer = setTimeout(tick, stepMs);
+      };
+      tick();
+    }
+
+    function stopPlay() {
+      state.playing = false;
+      clearTimeout(state.timer);
+      state.currentStep = -1;
+      updateStepHighlight(-1);
+      document.getElementById('btn-play').classList.remove('hidden');
+      document.getElementById('btn-stop').classList.add('hidden');
+    }
+
+    // ============================================================
+    // 예시곡 & 랜덤
+    // ============================================================
+    function clearAll() {
+      state.melody = Array.from({ length: NOTES.length }, () => Array(STEPS).fill(false));
+      state.drums = Array.from({ length: DRUMS.length }, () => Array(STEPS).fill(false));
+      renderGrid();
+    }
+
+    function loadPreset(name) {
+      clearAll();
+      // row index: 0=도↑, 1=시, 2=라, 3=솔, 4=파, 5=미, 6=레, 7=도
+      if (name === 'twinkle') {
+        // 도 도 솔 솔 라 라 솔 (16스텝)
+        [[7,0],[7,2],[3,4],[3,6],[2,8],[2,10],[3,12]].forEach(([r,c]) => state.melody[r][c] = true);
+        [0,4,8,12].forEach(c => state.drums[1][c] = true); // 쿵
+        [2,6,10,14].forEach(c => state.drums[0][c] = true); // 따
+      } else if (name === 'butterfly') {
+        // 솔 미 미 파 레 레 도 레 미 파 솔 솔 솔
+        [[3,0],[5,2],[5,4],[4,8],[6,10],[6,12]].forEach(([r,c]) => state.melody[r][c] = true);
+        [0,8].forEach(c => state.drums[1][c] = true);
+        [4,12].forEach(c => state.drums[0][c] = true);
+      } else if (name === 'groove') {
+        [[7,0],[5,2],[3,4],[0,6],[3,8],[5,10],[2,12],[3,14]].forEach(([r,c]) => state.melody[r][c] = true);
+        [0,3,8,10].forEach(c => state.drums[1][c] = true);
+        [4,12,14].forEach(c => state.drums[0][c] = true);
+      } else if (name === 'random') {
+        // 펜타토닉(도레미솔라 = row 7,6,5,3,2,0) 위주로 예쁘게 랜덤!
+        const goodRows = [0, 2, 3, 5, 6, 7];
+        for (let c = 0; c < STEPS; c += 2) {
+          if (Math.random() > 0.25) {
+            const r = goodRows[Math.floor(Math.random() * goodRows.length)];
+            state.melody[r][c] = true;
+          }
+        }
+        [0, 8].forEach(c => state.drums[1][c] = true);
+        [4, 12].forEach(c => state.drums[0][c] = true);
+      }
+      renderGrid();
+      if (!state.playing) startPlay();
+    }
+
+    // ============================================================
+    // 이벤트 바인딩
+    // ============================================================
+    document.getElementById('btn-play').addEventListener('click', startPlay);
+    document.getElementById('btn-stop').addEventListener('click', stopPlay);
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      stopPlay();
+      clearAll();
+    });
+
+    document.getElementById('bpm-slider').addEventListener('input', (e) => {
+      state.bpm = Number(e.target.value);
+      document.getElementById('bpm-label').textContent = `${state.bpm} BPM`;
+    });
+
+    document.querySelectorAll('.inst-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.inst = btn.dataset.inst;
+        document.querySelectorAll('.inst-btn').forEach((b) => {
+          const active = b.dataset.inst === state.inst;
+          b.className = active
+            ? 'inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-indigo-600 text-[#FEF9C3]'
+            : 'inst-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-white text-slate-700 border border-slate-300';
+        });
+        playNoteSound(523.25);
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+
+    // 초기화: 작은 별 한 소절 기본 세팅
+    bindGridPointer();
+    [[7,0],[7,2],[3,4],[3,6],[2,8],[2,10],[3,12]].forEach(([r,c]) => state.melody[r][c] = true);
+    [0,4,8,12].forEach(c => state.drums[1][c] = true);
+    [2,6,10,14].forEach(c => state.drums[0][c] = true);
+    renderGrid();
+  </script>
+</body>
+</html>
