@@ -47,8 +47,11 @@
       <!-- 컨트롤 바 -->
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-rotate" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-indigo-600 text-white border-b-2 border-indigo-800">
+            🔄 45° 회전
+          </button>
           <button type="button" id="btn-flip" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-rose-600 text-white border-b-2 border-rose-800">
-            🔄 N·S극 뒤집기
+            🔁 N·S극 뒤집기
           </button>
           <button type="button" id="btn-second" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-sky-600 text-white border-b-2 border-sky-800">
             ➕ 두 번째 자석 추가
@@ -93,7 +96,9 @@
       magnets: [
         { x: 0.35, y: 0.5, angle: 0, flipped: false }
       ],
+      selectedIdx: 0,
       showField: true,
+      dragMode: null, // 'move' | 'rotate'
       dragIdx: -1,
       dragOffX: 0,
       dragOffY: 0
@@ -211,13 +216,19 @@
         ctx.restore();
       });
 
-      // 3. 막대자석 그리기
+      // 3. 막대자석 & 회전 손잡이 그리기
       state.magnets.forEach((m, idx) => {
         const mx = m.x * w;
         const my = m.y * h;
         ctx.save();
         ctx.translate(mx, my);
         ctx.rotate(m.angle);
+
+        if (idx === state.selectedIdx) {
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(-58, -22, 116, 44);
+        }
 
         const leftColor = m.flipped ? '#2563EB' : '#DC2626';
         const rightColor = m.flipped ? '#DC2626' : '#2563EB';
@@ -239,6 +250,23 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(leftTxt, -27, 0);
         ctx.fillText(rightTxt, 27, 0);
+
+        // 회전 핸들 (자석 위쪽 38px)
+        ctx.strokeStyle = '#4F46E5';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(0, -36);
+        ctx.stroke();
+
+        ctx.fillStyle = '#4F46E5';
+        ctx.beginPath();
+        ctx.arc(0, -38, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('⟳', 0, -37.5);
+
         ctx.restore();
       });
 
@@ -276,14 +304,33 @@
       const py = e.clientY - rect.top;
       const w = rect.width, h = rect.height;
       for (let i = state.magnets.length - 1; i >= 0; i--) {
-        const mx = state.magnets[i].x * w;
-        const my = state.magnets[i].y * h;
-        if (Math.abs(px - mx) < 62 && Math.abs(py - my) < 28) {
+        const m = state.magnets[i];
+        const mx = m.x * w;
+        const my = m.y * h;
+        // 회전 핸들 좌표 계산
+        const hx = mx + Math.sin(m.angle) * 38;
+        const hy = my - Math.cos(m.angle) * 38;
+        if (Math.hypot(px - hx, py - hy) < 18) {
+          state.dragMode = 'rotate';
           state.dragIdx = i;
+          state.selectedIdx = i;
+          canvas.setPointerCapture(e.pointerId);
+          draw();
+          return;
+        }
+        // 자석 몸체 로컬 좌표로 히트 테스트
+        const dx = px - mx, dy = py - my;
+        const lx = dx * Math.cos(-m.angle) - dy * Math.sin(-m.angle);
+        const ly = dx * Math.sin(-m.angle) + dy * Math.cos(-m.angle);
+        if (Math.abs(lx) < 60 && Math.abs(ly) < 26) {
+          state.dragMode = 'move';
+          state.dragIdx = i;
+          state.selectedIdx = i;
           state.dragOffX = px - mx;
           state.dragOffY = py - my;
           canvas.setPointerCapture(e.pointerId);
-          break;
+          draw();
+          return;
         }
       }
     });
@@ -291,26 +338,47 @@
     canvas.addEventListener('pointermove', (e) => {
       if (state.dragIdx === -1) return;
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left - state.dragOffX;
-      const py = e.clientY - rect.top - state.dragOffY;
-      state.magnets[state.dragIdx].x = Math.max(0.12, Math.min(0.88, px / rect.width));
-      state.magnets[state.dragIdx].y = Math.max(0.15, Math.min(0.85, py / rect.height));
+      const m = state.magnets[state.dragIdx];
+      if (state.dragMode === 'rotate') {
+        const mx = m.x * rect.width;
+        const my = m.y * rect.height;
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        m.angle = Math.atan2(py - my, px - mx) + Math.PI / 2;
+      } else {
+        const px = e.clientX - rect.left - state.dragOffX;
+        const py = e.clientY - rect.top - state.dragOffY;
+        m.x = Math.max(0.12, Math.min(0.88, px / rect.width));
+        m.y = Math.max(0.15, Math.min(0.85, py / rect.height));
+      }
       draw();
     });
 
-    window.addEventListener('pointerup', () => { state.dragIdx = -1; });
+    window.addEventListener('pointerup', () => {
+      state.dragIdx = -1;
+      state.dragMode = null;
+    });
+
+    document.getElementById('btn-rotate').addEventListener('click', () => {
+      const m = state.magnets[state.selectedIdx] || state.magnets[0];
+      m.angle += Math.PI / 4; // 45도 회전
+      draw();
+    });
 
     document.getElementById('btn-flip').addEventListener('click', () => {
-      state.magnets[0].flipped = !state.magnets[0].flipped;
+      const m = state.magnets[state.selectedIdx] || state.magnets[0];
+      m.flipped = !m.flipped;
       draw();
     });
 
     document.getElementById('btn-second').addEventListener('click', (e) => {
       if (state.magnets.length === 1) {
         state.magnets.push({ x: 0.7, y: 0.5, angle: 0, flipped: false });
+        state.selectedIdx = 1;
         e.target.textContent = '➖ 두 번째 자석 빼기';
       } else {
         state.magnets.pop();
+        state.selectedIdx = 0;
         e.target.textContent = '➕ 두 번째 자석 추가';
       }
       draw();
