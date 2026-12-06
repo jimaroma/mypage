@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>교실 영어 · 뇌새김</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-warm: #FFF8EF;
+      --accent-orange: #FF8A3D;
+      --accent-green: #22C55E;
+      --accent-blue: #60A5FA;
+    }
+
+    body {
+      font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background-color: var(--bg-warm);
+      color: #2D2A26;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    .card-shadow {
+      box-shadow: 0 8px 24px rgba(255, 138, 61, 0.12);
+    }
+
+    .highlight-key {
+      background: linear-gradient(transparent 55%, #FEF08A 55%);
+      font-weight: 800;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* 청크 칩 점등 애니메이션 */
+    .chunk-pill {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .chunk-active {
+      transform: scale(1.08);
+      background-color: #FF8A3D !important;
+      color: #FFFFFF !important;
+      border-color: #EA580C !important;
+      box-shadow: 0 4px 12px rgba(255, 138, 61, 0.35);
+    }
+
+    /* 파형 막대 애니메이션 */
+    .wave-bar {
+      transition: height 0.08s ease;
+    }
+
+    /* 카드 넘김 및 펄스 애니메이션 */
+    @keyframes pulse-border {
+      0%, 100% { border-color: #22C55E; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+      50% { border-color: #16A34A; box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    }
+    .speaking-active {
+      animation: pulse-border 1.5s infinite;
+    }
+
+    @keyframes confetti-fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(300px) rotate(720deg); opacity: 0; }
+    }
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      z-index: 100;
+      pointer-events: none;
+      animation: confetti-fall 1.2s ease-out forwards;
+    }
+
+    /* 스크롤바 숨김 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+  <!-- 앱 전체 컨테이너 (데스크톱에서 가운데 정렬 및 좌측 레일 지원) -->
+  <div id="app-wrapper" class="w-full max-w-[480px] md:max-w-[768px] min-h-screen flex flex-col md:flex-row bg-[#FFF8EF] relative shadow-xl">
+    
+    <!-- 데스크톱 전용 좌측 Step 레일 -->
+    <aside id="desktop-rail" class="hidden md:flex md:w-64 flex-col border-r border-orange-100 bg-white/80 p-4 h-screen sticky top-0 overflow-y-auto no-scrollbar">
+      <div class="flex items-center gap-2 mb-6 px-2">
+        <span class="text-2xl">🧠</span>
+        <div>
+          <h1 class="font-black text-lg text-orange-600 leading-tight">교실 영어</h1>
+          <p class="text-xs text-gray-500 font-medium">뇌새김 고도화 에디션</p>
+        </div>
+      </div>
+      <div id="rail-steps" class="space-y-2 flex-1"></div>
+    </aside>
+
+    <!-- 메인 모바일 뷰포트 영역 -->
+    <main class="flex-1 flex flex-col min-h-screen max-w-[480px] mx-auto w-full relative pb-20">
+      
+      <!-- 시스템 안내 배너 (저장 불가 / 마이크 샌드박스 안내) -->
+      <div id="system-banners" class="w-full z-40"></div>
+
+      <!-- 동적 화면 렌더링 영역 -->
+      <div id="screen-container" class="flex-1 flex flex-col p-4"></div>
+
+      <!-- 하단 탭 네비게이션 (학습 중에는 숨김 처리 가능) -->
+      <nav id="bottom-nav" class="fixed bottom-0 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-orange-100 flex justify-around items-center h-16 z-30 px-2">
+        <button onclick="navigate('#/home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl text-gray-400 hover:text-orange-500 transition">
+          <span class="text-xl">🏠</span>
+          <span class="text-[11px] font-bold mt-0.5">홈</span>
+        </button>
+        <button onclick="navigate('#/steps')" data-tab="steps" class="nav-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl text-gray-400 hover:text-orange-500 transition">
+          <span class="text-xl">🗂</span>
+          <span class="text-[11px] font-bold mt-0.5">Step</span>
+        </button>
+        <button onclick="navigate('#/review')" data-tab="review" class="nav-btn relative flex flex-col items-center justify-center w-16 h-12 rounded-xl text-gray-400 hover:text-orange-500 transition">
+          <span class="text-xl">🔁</span>
+          <span class="text-[11px] font-bold mt-0.5">복습</span>
+          <span id="nav-review-badge" class="hidden absolute top-1 right-2 bg-orange-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+        </button>
+        <button onclick="navigate('#/stats')" data-tab="stats" class="nav-btn flex flex-col items-center justify-center w-16 h-12 rounded-xl text-gray-400 hover:text-orange-500 transition">
+          <span class="text-xl">🏆</span>
+          <span class="text-[11px] font-bold mt-0.5">기록</span>
+        </button>
+      </nav>
+    </main>
+  </div>
+
+  <!-- 공통 모달 / 바텀시트 컨테이너 -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity">
+    <div id="modal-content" class="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl transform transition-transform max-h-[85vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="fixed top-12 left-1/2 -translate-x-1/2 bg-gray-800/90 text-white px-5 py-2.5 rounded-full text-sm font-medium shadow-lg z-50 hidden transition-opacity"></div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 원천 데이터 (교실영어_100문장.json 원본 100% 유지)
+ * ============================================================================
+ */
+const DATA = {
+  "meta": {
+    "title": "교실 영어 100문장",
+    "subtitle": "Step 1 ~ Step 10 · 교실 영어 회화",
+    "version": "1.0",
+    "total": 100,
+    "steps": 10,
+    "language": { "target": "en-US", "native": "ko-KR" },
+    "source": "교실 영어 앱 스크린샷 Step 1~10 (2026-12-03 첨부)"
+  },
+  "steps": [
+    { "step": 1, "title": "Good Morning.", "theme": "인사와 기분", "emoji": "🌞" },
+    { "step": 2, "title": "Listen carefully.", "theme": "수업 듣기와 부탁", "emoji": "👂" },
+    { "step": 3, "title": "Did you study?", "theme": "준비물과 점심", "emoji": "✏️" },
+    { "step": 4, "title": "Nice to see you.", "theme": "만남과 요일", "emoji": "📅" },
+    { "step": 5, "title": "Can I go to the bathroom?", "theme": "허락과 날씨", "emoji": "🚻" },
+    { "step": 6, "title": "How did you do?", "theme": "시험 결과와 격려", "emoji": "📝" },
+    { "step": 7, "title": "I love it.", "theme": "좋아하는 것", "emoji": "💚" },
+    { "step": 8, "title": "Can I help?", "theme": "도움과 놀이", "emoji": "🤝" },
+    { "step": 9, "title": "Are you ok?", "theme": "컨디션과 자기소개", "emoji": "🩺" },
+    { "step": 10, "title": "Cheer up!", "theme": "응원과 마무리", "emoji": "💪" }
+  ],
+  "sentences": [
+    { "id": "s01-01", "step": 1, "no": 1, "en": "Good Morning.", "ko": "좋은 아침이야.", "key": "Good Morning", "emoji": "🌞", "scene": "아침에 친구를 만나면" },
+    { "id": "s01-02", "step": 1, "no": 2, "en": "How are you?", "ko": "기분이 어떠니?", "key": "How are you", "emoji": "🙂", "scene": "친구 기분이 궁금할 때" },
+    { "id": "s01-03", "step": 1, "no": 3, "en": "I'm happy.", "ko": "너무 좋아.", "key": "happy", "emoji": "😄", "scene": "신나고 기분이 좋을 때" },
+    { "id": "s01-04", "step": 1, "no": 4, "en": "I'm tired.", "ko": "피곤해.", "key": "tired", "emoji": "😩", "scene": "잠이 부족하고 힘들 때" },
+    { "id": "s01-05", "step": 1, "no": 5, "en": "I'm fine.", "ko": "좋아.", "key": "fine", "emoji": "😊", "scene": "그냥 괜찮다고 말할 때" },
+    { "id": "s01-06", "step": 1, "no": 6, "en": "I'm sad.", "ko": "슬퍼.", "key": "sad", "emoji": "😢", "scene": "속상하고 슬플 때" },
+    { "id": "s01-07", "step": 1, "no": 7, "en": "Hurry up!", "ko": "서둘러.", "key": "Hurry up", "emoji": "🏃", "scene": "늦을 것 같아 재촉할 때" },
+    { "id": "s01-08", "step": 1, "no": 8, "en": "I'm sorry.", "ko": "미안해.", "key": "sorry", "emoji": "🙏", "scene": "실수해서 사과할 때" },
+    { "id": "s01-09", "step": 1, "no": 9, "en": "It's OK.", "ko": "괜찮아", "key": "OK", "emoji": "✅", "scene": "괜찮다고 안심시킬 때" },
+    { "id": "s01-10", "step": 1, "no": 10, "en": "Good bye.", "ko": "잘가.", "key": "Good bye", "emoji": "👋", "scene": "헤어질 때" },
+    { "id": "s02-01", "step": 2, "no": 1, "en": "Listen carefully.", "ko": "잘 들으세요.", "key": "Listen carefully", "emoji": "👂", "scene": "선생님이 잘 들으라고 할 때" },
+    { "id": "s02-02", "step": 2, "no": 2, "en": "Thank you.", "ko": "고마워", "key": "Thank you", "emoji": "🙇", "scene": "고마움을 전할 때" },
+    { "id": "s02-03", "step": 2, "no": 3, "en": "Do you understand?", "ko": "이해했나요?", "key": "understand", "emoji": "❓", "scene": "설명을 다 이해했는지 물을 때" },
+    { "id": "s02-04", "step": 2, "no": 4, "en": "I don't understand.", "ko": "이해가 안 돼요.", "key": "don't understand", "emoji": "🤔", "scene": "설명이 어려울 때" },
+    { "id": "s02-05", "step": 2, "no": 5, "en": "Is this ours?", "ko": "이것이 너의 것이니?", "key": "ours", "emoji": "🤝", "scene": "누구 것인지 물을 때" },
+    { "id": "s02-06", "step": 2, "no": 6, "en": "Can you help me?", "ko": "도와주시겠어요?", "key": "help me", "emoji": "🆘", "scene": "혼자서는 어려울 때" },
+    { "id": "s02-07", "step": 2, "no": 7, "en": "Be quiet.", "ko": "조용해 해", "key": "Be quiet", "emoji": "🤫", "scene": "친구들이 시끄러울 때" },
+    { "id": "s02-08", "step": 2, "no": 8, "en": "Close the door.", "ko": "문 닫아줘", "key": "Close the door", "emoji": "🚪", "scene": "문이 열려 있을 때" },
+    { "id": "s02-09", "step": 2, "no": 9, "en": "Chairs in!", "ko": "의자를 넣어.", "key": "Chairs in", "emoji": "🪑", "scene": "쉬는 시간이 끝났을 때" },
+    { "id": "s02-10", "step": 2, "no": 10, "en": "Be careful.", "ko": "조심해", "key": "Be careful", "emoji": "⚠️", "scene": "위험한 곳에서" },
+    { "id": "s03-01", "step": 3, "no": 1, "en": "Did you study?", "ko": "공부했나요?", "key": "study", "emoji": "📖", "scene": "숙제를 했는지 물을 때" },
+    { "id": "s03-02", "step": 3, "no": 2, "en": "Yes, I did.", "ko": "네, 했어요.", "key": "Yes, I did", "emoji": "☑️", "scene": "했을 때 대답" },
+    { "id": "s03-03", "step": 3, "no": 3, "en": "No, I didn't.", "ko": "아뇨, 안했어요.", "key": "No, I didn't", "emoji": "❌", "scene": "안 했을 때 대답" },
+    { "id": "s03-04", "step": 3, "no": 4, "en": "I lost my pencil.", "ko": "연필을 잃어버렸어요.", "key": "lost", "emoji": "✏️", "scene": "연필이 없어졌을 때" },
+    { "id": "s03-05", "step": 3, "no": 5, "en": "I lost my eraser.", "ko": "지우개를 잃어버렸어요.", "key": "eraser", "emoji": "🧽", "scene": "지우개가 없어졌을 때" },
+    { "id": "s03-06", "step": 3, "no": 6, "en": "Where is my notebook?", "ko": "내 공책이 어디 있지?", "key": "Where is", "emoji": "🔍", "scene": "공책을 찾을 때" },
+    { "id": "s03-07", "step": 3, "no": 7, "en": "Here it is.", "ko": "여기있어.", "key": "Here it is", "emoji": "🙋", "scene": "찾아서 건네줄 때" },
+    { "id": "s03-08", "step": 3, "no": 8, "en": "You can borrow mine.", "ko": "내 거 빌려줄께.", "key": "borrow", "emoji": "🤲", "scene": "친구가 준비물이 없을 때" },
+    { "id": "s03-09", "step": 3, "no": 9, "en": "When is lunch?", "ko": "점심시간이 언제야?", "key": "When is", "emoji": "🕛", "scene": "배가 고파서 궁금할 때" },
+    { "id": "s03-10", "step": 3, "no": 10, "en": "I'm hungry.", "ko": "나 배고파.", "key": "hungry", "emoji": "🍙", "scene": "배가 고플 때" },
+    { "id": "s04-01", "step": 4, "no": 1, "en": "Nice to see you.", "ko": "얼굴봐서 반가워.", "key": "Nice to see you", "emoji": "🤗", "scene": "오랜만에 만났을 때" },
+    { "id": "s04-02", "step": 4, "no": 2, "en": "See you tomorrow.", "ko": "내일보자.", "key": "tomorrow", "emoji": "🌙", "scene": "헤어지며 내일 보자고 할 때" },
+    { "id": "s04-03", "step": 4, "no": 3, "en": "What day is it today?", "ko": "오늘 무슨요일이야?", "key": "What day", "emoji": "📅", "scene": "요일이 헷갈릴 때" },
+    { "id": "s04-04", "step": 4, "no": 4, "en": "It's Monday.", "ko": "월요일이야.", "key": "Monday", "emoji": "1️⃣", "scene": "월요일을 말할 때" },
+    { "id": "s04-05", "step": 4, "no": 5, "en": "It's Tuesday.", "ko": "화요일이야.", "key": "Tuesday", "emoji": "2️⃣", "scene": "화요일을 말할 때" },
+    { "id": "s04-06", "step": 4, "no": 6, "en": "It's Wednesday.", "ko": "수요일이야.", "key": "Wednesday", "emoji": "3️⃣", "scene": "수요일을 말할 때" },
+    { "id": "s04-07", "step": 4, "no": 7, "en": "It's Thursday.", "ko": "목요일이야.", "key": "Thursday", "emoji": "4️⃣", "scene": "목요일을 말할 때" },
+    { "id": "s04-08", "step": 4, "no": 8, "en": "It's Friday.", "ko": "금요일이야.", "key": "Friday", "emoji": "5️⃣", "scene": "금요일을 말할 때" },
+    { "id": "s04-09", "step": 4, "no": 9, "en": "It's Saturday.", "ko": "토요일이야.", "key": "Saturday", "emoji": "6️⃣", "scene": "토요일을 말할 때" },
+    { "id": "s04-10", "step": 4, "no": 10, "en": "It's Sunday.", "ko": "일요일이야.", "key": "Sunday", "emoji": "7️⃣", "scene": "일요일을 말할 때" },
+    { "id": "s05-01", "step": 5, "no": 1, "en": "Can I go to the bathroom?", "ko": "화장실에 가도 될까요?", "key": "Can I go", "emoji": "🚻", "scene": "화장실에 가고 싶을 때" },
+    { "id": "s05-02", "step": 5, "no": 2, "en": "Of course.", "ko": "물론이지.", "key": "Of course", "emoji": "👌", "scene": "당연히 된다고 할 때" },
+    { "id": "s05-03", "step": 5, "no": 3, "en": "Cool.", "ko": "멋지다!", "key": "Cool", "emoji": "😎", "scene": "멋지다고 감탄할 때" },
+    { "id": "s05-04", "step": 5, "no": 4, "en": "How's the weather?", "ko": "날씨가 어때?", "key": "weather", "emoji": "🌤️", "scene": "날씨를 물을 때" },
+    { "id": "s05-05", "step": 5, "no": 5, "en": "It's cloudy.", "ko": "날이 흐려.", "key": "cloudy", "emoji": "☁️", "scene": "구름이 잔뜩 낄 때" },
+    { "id": "s05-06", "step": 5, "no": 6, "en": "It's raining.", "ko": "비가 와.", "key": "raining", "emoji": "🌧️", "scene": "비가 올 때" },
+    { "id": "s05-07", "step": 5, "no": 7, "en": "It's sunny.", "ko": "맑아.", "key": "sunny", "emoji": "☀️", "scene": "해가 쨍쨍할 때" },
+    { "id": "s05-08", "step": 5, "no": 8, "en": "It's snowing.", "ko": "눈이 와.", "key": "snowing", "emoji": "❄️", "scene": "눈이 올 때" },
+    { "id": "s05-09", "step": 5, "no": 9, "en": "It's hot.", "ko": "더워.", "key": "hot", "emoji": "🥵", "scene": "날이 더울 때" },
+    { "id": "s05-10", "step": 5, "no": 10, "en": "It's cold.", "ko": "추워.", "key": "cold", "emoji": "🥶", "scene": "날이 추울 때" },
+    { "id": "s06-01", "step": 6, "no": 1, "en": "How did you do?", "ko": "잘했니?", "key": "How did you do", "emoji": "📝", "scene": "시험이 끝난 친구에게" },
+    { "id": "s06-02", "step": 6, "no": 2, "en": "I passed!", "ko": "전 통과했어요.", "key": "passed", "emoji": "🎉", "scene": "시험에 붙었을 때" },
+    { "id": "s06-03", "step": 6, "no": 3, "en": "I failed.", "ko": "전 통과하지 못했어요.", "key": "failed", "emoji": "😞", "scene": "시험에 떨어졌을 때" },
+    { "id": "s06-04", "step": 6, "no": 4, "en": "I did OK.", "ko": "괜찮게 했어요.", "key": "did OK", "emoji": "😌", "scene": "그럭저럭 잘 봤을 때" },
+    { "id": "s06-05", "step": 6, "no": 5, "en": "I tried my hardest.", "ko": "마지막까지 최선을 다했어", "key": "hardest", "emoji": "💪", "scene": "최선을 다했을 때" },
+    { "id": "s06-06", "step": 6, "no": 6, "en": "I studied hard.", "ko": "전 열심히 공부했어요.", "key": "studied hard", "emoji": "📚", "scene": "열심히 공부했다고 말할 때" },
+    { "id": "s06-07", "step": 6, "no": 7, "en": "I should try harder.", "ko": "전 좀더 노력해야만해요.", "key": "try harder", "emoji": "🔥", "scene": "더 노력해야겠다고 다짐할 때" },
+    { "id": "s06-08", "step": 6, "no": 8, "en": "How about you?", "ko": "너는 어떠니?", "key": "How about you", "emoji": "🫵", "scene": "되물어 볼 때" },
+    { "id": "s06-09", "step": 6, "no": 9, "en": "Keep trying!", "ko": "계속 열심히 해!", "key": "Keep trying", "emoji": "🔁", "scene": "친구를 응원할 때" },
+    { "id": "s06-10", "step": 6, "no": 10, "en": "You can do it!", "ko": "넌 할 수 있어!", "key": "You can do it", "emoji": "🌟", "scene": "힘을 북돋아 줄 때" },
+    { "id": "s07-01", "step": 7, "no": 1, "en": "I love it.", "ko": "그것을 매우 좋아해요.", "key": "love", "emoji": "❤️", "scene": "정말 좋아할 때" },
+    { "id": "s07-02", "step": 7, "no": 2, "en": "I hate it.", "ko": "그것을 매우 싫어해요.", "key": "hate", "emoji": "💔", "scene": "정말 싫을 때" },
+    { "id": "s07-03", "step": 7, "no": 3, "en": "I'm so excited.", "ko": "너무 신나요.", "key": "excited", "emoji": "🤩", "scene": "기대되고 신날 때" },
+    { "id": "s07-04", "step": 7, "no": 4, "en": "I'm bored.", "ko": "지루해요", "key": "bored", "emoji": "🥱", "scene": "심심하고 지루할 때" },
+    { "id": "s07-05", "step": 7, "no": 5, "en": "I like English.", "ko": "난 영어를 좋아해.", "key": "English", "emoji": "🔤", "scene": "영어를 좋아한다고 말할 때" },
+    { "id": "s07-06", "step": 7, "no": 6, "en": "I like soccer.", "ko": "난 축구를 좋아해.", "key": "soccer", "emoji": "⚽", "scene": "축구를 좋아한다고 말할 때" },
+    { "id": "s07-07", "step": 7, "no": 7, "en": "I like Math.", "ko": "난 수학을 좋아해.", "key": "Math", "emoji": "➗", "scene": "수학을 좋아한다고 말할 때" },
+    { "id": "s07-08", "step": 7, "no": 8, "en": "I like Science.", "ko": "난 과학을 좋아해.", "key": "Science", "emoji": "🔬", "scene": "과학을 좋아한다고 말할 때" },
+    { "id": "s07-09", "step": 7, "no": 9, "en": "I like P.E", "ko": "난 체육을 좋아해.", "key": "P.E", "emoji": "🏃‍♂️", "scene": "체육을 좋아한다고 말할 때" },
+    { "id": "s07-10", "step": 7, "no": 10, "en": "I like lunchtime.", "ko": "난 점심시간이 좋아.", "key": "lunchtime", "emoji": "🍱", "scene": "점심시간이 좋다고 말할 때" },
+    { "id": "s08-01", "step": 8, "no": 1, "en": "Can I help?", "ko": "도와줄까?", "key": "Can I help", "emoji": "👐", "scene": "친구를 도와주고 싶을 때" },
+    { "id": "s08-02", "step": 8, "no": 2, "en": "Do you want more?", "ko": "좀 더 먹을래?", "key": "want more", "emoji": "🍰", "scene": "더 먹을지 물을 때" },
+    { "id": "s08-03", "step": 8, "no": 3, "en": "Yes, please.", "ko": "네, 주세요.", "key": "Yes, please", "emoji": "🙆", "scene": "정중하게 부탁할 때" },
+    { "id": "s08-04", "step": 8, "no": 4, "en": "Really?", "ko": "정말이야?", "key": "Really", "emoji": "😮", "scene": "믿기지 않을 때" },
+    { "id": "s08-05", "step": 8, "no": 5, "en": "Are you serious?", "ko": "진짜야?", "key": "serious", "emoji": "😲", "scene": "정말인지 확인할 때" },
+    { "id": "s08-06", "step": 8, "no": 6, "en": "Wow!", "ko": "와우!", "key": "Wow", "emoji": "😍", "scene": "놀랍고 신기할 때" },
+    { "id": "s08-07", "step": 8, "no": 7, "en": "Sounds good.", "ko": "좋아!", "key": "Sounds good", "emoji": "👍", "scene": "제안이 마음에 들 때" },
+    { "id": "s08-08", "step": 8, "no": 8, "en": "You're the best.", "ko": "너가 최고야!", "key": "the best", "emoji": "🏆", "scene": "칭찬해 줄 때" },
+    { "id": "s08-09", "step": 8, "no": 9, "en": "Shall we play a game?", "ko": "우리 게임할까?", "key": "play a game", "emoji": "🎮", "scene": "같이 놀자고 할 때" },
+    { "id": "s08-10", "step": 8, "no": 10, "en": "I'm in!", "ko": "나도 낄게!", "key": "I'm in", "emoji": "✋", "scene": "같이 하겠다고 할 때" },
+    { "id": "s09-01", "step": 9, "no": 1, "en": "Are you ok?", "ko": "너 괜찮니?", "key": "Are you ok", "emoji": "🤕", "scene": "친구가 다쳤거나 속상해 보일 때" },
+    { "id": "s09-02", "step": 9, "no": 2, "en": "I'm OK, you?", "ko": "난 괜찮아, 너는?", "key": "I'm OK", "emoji": "🙂", "scene": "괜찮다고 답하고 되물을 때" },
+    { "id": "s09-03", "step": 9, "no": 3, "en": "I'm sleepy.", "ko": "나 졸려.", "key": "sleepy", "emoji": "😴", "scene": "졸릴 때" },
+    { "id": "s09-04", "step": 9, "no": 4, "en": "I'm hungry.", "ko": "나 배고파.", "key": "hungry", "emoji": "🍙", "scene": "배가 고플 때" },
+    { "id": "s09-05", "step": 9, "no": 5, "en": "I'm angry.", "ko": "나 화가 나.", "key": "angry", "emoji": "😠", "scene": "화가 났을 때" },
+    { "id": "s09-06", "step": 9, "no": 6, "en": "What's up?", "ko": "무슨일이야?", "key": "What's up", "emoji": "👀", "scene": "무슨 일인지 물을 때" },
+    { "id": "s09-07", "step": 9, "no": 7, "en": "You're so lucky.", "ko": "넌 운이 좋아(난 너가 부러워)", "key": "lucky", "emoji": "🍀", "scene": "부러운 일이 있을 때" },
+    { "id": "s09-08", "step": 9, "no": 8, "en": "Let's hang out.", "ko": "놀자.", "key": "hang out", "emoji": "🛝", "scene": "같이 놀자고 할 때" },
+    { "id": "s09-09", "step": 9, "no": 9, "en": "Hello, I'm ______.", "ko": "안녕하세요, 전 ~예요.", "key": "I'm", "emoji": "🖐️", "scene": "처음 만나 이름을 말할 때" },
+    { "id": "s09-10", "step": 9, "no": 10, "en": "What's your name?", "ko": "너의 이름이 뭐니?", "key": "your name", "emoji": "📛", "scene": "이름을 물을 때" },
+    { "id": "s10-01", "step": 10, "no": 1, "en": "Cheer up!", "ko": "힘내!", "key": "Cheer up", "emoji": "📣", "scene": "기운을 북돋아 줄 때" },
+    { "id": "s10-02", "step": 10, "no": 2, "en": "Five minutes left.", "ko": "5분 남았어요.", "key": "minutes left", "emoji": "⏳", "scene": "수업이 곧 끝날 때" },
+    { "id": "s10-03", "step": 10, "no": 3, "en": "Don't worry.", "ko": "걱정하지마.", "key": "Don't worry", "emoji": "🌈", "scene": "걱정하는 친구에게" },
+    { "id": "s10-04", "step": 10, "no": 4, "en": "It's my favorite.", "ko": "그거 내가 제일 좋아하는거야.", "key": "favorite", "emoji": "⭐", "scene": "가장 좋아하는 것을 말할 때" },
+    { "id": "s10-05", "step": 10, "no": 5, "en": "Where are you from?", "ko": "너 어디서 왔니?", "key": "from", "emoji": "🌍", "scene": "출신을 물을 때" },
+    { "id": "s10-06", "step": 10, "no": 6, "en": "I'm from Korea.", "ko": "난 한국에서 왔어.", "key": "Korea", "emoji": "🇰🇷", "scene": "한국에서 왔다고 말할 때" },
+    { "id": "s10-07", "step": 10, "no": 7, "en": "Lunch was good today.", "ko": "오늘 점심 너무 맛있었어.", "key": "Lunch was good", "emoji": "😋", "scene": "점심이 맛있었을 때" },
+    { "id": "s10-08", "step": 10, "no": 8, "en": "Thank you for helping.", "ko": "도와줘서 고마워.", "key": "for helping", "emoji": "💐", "scene": "도움에 고마움을 전할 때" },
+    { "id": "s10-09", "step": 10, "no": 9, "en": "This is hard.", "ko": "이것은 어려워.", "key": "hard", "emoji": "😣", "scene": "어려울 때" },
+    { "id": "s10-10", "step": 10, "no": 10, "en": "This is easy.", "ko": "이것은 쉬워.", "key": "easy", "emoji": "✨", "scene": "쉬울 때" }
+  ]
+};
+
+/**
+ * ============================================================================
+ * 1-B. 뇌새김 학습 고도화 엔진 (청크 분리 · 상황별 SVG/말투 · 기억 강도)
+ * ============================================================================
+ */
+// 1. 의미 덩어리(Chunks) 자동/규칙 분리
+function getSentenceChunks(sentenceObj) {
+  let text = sentenceObj.en;
+  if (sentenceObj.id === 's09-09') {
+    text = `Hello, I'm ${appState.settings.userName || 'Minjun'}.`;
+  }
+
+  // 쉼표가 있으면 쉼표 우선 분리
+  if (text.includes(',')) {
+    return text.split(',').map((p, idx, arr) => idx < arr.length - 1 ? p.trim() + ',' : p.trim()).filter(Boolean);
+  }
+
+  const words = text.split(' ').filter(Boolean);
+  if (words.length <= 2) return words;
+
+  // 전치사/부사/접속사 경계에서 자연스러운 2~3개 청크 분리
+  const splitPreps = new Set(['to', 'for', 'from', 'in', 'my', 'the', 'a', 'you', 'it', 'today', 'hard', 'harder']);
+  if (words.length === 3) {
+    return [words[0], `${words[1]} ${words[2]}`];
+  }
+  if (words.length === 4) {
+    return [`${words[0]} ${words[1]}`, `${words[2]} ${words[3]}`];
+  }
+  if (words.length >= 5) {
+    let splitIdx = 2;
+    for (let i = 2; i < words.length - 1; i++) {
+      const clean = words[i].toLowerCase().replace(/[.,!?]/g, '');
+      if (splitPreps.has(clean)) {
+        splitIdx = i;
+        break;
+      }
+    }
+    return [
+      words.slice(0, splitIdx).join(' '),
+      words.slice(splitIdx).join(' ')
+    ];
+  }
+  return [text];
+}
+
+// 2. 문맥 기반 컬러 SVG 일러스트 + 말투 배지 매칭
+function getContextVisuals(sentenceObj) {
+  const en = sentenceObj.en.toLowerCase();
+  const scene = sentenceObj.scene || '';
+
+  // 재촉 / 시간
+  if (en.includes('hurry') || en.includes('minutes left') || en.includes('when is') || scene.includes('늦을') || scene.includes('시간')) {
+    return {
+      badge: '⚡ 재촉·시간',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      svgBg: `
+        <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+          <defs>
+            <linearGradient id="g-hurry" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FEF3C7"/>
+              <stop offset="100%" stop-color="#FDE68A"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-hurry)"/>
+          <circle cx="42" cy="36" r="14" fill="#F59E0B" opacity="0.25"/>
+          <path d="M150 28 L166 28 L158 42 L172 42 L148 64 L156 46 L142 46 Z" fill="#F59E0B" opacity="0.5"/>
+          <path d="M24 108 Q60 96 96 108 T176 108" stroke="#FBBF24" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>`
+    };
+  }
+
+  // 칭찬 / 격려 / 긍정
+  if (en.includes('passed') || en.includes('best') || en.includes('cheer up') || en.includes('can do it') || en.includes('keep trying') || en.includes('cool') || en.includes('wow') || en.includes('lucky')) {
+    return {
+      badge: '🌟 칭찬·응원',
+      badgeClass: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+      svgBg: `
+        <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+          <defs>
+            <linearGradient id="g-cheer" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FEF9C3"/>
+              <stop offset="100%" stop-color="#FFEDD5"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-cheer)"/>
+          <polygon points="40,24 44,34 55,34 46,41 49,51 40,45 31,51 34,41 25,34 36,34" fill="#FACC15" opacity="0.7"/>
+          <polygon points="160,30 163,37 171,37 165,42 167,49 160,45 153,49 155,42 149,37 157,37" fill="#FB923C" opacity="0.6"/>
+          <circle cx="100" cy="72" r="44" fill="#FFFFFF" opacity="0.75"/>
+        </svg>`
+    };
+  }
+
+  // 질문 / 확인 / 허락
+  if (en.includes('?') || scene.includes('물을 때') || scene.includes('궁금')) {
+    return {
+      badge: '🙋 질문·확인',
+      badgeClass: 'bg-sky-100 text-sky-800 border-sky-200',
+      svgBg: `
+        <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+          <defs>
+            <linearGradient id="g-ask" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#E0F2FE"/>
+              <stop offset="100%" stop-color="#DBEAFE"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-ask)"/>
+          <circle cx="44" cy="40" r="18" fill="#38BDF8" opacity="0.2"/>
+          <circle cx="158" cy="96" r="22" fill="#60A5FA" opacity="0.2"/>
+          <circle cx="100" cy="70" r="42" fill="#FFFFFF" opacity="0.8"/>
+        </svg>`
+    };
+  }
+
+  // 규칙 / 주의 / 교실 행동
+  if (en.includes('listen') || en.includes('quiet') || en.includes('close') || en.includes('chairs') || en.includes('careful') || en.includes("don't worry")) {
+    return {
+      badge: '📌 규칙·안내',
+      badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      svgBg: `
+        <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+          <defs>
+            <linearGradient id="g-rule" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#D1FAE5"/>
+              <stop offset="100%" stop-color="#ECFDF5"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-rule)"/>
+          <rect x="26" y="24" width="32" height="32" rx="8" fill="#34D399" opacity="0.25" transform="rotate(-12 42 40)"/>
+          <circle cx="100" cy="70" r="43" fill="#FFFFFF" opacity="0.8"/>
+        </svg>`
+    };
+  }
+
+  // 과제 / 준비물 / 학교 생활
+  if (en.includes('pencil') || en.includes('eraser') || en.includes('notebook') || en.includes('study') || en.includes('hard') || en.includes('easy') || en.includes('like ')) {
+    return {
+      badge: '✏️ 학교·과제',
+      badgeClass: 'bg-violet-100 text-violet-800 border-violet-200',
+      svgBg: `
+        <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+          <defs>
+            <linearGradient id="g-study" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#EDE9FE"/>
+              <stop offset="100%" stop-color="#FCE7F3"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-study)"/>
+          <circle cx="156" cy="36" r="16" fill="#A78BFA" opacity="0.25"/>
+          <circle cx="100" cy="70" r="43" fill="#FFFFFF" opacity="0.82"/>
+        </svg>`
+    };
+  }
+
+  // 기본: 인사 · 감정 표현
+  return {
+    badge: '💬 인사·표현',
+    badgeClass: 'bg-orange-100 text-orange-800 border-orange-200',
+    svgBg: `
+      <svg viewBox="0 0 200 140" class="w-44 h-32 mx-auto">
+        <defs>
+          <linearGradient id="g-talk" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFEDD5"/>
+            <stop offset="100%" stop-color="#FEF3C7"/>
+          </linearGradient>
+        </defs>
+        <rect x="10" y="10" width="180" height="120" rx="28" fill="url(#g-talk)"/>
+        <circle cx="42" cy="96" r="18" fill="#FB923C" opacity="0.2"/>
+        <circle cx="160" cy="38" r="14" fill="#FBBF24" opacity="0.25"/>
+        <circle cx="100" cy="70" r="44" fill="#FFFFFF" opacity="0.82"/>
+      </svg>`
+  };
+}
+
+// 3. 첫 글자 힌트 생성 (예: "Hurry up!" -> "H____ u_!")
+function getFirstLetterHint(sentenceObj) {
+  let enText = sentenceObj.en;
+  if (sentenceObj.id === 's09-09') {
+    enText = `Hello, I'm ${appState.settings.userName || 'Minjun'}.`;
+  }
+  return enText.split(' ').map(word => {
+    const match = word.match(/^([A-Za-z0-9'])(.*)$/);
+    if (!match) return word;
+    const first = match[1];
+    const rest = match[2].replace(/[A-Za-z0-9]/g, '_');
+    return first + rest;
+  }).join(' ');
+}
+
+// 4. 뇌새김 기억 강도(%) 산출 (누적 학습·복습 상자 기반)
+function calculateMemoryStrength(sentenceIds = null) {
+  const targetIds = sentenceIds || DATA.sentences.map(s => s.id);
+  if (targetIds.length === 0) return 0;
+
+  let totalWeight = 0;
+  targetIds.forEach(id => {
+    const rec = appState.srs[id];
+    if (!rec) {
+      totalWeight += 0;
+    } else {
+      // 상자 1=30%, 상자 2=55%, 상자 3=75%, 상자 4=90%, 상자 5=100% + 최근 점수 보정
+      const boxMap = { 0: 15, 1: 35, 2: 58, 3: 76, 4: 90, 5: 100 };
+      const base = boxMap[rec.box] || 30;
+      const scoreBonus = rec.last >= 90 ? 5 : 0;
+      totalWeight += Math.min(100, base + scoreBonus);
+    }
+  });
+
+  return Math.round(totalWeight / targetIds.length);
+}
+
+/**
+ * ============================================================================
+ * 2. 상태 관리 및 스토리지 (sdce.v1.* 접두어, 100% 하위 호환)
+ * ============================================================================
+ */
+const DEFAULT_STATE = {
+  settings: {
+    rate: 0.85,
+    repeat: 1,
+    autoGap: 2,
+    voice: '',
+    hide: 'both', // 'both' | 'hideEn' | 'hideKo'
+    sound: true,
+    koSize: 'normal', // 'normal' | 'large'
+    userName: ''
+  },
+  progress: {}, // { "1": { done: [ids], best: 87, stars: 2, lastAt: "YYYY-MM-DD", lastIdx: 0 } }
+  srs: {},      // { "s01-01": { box: 1, due: "YYYY-MM-DD", streak: 0, lapses: 0, last: 85, tenMinDue: 0 } }
+  saved: {},    // { "s01-01": { tag: "못 외웠어요", at: "YYYY-MM-DD" } }
+  stats: {
+    days: {},   // { "YYYY-MM-DD": { studied: 0, correct: 0, scoreSum: 0, count: 0 } }
+    streak: 0,
+    lastDay: ''
+  },
+  badges: {
+    first: false, ten: false, fifty: false, hundred: false,
+    pronounce: false, perfectStep: false, streak7: false, master: false
+  },
+  lastSession: null // { step: 1, index: 0 }
+};
+
+const BADGE_META = [
+  { id: 'first', emoji: '🥚', name: '첫걸음', desc: '첫 문장 학습 완료' },
+  { id: 'ten', emoji: '🔟', name: '열 문장', desc: '10문장 학습 완료' },
+  { id: 'fifty', emoji: '🏅', name: '반 백', desc: '50문장 학습 완료' },
+  { id: 'hundred', emoji: '💯', name: '백 점 완주', desc: '100문장 1회 이상 학습' },
+  { id: 'pronounce', emoji: '🗣️', name: '발음왕', desc: '발음 90점 이상 10문장' },
+  { id: 'perfectStep', emoji: '✨', name: '무결점 스텝', desc: '한 Step 10문장 모두 ⭐⭐⭐' },
+  { id: 'streak7', emoji: '🔥', name: '7일 개근', desc: '7일 연속 학습 달성' },
+  { id: 'master', emoji: '👑', name: '교실영어 마스터', desc: '100문장 모두 상자 3 이상' }
+];
+
+let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let storageAvailable = true;
+let micAvailable = true;
+let selfGradeForced = false;
+
+// 새벽 4시 기준 로컬 날짜 계산 (YYYY-MM-DD)
+function getLogicalDate(offsetDays = 0) {
+  const now = new Date();
+  now.setHours(now.getHours() - 4);
+  now.setDate(now.getDate() + offsetDays);
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function loadState() {
+  try {
+    const testKey = 'sdce.v1.test';
+    localStorage.setItem(testKey, '1');
+    localStorage.removeItem(testKey);
+    storageAvailable = true;
+
+    const keys = ['settings', 'progress', 'srs', 'saved', 'stats', 'badges', 'lastSession'];
+    keys.forEach(k => {
+      const raw = localStorage.getItem(`sdce.v1.${k}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          appState[k] = { ...appState[k], ...parsed };
+        }
+      }
+    });
+  } catch (e) {
+    console.warn('localStorage 접근 불가, 메모리 모드로 동작합니다.', e);
+    storageAvailable = false;
+  }
+  updateStreakOnLoad();
+}
+
+let saveTimer = null;
+function saveState() {
+  if (!storageAvailable) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const keys = ['settings', 'progress', 'srs', 'saved', 'stats', 'badges', 'lastSession'];
+      keys.forEach(k => {
+        localStorage.setItem(`sdce.v1.${k}`, JSON.stringify(appState[k]));
+      });
+    } catch (e) {
+      storageAvailable = false;
+      renderBanners();
+    }
+  }, 200);
+}
+
+function updateStreakOnLoad() {
+  const today = getLogicalDate(0);
+  const yesterday = getLogicalDate(-1);
+  if (appState.stats.lastDay && appState.stats.lastDay !== today && appState.stats.lastDay !== yesterday) {
+    appState.stats.streak = 0;
+  }
+}
+
+/**
+ * ============================================================================
+ * 3. 오디오 / TTS / STT / 청크 재생 / 효과음 유틸리티
+ * ============================================================================
+ */
+let availableVoices = [];
+let audioCtx = null;
+let micStream = null;
+let animFrameId = null;
+let chunkPlaybackTimers = [];
+let isChunkPlaying = false;
+
+function initAudioContext() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+// 효과음 (외부 파일 없이 Web Audio API 오실레이터로 생성)
+function playSound(type) {
+  if (!appState.settings.sound) return;
+  try {
+    initAudioContext();
+    if (!audioCtx) return;
+
+    const now = audioCtx.currentTime;
+    const playTone = (freq, start, dur, wave = 'sine', gainVal = 0.15) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.setValueAtTime(freq, now + start);
+      gain.gain.setValueAtTime(gainVal, now + start);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + start);
+      osc.stop(now + start + dur);
+    };
+
+    if (type === 'correct') {
+      playTone(523.25, 0, 0.12);     // 도
+      playTone(659.25, 0.1, 0.12);   // 미
+      playTone(783.99, 0.2, 0.25);   // 솔
+    } else if (type === 'wrong') {
+      playTone(220, 0, 0.25, 'triangle', 0.12);
+    } else if (type === 'star') {
+      playTone(523.25, 0, 0.1);
+      playTone(659.25, 0.08, 0.1);
+      playTone(783.99, 0.16, 0.1);
+      playTone(1046.50, 0.24, 0.35);
+    } else if (type === 'tick') {
+      playTone(600, 0, 0.06, 'sine', 0.08);
+    }
+  } catch (e) {}
+}
+
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const voices = window.speechSynthesis.getVoices();
+  availableVoices = voices.filter(v => v.lang.startsWith('en'));
+  if (!appState.settings.voice && availableVoices.length > 0) {
+    const preferred = availableVoices.find(v => v.name.includes('Google US English'))
+                   || availableVoices.find(v => v.name.includes('Samantha'))
+                   || availableVoices.find(v => v.lang === 'en-US')
+                   || availableVoices[0];
+    if (preferred) appState.settings.voice = preferred.name;
+  }
+}
+
+if ('speechSynthesis' in window) {
+  loadVoices();
+  window.speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+let isSpeaking = false;
+let autoPlayTimer = null;
+
+function speakText(text, onEndCallback = null, customRepeat = null, customRate = null) {
+  if (!('speechSynthesis' in window)) {
+    showToast('이 기기는 음성 듣기를 지원하지 않아요.');
+    if (onEndCallback) onEndCallback();
+    return;
+  }
+  
+  stopChunkPlayback();
+  window.speechSynthesis.cancel();
+  clearTimeout(autoPlayTimer);
+
+  let cleanText = text.replace(/______/g, appState.settings.userName || 'Minjun');
+  const repeatCount = customRepeat !== null ? customRepeat : appState.settings.repeat;
+  const rateVal = customRate !== null ? customRate : appState.settings.rate;
+  let played = 0;
+  let startTime = 0;
+
+  const speakOnce = () => {
+    const u = new SpeechSynthesisUtterance(cleanText);
+    u.lang = 'en-US';
+    u.rate = rateVal;
+    u.pitch = 1.0;
+
+    if (availableVoices.length === 0) loadVoices();
+    const selectedVoice = availableVoices.find(v => v.name === appState.settings.voice);
+    if (selectedVoice) u.voice = selectedVoice;
+
+    u.onstart = () => {
+      isSpeaking = true;
+      startTime = Date.now();
+      const cardEl = document.getElementById('flash-card');
+      if (cardEl) cardEl.classList.add('speaking-active');
+    };
+
+    u.onend = () => {
+      const durationSec = (Date.now() - startTime) / 1000;
+      played++;
+      if (played < repeatCount) {
+        autoPlayTimer = setTimeout(speakOnce, 400);
+      } else {
+        isSpeaking = false;
+        const cardEl = document.getElementById('flash-card');
+        if (cardEl) cardEl.classList.remove('speaking-active');
+        if (onEndCallback) onEndCallback(durationSec);
+      }
+    };
+
+    u.onerror = () => {
+      isSpeaking = false;
+      const cardEl = document.getElementById('flash-card');
+      if (cardEl) cardEl.classList.remove('speaking-active');
+      if (onEndCallback) onEndCallback(1.5);
+    };
+
+    window.speechSynthesis.speak(u);
+  };
+
+  speakOnce();
+}
+
+// 청크(의미 덩어리) 단위 0.7초 간격 순차 점등 및 TTS 재생
+function playChunksSequentially(sentenceObj) {
+  if (!('speechSynthesis' in window)) {
+    showToast('이 기기는 음성 듣기를 지원하지 않아요.');
+    return;
+  }
+
+  stopSpeaking();
+  const chunks = getSentenceChunks(sentenceObj);
+  isChunkPlaying = true;
+  let idx = 0;
+
+  const highlightChunk = (activeIdx) => {
+    document.querySelectorAll('.chunk-pill').forEach((el, i) => {
+      if (i === activeIdx) el.classList.add('chunk-active');
+      else el.classList.remove('chunk-active');
+    });
+  };
+
+  const playNextChunk = () => {
+    if (!isChunkPlaying || idx >= chunks.length) {
+      isChunkPlaying = false;
+      highlightChunk(-1);
+      return;
+    }
+
+    highlightChunk(idx);
+    const u = new SpeechSynthesisUtterance(chunks[idx]);
+    u.lang = 'en-US';
+    u.rate = Math.max(0.75, appState.settings.rate);
+    if (availableVoices.length === 0) loadVoices();
+    const selectedVoice = availableVoices.find(v => v.name === appState.settings.voice);
+    if (selectedVoice) u.voice = selectedVoice;
+
+    u.onend = () => {
+      if (!isChunkPlaying) return;
+      idx++;
+      if (idx < chunks.length) {
+        const t = setTimeout(playNextChunk, 700); // 0.7초 간격
+        chunkPlaybackTimers.push(t);
+      } else {
+        const t = setTimeout(() => {
+          if (!isChunkPlaying) return;
+          isChunkPlaying = false;
+          highlightChunk(-1);
+          // 청크별 재생 완료 후 전체 문장 한 번 더 재생
+          speakText(sentenceObj.en, null, 1);
+        }, 650);
+        chunkPlaybackTimers.push(t);
+      }
+    };
+
+    u.onerror = () => {
+      isChunkPlaying = false;
+      highlightChunk(-1);
+    };
+
+    window.speechSynthesis.speak(u);
+  };
+
+  playNextChunk();
+}
+
+function stopChunkPlayback() {
+  isChunkPlaying = false;
+  chunkPlaybackTimers.forEach(t => clearTimeout(t));
+  chunkPlaybackTimers = [];
+  document.querySelectorAll('.chunk-pill').forEach(el => el.classList.remove('chunk-active'));
+}
+
+function stopSpeaking() {
+  stopChunkPlayback();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  clearTimeout(autoPlayTimer);
+  isSpeaking = false;
+  const cardEl = document.getElementById('flash-card');
+  if (cardEl) cardEl.classList.remove('speaking-active');
+}
+
+// Auto 연속 재생 상태 관리
+let isAutoPlayMode = false;
+let autoStepTimer = null;
+
+function stopAutoPlay() {
+  isAutoPlayMode = false;
+  clearTimeout(autoStepTimer);
+  stopSpeaking();
+  updateAutoButtonUI();
+}
+
+function updateAutoButtonUI() {
+  const btn = document.getElementById('auto-play-btn');
+  if (!btn) return;
+  if (isAutoPlayMode) {
+    btn.innerHTML = '⏹ 정지';
+    btn.className = 'px-3.5 py-2.5 rounded-2xl bg-red-500 text-white font-bold text-sm shadow active:scale-95 transition';
+  } else {
+    btn.innerHTML = '🔁 Auto';
+    btn.className = 'px-3.5 py-2.5 rounded-2xl bg-orange-100 text-orange-700 border border-orange-200 font-bold text-sm active:scale-95 transition';
+  }
+}
+
+// 환경 감지 (샌드박스 / STT 지원 여부 / 인앱 브라우저 크롬 리다이렉트)
+let isSandboxed = false;
+let hasSpeechRec = false;
+
+function checkEnvironment() {
+  try {
+    isSandboxed = window.self !== window.top;
+  } catch (e) {
+    isSandboxed = true;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  hasSpeechRec = !!SR;
+  redirectToChromeIfNeeded();
+}
+
+function isMobileDevice() {
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+}
+
+function isChromeBrowser() {
+  const ua = navigator.userAgent || '';
+  const isInApp = /KAKAOTALK|NAVER|Line|Instagram|FBAN|FBAV|DaumApps|SamsungBrowser/i.test(ua);
+  if (isInApp) return false;
+  return /Chrome|CriOS/i.test(ua) && !/EdgA|EdgiOS|OPR/i.test(ua);
+}
+
+function redirectToChromeIfNeeded() {
+  if (isSandboxed || !isMobileDevice() || isChromeBrowser()) return;
+  const href = window.location.href;
+  if (!/^https?:\/\//i.test(href)) return;
+
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  if (isAndroid) {
+    const scheme = href.startsWith('https://') ? 'https' : 'http';
+    const urlWithoutScheme = href.replace(/^https?:\/\//i, '');
+    const intentUrl = `intent://${urlWithoutScheme}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+    window.location.replace(intentUrl);
+  }
+}
+
+function openInChromeManual() {
+  const href = window.location.href;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = href;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) {}
+
+  const isAndroid = /Android/i.test(navigator.userAgent || '');
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+  if (isAndroid && /^https?:\/\//i.test(href)) {
+    const scheme = href.startsWith('https://') ? 'https' : 'http';
+    const urlWithoutScheme = href.replace(/^https?:\/\//i, '');
+    window.location.href = `intent://${urlWithoutScheme}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+  } else if (isIOS && /^https?:\/\//i.test(href)) {
+    const chromeUrl = href.replace(/^https?:\/\//i, (m) => m.toLowerCase() === 'https://' ? 'googlechromes://' : 'googlechrome://');
+    window.location.href = chromeUrl;
+    showToast('주소가 복사되었어요. 크롬 앱으로 이동합니다.');
+  } else {
+    showToast('주소가 복사되었어요! 크롬 브라우저 주소창에 붙여넣어 주세요.');
+  }
+}
+
+function renderBanners() {
+  const bannerEl = document.getElementById('system-banners');
+  if (!bannerEl) return;
+  let html = '';
+  if (!isSandboxed && isMobileDevice() && !isChromeBrowser()) {
+    html += `
+      <div class="bg-blue-600 text-white text-xs px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+        <span class="font-bold">🌐 원활한 음성 학습을 위해 크롬에서 실행해 주세요</span>
+        <button onclick="openInChromeManual()" class="shrink-0 bg-white text-blue-700 font-black px-2.5 py-1 rounded-lg text-[11px] active:scale-95 transition">크롬으로 열기</button>
+      </div>
+    `;
+  }
+  if (!storageAvailable) {
+    html += `<div class="bg-amber-100 text-amber-900 text-xs px-3 py-2 text-center font-bold border-b border-amber-200">⚠️ 이 브라우저에서는 진행 저장이 제한됩니다. 설정에서 내보내기를 이용해 주세요.</div>`;
+  }
+  bannerEl.innerHTML = html;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hidden'), 2200);
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatEnglishWithHighlight(sentenceObj) {
+  let en = sentenceObj.en;
+  if (sentenceObj.id === 's09-09') {
+    en = `Hello, I'm ${appState.settings.userName || 'Minjun'}.`;
+  }
+  const safeEn = escapeHtml(en);
+  const key = sentenceObj.key;
+  if (!key) return safeEn;
+  const escapedKey = escapeHtml(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(${escapedKey})`, 'i');
+  return safeEn.replace(regex, '<span class="highlight-key">$1</span>');
+}
+
+function getReviewDueList() {
+  const today = getLogicalDate(0);
+  return DATA.sentences.filter(s => {
+    const rec = appState.srs[s.id];
+    const isSaved = !!appState.saved[s.id];
+    if (isSaved) return true;
+    if (rec && rec.due && rec.due <= today) return true;
+    return false;
+  });
+}
+
+function updateNavBadge() {
+  const badge = document.getElementById('nav-review-badge');
+  if (!badge) return;
+  const count = getReviewDueList().length;
+  if (count > 0) {
+    badge.textContent = count;
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
+
+function renderDesktopRail(activeStep = null) {
+  const rail = document.getElementById('rail-steps');
+  if (!rail) return;
+  rail.innerHTML = DATA.steps.map(st => {
+    const prog = appState.progress[st.step] || { done: [], stars: 0 };
+    const isCurrent = activeStep === st.step;
+    return `
+      <button onclick="navigate('#/learn/${st.step}/0')" class="w-full text-left px-3 py-2.5 rounded-2xl flex items-center justify-between transition ${isCurrent ? 'bg-orange-500 text-white shadow' : 'hover:bg-orange-50 text-gray-700'}">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-lg">${st.emoji}</span>
+          <div class="truncate">
+            <div class="text-xs font-black">Step ${st.step}</div>
+            <div class="text-[11px] truncate ${isCurrent ? 'text-orange-100' : 'text-gray-400'}">${st.theme}</div>
+          </div>
+        </div>
+        <span class="text-xs font-bold shrink-0">${(prog.done || []).length}/10</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function navigate(hash) {
+  stopAutoPlay();
+  window.location.hash = hash;
+}
+
+window.addEventListener('hashchange', handleRoute);
+
+function handleRoute() {
+  stopAutoPlay();
+  const hash = window.location.hash || '#/home';
+  const container = document.getElementById('screen-container');
+  const nav = document.getElementById('bottom-nav');
+
+  // 하단 탭 활성화 표시
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const tab = btn.getAttribute('data-tab');
+    if (hash.startsWith(`#/${tab}`)) {
+      btn.classList.remove('text-gray-400');
+      btn.classList.add('text-orange-500', 'bg-orange-50');
+    } else {
+      btn.classList.add('text-gray-400');
+      btn.classList.remove('text-orange-500', 'bg-orange-50');
+    }
+  });
+
+  if (hash.startsWith('#/learn/')) {
+    nav.classList.add('hidden');
+    const parts = hash.replace('#/learn/', '').split('/');
+    const stepNum = parseInt(parts[0], 10) || 1;
+    const startIdx = parseInt(parts[1], 10) || 0;
+    renderDesktopRail(stepNum);
+    startLearnSession(container, 'step', stepNum, startIdx);
+  } else if (hash === '#/review-session') {
+    nav.classList.add('hidden');
+    renderDesktopRail(null);
+    startLearnSession(container, 'review', null, 0);
+  } else {
+    nav.classList.remove('hidden');
+    renderDesktopRail(null);
+    if (hash === '#/steps') renderSteps(container);
+    else if (hash === '#/review') renderReview(container);
+    else if (hash === '#/stats') renderStats(container);
+    else if (hash === '#/settings') renderSettings(container);
+    else if (hash === '#/quiz') renderQuizMenu(container);
+    else renderHome(container);
+  }
+}
+
+function renderHome(container) {
+  const today = getLogicalDate(0);
+  const todayStats = appState.stats.days[today] || { studied: 0 };
+  const totalStars = Object.values(appState.progress).reduce((s, p) => s + (p.stars || 0), 0);
+  const dueCount = getReviewDueList().length;
+  const memStrength = calculateMemoryStrength();
+
+  let nextStep = 1;
+  for (let i = 1; i <= 10; i++) {
+    const doneLen = (appState.progress[i]?.done || []).length;
+    if (doneLen < 10) { nextStep = i; break; }
+  }
+  const resume = appState.lastSession || { step: nextStep, index: 0 };
+
+  container.innerHTML = `
+    <div class="space-y-4 pt-1 flex-1 flex flex-col">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="font-black text-xl text-gray-800">교실 영어 · 뇌새김</h1>
+          <p class="text-xs text-gray-500 font-medium mt-0.5">🔥 ${appState.stats.streak}일 연속 · ⭐ ${totalStars}개</p>
+        </div>
+        <button onclick="navigate('#/settings')" class="w-11 h-11 rounded-2xl bg-white card-shadow flex items-center justify-center text-lg">⚙️</button>
+      </div>
+
+      <div class="bg-gradient-to-br from-orange-500 to-amber-500 rounded-3xl p-5 text-white shadow-lg shadow-orange-500/20">
+        <div class="text-xs font-bold text-orange-100 mb-1">⏱ 이어서 학습하기</div>
+        <div class="text-xl font-black mb-1">Step ${resume.step} · ${DATA.steps[resume.step - 1]?.theme || ''}</div>
+        <p class="text-xs text-orange-100 mb-4">${resume.index + 1}번째 문장부터 바로 시작해요</p>
+        <button onclick="navigate('#/learn/${resume.step}/${resume.index}')" class="w-full py-3.5 rounded-2xl bg-white text-orange-600 font-black text-sm shadow active:scale-98 transition">
+          계속하기 ▶
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="navigate('#/steps')" class="bg-white rounded-3xl p-4 card-shadow text-left border border-orange-100 active:scale-98 transition">
+          <div class="text-2xl mb-1.5">🗂</div>
+          <div class="font-black text-sm text-gray-800">Step 선택</div>
+          <div class="text-xs text-gray-400 mt-0.5">10개 테마 골라보기</div>
+        </button>
+        <button onclick="navigate('#/review')" class="bg-white rounded-3xl p-4 card-shadow text-left border border-orange-100 active:scale-98 transition">
+          <div class="text-2xl mb-1.5">🔁</div>
+          <div class="font-black text-sm text-gray-800">다시 볼 문장</div>
+          <div class="text-xs text-orange-600 font-bold mt-0.5">${dueCount}개 대기 중</div>
+        </button>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 card-shadow border border-orange-100 space-y-3">
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-gray-600">오늘의 학습 목표</span>
+            <span class="text-orange-600">${todayStats.studied} / 10 문장</span>
+          </div>
+          <div class="w-full h-2.5 bg-orange-100 rounded-full overflow-hidden">
+            <div class="h-full bg-orange-500 rounded-full transition-all" style="width: ${Math.min(100, (todayStats.studied / 10) * 100)}%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-gray-600">🧠 전체 뇌새김 기억 강도</span>
+            <span class="text-emerald-600">${memStrength}%</span>
+          </div>
+          <div class="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden">
+            <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${memStrength}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-2 text-center text-[11px] font-medium text-gray-400">
+        Copyright JIMAROMA
+      </div>
+    </div>
+  `;
+}
+
+function renderSteps(container) {
+  const totalDone = Object.values(appState.progress).reduce((s, p) => s + (p.done?.length || 0), 0);
+  container.innerHTML = `
+    <div class="space-y-4 pt-1">
+      <div class="flex items-center justify-between">
+        <h1 class="font-black text-xl text-gray-800">🗂 Step 1 ~ 10</h1>
+        <span class="text-xs font-black text-orange-600 bg-orange-100 px-3 py-1 rounded-full">전체 ${totalDone}/100</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        ${DATA.steps.map(st => {
+          const stepSents = DATA.sentences.filter(s => s.step === st.step);
+          const doneCount = (appState.progress[st.step]?.done || []).length;
+          const mem = calculateMemoryStrength(stepSents.map(s => s.id));
+          return `
+            <button onclick="navigate('#/learn/${st.step}/0')" class="bg-white rounded-3xl p-4 card-shadow text-left border border-orange-100 flex flex-col justify-between active:scale-98 transition">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-2xl">${st.emoji}</span>
+                  <span class="text-[11px] font-black text-orange-600 bg-orange-50 px-2 py-0.5 rounded-lg">Step ${st.step}</span>
+                </div>
+                <div class="font-black text-sm text-gray-800">${st.theme}</div>
+                <div class="text-[11px] text-gray-400 truncate mt-0.5">${st.title}</div>
+              </div>
+              <div class="mt-3 pt-2 border-t border-gray-50">
+                <div class="flex justify-between text-[10px] font-bold text-gray-500 mb-1">
+                  <span>진도 ${doneCount}/10</span>
+                  <span class="text-emerald-600">기억 ${mem}%</span>
+                </div>
+                <div class="w-full h-1.5 bg-orange-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-orange-500 rounded-full" style="width: ${(doneCount / 10) * 100}%"></div>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderSettings(container) {
+  container.innerHTML = `
+    <div class="space-y-4 pt-1 flex-1 flex flex-col">
+      <div class="flex items-center gap-2">
+        <button onclick="navigate('#/home')" class="w-10 h-10 rounded-xl bg-white card-shadow flex items-center justify-center font-bold">←</button>
+        <h1 class="font-black text-xl text-gray-800">⚙️ 학습 설정</h1>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 card-shadow space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-2">원어민 읽기 속도</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[0.6, 0.85, 1.1].map(r => `
+              <button onclick="appState.settings.rate=${r}; saveState(); renderSettings(document.getElementById('screen-container')); speakText('Good Morning.');" class="py-2.5 rounded-xl text-xs font-black border ${appState.settings.rate === r ? 'bg-orange-500 text-white border-orange-500' : 'bg-gray-50 text-gray-600 border-gray-200'}">
+                ${r === 0.6 ? '🐢 0.6x' : r === 0.85 ? '🚶 0.85x' : '🏃 1.1x'}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-2">Auto 연속 재생 문장 간격</label>
+          <div class="grid grid-cols-3 gap-2">
+            ${[1, 2, 3].map(g => `
+              <button onclick="appState.settings.autoGap=${g}; saveState(); renderSettings(document.getElementById('screen-container'));" class="py-2.5 rounded-xl text-xs font-black border ${appState.settings.autoGap === g ? 'bg-orange-500 text-white border-orange-500' : 'bg-gray-50 text-gray-600 border-gray-200'}">
+                ${g}초
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+          <span class="text-xs font-bold text-gray-700">효과음 켜기</span>
+          <button onclick="appState.settings.sound = !appState.settings.sound; saveState(); renderSettings(document.getElementById('screen-container'));" class="px-4 py-2 rounded-xl text-xs font-black ${appState.settings.sound ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-600'}">
+            ${appState.settings.sound ? '켜짐 ON' : '꺼짐 OFF'}
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-4 text-center text-[11px] font-medium text-gray-400">
+        Copyright JIMAROMA
+      </div>
+    </div>
+  `;
+}
+
+function startLearnSession(container, mode = 'step', stepNum = 1, startIndex = 0) {
+  const list = mode === 'review'
+    ? getReviewDueList()
+    : DATA.sentences.filter(s => s.step === stepNum);
+
+  if (!list || list.length === 0) {
+    showToast('학습할 문장이 없어요!');
+    navigate('#/home');
+    return;
+  }
+
+  let currentIndex = Math.max(0, Math.min(startIndex, list.length - 1));
+  const stepMeta = mode === 'step' ? DATA.steps.find(st => st.step === stepNum) : null;
+
+  const renderCardAt = (idx, autoSpeak = false) => {
+    currentIndex = idx;
+    const current = list[currentIndex];
+    const chunks = getSentenceChunks(current);
+    const visuals = getContextVisuals(current);
+
+    if (mode === 'step') {
+      appState.lastSession = { step: stepNum, index: currentIndex };
+      const prog = appState.progress[stepNum] || { done: [], stars: 0 };
+      if (!prog.done.includes(current.id)) prog.done.push(current.id);
+      appState.progress[stepNum] = prog;
+      if (!appState.srs[current.id]) {
+        appState.srs[current.id] = { box: 1, due: getLogicalDate(1), streak: 1, lapses: 0, last: 85 };
+      }
+      saveState();
+    }
+
+    container.innerHTML = `
+      <div class="flex-1 flex flex-col justify-between space-y-3 pt-1">
+        <div class="flex items-center gap-2">
+          <button onclick="navigate('#/home')" class="px-3 h-10 rounded-xl bg-white card-shadow flex items-center justify-center gap-1 font-extrabold text-xs text-gray-700 hover:bg-orange-50 active:scale-95 transition shrink-0">
+            <span>🏠</span><span>홈</span>
+          </button>
+          <button onclick="navigate('#/steps')" class="px-3 h-10 rounded-xl bg-white card-shadow flex items-center justify-center gap-1 font-extrabold text-xs text-orange-600 hover:bg-orange-50 active:scale-95 transition shrink-0">
+            <span>🗂</span><span>Step</span>
+          </button>
+          <div class="flex-1 min-w-0 pl-1">
+            <div class="flex justify-between text-xs font-black text-gray-700 mb-1">
+              <span class="truncate">${mode === 'review' ? '🔁 복습 학습' : `Step ${stepNum} · ${escapeHtml(stepMeta ? stepMeta.theme : '')}`}</span>
+              <span class="text-orange-600 shrink-0 ml-1">${currentIndex + 1}/${list.length}</span>
+            </div>
+            <div class="w-full h-2 bg-orange-100 rounded-full overflow-hidden">
+              <div class="h-full bg-orange-500 rounded-full transition-all" style="width: ${((currentIndex + 1) / list.length) * 100}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="flash-card" class="bg-white rounded-3xl p-5 card-shadow border border-orange-100 flex-1 flex flex-col items-center justify-center text-center relative">
+          <span class="inline-block text-xs font-bold px-3 py-1 rounded-full border mb-3 ${visuals.badgeClass}">${visuals.badge}</span>
+          <div class="relative flex items-center justify-center mb-2">
+            ${visuals.svgBg}
+            <span class="text-6xl absolute">${current.emoji}</span>
+          </div>
+          <p class="text-xs text-gray-400 font-medium mb-3">"${escapeHtml(current.scene)}"</p>
+          <h2 class="text-3xl font-black text-gray-800 leading-tight mb-2">${formatEnglishWithHighlight(current)}</h2>
+          <p class="text-lg font-bold text-gray-600 mb-4">${escapeHtml(current.ko)}</p>
+
+          <div class="flex flex-wrap justify-center gap-1.5 mb-4">
+            ${chunks.map((c, i) => `
+              <button type="button" data-chunk-idx="${i}" class="chunk-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 active:scale-95 cursor-pointer flex items-center gap-1">
+                <span>${escapeHtml(c)}</span>
+                <span class="text-[10px] opacity-60">🔊</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center justify-center gap-2 flex-wrap">
+            <button id="btn-speak-single" class="px-3.5 py-2.5 rounded-2xl bg-green-500 text-white font-bold text-sm shadow active:scale-95 transition">
+              🔊 듣기
+            </button>
+            <button id="btn-speak-chunks" class="px-3.5 py-2.5 rounded-2xl bg-amber-100 text-amber-800 font-bold text-sm active:scale-95 transition">
+              🧩 청크 듣기
+            </button>
+            <button id="btn-toggle-rate" class="px-3.5 py-2.5 rounded-2xl bg-blue-50 text-blue-700 border border-blue-200 font-bold text-sm active:scale-95 transition">
+              ${appState.settings.rate === 0.6 ? '🐢 0.6x' : appState.settings.rate === 1.1 ? '🏃 1.1x' : '🚶 0.85x'}
+            </button>
+            <button id="auto-play-btn" class="px-3.5 py-2.5 rounded-2xl bg-orange-100 text-orange-700 border border-orange-200 font-bold text-sm active:scale-95 transition">
+              🔁 Auto
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pb-1">
+          <button
+            id="btn-prev-card"
+            ${currentIndex === 0 ? 'disabled' : ''}
+            class="group min-h-[54px] px-4 rounded-2xl bg-white/95 border border-orange-200/80 card-shadow flex items-center justify-center gap-2.5 font-extrabold text-gray-700 hover:bg-orange-50 hover:border-orange-300 disabled:opacity-35 disabled:pointer-events-none active:scale-[0.97] transition-all duration-150"
+          >
+            <span class="w-7 h-7 rounded-full bg-orange-100/80 text-orange-600 flex items-center justify-center text-xs group-hover:-translate-x-0.5 transition-transform">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+            </span>
+            <span class="tracking-tight">이전 문장</span>
+          </button>
+          <button
+            id="btn-next-card"
+            ${currentIndex >= list.length - 1 ? 'disabled' : ''}
+            class="group min-h-[54px] px-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25 border border-orange-400/50 flex items-center justify-center gap-2.5 font-black hover:from-orange-600 hover:to-amber-600 disabled:opacity-35 disabled:pointer-events-none active:scale-[0.97] transition-all duration-150"
+          >
+            <span class="tracking-tight">다음 문장</span>
+            <span class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center text-xs group-hover:translate-x-0.5 transition-transform">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            </span>
+          </button>
+        </div>
+
+        <footer class="text-center text-[11px] font-medium text-gray-400 pb-1">
+          Copyright JIMAROMA
+        </footer>
+      </div>
+    `;
+
+    updateAutoButtonUI();
+
+    // 개별 청크 알약 칩 클릭 시 해당 의미 덩어리 음성 재생 및 점등
+    document.querySelectorAll('.chunk-pill').forEach((pillEl, idx) => {
+      pillEl.onclick = () => {
+        if (isAutoPlayMode) stopAutoPlay();
+        stopSpeaking();
+        pillEl.classList.add('chunk-active');
+        speakText(chunks[idx], () => {
+          pillEl.classList.remove('chunk-active');
+        }, 1);
+      };
+    });
+
+    document.getElementById('btn-speak-single').onclick = () => {
+      if (isAutoPlayMode) stopAutoPlay();
+      speakText(current.en);
+    };
+
+    document.getElementById('btn-speak-chunks').onclick = () => {
+      if (isAutoPlayMode) stopAutoPlay();
+      playChunksSequentially(current);
+    };
+
+    document.getElementById('btn-toggle-rate').onclick = () => {
+      const rates = [0.6, 0.85, 1.1];
+      const nextIdx = (rates.indexOf(appState.settings.rate) + 1) % rates.length;
+      appState.settings.rate = rates[nextIdx];
+      saveState();
+      const label = appState.settings.rate === 0.6 ? '🐢 0.6x' : appState.settings.rate === 1.1 ? '🏃 1.1x' : '🚶 0.85x';
+      document.getElementById('btn-toggle-rate').textContent = label;
+      showToast(`재생 속도를 ${appState.settings.rate}x로 변경했어요.`);
+      if (!isAutoPlayMode) speakText(current.en);
+    };
+
+    document.getElementById('btn-prev-card').onclick = () => {
+      if (currentIndex > 0) {
+        if (isAutoPlayMode) stopAutoPlay();
+        renderCardAt(currentIndex - 1, true);
+      }
+    };
+
+    document.getElementById('btn-next-card').onclick = () => {
+      if (currentIndex < list.length - 1) {
+        if (isAutoPlayMode) stopAutoPlay();
+        renderCardAt(currentIndex + 1, true);
+      }
+    };
+
+    document.getElementById('auto-play-btn').onclick = () => {
+      if (isAutoPlayMode) {
+        stopAutoPlay();
+        showToast('연속 듣기를 멈췄어요.');
+      } else {
+        isAutoPlayMode = true;
+        updateAutoButtonUI();
+        showToast('연속 듣기를 시작합니다 🔊');
+        runAutoStep(currentIndex);
+      }
+    };
+
+    if (autoSpeak && !isAutoPlayMode) {
+      speakText(current.en);
+    }
+  };
+
+  const runAutoStep = (idx) => {
+    if (!isAutoPlayMode) return;
+    renderCardAt(idx, false);
+    const targetSentence = list[idx];
+    speakText(targetSentence.en, () => {
+      if (!isAutoPlayMode) return;
+      if (idx < list.length - 1) {
+        const gapMs = (appState.settings.autoGap || 2) * 1000;
+        autoStepTimer = setTimeout(() => {
+          if (isAutoPlayMode) runAutoStep(idx + 1);
+        }, gapMs);
+      } else {
+        isAutoPlayMode = false;
+        updateAutoButtonUI();
+        playSound('correct');
+        showToast('마지막 문장까지 모두 들었어요! 🎉');
+      }
+    });
+  };
+
+  renderCardAt(currentIndex, false);
+}
+
+function renderQuizMenu(container) {
+  container.innerHTML = `
+    <div class="space-y-4 pt-1">
+      <h1 class="font-black text-xl text-gray-800">🎮 퀴즈 선택</h1>
+      <p class="text-xs text-gray-500">100문장으로 기억력을 테스트해 보세요.</p>
+      <button onclick="startQuizSession(document.getElementById('screen-container'), 'blank', 'all')" class="w-full bg-white rounded-3xl p-5 card-shadow text-left border border-purple-100">
+        <div class="font-black text-base text-gray-800">✏️ 빈칸 채우기 퀴즈</div>
+        <div class="text-xs text-gray-500 mt-1">문장에 알맞은 핵심 단어를 골라보세요.</div>
+      </button>
+    </div>
+  `;
+}
+
+function startQuizSession(container, mode, scope) {
+  const sample = [...DATA.sentences].sort(() => Math.random() - 0.5).slice(0, 5);
+  let idx = 0;
+  let score = 0;
+
+  const drawQuestion = () => {
+    if (idx >= sample.length) {
+      container.innerHTML = `
+        <div class="bg-white rounded-3xl p-6 card-shadow text-center space-y-4 my-auto">
+          <div class="text-5xl">🏆</div>
+          <h2 class="text-xl font-black text-gray-800">퀴즈 완료!</h2>
+          <p class="text-sm text-gray-600">${sample.length}문제 중 <b>${score}개</b>를 맞혔어요.</p>
+          <button onclick="navigate('#/home')" class="w-full py-3.5 rounded-2xl bg-orange-500 text-white font-black">홈으로 돌아가기</button>
+        </div>
+      `;
+      return;
+    }
+
+    const q = sample[idx];
+    const choices = [...new Set([q.key, ...DATA.sentences.filter(s => s.id !== q.id).sort(() => Math.random() - 0.5).slice(0, 3).map(s => s.key)])].sort(() => Math.random() - 0.5);
+
+    container.innerHTML = `
+      <div class="space-y-4 pt-1">
+        <div class="flex justify-between text-xs font-bold text-gray-500">
+          <span>문제 ${idx + 1} / ${sample.length}</span>
+          <span>점수 ${score}</span>
+        </div>
+        <div class="bg-white rounded-3xl p-6 card-shadow text-center">
+          <div class="text-5xl mb-2">${q.emoji}</div>
+          <p class="text-base font-bold text-gray-700 mb-2">${escapeHtml(q.ko)}</p>
+          <p class="text-xl font-black text-orange-600">${escapeHtml(q.en.replace(new RegExp(q.key, 'i'), '_____'))}</p>
+        </div>
+        <div class="grid grid-cols-1 gap-2.5">
+          ${choices.map(ch => `
+            <button onclick="if ('${escapeHtml(ch).replace(/'/g, "\\'")}' === '${escapeHtml(q.key).replace(/'/g, "\\'")}') { score++; playSound('correct'); showToast('정답이에요! 🎉'); } else { playSound('wrong'); showToast('정답은 ${escapeHtml(q.key).replace(/'/g, "\\'")}예요.'); } idx++; drawQuestion();" class="w-full min-h-[52px] rounded-2xl bg-white card-shadow font-bold text-gray-800 hover:bg-orange-50 transition">
+              ${escapeHtml(ch)}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  };
+
+  drawQuestion();
+}
+
+function renderReview(container) {
+  const due = getReviewDueList();
+  container.innerHTML = `
+    <div class="space-y-4 pt-1">
+      <h1 class="font-black text-xl text-gray-800">🔁 다시 볼 문장</h1>
+      <p class="text-xs text-gray-500">오늘 복습할 문장: <b class="text-orange-600">${due.length}개</b></p>
+      ${due.length > 0 ? `
+        <button onclick="navigate('#/review-session')" class="w-full py-4 rounded-2xl bg-orange-500 text-white font-black shadow">
+          ▶ 전체 복습 시작하기
+        </button>
+      ` : `
+        <div class="bg-white rounded-3xl p-6 card-shadow text-center text-sm text-gray-500">
+          지금 복습할 문장이 없어요! 새 Step을 학습해 보세요.
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function renderStats(container) {
+  const totalStars = Object.values(appState.progress).reduce((sum, p) => sum + (p.stars || 0), 0);
+  const studiedCount = Object.keys(appState.srs).length;
+  container.innerHTML = `
+    <div class="space-y-4 pt-1">
+      <h1 class="font-black text-xl text-gray-800">🏆 마이 기록</h1>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="text-xs text-gray-400 font-bold">학습한 문장</div>
+          <div class="text-2xl font-black text-orange-600 mt-1">${studiedCount} / 100</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow">
+          <div class="text-xs text-gray-400 font-bold">획득한 별</div>
+          <div class="text-2xl font-black text-amber-500 mt-1">⭐ ${totalStars}</div>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl p-4 card-shadow">
+        <h2 class="font-bold text-sm text-gray-700 mb-3">획득 배지</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${BADGE_META.map(b => {
+            const unlocked = !!appState.badges[b.id];
+            return `
+              <div class="p-3 rounded-2xl border ${unlocked ? 'bg-amber-50 border-amber-200' : 'bg-gray-50 border-gray-100 opacity-55'}">
+                <div class="text-2xl mb-1">${b.emoji}</div>
+                <div class="text-xs font-black text-gray-800">${b.name}</div>
+                <div class="text-[11px] text-gray-500">${b.desc}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// 앱 초기화 진입점
+loadState();
+checkEnvironment();
+renderBanners();
+updateNavBadge();
+handleRoute();
+</script>
+</body>
+</html>

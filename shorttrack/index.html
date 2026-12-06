@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>링크랩 · 얼음 위의 물리학</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-ice: #EEF7FA;
+      --card-white: rgba(255, 255, 255, 0.94);
+      --text-main: #0A2536;
+      --text-sub: #3A5968;
+      --accent-blue: #0B7490;
+      --accent-blue-dark: #075469;
+      --alert-orange: #E4572E;
+      --success-green: #1B8A56;
+    }
+    html {
+      font-size: 17px;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: radial-gradient(circle at 50% 0%, #D4EBF2 0%, #C2DFEA 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      font-size: 1rem;
+      line-height: 1.55;
+      margin: 0;
+      padding: 0;
+    }
+    #app-shell {
+      background: linear-gradient(180deg, #F5FBFD 0%, #EBF6FA 55%, #E4F2F7 100%);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      padding-bottom: 104px;
+      box-shadow: 0 20px 50px rgba(10, 37, 54, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.7);
+    }
+    .card-box {
+      background-color: var(--card-white);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 24px;
+      box-shadow: 0 8px 24px -4px rgba(11, 56, 78, 0.06), 0 2px 6px -1px rgba(11, 56, 78, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      outline: 1px solid rgba(11, 116, 144, 0.11);
+    }
+    .btn-touch {
+      min-height: 54px;
+      border-radius: 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+      word-break: keep-all;
+      box-shadow: 0 3px 10px rgba(10, 37, 54, 0.05);
+    }
+    .btn-touch:hover {
+      filter: brightness(1.02);
+    }
+    .btn-touch:active {
+      transform: scale(0.97);
+      box-shadow: 0 1px 4px rgba(10, 37, 54, 0.08);
+    }
+    .btn-primary-grad {
+      background: linear-gradient(135deg, #0E84A3 0%, #09637C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(11, 116, 144, 0.26);
+    }
+    .btn-accent-grad {
+      background: linear-gradient(135deg, #EE633B 0%, #D4471F 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(228, 87, 46, 0.26);
+    }
+    .btn-success-grad {
+      background: linear-gradient(135deg, #219E64 0%, #177B4C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px rgba(30, 142, 90, 0.24);
+    }
+    .feel-cue-text {
+      font-size: 1.3rem;
+      font-weight: 800;
+      line-height: 1.52;
+      color: var(--text-main);
+      word-break: keep-all;
+      letter-spacing: -0.015em;
+    }
+    .big-num {
+      font-size: 2.35rem;
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #B8DCE7 0%, #D8ECF2 100%);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0E84A3 0%, #09637C 100%);
+      cursor: pointer;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(9, 99, 124, 0.35);
+    }
+    .nav-btn {
+      position: relative;
+      border-radius: 16px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn.is-active {
+      background: linear-gradient(180deg, #E6F5F9 0%, #D9EFF5 100%);
+      color: #09637C !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- 메인 화면 컨테이너 -->
+    <main id="main-view" class="p-4 sm:p-5 space-y-5"></main>
+
+    <!-- 하단 저작권 표시 -->
+    <footer class="px-5 pt-2 pb-4 text-center">
+      <p class="text-[0.82rem] font-semibold tracking-wider text-[#3A5968]/75">Copyright JIMAROMA</p>
+    </footer>
+
+    <!-- 토스트 안내 메시지 -->
+    <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-[#0A2536]/95 backdrop-blur-md text-white px-5 py-3.5 rounded-2xl text-[1rem] font-semibold shadow-xl border border-white/15 opacity-0 pointer-events-none transition-opacity duration-200 z-50 text-center w-[90%] max-w-[440px]"></div>
+
+    <!-- 하단 고정 5개 탭 -->
+    <nav aria-label="주요 메뉴" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/90 backdrop-blur-lg border-t border-[#CFE4EC] flex justify-around items-center min-h-[80px] z-40 px-2 py-1.5 shadow-[0_-6px_20px_rgba(10,37,54,0.05)]">
+      <button type="button" onclick="navigate('home')" data-tab="home" aria-label="홈 화면으로 이동" class="nav-btn flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1 text-[#3A5968]">
+        <span class="text-xl" aria-hidden="true">🏠</span>
+        <span class="text-[0.86rem] font-extrabold">홈</span>
+      </button>
+      <button type="button" onclick="navigate('curriculum')" data-tab="curriculum" aria-label="커리큘럼 화면으로 이동" class="nav-btn flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1 text-[#3A5968]">
+        <span class="text-xl" aria-hidden="true">📋</span>
+        <span class="text-[0.86rem] font-extrabold">커리큘럼</span>
+      </button>
+      <button type="button" onclick="navigate('lean')" data-tab="lean" aria-label="린 계산기 화면으로 이동" class="nav-btn flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1 text-[#3A5968]">
+        <span class="text-xl" aria-hidden="true">📐</span>
+        <span class="text-[0.86rem] font-extrabold">린랩</span>
+      </button>
+      <button type="button" onclick="navigate('rhythm')" data-tab="rhythm" aria-label="리듬랩 화면으로 이동" class="nav-btn flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1 text-[#3A5968]">
+        <span class="text-xl" aria-hidden="true">⏱️</span>
+        <span class="text-[0.86rem] font-extrabold">리듬</span>
+      </button>
+      <button type="button" onclick="navigate('record')" data-tab="record" aria-label="훈련 기록 화면으로 이동" class="nav-btn flex-1 min-h-[64px] flex flex-col items-center justify-center gap-1 text-[#3A5968]">
+        <span class="text-xl" aria-hidden="true">📊</span>
+        <span class="text-[0.86rem] font-extrabold">기록</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+const LEVELS = [
+ {id:1, name:"입문", tag:"얼음과 친해지기", weeks:"1~3주", goal:"넘어지지 않고 서고, 걷고, 한 발로 버티고, 안전하게 멈춘다", pass:"기본자세 30초 · 한 발 글라이드 3초 · A자 정지 4/5"},
+ {id:2, name:"초급", tag:"직선을 늘리고 엣지를 깨우기", weeks:"4~6주", goal:"한 번의 밀기로 더 멀리 가고, 엣지가 얼음을 문다는 감각을 얻는다", pass:"한 발 글라이드 5초 · 30m 16보 이내 · C컷 좌우 10회"},
+ {id:3, name:"중급", tag:"코너를 산다", weeks:"7~9주", goal:"코너에서 밀리지 않고, 크로스오버로 코너에서 가속한다", pass:"코너 린 3초 유지 · 크로스 8회 연속 · 111m 랩 22초 이내"},
+ {id:4, name:"상급", tag:"레이스를 만든다", weeks:"10~12주", goal:"스타트·추월·페이싱·피로 관리. 기록이 아니라 재현성이 목표", pass:"15m 스타트 3.5초 · 111m 랩 18초 · 500m 55초 이내"}
+];
+
+// id | 제목 | 레벨 | 큐ID | 연맹동작 | 지상훈련 | 빙상훈련 | 측정값 | 영상키
+const PAIRS = [
+ ["L1-1","서기와 기본자세",1,"C1","3·5","벽 스쿼트 90도 60초×3, 발목 배굴 15회×2","벽 잡고 기본자세 30초×5 → 놓고 10초×3","자세 유지 초","V-f5"],
+ ["L1-2","한 발 지지(찍기)",1,"C2","6·7","한 발 서기 30초(눈 감고 15초)×양발, 힙 밴드 워크 10m×2","한 발 글라이드 3초×10(양발)","최장 글라이드 초","V-d4"],
+ ["L1-3","걷기에서 밀기로",1,"C3","4·10·11","사이드 런지 12회×3, 카프레이즈 20회×2","벽 잡고 밀기 10보 → 놓고 10보 ×4","10보 이동 거리","V-k1"],
+ ["L1-4","멈추기와 넘어지기",1,"C6","17·18","낙법 리허설(무릎·손) 10회, 플랭크 30초×2","A자 정지 5회, T자 정지 5회","정지까지 거리","V-f17"],
+ ["L2-1","엣지 깨우기",2,"C4","13","엣지 롤(안/바깥) 20회, 발목 밴드 15회×2","C컷 좌우 각 10회, 스네이크 20m×3","C컷 지름","V-f13"],
+ ["L2-2","체중 이동과 글라이드",2,"C5","13·19","힙 워크+사이드 스텝 20m×4","한 발 글라이드 5초×8, 30m 스트라이드 수 세기","30m 스트라이드 수","V-d2"],
+ ["L2-3","팔 스윙과 리듬",2,"C5","8·9·12","제자리 팔 스윙 60초×3, 스플릿 스쿼트 10회×2","팔 흔들며 직선 30m×6 (메트로놈 60~80bpm)","30m 시간","V-k2"],
+ ["L2-4","직선 연결 동작",2,"C3","20·21·26·27·28","슬라이드보드(또는 수건) 10분","직선 100m 연속 활주 ×4","100m 시간","V-k2"],
+ ["L3-1","코너 진입",3,"C7","14·15","진입 3보 리듬(낮추기-기울이기-넘기기) 10회","진입 2보 전 자세 체크 5랩","진입 시 무릎각","V-f14"],
+ ["L3-2","보이지 않는 원기둥(린)",3,"C8","16","벽 린 30도→45도→60도 각 20초×2, 파트너 카운터밸런스","원 그리기 린 유지 3초×10","린 유지 초","V-c2"],
+ ["L3-3","크로스오버",3,"C11","22·23","사이드 스텝 20m×4, 슬라이드보드 좌우 왕복 10분","크로스 8회 연속×4(발 소리 최소)","연속 크로스 수","V-f22"],
+ ["L3-4","언더푸시와 라인",3,"C12","24","힙 밴드 사이드 워크 15m×3, 사이드 플랭크 20초×2","원 안/밖 8자 ×3세트","8자 1회 시간","V-d3"],
+ ["L3-5","코너 탈출 가속",3,"C10","29·30·31·32·33","점프 런지 10회×2","코너→직선 3보 가속 ×6, 111m 랩 타임","111m 랩 타임","V-f31"],
+ ["L4-1","스타트",4,"C13","35·36","점프 스쿼트 8회×4, 비프 반응 10회×3","5보 스타트 15m×3, L자 스타트 5회","15m 스타트 시간","V-c3"],
+ ["L4-2","최고속과 트랙 가속",4,"C14","32·33","스케이터 점프 10회×3, 30m 전력 달리기×4","2랩 전력 ×3(스플릿 기록)","랩 스플릿 편차","V-c4"],
+ ["L4-3","추월 라인",4,"C15","-","리액티브 방향 전환 10회×2","2인 인/아웃 추월 ×6","추월 성공률","V-c1"],
+ ["L4-4","페이싱과 젖산",4,"C14","-","30/30 템포 인터벌 8회","500m×2, 1000m×1(목표 페이스)","기록 편차","V-d5"],
+ ["L4-5","피로 상황 자세 유지",4,"C16","-","파워 엔듀런스 서킷 30초×6","마지막 2랩 폼 체크(촬영)","마지막 랩 무릎각","V-f32"]
+];
+
+// id | 이름 | 감각 큐(카드 대문) | 가설 | 과학 원리(한 줄) | 수치 | 흔한 실수
+const CUES = [
+ ["C1","사라진 의자",
+  "방금 앉았던 의자가 뒤로 빠져나간 느낌. 엉덩이는 의자 높이에 있고, 무릎은 그 의자를 여전히 찾고 있다.",
+  "엉덩이를 뒤로 보내 무게중심을 낮추면 30초를 버틸 수 있다.",
+  "무게중심이 낮고 지지면 안에 있으면 되돌리는 회전(복원 토크)이 작아져 넘어지기 어렵다. 무릎 90~110도가 힘을 내기 좋은 각도다.",
+  "무릎 90~110도 · 엉덩이는 뒤로 · 시선은 정면",
+  "무릎만 굽히고 엉덩이는 세운 채 버티면 허리가 먼저 아파진다."],
+ ["C2","발은 책상 다리, 발목은 나사",
+  "발목을 조이지 말고 나사처럼 고정. 날은 얼음에 네 점으로 붙어 있고, 발바닥 전체가 얼음의 온도를 듣는다.",
+  "발목을 고정하면 한 발로 3초를 버틸 수 있다.",
+  "발목 강성이 낮으면 날이 모서리로 서서 흔들린다. 평평한 접지(flat)가 균형의 출발점이다.",
+  "한 발 3초 → 5초",
+  "발목이 안쪽으로 꺾이면(과내전) 날이 옆으로 서서 미끄러진다."],
+ ["C3","옆 유리벽을 민다",
+  "뒤로 차지 마라. 오른쪽에 유리벽이 있고, 그 벽을 손바닥으로 밀어내며 몸은 앞으로 미끄러진다. 벽은 뒤가 아니라 옆에 있다.",
+  "뒤가 아니라 옆으로 밀면 같은 힘으로 더 멀리 간다.",
+  "추진력은 지면반력의 전진 성분이다. 진행방향과 45도면 71퍼센트, 60도면 50퍼센트만 전진에 쓰인다. 정확히 뒤로 밀면 전진 성분은 0이다.",
+  "정면 대비 45~60도 · 30m 16보",
+  "발끝으로 얼음을 긁으면 소리만 나고 속도는 줄어든다."],
+ ["C4","홈을 긋고, 홈의 벽을 찬다",
+  "날이 얼음에 1밀리미터 홈을 긋는다. 그 홈의 옆벽을 발로 차는 순간, 얼음이 나를 앞으로 밀어준다. 미끄러운 얼음이 아니라 단단한 레일이다.",
+  "날을 세우면 엣지가 살아나 C컷이 동그랗게 그려진다.",
+  "얼음의 마찰계수는 0.02~0.05라서 코너에 필요한 횡력(몸무게의 1.5~2배)을 마찰로는 만들 수 없다. 실제 힘은 날이 파낸 홈의 벽이 만드는 수직반력이다.",
+  "마찰계수 0.02~0.05 · 필요 횡력 1.5~2배",
+  "날을 평평하게 세우지 않으면 홈이 생기지 않아 밀리는 힘이 없다."],
+ ["C5","엉덩이가 먼저 도착한다",
+  "발보다 엉덩이가 먼저 간다. 엉덩이가 도착한 자리로 발이 따라와 착지한다. 발로 걷지 말고 골반으로 걷는다.",
+  "엉덩이를 먼저 보내면 30m 스트라이드 수가 줄어든다.",
+  "무게중심을 지지발 위로 먼저 옮기면 근육이 아니라 중력이 몸을 미는 데 쓰인다. 밀 수 있는 거리(push 길이)도 길어진다.",
+  "30m 16보 이내",
+  "상체만 좌우로 흔들면 무게중심은 가지 않고 어깨만 간다."],
+ ["C6","소리 없는 활주",
+  "잘 타는 사람은 소리가 안 난다. 얼음이 긁히는 소리는 브레이크를 잡고 있다는 뜻이다.",
+  "5초 동안 소리 없이 미끄러질 수 있다.",
+  "날을 세워 긁으면 운동마찰이 커져 감속한다. 마찰계수 0.03이면 감속은 약 0.3미터/초제곱이다.",
+  "5초 무음 활주 · 감속 0.3m/s²",
+  "속도를 내려고 발을 굴릴수록 마찰이 커져 더 느려진다."],
+ ["C7","두 발 전에 이미 코너",
+  "코너는 코너에 들어서서 시작하는 게 아니다. 마지막 두 번의 스트라이드에서 이미 시작된다. 눈은 이미 코너를 지나 직선을 보고 있다.",
+  "진입 두 발 전에 자세를 낮추면 첫 크로스가 덜 급해진다.",
+  "필요 구심력은 반경에 반비례한다(v²/r). 진입에서 반경이 급격히 줄면 필요한 힘이 갑자기 커져 첫 세 걸음이 교정에 쓰인다.",
+  "진입 2보 전 자세 완료",
+  "코너에 들어와서 처음 낮추면 코너의 3분의 1을 교정에 쓴다."],
+ ["C8","보이지 않는 원기둥에 기댄다",
+  "왼쪽에 지름 17미터의 거대한 원기둥이 있다. 왼쪽 어깨와 엉덩이를 통째로 그 벽에 기대라. 힘으로 버티는 게 아니라 몸을 맡기는 것이다.",
+  "엉덩이를 안쪽으로 밀고 기울기를 키우면 바깥으로 밀리는 거리가 줄어든다.",
+  "넘어지지 않으려면 중력과 지면반력의 합력이 무게중심을 통과해야 한다. 기울기는 tan(세타)=v²/(rg). 45km/h, 반경 8.5m면 약 62도, 하중은 2.1배다.",
+  "45km/h·8.5m → 62도 · 2.1배",
+  "상체만 눕히고 엉덩이가 밖에 있으면 발이 미끄러진다. 회전을 못 견디는 것이다."],
+ ["C9","힘은 빗변을 타고 흐른다",
+  "내 몸 안에 직각삼각형이 있다. 밑변은 원심력, 높이는 중력, 빗변은 얼음이 나를 미는 힘. 빗변을 따라 힘이 흐르면 다리는 아무것도 버티지 않아도 된다.",
+  "다리 힘을 빼도 3초 동안 기울기가 유지된다.",
+  "지면반력은 mg/cos(세타)다. 기울기가 모자라면 같은 횡력을 중둔근과 대퇴사두가 대신 만들어야 하고, 이것이 코너 30초에 허벅지가 터지는 이유다.",
+  "하중 = 1/cos(세타)",
+  "다리 힘으로 원심력을 이기려 하면 30초 만에 무너진다."],
+ ["C10","얹은 깃털, 짚은 지팡이 아니다",
+  "왼손은 얼음 위에 얹은 깃털이다. 체중을 싣는 순간, 그 손이 브레이크가 된다.",
+  "손을 얹지 않고 코너를 돌아도 랩타임이 떨어지지 않는다.",
+  "손으로 얼음을 짚으면 마찰과 어깨 회전이 생겨 라인이 열리고 속도가 준다. 손은 균형의 기준점일 뿐 지지대가 아니다.",
+  "손 터치 유무 랩타임 차이 비교",
+  "손을 짚어야 안정된다고 믿으면 코너가 계속 느려진다."],
+ ["C11","밟고 올라선다",
+  "오른발이 왼발 위로 넘어가는 게 아니다. 왼발을 디딤돌 삼아 그 위에 올라서고, 그 순간 왼발이 아래에서 밀려 나간다.",
+  "크로스를 8회 연속으로 끊기지 않게 할 수 있다.",
+  "크로스오버는 착지와 동시에 시작되는 두 번의 연속 푸시다. 착지한 발이 안쪽 엣지로 체중을 받고, 반대발이 몸 아래에서 밀어낸다.",
+  "크로스 8회 연속",
+  "발을 높이 들어 넘기면 리듬이 끊기고 착지 충격이 커진다."],
+ ["C12","양말을 뒤집는다",
+  "내 몸 바로 아래에서, 양말을 발끝까지 뒤집어 벗기듯이 밀어낸다. 그 짧은 거리에서 가장 큰 힘이 나온다.",
+  "몸 아래에서 미는 감각을 잡으면 8자 주행이 매끄러워진다.",
+  "몸 아래(무게중심 아래)에서 밀면 지면반력의 수평 성분이 최대가 된다. 중둔근과 대퇴근막장근이 이 동작을 만든다.",
+  "8자 1회 시간",
+  "다리를 뒤로만 차면 언더푸시가 사라지고 속도가 끊긴다."],
+ ["C13","스프링은 뒤에 있다",
+  "총알이 아니라 스프링. 앞으로 튀어나가는 게 아니라, 뒤에 압축된 스프링이 얼음을 밀어 몸을 쏘아낸다. 첫 세 보는 팔이 아니라 얼음이 만든다.",
+  "첫 세 보에서 몸이 앞으로 나가며 상체는 아직 낮다.",
+  "속도 변화는 힘 곱하기 시간(임펄스)이다. 스타트 첫 세 보의 지면 접촉은 200밀리초 안팎이라, 최대 근력보다 힘을 빨리 발휘하는 능력이 중요하다.",
+  "15m 스타트 3.5초 이내",
+  "상체를 먼저 세우면 가속이 죽고 그대로 최고속이 낮아진다."],
+ ["C14","코너에서 참고, 직선에서 내보낸다",
+  "숨은 코너에서 아끼고, 직선에서 내보낸다. 젖산은 코너에서 끓고, 직선에서 식는다.",
+  "랩 스플릿 편차를 1초 안으로 줄일 수 있다.",
+  "500m는 무산소, 1500m는 유산소 비중이 커진다. 코너에서는 무릎을 굽힌 채 지속 수축이라 혈류가 제한되어 직선보다 빨리 탄다.",
+  "500m 55초 · 랩 스플릿 편차 1초",
+  "초반에 전력으로 나가면 마지막 두 랩에 자세가 먼저 무너진다."],
+ ["C15","빈 공간은 어깨로 먼저 들어간다",
+  "틈은 눈으로 보는 게 아니라 어깨로 먼저 들어간다. 어깨가 들어가면 나머지 몸은 따라온다.",
+  "인코스 틈에 어깨를 먼저 넣으면 몸이 따라 들어간다.",
+  "추월은 상대보다 큰 구심력을 확보하는 일이다. 속도를 올리거나 반경을 줄여야 하고, 그 판단은 코너 진입 전에 끝나야 한다.",
+  "추월 성공률",
+  "코너 한가운데서 방향을 바꾸면 접촉과 실격 위험이 커진다."],
+ ["C16","1센티미터가 3킬로미터",
+  "마지막 랩, 허벅지에 끓는 물이 차오른다. 그때 자세가 1센티미터 무너지면 속도는 3킬로미터 사라진다. 버티는 건 근육이 아니라 자세다.",
+  "마지막 두 랩에서도 무릎 각도가 유지된다.",
+  "피로해지면 무릎 신전 각이 줄고 밀기 거리와 각도가 달라져 추진 임펄스가 작아진다. 숫자 3km/h는 교육용 어림값이다.",
+  "마지막 랩 무릎각 유지",
+  "숨이 차서 상체를 세우면 그 순간 추진력이 사라진다."]
+];
+
+// key | 제목 | 채널 | URL | 시청 포인트
+const VIDEOS = {
+ "V-f5":["5. 스케이팅의 기본자세","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=_Bmezwb8VNk","팔 11자, 허리 숙임, 뒷짐, 무릎 폈다 낮췄다"],
+ "V-f13":["13. 직선 스케이팅 중심이동","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=aD0QSj6izCY","제자리에서 오른발 옆으로 밀기, 상하체 중심 이동"],
+ "V-f14":["14. 코너 제자리에서 밀고 넘기기","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=uOkTGEGtvjk","벽 잡고 제자리 크로스 — 첫 크로스는 여기서"],
+ "V-f17":["17. 정지동작 A자형","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=qRKrpFEjt-E","무릎 붙이고 발 뒤를 벌려 A자, 양다리 같은 힘"],
+ "V-f22":["22. 코너 서서 밀고 넘기기","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=X0EUdMb3C-U","서서 하는 크로스 — 낮추기 전 단계"],
+ "V-f31":["31. 원코너에서 한 손 내리며 활주","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=rrYk9gpoF2o","한 손을 내리는 타이밍과 어깨 각도"],
+ "V-f32":["32. 팔 흔들며 직선과 코너 활주","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=iZJ8e1--0uY","직선 2~3회 밀고 코너로 연결하는 리듬"],
+ "V-f36":["36. 스타트 L자형","[대한빙상경기연맹] 기초종목 육성사업","https://www.youtube.com/watch?v=uZAfAPa5AKw","구령에 맞춘 L자 자세"],
+ "V-k1":["스케이트 타는 법1 (곽윤기, 걸음마)","고양특례시","https://www.youtube.com/watch?v=KGuQ7QJp3kw","벽 잡고 걷기, 옆으로 밀기, 브레이크 3종"],
+ "V-k2":["스케이트 타는 법2 (항아리·직선·코너)","고양특례시","https://www.youtube.com/watch?v=2oho0uifT7k","항아리 주법, 직선 주법, 코너 주법"],
+ "V-c1":["쇼트트랙 코너를 도는 여러가지 방법","꽉잡아윤기","https://www.youtube.com/watch?v=Xkr40QOAGDo","손 위치별 코너 방식 비교"],
+ "V-c2":["코너벨트 훈련을 꼭 해야하는 이유","꽉잡아윤기","https://www.youtube.com/watch?v=O_uR_xDO28c","2인 1조 벨트 훈련과 혼자 하는 방법"],
+ "V-c3":["선수들의 스타트 훈련 (반응속도)","꽉잡아윤기","https://www.youtube.com/watch?v=CeaZVVm8Wf4","전자음 신호에 반응하는 훈련"],
+ "V-c4":["쇼트트랙 비시즌, 인라인 훈련","꽉잡아윤기","https://www.youtube.com/watch?v=bD8XVe9xHEA","인라인으로 감각을 유지하는 방법"],
+ "V-d2":["Learn to push straight to the side","Viktor Thorup","https://www.youtube.com/watch?v=FbeTqzUhh18","체중이동, 탭, 옆으로 밀기 교정 (영어 자막 켜기)"],
+ "V-d3":["Learn the Crossover #4","Viktor Thorup","https://www.youtube.com/watch?v=V5d6yciztC4","벤치 잡고 린 연습, 파트너 카운터밸런스 (영어 자막)"],
+ "V-d4":["Basic Speedskating Technique","US Speedskating","https://www.youtube.com/watch?v=RclRy_eSzVg","무릎 굽힘과 속도의 트레이드오프 (영어 자막)"],
+ "V-d5":["20분 스피드스케이팅 지상훈련","ElitePerformanceTraining","https://www.youtube.com/watch?v=mAeXdEhpHM4","1분 운동 + 1분 휴식 × 10동작"]
+};
+
+// 감각 클리닉 8종 진단 데이터
+const CLINIC_DATA = [
+  {
+    id: 'drift_out',
+    icon: '🌀',
+    symptom: '코너에서 바깥으로 밀린다',
+    causes: [
+      { title: '기울기 부족', basis: '필요 구심력은 v²/r, 기울기는 tan=v²/(rg). 속도에 비해 몸을 덜 눕히면 바깥으로 밀립니다.' },
+      { title: '진입이 늦음', basis: '필요 구심력은 v²/r, 기울기는 tan=v²/(rg). 코너에 들어선 뒤 자세를 바꾸면 초반 1/3이 교정에 쓰입니다.' },
+      { title: '반경이 급히 줄어듦', basis: '필요 구심력은 v²/r, 기울기는 tan=v²/(rg). 반경 r이 갑자기 작아지면 필요한 힘이 급증해 라인이 밀립니다.' }
+    ],
+    dryRx: '벽 린 45·60도 (한 손으로 벽을 짚고 엉덩이와 어깨를 통째로 안쪽으로 기울여 20초×2세트 버티기)',
+    iceRx: '진입 3보 리듬과 원 그리기 (코너 진입 2보 전에 무릎을 낮추고, 한 원을 3초 이상 기울기 유지하며 활주)',
+    pairId: 'L3-2'
+  },
+  {
+    id: 'foot_slip',
+    icon: '⛸️',
+    symptom: '코너에서 발이 미끄러진다',
+    causes: [
+      { title: '상체만 눕고 골반이 밖', basis: '합력선이 지지면을 벗어나면 횡력이 날에 전달되지 않는다.' },
+      { title: '무릎이 폄', basis: '합력선이 지지면을 벗어나면 횡력이 날에 전달되지 않는다. 무릎이 펴지면 엣지 압력이 빠집니다.' },
+      { title: '엣지 미사용', basis: '합력선이 지지면을 벗어나면 횡력이 날에 전달되지 않는다. 날이 얼음에 홈을 파야 지지면이 생깁니다.' }
+    ],
+    dryRx: '힙 워크·사이드 플랭크 (골반을 안쪽으로 밀어 넣는 감각으로 사이드 플랭크 20초×2, 힙 밴드 워크 15m)',
+    iceRx: '코너 제자리 크로스(연맹 14)·8자 (펜스를 잡고 왼발 안쪽 엣지로 버티며 오른발 넘기기 후 8자 주행)',
+    pairId: 'L3-4'
+  },
+  {
+    id: 'no_speed',
+    icon: '🐢',
+    symptom: '직선에서 속도가 안 붙는다',
+    causes: [
+      { title: '뒤로 밀기(전진 성분 손실)', basis: '전진 성분 = 힘 × cos(각도). 뒤로 차면 얼음만 긁히고 앞으로 나가는 힘이 0에 가까워집니다.' },
+      { title: '풀 익스텐션 부족', basis: '전진 성분 = 힘 × cos(각도). 무릎과 발끝까지 끝까지 펴주어야 추진 거리가 길어집니다.' },
+      { title: '회수가 늦음', basis: '전진 성분 = 힘 × cos(각도). 밀고 난 발이 무게중심 아래로 제때 돌아와야 다음 밀기가 이어집니다.' }
+    ],
+    dryRx: '사이드 런지·밴드 옆밀기 (진행 방향의 옆 유리벽을 밀어낸다는 느낌으로 사이드 런지 12회×3세트)',
+    iceRx: '벽 잡고 밀기(연맹 19)·30m 스트라이드 수 세기 (옆으로 밀어 글라이드하며 30m를 16보 이내로 줄이기)',
+    pairId: 'L2-2'
+  },
+  {
+    id: 'corner_drop',
+    icon: '📉',
+    symptom: '코너에서 속도가 뚝 떨어진다',
+    causes: [
+      { title: '크로스 타이밍 늦음', basis: '손 접지 마찰과 어깨 회전이 라인을 연다. 오른발이 늦게 넘어가면 추진이 끊깁니다.' },
+      { title: '손을 짚음', basis: '손 접지 마찰과 어깨 회전이 라인을 연다. 얼음에 체중을 싣는 순간 손이 브레이크가 됩니다.' },
+      { title: '라인이 열림', basis: '손 접지 마찰과 어깨 회전이 라인을 연다. 시선과 어깨가 바깥을 향하면 회전 반경이 커져 감속합니다.' }
+    ],
+    dryRx: '슬라이드보드 리듬 (좌우 왕복 10분 동안 상체 흔들림 없이 밟고 올라서는 크로스 박자 맞추기)',
+    iceRx: '크로스 8회·손 터치 금지 랩 (왼손을 깃털처럼 허공에 두고 발소리 없이 크로스 8회 연속 활주)',
+    pairId: 'L3-3'
+  },
+  {
+    id: 'one_foot',
+    icon: '🦩',
+    symptom: '한 발로 못 버틴다',
+    causes: [
+      { title: '발목 강성 부족', basis: '발목 강성이 낮으면 날이 모서리로 선다. 날이 네 점으로 평평하게 닿아야 흔들리지 않습니다.' },
+      { title: '중둔근 약화', basis: '발목 강성이 낮으면 날이 모서리로 선다. 골반 옆 근육이 무너지면 체중이 한쪽으로 쏠립니다.' },
+      { title: '시선 아래', basis: '발목 강성이 낮으면 날이 모서리로 선다. 발끝을 내려다보면 상체가 숙여져 중심이 앞으로 무너집니다.' }
+    ],
+    dryRx: '한 발 서기·힙 밴드 워크 (정면을 보고 발목을 나사처럼 고정한 채 한 발 서기 30초×양발)',
+    iceRx: '한 발 글라이드 3→5초 (두 발로 밀어 속도를 낸 뒤 한 발을 들고 소리 없이 3초에서 5초까지 활주)',
+    pairId: 'L1-2'
+  },
+  {
+    id: 'slow_start',
+    icon: '🚀',
+    symptom: '스타트가 느리다',
+    causes: [
+      { title: '반응 지연', basis: '임펄스와 200ms 접지. 출발 신호 후 첫 움직임이 늦으면 초반 자리 싸움에서 밀립니다.' },
+      { title: '첫 세 보 각도', basis: '임펄스와 200ms 접지. 상체가 먼저 일어서면 지면을 뒤·옆으로 미는 추진 각도가 사라집니다.' },
+      { title: '힘 발휘 속도', basis: '임펄스와 200ms 접지. 짧은 접지 시간 안에 압축된 스프링처럼 순간 힘을 쏘아내야 합니다.' }
+    ],
+    dryRx: '점프 스쿼트·비프 반응 (리듬랩 V스텝 프리셋 신호음에 맞춰 낮은 자세로 점프 스쿼트 8회×4세트)',
+    iceRx: '5보 스타트 15m·L자 스타트(연맹 36) (뒷발 날을 90도로 세우고 상체를 낮춘 채 첫 5보 전력 가속)',
+    pairId: 'L4-1'
+  },
+  {
+    id: 'last_collapse',
+    icon: '🔋',
+    symptom: '마지막에 자세가 무너진다',
+    causes: [
+      { title: '무릎각 감소', basis: '피로 시 밀기 거리와 각도가 줄어 추진 임펄스가 작아진다. 1cm 일어서면 속도가 3km/h 줄어듭니다.' },
+      { title: '페이싱 실패', basis: '피로 시 밀기 거리와 각도가 줄어 추진 임펄스가 작아진다. 초반 과속은 코너 혈류 제한과 젖산을 앞당깁니다.' },
+      { title: '코어 피로', basis: '피로 시 밀기 거리와 각도가 줄어 추진 임펄스가 작아진다. 허리가 무너지면 다리 힘이 얼음에 전달되지 않습니다.' }
+    ],
+    dryRx: '파워 엔듀런스 서킷 (리듬랩 30/30 인터벌로 허벅지 피로 속에서도 무릎 90~110도 각도 버티기)',
+    iceRx: '30/30 인터벌·마지막 2랩 촬영 (코너에서 숨을 아끼고 직선에서 내보내며 마지막 2랩 무릎 높이 점검)',
+    pairId: 'L4-5'
+  },
+  {
+    id: 'fear_fall',
+    icon: '🛡️',
+    symptom: '넘어질까 무섭다',
+    causes: [
+      { title: '린 경험 부족', basis: '눈이 향하는 곳으로 어깨와 골반이 따라간다. 원심력에 몸을 기대는 감각이 낯설어 브레이크를 잡습니다.' },
+      { title: '시선이 발끝', basis: '눈이 향하는 곳으로 어깨와 골반이 따라간다. 얼음 바닥을 보면 몸이 굳고 엉덩이가 뒤로 빠집니다.' },
+      { title: '속도 공포', basis: '눈이 향하는 곳으로 어깨와 골반이 따라간다. 안전하게 멈추고 넘어지는 법을 익히면 두려움이 줄어듭니다.' }
+    ],
+    dryRx: '파트너 카운터밸런스·낙법 (무릎·손 보호대 착용 후 낮은 자세에서 옆으로 미끄러지는 낙법 10회 리허설)',
+    iceRx: '낮은 자세 활주·손 얹기부터 (시선은 출구 직선을 보고, 사라진 의자 자세로 낮게 앉아 A자 정지 반복)',
+    pairId: 'L1-4'
+  }
+];
+
+    // --- 상태 및 저장소 관리 ---
+    const STORAGE_KEY = 'rinklab.v1';
+
+    function getDefaultState() {
+      return {
+        version: 1,
+        profile: {
+          level: 1,
+          fontScale: 1,
+          soundOn: true,
+          vibrateOn: true,
+          defaultRadius: 8.5,
+          targetEvent: '500m',
+          helmetAck: false
+        },
+        checks: {},
+        metrics: [],
+        sessions: [],
+        streak: { last: "", count: 0 }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const base = getDefaultState();
+        base.profile = Object.assign(base.profile, parsed.profile || {});
+        return Object.assign(base, parsed, { profile: base.profile });
+      } catch (e) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        // 저장 실패 시에도 화면 동작 유지
+      }
+    }
+
+    function applyFontScale() {
+      const scale = (appState.profile && appState.profile.fontScale) ? Number(appState.profile.fontScale) : 1;
+      document.documentElement.style.fontSize = (17 * scale) + 'px';
+    }
+
+    let appState = loadState();
+    applyFontScale();
+
+    let currentRoute = { page: 'home', pairId: null, focusSection: null, savedFlag: false };
+    let leanParams = {
+      v: 35,
+      r: Number(appState.profile.defaultRadius) || 8.5,
+      m: 65,
+      mode: 'speed',
+      lapSec: 11.4
+    };
+
+    // 설정 화면 UI 상태
+    let settingsUiState = {
+      resetChecked: false
+    };
+
+    // 감각 클리닉 UI 상태
+    let clinicUiState = {
+      selectedSymptomId: null,
+      selectedCauseIdx: null
+    };
+
+    // 기록 화면 UI 상태
+    let recordUiState = {
+      evalOpen: false,
+      evalScores: [3, 3, 3, 3, 3, 3],
+      confirmDeleteIndex: null
+    };
+
+    // --- 리듬랩 상태 ---
+    const RHYTHM_PRESETS = [
+      { id: 'hold', name: '기본자세 홀드', desc: '20초 유지 / 10초 휴식 × 5세트', defaultBpm: 60, totalSets: 5, type: 'interval', workSec: 20, restSec: 10 },
+      { id: 'squat', name: '스쿼트 템포', desc: '내려가기 2초 - 멈춤 1초 - 올라오기 2초 × 8회', defaultBpm: 60, totalSets: 8, type: 'squat' },
+      { id: 'lunge', name: '사이드 런지', desc: '좌 2초 - 우 2초, 60bpm × 12회', defaultBpm: 60, totalSets: 12, type: 'lunge' },
+      { id: 'vstep', name: 'V스텝 스타트', desc: '빠른 3비프 + 10초 휴식 × 6세트', defaultBpm: 150, totalSets: 6, type: 'vstep', restSec: 10 },
+      { id: 'slide', name: '슬라이드보드', desc: '좌우 60bpm, 3분', defaultBpm: 60, totalSets: 1, type: 'timed', durationSec: 180 },
+      { id: 'interval30', name: '30/30 인터벌', desc: '30초 전력 / 30초 회복 × 8세트', defaultBpm: 90, totalSets: 8, type: 'interval', workSec: 30, restSec: 30 }
+    ];
+
+    let rhythmState = {
+      presetId: 'hold',
+      bpm: 60,
+      running: false,
+      paused: false,
+      completed: false,
+      setNum: 1,
+      phase: 'work',
+      phaseLabel: '준비됨',
+      remainingSec: 20,
+      beatTick: 0,
+      pulse: false,
+      timerId: null
+    };
+    let audioCtx = null;
+
+    // --- 날짜 및 유틸 함수 ---
+    function getTodayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getKoreanToday() {
+      const d = new Date();
+      const days = ['일', '월', '화', '수', '목', '금', '토'];
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function getCueById(cid) {
+      return CUES.find(c => c[0] === cid) || CUES[0];
+    }
+
+    function getPairById(pid) {
+      return PAIRS.find(p => p[0] === pid) || PAIRS[0];
+    }
+
+    function hasMetricForPair(pid) {
+      return appState.metrics.some(m => m.pairId === pid && m.value !== "" && m.value !== null && !isNaN(Number(m.value)));
+    }
+
+    function getLatestMetricValue(pid) {
+      const list = appState.metrics.filter(m => m.pairId === pid);
+      return list.length ? list[list.length - 1].value : "";
+    }
+
+    function getPairStatus(pid) {
+      const chk = appState.checks[pid];
+      const hasM = hasMetricForPair(pid);
+      const list = chk && Array.isArray(chk.list) ? chk.list : [false, false, false];
+      const allChecked = list[0] && list[1] && list[2];
+      if (allChecked && hasM) return 'done';
+      if (list.some(Boolean) || hasM || (chk && chk.dry)) return 'progress';
+      return 'todo';
+    }
+
+    function getTodayPair() {
+      for (let i = 0; i < PAIRS.length; i++) {
+        if (getPairStatus(PAIRS[i][0]) !== 'done') {
+          return PAIRS[i];
+        }
+      }
+      return PAIRS[0];
+    }
+
+    function updateStreakOnComplete() {
+      const today = getTodayISO();
+      const last = appState.streak.last;
+      if (last === today) return;
+
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yStr = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+
+      if (last === yStr) {
+        appState.streak.count = (appState.streak.count || 0) + 1;
+      } else {
+        appState.streak.count = 1;
+      }
+      appState.streak.last = today;
+    }
+
+    // --- 린 계산기 핵심 함수 ---
+    function calcLean(v, r, m) {
+      const v_ms = v / 3.6;
+      const F = (m * v_ms * v_ms) / r;
+      const tan = (v_ms * v_ms) / (r * 9.81);
+      const thetaRad = Math.atan(tan);
+      const thetaDeg = thetaRad * (180 / Math.PI);
+      const groundDeg = 90 - thetaDeg;
+      const loadFactor = 1 / Math.cos(thetaRad);
+      const forceKgf = F / 9.81;
+      return {
+        theta: thetaDeg,
+        ground: groundDeg,
+        load: loadFactor,
+        forceKgf: forceKgf
+      };
+    }
+
+    function getLeanComment(theta) {
+      if (theta <= 25) return "아직 서 있다. 이 각도는 코너가 아니라 직선이다.";
+      if (theta <= 40) return "기울기 시작. 엉덩이가 아직 밖에 있다.";
+      if (theta <= 55) return "코너에 들어왔다. 이제 원심력이 등에 붙는다.";
+      if (theta <= 65) return "원기둥에 맡겼다. 힘으로 버티지 말고 빗변을 타라.";
+      return "엘리트 영역. 이 각도는 매일의 훈련이 만든다.";
+    }
+
+    // --- 네비게이션 ---
+    function navigate(page, pairId = null, focusSection = null) {
+      if (currentRoute.page === 'rhythm' && page !== 'rhythm') {
+        stopRhythm(true);
+      }
+      if (page === 'clinic') {
+        clinicUiState.selectedSymptomId = null;
+        clinicUiState.selectedCauseIdx = null;
+      }
+      if (page === 'record') {
+        recordUiState.confirmDeleteIndex = null;
+      }
+      currentRoute = { page, pairId, focusSection, savedFlag: false };
+      render();
+      window.scrollTo(0, 0);
+      if (page === 'card' && focusSection) {
+        setTimeout(() => {
+          const target = document.getElementById('sec-' + focusSection);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      }
+    }
+
+    function updateNavHighlight() {
+      const activeTab = currentRoute.page === 'card'
+        ? 'curriculum'
+        : (currentRoute.page === 'clinic' || currentRoute.page === 'settings' ? 'home' : currentRoute.page);
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isMatch = btn.getAttribute('data-tab') === activeTab;
+        if (isMatch) {
+          btn.classList.add('is-active');
+        } else {
+          btn.classList.remove('is-active');
+        }
+      });
+    }
+
+    function acknowledgeHelmetNotice() {
+      appState.profile.helmetAck = true;
+      saveState();
+      render();
+    }
+
+    // --- ① 홈 화면 ---
+    function renderHome() {
+      const todayPair = getTodayPair();
+      const cue = getCueById(todayPair[3]);
+      const lv = LEVELS.find(l => l.id === todayPair[2]);
+
+      const doneCount = PAIRS.filter(p => getPairStatus(p[0]) === 'done').length;
+      const progressPct = Math.round((doneCount / PAIRS.length) * 100);
+
+      const seenCueIds = new Set();
+      PAIRS.forEach(p => {
+        if (getPairStatus(p[0]) !== 'todo') seenCueIds.add(p[3]);
+      });
+
+      const stampHtml = CUES.map(c => {
+        const isSeen = seenCueIds.has(c[0]);
+        return `
+          <button type="button" onclick="openCueChallenge('${c[0]}')" aria-label="${c[0]} ${c[1]} 도전하기"
+            class="min-h-[62px] rounded-2xl p-2 text-center border transition-all active:scale-95 cursor-pointer flex flex-col items-center justify-center ${isSeen ? 'bg-gradient-to-br from-[#0E84A3] to-[#085E76] text-white border-[#09637C] shadow-md' : 'bg-white/85 text-[#3A5968] border-[#CBE2EA] hover:border-[#0E84A3] hover:bg-white shadow-sm'}">
+            <div class="text-[0.88rem] font-extrabold tracking-tight">${c[0]} ${isSeen ? '✓' : ''}</div>
+            <div class="text-[0.75rem] leading-tight mt-1 break-keep opacity-95">${c[1]}</div>
+          </button>
+        `;
+      }).join('');
+
+      const clinicRxList = (appState.sessions || []).filter(s => s && s.type === 'clinic_rx');
+      const activeRx = clinicRxList.length ? clinicRxList[clinicRxList.length - 1] : null;
+      const showHelmetBanner = !appState.profile.helmetAck;
+
+      return `
+        <header class="pt-2 pb-1 space-y-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCEFF5] text-[#09637C] text-[0.78rem] font-extrabold tracking-wide mb-1.5">
+                <span>❄️ RINK LAB · ICE PHYSICS</span>
+              </div>
+              <h1 class="text-[1.48rem] font-extrabold tracking-tight text-[#0A2536] leading-snug break-keep">링크랩 · 얼음 위의 물리학</h1>
+              <p class="text-[0.95rem] text-[#0B7490] font-bold mt-0.5 break-keep">과학으로 이해하고, 감각으로 기억한다</p>
+              <p class="text-[0.88rem] text-[#3A5968] font-medium mt-1">${getKoreanToday()}</p>
+            </div>
+            <button type="button" onclick="navigate('settings')" aria-label="설정 열기"
+              class="btn-touch min-w-[54px] px-3.5 bg-white/90 border border-[#CBE2EA] text-[#0A2536] shrink-0">
+              <span class="text-xl" aria-hidden="true">⚙️</span>
+            </button>
+          </div>
+
+          <div class="card-box p-4 flex items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center mb-2 gap-2">
+                <span class="font-extrabold text-[#0A2536] text-[0.96rem]">12주 독학 여정</span>
+                <span class="font-extrabold text-[#0B7490] text-[0.96rem]">${doneCount}/${PAIRS.length} <span class="text-[0.84rem] opacity-80">(${progressPct}%)</span></span>
+              </div>
+              <div class="w-full h-3.5 bg-[#DCEEF4] rounded-full overflow-hidden p-0.5">
+                <div class="h-full bg-gradient-to-r from-[#0E84A3] to-[#1B8A56] rounded-full transition-all duration-300" style="width:${progressPct}%"></div>
+              </div>
+            </div>
+            <div class="pl-3.5 border-l border-[#DCEEF4] flex items-center gap-2 shrink-0">
+              <div class="w-10 h-10 rounded-2xl bg-[#FFF0EB] flex items-center justify-center text-xl" aria-hidden="true">🔥</div>
+              <div>
+                <div class="text-[0.75rem] text-[#3A5968] font-bold leading-none">연속 훈련</div>
+                <div class="text-[1.22rem] font-extrabold text-[#E4572E] leading-tight mt-0.5">${appState.streak.count || 0}일</div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        ${showHelmetBanner ? `
+          <section role="alert" class="rounded-[24px] bg-gradient-to-br from-[#FFF4F0] to-[#FFE8E0] border-2 border-[#E4572E] p-5 space-y-3.5 shadow-md">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-2xl shrink-0 shadow-sm" aria-hidden="true">⛑️</div>
+              <p class="text-[1.08rem] font-extrabold text-[#0A2536] leading-snug break-keep pt-0.5">
+                헬멧은 선택이 아닙니다. 첫날부터 쓰세요.
+              </p>
+            </div>
+            <button type="button" onclick="acknowledgeHelmetNotice()" class="btn-touch btn-accent-grad w-full">
+              확인했습니다
+            </button>
+          </section>
+        ` : ''}
+
+        <section class="card-box p-5 relative overflow-hidden border-2 border-[#0E84A3]/30">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <span class="inline-flex items-center gap-1.5 bg-gradient-to-r from-[#0E84A3] to-[#09637C] text-white px-3.5 py-1.5 rounded-full text-[0.9rem] font-extrabold shadow-sm">
+              <span>🔬 오늘의 실험 · ${todayPair[0]}</span>
+            </span>
+            <span class="inline-block bg-[#E4F3F8] text-[#09637C] px-3.5 py-1 rounded-full text-[0.9rem] font-extrabold">
+              Lv.${lv.id} ${lv.name}
+            </span>
+          </div>
+
+          <h2 class="text-[1.3rem] font-extrabold text-[#0A2536] mb-3.5 break-keep tracking-tight">${todayPair[1]}</h2>
+
+          <div class="bg-gradient-to-br from-[#F0F9FC] to-[#E4F3F8] rounded-2xl p-4 mb-4 border border-[#CBE4ED]">
+            <div class="inline-flex items-center gap-1.5 text-[0.88rem] font-extrabold text-[#09637C] mb-1.5">
+              <span>💡 감각 큐 · ${cue[1]}</span>
+            </div>
+            <p class="feel-cue-text">“${cue[2]}”</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="navigate('card', '${todayPair[0]}', 'dry')" class="btn-touch btn-primary-grad px-3">
+              🏃 지상 시작
+            </button>
+            <button type="button" onclick="navigate('card', '${todayPair[0]}', 'ice')" class="btn-touch btn-accent-grad px-3">
+              ⛸️ 빙상 기록
+            </button>
+          </div>
+        </section>
+
+        ${activeRx ? `
+          <section class="card-box p-5 border-2 border-[#E4572E] bg-gradient-to-br from-[#FFF9F7] to-[#FFF1EC] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-3.5 py-1 rounded-full bg-[#E4572E] text-white text-[0.88rem] font-extrabold">🩺 오늘의 처방</span>
+              <button type="button" onclick="clearActiveClinicRx()" class="btn-touch min-w-[52px] px-3 bg-white/80 text-[0.88rem] font-bold text-[#3A5968]">닫기</button>
+            </div>
+            <div class="text-[1.08rem] font-extrabold text-[#0A2536] break-keep">${activeRx.symptom} → ${activeRx.cause}</div>
+            <div class="bg-white/95 rounded-2xl p-3.5 border border-[#F3D5CC] space-y-2 text-[0.95rem]">
+              <div><strong class="text-[#0B7490]">🏃 지상:</strong> ${activeRx.dryRx}</div>
+              <div><strong class="text-[#E4572E]">⛸️ 빙상:</strong> ${activeRx.iceRx}</div>
+            </div>
+            ${activeRx.pairId ? `
+              <button type="button" onclick="navigate('card', '${activeRx.pairId}')" class="btn-touch w-full bg-white border-2 border-[#E4572E] text-[#E4572E]">
+                관련 훈련 카드(${activeRx.pairId}) 열기 →
+              </button>
+            ` : ''}
+          </section>
+        ` : ''}
+
+        <section class="grid grid-cols-3 gap-2.5">
+          <button type="button" onclick="navigate('clinic')" class="btn-touch card-box text-[#0A2536] flex-col py-3 px-1 hover:border-[#0E84A3]">
+            <span class="w-10 h-10 rounded-2xl bg-[#E6F5F9] flex items-center justify-center text-xl mb-1" aria-hidden="true">🩺</span>
+            <span class="text-[0.92rem] font-extrabold">감각 클리닉</span>
+          </button>
+          <button type="button" onclick="navigate('lean')" class="btn-touch card-box text-[#0A2536] flex-col py-3 px-1 hover:border-[#0E84A3]">
+            <span class="w-10 h-10 rounded-2xl bg-[#E6F5F9] flex items-center justify-center text-xl mb-1" aria-hidden="true">📐</span>
+            <span class="text-[0.92rem] font-extrabold">린 계산</span>
+          </button>
+          <button type="button" onclick="navigate('rhythm')" class="btn-touch card-box text-[#0A2536] flex-col py-3 px-1 hover:border-[#0E84A3]">
+            <span class="w-10 h-10 rounded-2xl bg-[#E6F5F9] flex items-center justify-center text-xl mb-1" aria-hidden="true">🎵</span>
+            <span class="text-[0.92rem] font-extrabold">리듬 3분</span>
+          </button>
+        </section>
+
+        <section class="card-box p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-[1.12rem] font-extrabold text-[#0A2536]">16개 감각 큐를 익히고 스탬프 찍기</h3>
+            <span class="px-2.5 py-0.5 rounded-full bg-[#E4F3F8] text-[0.9rem] font-extrabold text-[#09637C]">${seenCueIds.size} / 16</span>
+          </div>
+          <p class="text-[0.88rem] text-[#3A5968] mb-3.5">원하는 큐 버튼을 눌러 훈련 카드로 바로 도전해 보세요.</p>
+          <div class="grid grid-cols-4 gap-2">
+            ${stampHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function openCueChallenge(cueId) {
+      if (cueId === 'C9') {
+        showToast('C9는 린 계산기에서 코너 기울기와 하중 원리를 직접 실험해 보세요!');
+        navigate('lean');
+        return;
+      }
+      const matchedPairs = PAIRS.filter(p => p[3] === cueId);
+      if (!matchedPairs.length) {
+        navigate('curriculum');
+        return;
+      }
+      // 아직 완료하지 않은 첫 번째 쌍을 우선 열고, 모두 완료했으면 첫 쌍으로 이동
+      const targetPair = matchedPairs.find(p => getPairStatus(p[0]) !== 'done') || matchedPairs[0];
+      navigate('card', targetPair[0]);
+    }
+
+    function clearActiveClinicRx() {
+      appState.sessions = (appState.sessions || []).filter(s => !(s && s.type === 'clinic_rx'));
+      saveState();
+      render();
+    }
+
+    // --- ② 커리큘럼 화면 ---
+    function renderCurriculum() {
+      const metMotions = new Set();
+      PAIRS.forEach(p => {
+        if (getPairStatus(p[0]) !== 'todo' && p[4] !== '-') {
+          p[4].split('·').forEach(num => {
+            const clean = num.trim();
+            if (clean) metMotions.add(clean);
+          });
+        }
+      });
+      const motionPct = Math.min(100, Math.round((metMotions.size / 36) * 100));
+
+      const levelsHtml = LEVELS.map(lv => {
+        const levelPairs = PAIRS.filter(p => p[2] === lv.id);
+        const cardsHtml = levelPairs.map(p => {
+          const cue = getCueById(p[3]);
+          const status = getPairStatus(p[0]);
+          let badgeHtml = `<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#EDF4F7] text-[#4A6B7A]">미시작</span>`;
+          let cardBorder = 'border-[#DCEBEF] bg-white';
+
+          if (status === 'done') {
+            badgeHtml = `<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#1E8E5A] text-white">완료 ✓</span>`;
+            cardBorder = 'border-[#1E8E5A] bg-[#F3FBF7]';
+          } else if (status === 'progress') {
+            badgeHtml = `<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#FFF1EC] text-[#E4572E]">진행중</span>`;
+            cardBorder = 'border-[#E4572E] bg-white';
+          }
+
+          return `
+            <button type="button" onclick="navigate('card', '${p[0]}')" class="w-full text-left rounded-[20px] p-4 border-2 ${cardBorder} shadow-sm active:scale-[0.99] transition">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-[#0E7C99]">${p[0]}</span>
+                  <span class="text-[15px] font-bold px-2.5 py-0.5 rounded-lg bg-[#E8F4F8] text-[#0B2A3B]">연맹 ${p[4]}</span>
+                </div>
+                ${badgeHtml}
+              </div>
+              <div class="text-[19px] font-extrabold text-[#0B2A3B] mb-1">${p[1]}</div>
+              <div class="text-[16px] text-[#4A6B7A] font-medium">큐 ${cue[0]} · ${cue[1]}</div>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <section class="space-y-3 pt-2">
+            <div class="card-box p-4 bg-white border-l-8 border-l-[#0E7C99]">
+              <div class="flex items-center justify-between mb-1">
+                <h2 class="text-[21px] font-extrabold text-[#0B2A3B]">Lv.${lv.id} ${lv.name}</h2>
+                <span class="text-[16px] font-bold text-[#0E7C99] bg-[#E6F4F8] px-3 py-1 rounded-full">${lv.weeks}</span>
+              </div>
+              <p class="text-[17px] font-bold text-[#0E7C99] mb-1.5">${lv.tag}</p>
+              <p class="text-[16px] text-[#0B2A3B] mb-2">${lv.goal}</p>
+              <div class="bg-[#F2FAFC] rounded-xl p-3 text-[16px] text-[#4A6B7A]">
+                <strong class="text-[#0B2A3B]">통과 기준:</strong> ${lv.pass}
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      return `
+        <header class="pt-2">
+          <h1 class="text-[24px] font-extrabold text-[#0B2A3B] mb-3">12주 커리큘럼</h1>
+          <div class="card-box p-4">
+            <div class="flex justify-between items-center mb-2">
+              <span class="font-bold text-[#0B2A3B]">대한빙상경기연맹 기초 36동작</span>
+              <span class="font-extrabold text-[#0E7C99]">${metMotions.size} / 36개 만났어요</span>
+            </div>
+            <div class="w-full h-3.5 bg-[#E1F1F6] rounded-full overflow-hidden">
+              <div class="h-full bg-[#1E8E5A] rounded-full transition-all" style="width:${motionPct}%"></div>
+            </div>
+          </div>
+        </header>
+        <div class="space-y-5">
+          ${levelsHtml}
+        </div>
+      `;
+    }
+
+    // --- ③ 훈련 카드 화면 ---
+    function renderTrainingCard() {
+      const pair = getPairById(currentRoute.pairId);
+      const pid = pair[0];
+      const cue = getCueById(pair[3]);
+      const lv = LEVELS.find(l => l.id === pair[2]);
+      const video = VIDEOS[pair[8]];
+
+      if (!appState.checks[pid]) {
+        appState.checks[pid] = { dry: false, ice: false, list: [false, false, false], date: "" };
+      }
+      const chk = appState.checks[pid];
+      const savedMetricVal = getLatestMetricValue(pid);
+      const isDone = getPairStatus(pid) === 'done';
+
+      const checkLabels = [
+        "자세가 유지됐다",
+        "흔한 실수 없이 했다",
+        "측정값을 기록했다"
+      ];
+
+      const checkListHtml = checkLabels.map((label, idx) => {
+        const checked = !!chk.list[idx];
+        return `
+          <button type="button" onclick="togglePairCheck('${pid}', ${idx})"
+            class="w-full min-h-[54px] px-4 py-3 rounded-2xl border-2 flex items-center gap-3 text-left transition ${checked ? 'bg-[#F0FAF5] border-[#1E8E5A] text-[#0B2A3B]' : 'bg-white border-[#D3E6ED] text-[#0B2A3B]'}">
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-lg font-extrabold shrink-0 ${checked ? 'bg-[#1E8E5A] text-white' : 'border-2 border-[#4A6B7A] text-transparent'}">✓</span>
+            <span class="text-[17px] font-bold">${label}</span>
+          </button>
+        `;
+      }).join('');
+
+      const checkedCount = chk.list.filter(Boolean).length;
+      let coachMsg = "";
+      if (checkedCount === 3) {
+        coachMsg = "오늘 감각이 숫자로 남았습니다. 다음엔 속도를 10% 올려 같은 감각을 유지해 보세요.";
+      } else if (checkedCount === 2) {
+        coachMsg = "감각은 잡혔고 숫자가 아직입니다. 내일은 지상 드릴만 2세트 더 하고 오세요.";
+      } else {
+        coachMsg = "오늘은 여기까지. 미끄러짐은 힘 부족이 아니라 각도 문제일 수 있습니다.";
+      }
+
+      const drySteps = pair[5].split(',').map(s => s.trim());
+      const iceSteps = pair[6].split(',').map(s => s.trim());
+
+      return `
+        <header class="pt-1 flex items-center justify-between gap-2">
+          <button type="button" onclick="navigate('curriculum')" class="btn-touch bg-white border border-[#CFE3EA] px-4 text-[#0B2A3B]">
+            ← 목록
+          </button>
+          <div class="flex items-center gap-1.5 flex-wrap justify-end">
+            <span class="px-3 py-1 rounded-full bg-[#0E7C99] text-white text-[15px] font-extrabold">${pid}</span>
+            <span class="px-3 py-1 rounded-full bg-white border border-[#CFE3EA] text-[#0B2A3B] text-[15px] font-bold">Lv.${lv.id} ${lv.name}</span>
+            <span class="px-3 py-1 rounded-full bg-[#E6F4F8] text-[#0E7C99] text-[15px] font-bold">연맹 ${pair[4]}</span>
+          </div>
+        </header>
+
+        <div class="flex items-center justify-between">
+          <h1 class="text-[23px] font-extrabold text-[#0B2A3B]">${pair[1]}</h1>
+          ${isDone ? '<span class="px-3 py-1 rounded-full bg-[#1E8E5A] text-white text-[15px] font-extrabold">완료됨 ✓</span>' : ''}
+        </div>
+
+        <section class="card-box p-5 border-2 border-[#0E7C99]">
+          <div class="text-[16px] font-extrabold text-[#0E7C99] mb-2">감각 큐 · ${cue[1]}</div>
+          <p class="feel-cue-text">“${cue[2]}”</p>
+        </section>
+
+        <section class="rounded-[20px] bg-[#E8F1F4] p-4 border border-[#D1E3E9]">
+          <div class="text-[15px] font-extrabold text-[#4A6B7A] mb-1">오늘의 가설</div>
+          <p class="text-[17px] font-bold text-[#0B2A3B]">${cue[3]}</p>
+        </section>
+
+        <section class="card-box overflow-hidden">
+          <button type="button" onclick="toggleScienceBox()" class="w-full min-h-[54px] px-5 py-3 flex items-center justify-between text-left font-extrabold text-[#0E7C99]">
+            <span>🔬 과학 원리 펼치기</span>
+            <span id="science-arrow" class="text-xl">▼</span>
+          </button>
+          <div id="science-body" class="hidden px-5 pb-5 pt-1 border-t border-[#E6F2F6] space-y-2.5">
+            <p class="text-[17px] text-[#0B2A3B]">${cue[4]}</p>
+            <div class="bg-[#F2FAFC] rounded-xl px-4 py-2.5 font-extrabold text-[#0E7C99] text-[17px]">
+              핵심 수치: ${cue[5]}
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-dry" class="card-box p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-[#E6F4F8] text-[#0E7C99] font-extrabold text-[16px]">1단계 · 지상훈련</span>
+            <span class="text-[16px] font-bold text-[#4A6B7A]">예상 10~15분</span>
+          </div>
+          <h2 class="text-[20px] font-extrabold text-[#0B2A3B]">${pair[5]}</h2>
+          <ul class="space-y-1.5 text-[17px] text-[#0B2A3B] list-disc pl-5">
+            ${drySteps.map(step => `<li>${step}</li>`).join('')}
+            <li>감각 큐(“${cue[1]}”)를 떠올리며 천천히 반복합니다.</li>
+          </ul>
+          <button type="button" onclick="navigate('rhythm')" class="btn-touch w-full bg-[#E6F4F8] text-[#0E7C99] border border-[#B8DCE7]">
+            ⏱️ 리듬랩으로 시작
+          </button>
+        </section>
+
+        <section id="sec-ice" class="card-box p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-[#FFF0EB] text-[#E4572E] font-extrabold text-[16px]">2단계 · 빙상훈련</span>
+            <span class="text-[16px] font-bold text-[#4A6B7A]">링크 실습</span>
+          </div>
+          <h2 class="text-[20px] font-extrabold text-[#0B2A3B]">${pair[6]}</h2>
+          <ul class="space-y-1.5 text-[17px] text-[#0B2A3B] list-disc pl-5">
+            ${iceSteps.map(step => `<li>${step}</li>`).join('')}
+            <li>훈련 후 아래 3가지 항목을 직접 점검합니다.</li>
+          </ul>
+          <div class="space-y-2.5 pt-2">
+            ${checkListHtml}
+          </div>
+        </section>
+
+        <section class="card-box p-5 space-y-3">
+          <div class="text-[16px] font-extrabold text-[#0E7C99]">측정값 기록</div>
+          <label for="metric-input" class="block text-[19px] font-extrabold text-[#0B2A3B]">${pair[7]}</label>
+          <div class="flex items-center gap-2.5">
+            <input id="metric-input" type="number" step="any" inputmode="decimal"
+              value="${savedMetricVal}"
+              placeholder="숫자 입력"
+              class="w-full h-[56px] px-4 rounded-2xl border-2 border-[#B9D8E2] bg-[#F2FAFC] text-[24px] font-extrabold text-[#0B2A3B] focus:outline-none focus:border-[#0E7C99]">
+            <span class="text-[17px] font-bold text-[#4A6B7A] shrink-0">${pair[7]}</span>
+          </div>
+          <button type="button" onclick="savePairMetric('${pid}')" class="btn-touch w-full bg-[#1E8E5A] text-white">
+            💾 저장하기
+          </button>
+        </section>
+
+        ${currentRoute.savedFlag ? `
+          <section class="rounded-[20px] bg-[#0B2A3B] text-white p-5 space-y-1.5 shadow-md">
+            <div class="text-[15px] font-bold text-[#7AD3EA]">한 문장 코치</div>
+            <p class="text-[18px] font-bold leading-snug">${coachMsg}</p>
+          </section>
+        ` : ''}
+
+        <section class="rounded-[20px] bg-[#FFF2EE] border-2 border-[#E4572E] p-5 space-y-1.5">
+          <div class="text-[16px] font-extrabold text-[#E4572E]">⚠️ 흔한 실수</div>
+          <p class="text-[17px] font-bold text-[#0B2A3B]">${cue[6]}</p>
+        </section>
+
+        ${video ? `
+          <section class="card-box p-5 space-y-3">
+            <div class="text-[15px] font-extrabold text-[#0E7C99]">참고 영상</div>
+            <h3 class="text-[19px] font-extrabold text-[#0B2A3B]">${video[0]}</h3>
+            <div class="text-[16px] font-bold text-[#4A6B7A]">${video[1]}</div>
+            <div class="bg-[#F2FAFC] rounded-xl p-3 text-[16px] text-[#0B2A3B]">
+              <strong>시청 포인트:</strong> ${video[3]}
+            </div>
+            <a href="${video[2]}" target="_blank" rel="noopener noreferrer" class="btn-touch w-full bg-[#0E7C99] text-white no-underline">
+              ▶ 유튜브에서 열기
+            </a>
+          </section>
+        ` : ''}
+      `;
+    }
+
+    function toggleScienceBox() {
+      const body = document.getElementById('science-body');
+      const arrow = document.getElementById('science-arrow');
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      body.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '▲' : '▼';
+    }
+
+    function togglePairCheck(pid, idx) {
+      if (!appState.checks[pid]) {
+        appState.checks[pid] = { dry: false, ice: false, list: [false, false, false], date: "" };
+      }
+      const chk = appState.checks[pid];
+      chk.list[idx] = !chk.list[idx];
+      chk.ice = chk.list.some(Boolean);
+      chk.date = getTodayISO();
+
+      if (getPairStatus(pid) === 'done') {
+        updateStreakOnComplete();
+      }
+      saveState();
+      render();
+    }
+
+    function savePairMetric(pid) {
+      const input = document.getElementById('metric-input');
+      if (!input) return;
+      const valStr = input.value.trim();
+      if (valStr === "" || isNaN(Number(valStr))) {
+        showToast("측정값을 숫자로 입력해 주세요.");
+        input.focus();
+        return;
+      }
+      const pair = getPairById(pid);
+      const today = getTodayISO();
+
+      appState.metrics.push({
+        pairId: pid,
+        value: Number(valStr),
+        unit: pair[7],
+        date: today
+      });
+
+      if (!appState.checks[pid]) {
+        appState.checks[pid] = { dry: false, ice: false, list: [false, false, false], date: today };
+      }
+      appState.checks[pid].date = today;
+
+      if (getPairStatus(pid) === 'done') {
+        updateStreakOnComplete();
+        showToast("훈련 완료! 연속 훈련일이 갱신되었습니다.");
+      } else {
+        showToast("측정값이 저장되었습니다. 체크 3개를 모두 채우면 완료됩니다.");
+      }
+
+      saveState();
+      currentRoute.savedFlag = true;
+      render();
+    }
+
+    // --- ④ 린 계산기 화면 (확장) ---
+    function renderLeanCalc() {
+      const res = calcLean(leanParams.v, leanParams.r, leanParams.m);
+      const comment = getLeanComment(res.theta);
+      const isSpeedMode = leanParams.mode === 'speed';
+
+      return `
+        <header class="pt-1">
+          <h1 class="text-[24px] font-extrabold text-[#0B2A3B]">린 계산기</h1>
+          <p class="text-[17px] text-[#4A6B7A]">내 속도에서 얼마나 기울여야 하는지 확인합니다.</p>
+        </header>
+
+        <section class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="setLeanMode('speed')"
+            class="btn-touch border-2 ${isSpeedMode ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-white text-[#0B2A3B] border-[#CFE3EA]'}">
+            속도로 계산
+          </button>
+          <button type="button" onclick="setLeanMode('lap')"
+            class="btn-touch border-2 ${!isSpeedMode ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-white text-[#0B2A3B] border-[#CFE3EA]'}">
+            내 랩타임으로
+          </button>
+        </section>
+
+        <section class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="applyLeanPreset(20)" class="btn-touch bg-white border border-[#B9D8E2] text-[#0B2A3B] text-[15px] px-1">
+            초보 20km/h
+          </button>
+          <button type="button" onclick="applyLeanPreset(35)" class="btn-touch bg-white border border-[#B9D8E2] text-[#0B2A3B] text-[15px] px-1">
+            중급 35km/h
+          </button>
+          <button type="button" onclick="applyLeanPreset(45)" class="btn-touch bg-white border border-[#B9D8E2] text-[#0B2A3B] text-[15px] px-1">
+            엘리트 45km/h
+          </button>
+        </section>
+
+        <div id="lean-warn-badge" class="${res.load > 2.6 ? '' : 'hidden'} rounded-[20px] bg-[#FFF0EB] border-2 border-[#E4572E] p-4 flex items-center gap-3">
+          <span class="text-2xl shrink-0">⚠️</span>
+          <p class="text-[17px] font-extrabold text-[#E4572E] leading-snug">이 조합은 엘리트도 힘듭니다. 반경을 키우세요.</p>
+        </div>
+
+        <section class="grid grid-cols-1 gap-3">
+          <div class="card-box p-4 flex flex-col items-center">
+            <div class="w-full flex justify-between items-center mb-2">
+              <span class="text-[16px] font-extrabold text-[#0E7C99]">정면도 (힘의 벡터와 기울기)</span>
+              <span id="lbl-theta-front" class="text-[16px] font-bold text-[#4A6B7A]">기울기 ${res.theta.toFixed(1)}°</span>
+            </div>
+            <svg id="lean-front-svg" viewBox="0 0 320 220" class="w-full max-w-[340px] h-auto bg-[#F2FAFC] rounded-2xl border border-[#D4E8EF]">
+              ${buildLeanFrontViewSvg(leanParams.v, leanParams.r, leanParams.m)}
+            </svg>
+          </div>
+
+          <div class="card-box p-4 flex flex-col items-center">
+            <div class="w-full flex justify-between items-center mb-2">
+              <span class="text-[16px] font-extrabold text-[#0E7C99]">코너 상면도 (위에서 본 모습)</span>
+              <span id="lbl-r-top" class="text-[16px] font-bold text-[#4A6B7A]">반경 ${leanParams.r.toFixed(1)}m</span>
+            </div>
+            <svg id="lean-svg" viewBox="0 0 320 210" class="w-full max-w-[340px] h-auto bg-[#F2FAFC] rounded-2xl border border-[#D4E8EF]">
+              ${buildLeanTopViewSvg(leanParams.v, leanParams.r)}
+            </svg>
+          </div>
+        </section>
+
+        <section class="rounded-[20px] bg-[#0B2A3B] text-white p-4">
+          <div class="text-[15px] font-bold text-[#7AD3EA] mb-1">현재 각도 진단</div>
+          <p id="lean-comment" class="text-[19px] font-extrabold leading-snug">${comment}</p>
+        </section>
+
+        <section class="grid grid-cols-2 gap-3">
+          <div class="card-box p-4 text-center">
+            <div class="text-[16px] font-bold text-[#4A6B7A] mb-1">기울기 (수직 기준)</div>
+            <div class="big-num text-[#0E7C99]"><span id="val-theta">${res.theta.toFixed(1)}</span><span class="text-[22px]">°</span></div>
+          </div>
+          <div class="card-box p-4 text-center">
+            <div class="text-[16px] font-bold text-[#4A6B7A] mb-1">지면각 (얼음 기준)</div>
+            <div class="big-num text-[#0B2A3B]"><span id="val-ground">${res.ground.toFixed(1)}</span><span class="text-[22px]">°</span></div>
+          </div>
+          <div class="card-box p-4 text-center">
+            <div class="text-[16px] font-bold text-[#4A6B7A] mb-1">하중배수</div>
+            <div class="big-num text-[#E4572E]"><span id="val-load">${res.load.toFixed(2)}</span><span class="text-[22px]">배</span></div>
+          </div>
+          <div class="card-box p-4 text-center">
+            <div class="text-[16px] font-bold text-[#4A6B7A] mb-1">구심력</div>
+            <div class="big-num text-[#1E8E5A]"><span id="val-force">${Math.round(res.forceKgf)}</span><span class="text-[20px]">kgf</span></div>
+          </div>
+        </section>
+
+        <section class="card-box p-5 space-y-5">
+          ${!isSpeedMode ? `
+            <div class="bg-[#E6F4F8] rounded-2xl p-4 border border-[#B8DCE7] space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <label for="input-lap" class="font-extrabold text-[#0B2A3B]">111m 랩타임 (초)</label>
+                <div class="flex items-center gap-2">
+                  <input id="input-lap" type="number" min="7.3" max="80" step="0.1" inputmode="decimal"
+                    value="${leanParams.lapSec}" oninput="onLapTimeInput()"
+                    class="w-[110px] h-[52px] px-3 rounded-2xl border-2 border-[#0E7C99] bg-white text-[22px] font-extrabold text-center text-[#0B2A3B]">
+                  <span class="font-bold text-[#0B2A3B]">초</span>
+                </div>
+              </div>
+              <p class="text-[15px] text-[#4A6B7A]">공식: 속도 = 111.12 ÷ 랩타임(초) → 아래 슬라이더에 자동 반영됩니다.</p>
+            </div>
+          ` : ''}
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="slider-v" class="font-extrabold text-[#0B2A3B]">주행 속도</label>
+              <span class="text-[22px] font-extrabold text-[#0E7C99]"><span id="lbl-v">${leanParams.v}</span> km/h</span>
+            </div>
+            <input id="slider-v" type="range" min="5" max="55" step="1" value="${leanParams.v}" oninput="onLeanInput()">
+            <div class="flex justify-between text-[15px] text-[#4A6B7A] mt-1">
+              <span>5 km/h</span>
+              <span>35 km/h</span>
+              <span>55 km/h</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="slider-r" class="font-extrabold text-[#0B2A3B]">코너 반경</label>
+              <span class="text-[22px] font-extrabold text-[#0E7C99]"><span id="lbl-r">${leanParams.r.toFixed(1)}</span> m</span>
+            </div>
+            <input id="slider-r" type="range" min="6" max="20" step="0.5" value="${leanParams.r}" oninput="onLeanInput()">
+            <div class="flex justify-between text-[15px] text-[#4A6B7A] mt-1">
+              <span>6m (급코너)</span>
+              <span>8.5m (표준)</span>
+              <span>20m (완만)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1 border-t border-[#E6F2F6]">
+            <label for="input-m" class="font-extrabold text-[#0B2A3B]">내 체중 (40~110kg)</label>
+            <div class="flex items-center gap-2">
+              <input id="input-m" type="number" min="40" max="110" step="1" value="${leanParams.m}" oninput="onLeanInput()"
+                class="w-[100px] h-[52px] px-3 rounded-2xl border-2 border-[#B9D8E2] bg-[#F2FAFC] text-[22px] font-extrabold text-center text-[#0B2A3B]">
+              <span class="font-bold text-[#4A6B7A]">kg</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function setLeanMode(mode) {
+      leanParams.mode = mode;
+      if (mode === 'lap') {
+        leanParams.lapSec = Number((111.12 / leanParams.v).toFixed(1));
+      }
+      render();
+    }
+
+    function applyLeanPreset(targetV) {
+      leanParams.v = targetV;
+      leanParams.r = Number(appState.profile.defaultRadius) || 8.5;
+      leanParams.lapSec = Number((111.12 / targetV).toFixed(1));
+      render();
+    }
+
+    function onLapTimeInput() {
+      const lapEl = document.getElementById('input-lap');
+      if (!lapEl) return;
+      const sec = Number(lapEl.value);
+      if (!sec || sec <= 0) return;
+      leanParams.lapSec = sec;
+      let calcV = Math.round(111.12 / sec);
+      if (calcV < 5) calcV = 5;
+      if (calcV > 55) calcV = 55;
+      leanParams.v = calcV;
+
+      const sliderV = document.getElementById('slider-v');
+      if (sliderV) sliderV.value = calcV;
+      onLeanInput(true);
+    }
+
+    function buildLeanFrontViewSvg(v, r, m) {
+      const res = calcLean(v, r, m);
+      const thetaRad = (res.theta * Math.PI) / 180;
+
+      const groundY = 182;
+      const footX = 215;
+      const footY = groundY;
+      const bodyLen = 105;
+
+      const headX = footX - bodyLen * Math.sin(thetaRad);
+      const headY = footY - bodyLen * Math.cos(thetaRad);
+      const comX = footX - (bodyLen * 0.56) * Math.sin(thetaRad);
+      const comY = footY - (bodyLen * 0.56) * Math.cos(thetaRad);
+
+      const gPx = 44;
+      const cPx = Math.min(115, gPx * Math.tan(thetaRad));
+
+      const gEndX = comX;
+      const gEndY = comY + gPx;
+
+      const cEndX = comX + cPx;
+      const cEndY = comY;
+
+      const resEndX = comX + cPx;
+      const resEndY = comY + gPx;
+
+      const tToGround = (groundY - comY) / gPx;
+      const groundHitX = comX + cPx * tToGround;
+      const isOutOfSupport = Math.abs(groundHitX - footX) > 14;
+      const resColor = isOutOfSupport ? '#E4572E' : '#1E8E5A';
+
+      return `
+        <defs>
+          <marker id="arr-g" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#0B2A3B" />
+          </marker>
+          <marker id="arr-cf" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="#0E7C99" />
+          </marker>
+          <marker id="arr-res" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="${resColor}" />
+          </marker>
+        </defs>
+
+        <line x1="20" y1="${groundY}" x2="300" y2="${groundY}" stroke="#9BBAC6" stroke-width="3" />
+        <text x="26" y="${groundY + 18}" font-size="12" font-weight="800" fill="#0E7C99">← 코너 안쪽</text>
+        <text x="235" y="${groundY + 18}" font-size="12" font-weight="700" fill="#4A6B7A">바깥쪽 →</text>
+
+        <line x1="${footX}" y1="${footY}" x2="${footX}" y2="48" stroke="#9BBAC6" stroke-width="1.5" stroke-dasharray="4,4" />
+        <text x="${footX - 36}" y="42" font-size="13" font-weight="800" fill="#0E7C99">${res.theta.toFixed(1)}°</text>
+
+        <line x1="${footX - 14}" y1="${groundY}" x2="${footX + 14}" y2="${groundY}" stroke="#0B2A3B" stroke-width="6" stroke-linecap="round" />
+
+        <line x1="${footX}" y1="${footY}" x2="${headX}" y2="${headY}" stroke="#0B2A3B" stroke-width="7" stroke-linecap="round" />
+        <circle cx="${headX}" cy="${headY}" r="9" fill="#0B2A3B" />
+
+        <line x1="${gEndX}" y1="${gEndY}" x2="${resEndX}" y2="${resEndY}" stroke="#9BBAC6" stroke-width="1.5" stroke-dasharray="3,3" />
+        <line x1="${cEndX}" y1="${cEndY}" x2="${resEndX}" y2="${resEndY}" stroke="#9BBAC6" stroke-width="1.5" stroke-dasharray="3,3" />
+
+        <line x1="${comX}" y1="${comY}" x2="${gEndX}" y2="${gEndY}" stroke="#0B2A3B" stroke-width="3" marker-end="url(#arr-g)" />
+        <text x="${gEndX - 32}" y="${gEndY + 4}" font-size="12" font-weight="800" fill="#0B2A3B">중력</text>
+
+        <line x1="${comX}" y1="${comY}" x2="${cEndX}" y2="${cEndY}" stroke="#0E7C99" stroke-width="3" marker-end="url(#arr-cf)" />
+        <text x="${Math.min(268, cEndX + 4)}" y="${cEndY - 5}" font-size="12" font-weight="800" fill="#0E7C99">원심력</text>
+
+        <line x1="${comX}" y1="${comY}" x2="${resEndX}" y2="${resEndY}" stroke="${resColor}" stroke-width="4" marker-end="url(#arr-res)" />
+        <text x="${Math.min(272, resEndX + 4)}" y="${resEndY + 12}" font-size="12" font-weight="800" fill="${resColor}">합력</text>
+
+        <circle cx="${comX}" cy="${comY}" r="7" fill="#E4572E" stroke="#FFFFFF" stroke-width="2.5" />
+      `;
+    }
+
+    function buildLeanTopViewSvg(v, r) {
+      const cx = 75;
+      const cy = 175;
+      const pxR = 58 + ((r - 6) / 14) * 67;
+
+      const angle = -Math.PI / 4;
+      const sx = cx + pxR * Math.cos(angle);
+      const sy = cy + pxR * Math.sin(angle);
+
+      const speedRatio = (v - 5) / 50;
+      const tanLen = 36 + speedRatio * 34;
+      const centLen = 28 + speedRatio * 38;
+
+      const tx = Math.sin(angle);
+      const ty = -Math.cos(angle);
+      const tEndX = sx + tx * tanLen;
+      const tEndY = sy + ty * tanLen;
+
+      const rx = -Math.cos(angle);
+      const ry = -Math.sin(angle);
+      const cEndX = sx + rx * centLen;
+      const cEndY = sy + ry * centLen;
+
+      return `
+        <defs>
+          <marker id="arrow-tan" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#0E7C99" />
+          </marker>
+          <marker id="arrow-cent" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#E4572E" />
+          </marker>
+        </defs>
+
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#4A6B7A" />
+        <text x="${cx - 18}" y="${cy + 20}" font-size="13" font-weight="700" fill="#4A6B7A">코너 중심</text>
+        <line x1="${cx}" y1="${cy}" x2="${sx}" y2="${sy}" stroke="#9BBAC6" stroke-width="2" stroke-dasharray="5,5" />
+
+        <path d="M ${cx + pxR} ${cy} A ${pxR} ${pxR} 0 0 0 ${cx} ${cy - pxR}"
+              fill="none" stroke="#0E7C99" stroke-width="5" stroke-linecap="round" opacity="0.35" />
+
+        <line x1="${sx}" y1="${sy}" x2="${tEndX}" y2="${tEndY}"
+              stroke="#0E7C99" stroke-width="4" marker-end="url(#arrow-tan)" />
+        <text x="${tEndX - 54}" y="${tEndY - 8}" font-size="13" font-weight="800" fill="#0E7C99">진행방향</text>
+
+        <line x1="${sx}" y1="${sy}" x2="${cEndX}" y2="${cEndY}"
+              stroke="#E4572E" stroke-width="4" marker-end="url(#arrow-cent)" />
+        <text x="${cEndX - 10}" y="${cEndY + 18}" font-size="13" font-weight="800" fill="#E4572E">구심력</text>
+
+        <circle cx="${sx}" cy="${sy}" r="10" fill="#0B2A3B" stroke="#FFFFFF" stroke-width="3" />
+      `;
+    }
+
+    function onLeanInput(fromLap = false) {
+      const vEl = document.getElementById('slider-v');
+      const rEl = document.getElementById('slider-r');
+      const mEl = document.getElementById('input-m');
+      if (!vEl || !rEl || !mEl) return;
+
+      leanParams.v = Number(vEl.value);
+      leanParams.r = Number(rEl.value);
+      let mVal = Number(mEl.value);
+      if (isNaN(mVal) || mVal < 40) mVal = 40;
+      if (mVal > 110) mVal = 110;
+      leanParams.m = mVal;
+
+      if (!fromLap && leanParams.mode === 'lap') {
+        leanParams.lapSec = Number((111.12 / leanParams.v).toFixed(1));
+        const lapInput = document.getElementById('input-lap');
+        if (lapInput) lapInput.value = leanParams.lapSec;
+      }
+
+      const res = calcLean(leanParams.v, leanParams.r, leanParams.m);
+      document.getElementById('lbl-v').textContent = leanParams.v;
+      document.getElementById('lbl-r').textContent = leanParams.r.toFixed(1);
+      const topR = document.getElementById('lbl-r-top');
+      if (topR) topR.textContent = `반경 ${leanParams.r.toFixed(1)}m`;
+      const frontTheta = document.getElementById('lbl-theta-front');
+      if (frontTheta) frontTheta.textContent = `기울기 ${res.theta.toFixed(1)}°`;
+
+      document.getElementById('val-theta').textContent = res.theta.toFixed(1);
+      document.getElementById('val-ground').textContent = res.ground.toFixed(1);
+      document.getElementById('val-load').textContent = res.load.toFixed(2);
+      document.getElementById('val-force').textContent = Math.round(res.forceKgf);
+      document.getElementById('lean-comment').textContent = getLeanComment(res.theta);
+      document.getElementById('lean-svg').innerHTML = buildLeanTopViewSvg(leanParams.v, leanParams.r);
+
+      const frontSvg = document.getElementById('lean-front-svg');
+      if (frontSvg) frontSvg.innerHTML = buildLeanFrontViewSvg(leanParams.v, leanParams.r, leanParams.m);
+
+      const warnBadge = document.getElementById('lean-warn-badge');
+      if (warnBadge) {
+        if (res.load > 2.6) warnBadge.classList.remove('hidden');
+        else warnBadge.classList.add('hidden');
+      }
+    }
+
+    // --- ⑤ 리듬랩 (지상훈련 메트로놈) ---
+    function getCurrentRhythmPreset() {
+      return RHYTHM_PRESETS.find(p => p.id === rhythmState.presetId) || RHYTHM_PRESETS[0];
+    }
+
+    function startRhythm() {
+      if (rhythmState.running) return;
+      if (rhythmState.completed) {
+        const preset = getCurrentRhythmPreset();
+        rhythmState.completed = false;
+        rhythmState.setNum = 1;
+        rhythmState.phase = 'work';
+        rhythmState.beatTick = 0;
+        rhythmState.remainingSec = getInitialPresetSec(preset);
+      }
+      rhythmState.running = true;
+      rhythmState.paused = false;
+
+      // 사용자 제스처 시점에 AudioContext 활성화
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+
+      executeRhythmBeat();
+      restartRhythmTicker();
+      if (currentRoute.page === 'rhythm') render();
+    }
+
+    function pauseRhythm() {
+      if (!rhythmState.running) return;
+      rhythmState.running = false;
+      rhythmState.paused = true;
+      rhythmState.phaseLabel = '일시정지';
+      if (rhythmState.timerId) {
+        clearInterval(rhythmState.timerId);
+        rhythmState.timerId = null;
+      }
+      if (currentRoute.page === 'rhythm') render();
+    }
+
+    function stopRhythm(silent = false) {
+      rhythmState.running = false;
+      rhythmState.paused = false;
+      rhythmState.completed = false;
+      if (rhythmState.timerId) {
+        clearInterval(rhythmState.timerId);
+        rhythmState.timerId = null;
+      }
+      const preset = getCurrentRhythmPreset();
+      rhythmState.setNum = 1;
+      rhythmState.phase = 'work';
+      rhythmState.phaseLabel = '준비됨';
+      rhythmState.beatTick = 0;
+      rhythmState.remainingSec = getInitialPresetSec(preset);
+      if (!silent && currentRoute.page === 'rhythm') {
+        render();
+      }
+    }
+
+    function selectRhythmPreset(presetId) {
+      stopRhythm(true);
+      const preset = RHYTHM_PRESETS.find(p => p.id === presetId) || RHYTHM_PRESETS[0];
+      rhythmState.presetId = preset.id;
+      rhythmState.bpm = preset.defaultBpm;
+      rhythmState.setNum = 1;
+      rhythmState.phase = 'work';
+      rhythmState.phaseLabel = '준비됨';
+      rhythmState.completed = false;
+      rhythmState.remainingSec = getInitialPresetSec(preset);
+      render();
+    }
+
+    function getInitialPresetSec(preset) {
+      if (preset.type === 'interval') return preset.workSec;
+      if (preset.type === 'timed') return preset.durationSec;
+      if (preset.type === 'squat') return Math.round((5 * 60) / rhythmState.bpm);
+      if (preset.type === 'lunge') return Math.round((4 * 60) / rhythmState.bpm);
+      if (preset.type === 'vstep') return Math.max(1, Math.round((3 * 60) / rhythmState.bpm));
+      return 20;
+    }
+
+    function changeRhythmBpm(delta) {
+      const next = Math.min(160, Math.max(40, rhythmState.bpm + delta));
+      rhythmState.bpm = next;
+      const lbl = document.getElementById('rhythm-bpm-val');
+      if (lbl) lbl.textContent = next;
+      if (rhythmState.running) {
+        restartRhythmTicker();
+      }
+    }
+
+    function playBeep(kind) {
+      if (appState.profile.soundOn !== false) {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          if (audioCtx) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+
+            let freq = 880;
+            let durSec = 0.06;
+            if (kind === 'first') {
+              freq = 1320;
+              durSec = 0.09;
+            } else if (kind === 'end') {
+              freq = 660;
+              durSec = 0.30;
+            }
+
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durSec);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + durSec);
+          }
+        } catch (e) {}
+      }
+
+      if (appState.profile.vibrateOn !== false) {
+        try {
+          if (navigator.vibrate) {
+            navigator.vibrate(30);
+          }
+        } catch (e) {}
+      }
+    }
+
+    function restartRhythmTicker() {
+      if (rhythmState.timerId) {
+        clearInterval(rhythmState.timerId);
+      }
+      const intervalMs = Math.round(60000 / rhythmState.bpm);
+      rhythmState.timerId = setInterval(() => {
+        if (rhythmState.running) {
+          executeRhythmBeat();
+        }
+      }, intervalMs);
+    }
+
+    function finishRhythmSession() {
+      rhythmState.running = false;
+      rhythmState.paused = false;
+      rhythmState.completed = true;
+      rhythmState.remainingSec = 0;
+      rhythmState.phaseLabel = '완료';
+      if (rhythmState.timerId) {
+        clearInterval(rhythmState.timerId);
+        rhythmState.timerId = null;
+      }
+      playBeep('end');
+
+      const preset = getCurrentRhythmPreset();
+      appState.sessions.push({
+        type: 'dry',
+        presetId: preset.id,
+        name: preset.name,
+        bpm: rhythmState.bpm,
+        date: getTodayISO()
+      });
+      saveState();
+      render();
+    }
+
+    function executeRhythmBeat() {
+      const preset = getCurrentRhythmPreset();
+      const beatSec = 60 / rhythmState.bpm;
+      const tick = rhythmState.beatTick;
+
+      rhythmState.pulse = true;
+      setTimeout(() => {
+        rhythmState.pulse = false;
+        const circleEl = document.getElementById('rhythm-circle');
+        if (circleEl) circleEl.style.transform = 'scale(1)';
+      }, 130);
+
+      if (preset.type === 'interval') {
+        const isFirstOfPhase = tick === 0;
+        playBeep(isFirstOfPhase ? 'first' : 'normal');
+        const totalPhaseSec = rhythmState.phase === 'work' ? preset.workSec : preset.restSec;
+        const elapsed = tick * beatSec;
+        const left = Math.max(0, Math.ceil(totalPhaseSec - elapsed));
+        rhythmState.remainingSec = left;
+        rhythmState.phaseLabel = rhythmState.phase === 'work' ? '운동 중' : '휴식 중';
+
+        if ((tick + 1) * beatSec >= totalPhaseSec - 0.01) {
+          if (rhythmState.phase === 'work') {
+            rhythmState.phase = 'rest';
+            rhythmState.beatTick = 0;
+          } else {
+            if (rhythmState.setNum >= preset.totalSets) {
+              finishRhythmSession();
+              return;
+            }
+            rhythmState.setNum += 1;
+            rhythmState.phase = 'work';
+            rhythmState.beatTick = 0;
+          }
+        } else {
+          rhythmState.beatTick += 1;
+        }
+      } else if (preset.type === 'squat') {
+        const step = tick % 5;
+        playBeep(step === 0 ? 'first' : 'normal');
+        rhythmState.phase = 'work';
+        if (step === 0 || step === 1) rhythmState.phaseLabel = '내려가기 (2초)';
+        else if (step === 2) rhythmState.phaseLabel = '멈춤 (1초)';
+        else rhythmState.phaseLabel = '올라오기 (2초)';
+
+        rhythmState.remainingSec = Math.max(1, Math.ceil((5 - step) * beatSec));
+
+        if (step === 4) {
+          if (rhythmState.setNum >= preset.totalSets) {
+            finishRhythmSession();
+            return;
+          }
+          rhythmState.setNum += 1;
+        }
+        rhythmState.beatTick += 1;
+      } else if (preset.type === 'lunge') {
+        const step = tick % 4;
+        playBeep(step === 0 ? 'first' : 'normal');
+        rhythmState.phase = 'work';
+        rhythmState.phaseLabel = step < 2 ? '왼쪽 밀기 (2초)' : '오른쪽 밀기 (2초)';
+        rhythmState.remainingSec = Math.max(1, Math.ceil((4 - step) * beatSec));
+
+        if (step === 3) {
+          if (rhythmState.setNum >= preset.totalSets) {
+            finishRhythmSession();
+            return;
+          }
+          rhythmState.setNum += 1;
+        }
+        rhythmState.beatTick += 1;
+      } else if (preset.type === 'vstep') {
+        if (rhythmState.phase === 'work') {
+          playBeep(tick === 0 ? 'first' : 'normal');
+          rhythmState.phaseLabel = `스타트 3비프 (${tick + 1}/3)`;
+          rhythmState.remainingSec = 3 - tick;
+          if (tick >= 2) {
+            rhythmState.phase = 'rest';
+            rhythmState.beatTick = 0;
+          } else {
+            rhythmState.beatTick += 1;
+          }
+        } else {
+          playBeep(tick === 0 ? 'first' : 'normal');
+          const elapsed = tick * beatSec;
+          rhythmState.phaseLabel = '휴식 중 (10초)';
+          rhythmState.remainingSec = Math.max(0, Math.ceil(preset.restSec - elapsed));
+          if ((tick + 1) * beatSec >= preset.restSec - 0.01) {
+            if (rhythmState.setNum >= preset.totalSets) {
+              finishRhythmSession();
+              return;
+            }
+            rhythmState.setNum += 1;
+            rhythmState.phase = 'work';
+            rhythmState.beatTick = 0;
+          } else {
+            rhythmState.beatTick += 1;
+          }
+        }
+      } else if (preset.type === 'timed') {
+        playBeep(tick % 2 === 0 ? 'first' : 'normal');
+        const elapsed = tick * beatSec;
+        rhythmState.phase = 'work';
+        rhythmState.phaseLabel = tick % 2 === 0 ? '왼쪽 슬라이드' : '오른쪽 슬라이드';
+        rhythmState.remainingSec = Math.max(0, Math.ceil(preset.durationSec - elapsed));
+        if ((tick + 1) * beatSec >= preset.durationSec - 0.01) {
+          finishRhythmSession();
+          return;
+        }
+        rhythmState.beatTick += 1;
+      }
+
+      if (currentRoute.page === 'rhythm') {
+        render();
+      }
+    }
+
+    function renderRhythmLab() {
+      const preset = getCurrentRhythmPreset();
+      const isWork = rhythmState.phase === 'work';
+      const circleBg = rhythmState.completed ? '#1E8E5A' : (isWork ? '#E4572E' : '#0E7C99');
+      const scaleVal = rhythmState.pulse ? 'scale(1.07)' : 'scale(1)';
+
+      const presetsHtml = RHYTHM_PRESETS.map(p => {
+        const selected = p.id === rhythmState.presetId;
+        return `
+          <button type="button" onclick="selectRhythmPreset('${p.id}')"
+            class="text-left rounded-[20px] p-4 border-2 transition ${selected ? 'bg-[#E6F4F8] border-[#0E7C99]' : 'bg-white border-[#DCEBEF]'}">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[18px] font-extrabold text-[#0B2A3B]">${p.name}</span>
+              ${selected ? '<span class="px-2.5 py-0.5 rounded-full bg-[#0E7C99] text-white text-[14px] font-bold">선택됨</span>' : ''}
+            </div>
+            <p class="text-[16px] text-[#4A6B7A] font-medium">${p.desc}</p>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <header class="pt-1">
+          <h1 class="text-[24px] font-extrabold text-[#0B2A3B]">리듬랩</h1>
+          <p class="text-[17px] text-[#4A6B7A]">지상훈련 박자와 휴식 시간을 소리로 맞춥니다.</p>
+        </header>
+
+        ${rhythmState.completed ? `
+          <section class="rounded-[20px] bg-[#1E8E5A] text-white p-5 text-center space-y-1 shadow-md">
+            <div class="text-3xl">🎉</div>
+            <h2 class="text-[22px] font-extrabold">지상 실험 완료</h2>
+            <p class="text-[17px]">오늘의 지상훈련 기록이 저장되었습니다.</p>
+          </section>
+        ` : ''}
+
+        <section class="card-box p-5 flex flex-col items-center space-y-4">
+          <div class="w-full flex items-center justify-between">
+            <span class="px-3.5 py-1 rounded-full text-[16px] font-extrabold text-white" style="background-color:${circleBg}">
+              ${rhythmState.phaseLabel}
+            </span>
+            <span class="text-[20px] font-extrabold text-[#0B2A3B]">
+              세트 ${rhythmState.setNum} / ${preset.totalSets}
+            </span>
+          </div>
+
+          <div class="py-3 flex items-center justify-center">
+            <div id="rhythm-circle"
+              style="background-color:${circleBg}; transform:${scaleVal}; transition: transform 0.12s ease, background-color 0.2s ease;"
+              class="w-[210px] h-[210px] rounded-full flex flex-col items-center justify-center text-white shadow-lg">
+              <span class="text-[16px] font-bold opacity-90 mb-1">남은 시간</span>
+              <span style="font-size: clamp(48px, 15vw, 64px); line-height: 1;" class="font-extrabold tracking-tight">
+                ${rhythmState.remainingSec}초
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 w-full">
+            <button type="button" onclick="startRhythm()"
+              class="btn-touch ${rhythmState.running ? 'bg-[#9BBAC6] text-white' : 'bg-[#1E8E5A] text-white'}">
+              ▶ 시작
+            </button>
+            <button type="button" onclick="pauseRhythm()"
+              class="btn-touch ${rhythmState.running ? 'bg-[#0E7C99] text-white' : 'bg-[#E6F4F8] text-[#4A6B7A]'}">
+              ⏸ 일시정지
+            </button>
+            <button type="button" onclick="stopRhythm(false)"
+              class="btn-touch bg-[#FFF0EB] text-[#E4572E] border border-[#E4572E]">
+              ⏹ 정지
+            </button>
+          </div>
+
+          <div class="w-full pt-3 border-t border-[#E6F2F6] flex items-center justify-between gap-2">
+            <span class="font-extrabold text-[#0B2A3B]">템포 (BPM)</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="changeRhythmBpm(-5)" class="btn-touch w-[56px] bg-[#F2FAFC] border border-[#B9D8E2] text-[#0B2A3B] text-xl">
+                -5
+              </button>
+              <span class="w-[78px] text-center text-[24px] font-extrabold text-[#0E7C99]" id="rhythm-bpm-val">${rhythmState.bpm}</span>
+              <button type="button" onclick="changeRhythmBpm(5)" class="btn-touch w-[56px] bg-[#F2FAFC] border border-[#B9D8E2] text-[#0B2A3B] text-xl">
+                +5
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-2.5">
+          <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">훈련 프리셋 선택 (6종)</h2>
+          <div class="grid grid-cols-1 gap-2.5">
+            ${presetsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    // --- ⑥ 감각 클리닉 화면 ---
+    function selectClinicSymptom(symId) {
+      clinicUiState.selectedSymptomId = symId;
+      clinicUiState.selectedCauseIdx = null;
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function selectClinicCause(idx) {
+      clinicUiState.selectedCauseIdx = idx;
+      render();
+    }
+
+    function addClinicRxToHome() {
+      const sym = CLINIC_DATA.find(item => item.id === clinicUiState.selectedSymptomId);
+      if (!sym || clinicUiState.selectedCauseIdx === null) return;
+      const causeObj = sym.causes[clinicUiState.selectedCauseIdx];
+
+      appState.sessions = (appState.sessions || []).filter(s => !(s && s.type === 'clinic_rx'));
+      appState.sessions.push({
+        type: 'clinic_rx',
+        symptom: sym.symptom,
+        cause: causeObj.title,
+        dryRx: sym.dryRx,
+        iceRx: sym.iceRx,
+        pairId: sym.pairId,
+        date: getTodayISO()
+      });
+      saveState();
+      showToast('오늘 훈련에 처방 카드가 추가되었습니다.');
+      navigate('home');
+    }
+
+    function renderClinic() {
+      const selectedSym = CLINIC_DATA.find(s => s.id === clinicUiState.selectedSymptomId);
+
+      if (!selectedSym) {
+        const cardsHtml = CLINIC_DATA.map(item => `
+          <button type="button" onclick="selectClinicSymptom('${item.id}')"
+            class="card-box p-4 text-left flex items-center gap-3.5 border-2 border-transparent hover:border-[#0E7C99] active:scale-[0.99] transition w-full">
+            <span class="w-12 h-12 rounded-2xl bg-[#E6F4F8] flex items-center justify-center text-2xl shrink-0">${item.icon}</span>
+            <span class="text-[18px] font-extrabold text-[#0B2A3B] leading-snug">${item.symptom}</span>
+          </button>
+        `).join('');
+
+        return `
+          <header class="pt-1 flex items-center justify-between gap-2">
+            <div>
+              <h1 class="text-[24px] font-extrabold text-[#0B2A3B]">🩺 감각 클리닉</h1>
+              <p class="text-[17px] text-[#4A6B7A]">지금 얼음 위에서 겪는 문제를 골라주세요.</p>
+            </div>
+            <button type="button" onclick="navigate('home')" class="btn-touch bg-white border border-[#CFE3EA] px-4 text-[#0B2A3B] shrink-0">
+              홈
+            </button>
+          </header>
+
+          <section class="space-y-2.5">
+            ${cardsHtml}
+          </section>
+        `;
+      }
+
+      const causeIdx = clinicUiState.selectedCauseIdx;
+      const causesHtml = selectedSym.causes.map((c, idx) => {
+        const isPicked = causeIdx === idx;
+        return `
+          <button type="button" onclick="selectClinicCause(${idx})"
+            class="w-full text-left rounded-[20px] p-4 border-2 transition space-y-1.5 ${isPicked ? 'bg-[#E6F4F8] border-[#0E7C99]' : 'bg-white border-[#DCEBEF]'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[19px] font-extrabold text-[#0B2A3B]">${idx + 1}. ${c.title}</span>
+              <span class="px-3 py-1 rounded-full text-[15px] font-bold ${isPicked ? 'bg-[#0E7C99] text-white' : 'bg-[#EDF4F7] text-[#4A6B7A]'}">
+                ${isPicked ? '선택됨 ✓' : '선택'}
+              </span>
+            </div>
+            <p class="text-[16px] text-[#4A6B7A] font-medium">🔬 물리 근거: ${c.basis}</p>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <header class="pt-1 flex items-center justify-between gap-2">
+          <button type="button" onclick="selectClinicSymptom(null)" class="btn-touch bg-white border border-[#CFE3EA] px-4 text-[#0B2A3B]">
+            ← 증상 목록
+          </button>
+          <span class="px-3.5 py-1.5 rounded-full bg-[#E6F4F8] text-[#0E7C99] text-[16px] font-extrabold">
+            감각 처방전
+          </span>
+        </header>
+
+        <section class="card-box p-5 border-2 border-[#0E7C99] flex items-center gap-3">
+          <span class="text-3xl">${selectedSym.icon}</span>
+          <div>
+            <div class="text-[15px] font-bold text-[#0E7C99]">선택한 증상</div>
+            <h1 class="text-[21px] font-extrabold text-[#0B2A3B]">${selectedSym.symptom}</h1>
+          </div>
+        </section>
+
+        <!-- 1단계 진단 -->
+        <section class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-[#0B2A3B] text-white text-[15px] font-extrabold">1단계 진단</span>
+            <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">가장 가까운 원인 하나를 고르세요</h2>
+          </div>
+          <div class="space-y-2.5">
+            ${causesHtml}
+          </div>
+        </section>
+
+        <!-- 2단계 처방 & 3단계 저장 -->
+        ${causeIdx !== null ? `
+          <section class="space-y-3 pt-1">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-[#E4572E] text-white text-[15px] font-extrabold">2단계 처방</span>
+              <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">단계별 교정 훈련</h2>
+            </div>
+
+            <div class="card-box p-5 space-y-2 border-l-8 border-l-[#0E7C99]">
+              <div class="text-[16px] font-extrabold text-[#0E7C99]">🏃 1) 지상 처방</div>
+              <p class="text-[18px] font-bold text-[#0B2A3B]">${selectedSym.dryRx}</p>
+            </div>
+
+            <div class="card-box p-5 space-y-2 border-l-8 border-l-[#E4572E]">
+              <div class="text-[16px] font-extrabold text-[#E4572E]">⛸️ 2) 빙상 처방</div>
+              <p class="text-[18px] font-bold text-[#0B2A3B]">${selectedSym.iceRx}</p>
+            </div>
+
+            <div class="pt-1 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-[#1E8E5A] text-white text-[15px] font-extrabold">3단계 저장</span>
+                <span class="text-[16px] font-bold text-[#4A6B7A]">홈 화면 오늘 카드 아래에 고정됩니다</span>
+              </div>
+              <button type="button" onclick="addClinicRxToHome()" class="btn-touch w-full bg-[#1E8E5A] text-white">
+                ➕ 오늘 훈련에 추가
+              </button>
+            </div>
+          </section>
+        ` : `
+          <div class="rounded-[20px] bg-[#E8F1F4] p-4 text-center text-[16px] font-bold text-[#4A6B7A]">
+            위 원인 3가지 중 하나를 누르면 맞춤 지상·빙상 처방이 열립니다.
+          </div>
+        `}
+      `;
+    }
+
+    // --- ⑦ 기록 — 몸의 실험노트 화면 ---
+    function getAllActivityDatesMap() {
+      const countByDate = {};
+      const addDate = (dStr) => {
+        if (!dStr || typeof dStr !== 'string') return;
+        const key = dStr.slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+        countByDate[key] = (countByDate[key] || 0) + 1;
+      };
+
+      (appState.metrics || []).forEach(m => addDate(m.date));
+      (appState.sessions || []).forEach(s => {
+        if (s && s.type !== 'clinic_rx' && s.type !== 'radar_eval') {
+          addDate(s.date);
+        }
+      });
+      Object.values(appState.checks || {}).forEach(chk => {
+        if (chk && chk.date && (chk.ice || chk.dry || (Array.isArray(chk.list) && chk.list.some(Boolean)))) {
+          addDate(chk.date);
+        }
+      });
+      return countByDate;
+    }
+
+    function buildGrassHeatmapHtml(countByDate) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayIso = getTodayISO();
+
+      // 이번 주 일요일을 마지막 열의 맨 아래(또는 요일 기준)로 맞추어 최근 12주(84일) 생성
+      // 열(12주) × 행(7일: 월~일)
+      const dayOfWeekMon0 = (today.getDay() + 6) % 7; // 월=0 .. 일=6
+      const currentWeekStart = new Date(today);
+      currentWeekStart.setDate(today.getDate() - dayOfWeekMon0);
+
+      const startDate = new Date(currentWeekStart);
+      startDate.setDate(currentWeekStart.getDate() - 11 * 7);
+
+      const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+      let colsHtml = '';
+
+      for (let w = 0; w < 12; w++) {
+        let cellsHtml = '';
+        for (let d = 0; d < 7; d++) {
+          const cellDate = new Date(startDate);
+          cellDate.setDate(startDate.getDate() + w * 7 + d);
+          const iso = `${cellDate.getFullYear()}-${String(cellDate.getMonth() + 1).padStart(2, '0')}-${String(cellDate.getDate()).padStart(2, '0')}`;
+          const cnt = countByDate[iso] || 0;
+          const isToday = iso === todayIso;
+          const isFuture = cellDate > today;
+
+          let bg = '#E6F1F5';
+          if (isFuture) bg = '#F5FAFC';
+          else if (cnt >= 2) bg = '#0B5D73';
+          else if (cnt === 1) bg = '#1E8E5A';
+
+          const ringClass = isToday ? 'ring-2 ring-[#E4572E] ring-offset-1' : '';
+          cellsHtml += `<div title="${iso} (${cnt}회)" style="background-color:${bg}" class="w-full aspect-square rounded-[5px] ${ringClass}"></div>`;
+        }
+        colsHtml += `<div class="flex flex-col gap-1.5 flex-1">${cellsHtml}</div>`;
+      }
+
+      const labelsCol = dayNames.map(dn => `<div class="text-[12px] font-bold text-[#4A6B7A] leading-none flex items-center justify-center flex-1">${dn}</div>`).join('');
+
+      return `
+        <div class="flex gap-2 items-stretch">
+          <div class="flex flex-col gap-1.5 w-5 py-0.5">${labelsCol}</div>
+          <div class="flex gap-1.5 flex-1">${colsHtml}</div>
+        </div>
+        <div class="flex items-center justify-end gap-3 mt-3 text-[14px] text-[#4A6B7A] font-bold">
+          <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-[#E6F1F5] inline-block"></span>없음</span>
+          <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-[#1E8E5A] inline-block"></span>1회</span>
+          <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded bg-[#0B5D73] inline-block"></span>2회+</span>
+          <span class="flex items-center gap-1"><span class="w-3.5 h-3.5 rounded border-2 border-[#E4572E] inline-block"></span>오늘</span>
+        </div>
+      `;
+    }
+
+    function buildGrowthChartCard(title, subNote, pairId, unitLabel, lowerIsBetter) {
+      const series = (appState.metrics || [])
+        .filter(m => m && m.pairId === pairId && !isNaN(Number(m.value)))
+        .map(m => ({ date: m.date || '', value: Number(m.value) }));
+
+      if (series.length === 0) {
+        return `
+          <div class="card-box p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-[18px] font-extrabold text-[#0B2A3B]">${title}</h3>
+              <span class="text-[14px] font-bold text-[#4A6B7A]">${subNote}</span>
+            </div>
+            <div class="h-[120px] rounded-2xl bg-[#F2FAFC] border border-[#D6E7ED] flex items-center justify-center text-[17px] font-bold text-[#4A6B7A]">
+              아직 기록이 없습니다
+            </div>
+          </div>
+        `;
+      }
+
+      const w = 300;
+      const h = 120;
+      const padX = 28;
+      const padY = 24;
+      const vals = series.map(s => s.value);
+      let minV = Math.min(...vals);
+      let maxV = Math.max(...vals);
+      if (minV === maxV) {
+        minV = minV - 1;
+        maxV = maxV + 1;
+      }
+
+      const points = series.map((pt, idx) => {
+        const x = series.length === 1
+          ? w / 2
+          : padX + (idx / (series.length - 1)) * (w - padX * 2);
+        const norm = (pt.value - minV) / (maxV - minV);
+        const y = h - padY - norm * (h - padY * 2);
+        return { x, y, value: pt.value, date: pt.date };
+      });
+
+      const polylineStr = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const latest = series[series.length - 1];
+      const strokeColor = lowerIsBetter ? '#0E7C99' : '#1E8E5A';
+
+      const circlesHtml = points.map((p, i) => `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${i === points.length - 1 ? 6 : 4.5}"
+          fill="${i === points.length - 1 ? '#E4572E' : strokeColor}" stroke="#FFFFFF" stroke-width="2" />
+        <text x="${p.x.toFixed(1)}" y="${Math.max(14, p.y - 9).toFixed(1)}" text-anchor="middle"
+          font-size="12" font-weight="800" fill="#0B2A3B">${p.value}</text>
+      `).join('');
+
+      return `
+        <div class="card-box p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[18px] font-extrabold text-[#0B2A3B]">${title}</h3>
+              <div class="text-[14px] text-[#4A6B7A] font-medium">${subNote}</div>
+            </div>
+            <div class="text-right">
+              <span class="text-[20px] font-extrabold text-[#E4572E]">${latest.value}</span>
+              <span class="text-[14px] font-bold text-[#4A6B7A]">${unitLabel}</span>
+            </div>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-[120px] bg-[#F2FAFC] rounded-2xl border border-[#D6E7ED]">
+            <line x1="16" y1="${h - 18}" x2="${w - 16}" y2="${h - 18}" stroke="#D3E6ED" stroke-width="1.5" />
+            ${series.length > 1 ? `<polyline fill="none" stroke="${strokeColor}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${polylineStr}" />` : ''}
+            ${circlesHtml}
+          </svg>
+        </div>
+      `;
+    }
+
+    function buildRadarSvg(currentScores, prevScores) {
+      const axes = ['자세', '엣지', '리듬', '린', '파워', '지구력'];
+      const cx = 140;
+      const cy = 125;
+      const maxR = 82;
+
+      const getPolyPoints = (scoresArr) => {
+        return scoresArr.map((sc, i) => {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const r = (Math.max(1, Math.min(5, sc)) / 5) * maxR;
+          const x = cx + r * Math.cos(angle);
+          const y = cy + r * Math.sin(angle);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+      };
+
+      // 1~5단계 육각 격자
+      let gridHtml = '';
+      for (let lv = 1; lv <= 5; lv++) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+          const r = (lv / 5) * maxR;
+          pts.push(`${(cx + r * Math.cos(angle)).toFixed(1)},${(cy + r * Math.sin(angle)).toFixed(1)}`);
+        }
+        gridHtml += `<polygon points="${pts.join(' ')}" fill="none" stroke="#CFE3EA" stroke-width="1.2" />`;
+      }
+
+      // 축선 및 라벨
+      let axesHtml = '';
+      axes.forEach((label, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 6;
+        const xEnd = cx + maxR * Math.cos(angle);
+        const yEnd = cy + maxR * Math.sin(angle);
+        const xLbl = cx + (maxR + 22) * Math.cos(angle);
+        const yLbl = cy + (maxR + 22) * Math.sin(angle) + 5;
+        axesHtml += `
+          <line x1="${cx}" y1="${cy}" x2="${xEnd.toFixed(1)}" y2="${yEnd.toFixed(1)}" stroke="#CFE3EA" stroke-width="1.2" />
+          <text x="${xLbl.toFixed(1)}" y="${yLbl.toFixed(1)}" text-anchor="middle" font-size="14" font-weight="800" fill="#0B2A3B">${label}</text>
+        `;
+      });
+
+      const prevPoly = prevScores
+        ? `<polygon points="${getPolyPoints(prevScores)}" fill="rgba(74, 107, 122, 0.16)" stroke="#4A6B7A" stroke-width="2" stroke-dasharray="4,3" />`
+        : '';
+
+      const currPoly = currentScores
+        ? `<polygon points="${getPolyPoints(currentScores)}" fill="rgba(14, 124, 153, 0.25)" stroke="#0E7C99" stroke-width="3" />`
+        : '';
+
+      return `
+        <svg viewBox="0 0 280 250" class="w-full max-w-[300px] h-auto mx-auto">
+          ${gridHtml}
+          ${axesHtml}
+          ${prevPoly}
+          ${currPoly}
+        </svg>
+      `;
+    }
+
+    function toggleRadarEvalForm() {
+      recordUiState.evalOpen = !recordUiState.evalOpen;
+      const evals = (appState.sessions || []).filter(s => s && s.type === 'radar_eval' && Array.isArray(s.scores));
+      if (recordUiState.evalOpen && evals.length) {
+        recordUiState.evalScores = [...evals[evals.length - 1].scores];
+      }
+      render();
+    }
+
+    function setRadarAxisScore(axisIdx, score) {
+      recordUiState.evalScores[axisIdx] = score;
+      render();
+    }
+
+    function saveRadarEval() {
+      appState.sessions = appState.sessions || [];
+      appState.sessions.push({
+        type: 'radar_eval',
+        scores: [...recordUiState.evalScores],
+        date: getTodayISO()
+      });
+      saveState();
+      recordUiState.evalOpen = false;
+      showToast('오늘의 느낌 성적표가 저장되었습니다.');
+      render();
+    }
+
+    function getPersonalBestText(pairId, mode, unit) {
+      const list = (appState.metrics || [])
+        .filter(m => m && m.pairId === pairId && !isNaN(Number(m.value)))
+        .map(m => Number(m.value));
+      if (!list.length) return '기록 없음';
+      const best = mode === 'min' ? Math.min(...list) : Math.max(...list);
+      return `${best}${unit}`;
+    }
+
+    function requestDeleteMetric(idx) {
+      recordUiState.confirmDeleteIndex = recordUiState.confirmDeleteIndex === idx ? null : idx;
+      render();
+    }
+
+    function confirmDeleteMetric(idx) {
+      if (idx >= 0 && idx < appState.metrics.length) {
+        appState.metrics.splice(idx, 1);
+        saveState();
+        recordUiState.confirmDeleteIndex = null;
+        showToast('기록이 삭제되었습니다.');
+        render();
+      }
+    }
+
+    function renderRecord() {
+      const donePairsCount = PAIRS.filter(p => getPairStatus(p[0]) === 'done').length;
+      const validSessionsCount = (appState.sessions || []).filter(s => s && s.type !== 'clinic_rx' && s.type !== 'radar_eval').length;
+      const totalTrainingCount = (appState.metrics || []).length + validSessionsCount;
+
+      const countByDate = getAllActivityDatesMap();
+      const heatmapHtml = buildGrassHeatmapHtml(countByDate);
+
+      // 느낌 성적표 데이터
+      const radarEvals = (appState.sessions || []).filter(s => s && s.type === 'radar_eval' && Array.isArray(s.scores));
+      const latestEval = radarEvals.length ? radarEvals[radarEvals.length - 1].scores : null;
+      const prevEval = radarEvals.length >= 2 ? radarEvals[radarEvals.length - 2].scores : null;
+
+      const radarAxes = ['자세', '엣지', '리듬', '린', '파워', '지구력'];
+      const evalButtonsHtml = radarAxes.map((axName, aIdx) => {
+        const curVal = recordUiState.evalScores[aIdx];
+        const btns = [1, 2, 3, 4, 5].map(num => `
+          <button type="button" onclick="setRadarAxisScore(${aIdx}, ${num})"
+            class="flex-1 h-[44px] rounded-xl font-extrabold text-[17px] border ${curVal === num ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-white text-[#0B2A3B] border-[#CFE3EA]'}">
+            ${num}
+          </button>
+        `).join('');
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[16px] font-bold text-[#0B2A3B]">
+              <span>${axName}</span>
+              <span class="text-[#0E7C99]">${curVal}점</span>
+            </div>
+            <div class="flex gap-1.5">${btns}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 실험 일지 (최근 기록 20개, 최신순)
+      const allMetrics = appState.metrics || [];
+      const recentIndices = [];
+      for (let i = allMetrics.length - 1; i >= 0 && recentIndices.length < 20; i--) {
+        recentIndices.push(i);
+      }
+
+      const journalHtml = recentIndices.length === 0
+        ? `<div class="card-box p-6 text-center text-[17px] font-bold text-[#4A6B7A]">아직 기록된 실험 일지가 없습니다.</div>`
+        : recentIndices.map(origIdx => {
+            const item = allMetrics[origIdx];
+            const pair = getPairById(item.pairId);
+            const cue = getCueById(pair[3]);
+            const isConfirming = recordUiState.confirmDeleteIndex === origIdx;
+
+            return `
+              <div class="card-box p-4 space-y-2.5">
+                <button type="button" onclick="requestDeleteMetric(${origIdx})" class="w-full text-left flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[14px] font-bold text-[#4A6B7A]">${item.date || '날짜 없음'} · ${pair[0]}</div>
+                    <div class="text-[18px] font-extrabold text-[#0B2A3B]">${pair[1]}</div>
+                    <div class="text-[15px] text-[#0E7C99] font-medium">감각 큐: ${cue[1]}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[22px] font-extrabold text-[#E4572E]">${item.value}</div>
+                    <div class="text-[14px] font-bold text-[#4A6B7A]">${item.unit || pair[7]}</div>
+                  </div>
+                </button>
+                    ${isConfirming ? `
+                  <div class="pt-2 border-t border-[#E6F2F6] flex items-center justify-between flex-wrap gap-2">
+                    <span class="text-[0.9rem] font-bold text-[#E4572E]">이 기록을 삭제할까요?</span>
+                    <div class="flex gap-2">
+                      <button type="button" onclick="requestDeleteMetric(${origIdx})" class="btn-touch px-3.5 bg-[#EDF4F7] text-[#3A5968] text-[0.9rem]">취소</button>
+                      <button type="button" onclick="confirmDeleteMetric(${origIdx})" class="btn-touch px-3.5 bg-[#E4572E] text-white text-[0.9rem]">삭제 확인</button>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <header class="pt-1">
+          <h1 class="text-[24px] font-extrabold text-[#0B2A3B]">📊 몸의 실험노트</h1>
+          <p class="text-[17px] text-[#4A6B7A]">쌓인 감각과 숫자의 변화를 확인합니다.</p>
+        </header>
+
+        <!-- 1. 상단 요약 3칸 -->
+        <section class="grid grid-cols-3 gap-2.5">
+          <div class="card-box p-3.5 text-center">
+            <div class="text-[14px] font-bold text-[#4A6B7A] mb-1">총 훈련 횟수</div>
+            <div class="text-[26px] font-extrabold text-[#0E7C99]">${totalTrainingCount}<span class="text-[15px]">회</span></div>
+          </div>
+          <div class="card-box p-3.5 text-center">
+            <div class="text-[14px] font-bold text-[#4A6B7A] mb-1">연속 훈련일</div>
+            <div class="text-[26px] font-extrabold text-[#E4572E]">${appState.streak.count || 0}<span class="text-[15px]">일</span></div>
+          </div>
+          <div class="card-box p-3.5 text-center">
+            <div class="text-[14px] font-bold text-[#4A6B7A] mb-1">완료한 쌍</div>
+            <div class="text-[22px] font-extrabold text-[#1E8E5A] leading-tight mt-1">${PAIRS.length}개 중<br>${donePairsCount}개</div>
+          </div>
+        </section>
+
+        <!-- 2. 최근 12주 잔디 히트맵 -->
+        <section class="card-box p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">최근 12주 훈련 잔디</h2>
+            <span class="text-[14px] font-bold text-[#0E7C99]">7일 × 12주</span>
+          </div>
+          ${heatmapHtml}
+        </section>
+
+        <!-- 6. 개인 최고 카드 4개 -->
+        <section class="space-y-2.5">
+          <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">개인 최고 기록 (PB)</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="card-box p-4">
+              <div class="text-[15px] font-bold text-[#4A6B7A]">111m 랩타임</div>
+              <div class="text-[24px] font-extrabold text-[#0E7C99] mt-1">${getPersonalBestText('L3-5', 'min', '초')}</div>
+            </div>
+            <div class="card-box p-4">
+              <div class="text-[15px] font-bold text-[#4A6B7A]">15m 스타트</div>
+              <div class="text-[24px] font-extrabold text-[#0E7C99] mt-1">${getPersonalBestText('L4-1', 'min', '초')}</div>
+            </div>
+            <div class="card-box p-4">
+              <div class="text-[15px] font-bold text-[#4A6B7A]">한 발 글라이드</div>
+              <div class="text-[24px] font-extrabold text-[#1E8E5A] mt-1">${getPersonalBestText('L1-2', 'max', '초')}</div>
+            </div>
+            <div class="card-box p-4">
+              <div class="text-[15px] font-bold text-[#4A6B7A]">코너 린 유지</div>
+              <div class="text-[24px] font-extrabold text-[#1E8E5A] mt-1">${getPersonalBestText('L3-2', 'max', '초')}</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 성장 그래프 4개 -->
+        <section class="space-y-3">
+          <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">성장 그래프</h2>
+          ${buildGrowthChartCard('30m 스트라이드 수', '낮을수록 효율적 (목표 16보 이내)', 'L2-2', '보', true)}
+          ${buildGrowthChartCard('코너 린 유지 초', '높을수록 안정적 (목표 3초 이상)', 'L3-2', '초', false)}
+          ${buildGrowthChartCard('111m 랩타임', '낮을수록 빠름 (중급 목표 22초)', 'L3-5', '초', true)}
+          ${buildGrowthChartCard('15m 스타트 시간', '낮을수록 빠름 (상급 목표 3.5초)', 'L4-1', '초', true)}
+        </section>
+
+        <!-- 4. 느낌 성적표 (6축 레이더) -->
+        <section class="card-box p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">느낌 성적표 (6축)</h2>
+              <p class="text-[15px] text-[#4A6B7A]">몸의 감각을 1~5점으로 스스로 점검합니다.</p>
+            </div>
+            <button type="button" onclick="toggleRadarEvalForm()" class="btn-touch bg-[#0E7C99] text-white px-4 shrink-0">
+              ${recordUiState.evalOpen ? '닫기' : '오늘 평가'}
+            </button>
+          </div>
+
+          ${latestEval ? `
+            ${buildRadarSvg(latestEval, prevEval)}
+            <div class="flex items-center justify-center gap-4 text-[14px] font-bold text-[#4A6B7A]">
+              <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#0E7C99] inline-block"></span>최근 평가</span>
+              ${prevEval ? `<span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-[#4A6B7A] inline-block"></span>이전 평가</span>` : ''}
+            </div>
+          ` : `
+            <div class="rounded-2xl bg-[#F2FAFC] border border-[#D6E7ED] p-5 text-center text-[17px] font-bold text-[#4A6B7A]">
+              아직 느낌 성적표가 없습니다. [오늘 평가]를 눌러 첫 점수를 남겨보세요.
+            </div>
+          `}
+
+          ${recordUiState.evalOpen ? `
+            <div class="pt-3 border-t border-[#E6F2F6] space-y-3">
+              ${evalButtonsHtml}
+              <button type="button" onclick="saveRadarEval()" class="btn-touch w-full bg-[#1E8E5A] text-white">
+                💾 느낌 점수 저장
+              </button>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- 5. 실험 일지 (최근 20개) -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[19px] font-extrabold text-[#0B2A3B]">실험 일지 (최근 20개)</h2>
+            <span class="text-[14px] font-bold text-[#4A6B7A]">항목 탭하여 삭제</span>
+          </div>
+          ${journalHtml}
+        </section>
+      `;
+    }
+
+    // --- 전체 렌더링 ---
+    function render() {
+      const container = document.getElementById('main-view');
+      updateNavHighlight();
+
+      if (currentRoute.page === 'home') {
+        container.innerHTML = renderHome();
+      } else if (currentRoute.page === 'curriculum') {
+        container.innerHTML = renderCurriculum();
+      } else if (currentRoute.page === 'card') {
+        container.innerHTML = renderTrainingCard();
+      } else if (currentRoute.page === 'lean') {
+        container.innerHTML = renderLeanCalc();
+      } else if (currentRoute.page === 'rhythm') {
+        container.innerHTML = renderRhythmLab();
+      } else if (currentRoute.page === 'clinic') {
+        container.innerHTML = renderClinic();
+      } else if (currentRoute.page === 'record') {
+        container.innerHTML = renderRecord();
+      }
+    }
+
+    // --- ⑧ 설정 화면 ---
+    function setProfileFontScale(scale) {
+      appState.profile.fontScale = scale;
+      applyFontScale();
+      saveState();
+      render();
+    }
+
+    function toggleProfileBool(key) {
+      appState.profile[key] = appState.profile[key] === false ? true : false;
+      saveState();
+      render();
+    }
+
+    function setProfileDefaultRadius(val) {
+      let r = Number(val);
+      if (isNaN(r) || r < 6) r = 6;
+      if (r > 20) r = 20;
+      appState.profile.defaultRadius = r;
+      leanParams.r = r;
+      saveState();
+      render();
+    }
+
+    function setProfileTargetEvent(ev) {
+      appState.profile.targetEvent = ev;
+      saveState();
+      render();
+    }
+
+    function copyExportJson() {
+      const ta = document.getElementById('export-json-box');
+      if (!ta) return;
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('훈련 요약 기록이 클립보드에 복사되었습니다.');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+      }
+    }
+
+    function buildHumanReadableExport(p) {
+      const donePairs = PAIRS.filter(pair => getPairStatus(pair[0]) === 'done');
+      const doneText = donePairs.length
+        ? donePairs.map(pair => `  · [${pair[0]}] ${pair[1]}`).join('\n')
+        : '  · 아직 완료한 훈련이 없습니다.';
+
+      const metrics = appState.metrics || [];
+      const metricText = metrics.length
+        ? metrics.slice(-10).reverse().map(m => {
+            const pair = getPairById(m.pairId);
+            return `  · ${m.date || '날짜 미상'} | ${pair[1]}: ${m.value}${m.unit || pair[7]}`;
+          }).join('\n')
+        : '  · 아직 저장된 측정 기록이 없습니다.';
+
+      const validSessions = (appState.sessions || []).filter(s => s && s.type !== 'clinic_rx' && s.type !== 'radar_eval');
+      const radarEvals = (appState.sessions || []).filter(s => s && s.type === 'radar_eval' && Array.isArray(s.scores));
+      const latestRadar = radarEvals.length ? radarEvals[radarEvals.length - 1] : null;
+      const radarText = latestRadar
+        ? `  · (${latestRadar.date}) 자세 ${latestRadar.scores[0]}점 · 엣지 ${latestRadar.scores[1]}점 · 리듬 ${latestRadar.scores[2]}점 · 린 ${latestRadar.scores[3]}점 · 파워 ${latestRadar.scores[4]}점 · 지구력 ${latestRadar.scores[5]}점`
+        : '  · 아직 평가한 성적표가 없습니다.';
+
+      const scaleLabel = p.fontScale === 1.25 ? '아주 크게' : (p.fontScale === 1.12 ? '크게' : '보통');
+
+      return [
+        `[링크랩 · 나의 훈련 기록 요약]`,
+        `저장 일시: ${getKoreanToday()}`,
+        ``,
+        `1. 훈련 요약`,
+        `  · 연속 훈련일: ${appState.streak.count || 0}일`,
+        `  · 완료한 훈련 쌍: ${donePairs.length}개 / ${PAIRS.length}개`,
+        `  · 지상 리듬랩 완료: ${validSessions.length}회`,
+        ``,
+        `2. 완료한 훈련 목록`,
+        doneText,
+        ``,
+        `3. 최근 측정 기록 (최대 10개)`,
+        metricText,
+        ``,
+        `4. 최근 느낌 성적표 (5점 만점)`,
+        radarText,
+        ``,
+        `5. 내 환경 설정`,
+        `  · 목표 종목: ${p.targetEvent || '500m'}`,
+        `  · 기본 코너 반경: ${Number(p.defaultRadius) || 8.5}m`,
+        `  · 글자 크기: ${scaleLabel} / 소리: ${p.soundOn !== false ? '켜짐' : '꺼짐'} / 진동: ${p.vibrateOn !== false ? '켜짐' : '꺼짐'}`
+      ].join('\n');
+    }
+
+    function toggleResetCheck(checked) {
+      settingsUiState.resetChecked = !!checked;
+      render();
+    }
+
+    function executeDataReset() {
+      if (!settingsUiState.resetChecked) {
+        showToast('먼저 "정말 지웁니다"를 체크해 주세요.');
+        return;
+      }
+      const keepFont = appState.profile.fontScale || 1;
+      appState = getDefaultState();
+      appState.profile.fontScale = keepFont;
+      leanParams.r = appState.profile.defaultRadius;
+      settingsUiState.resetChecked = false;
+      saveState();
+      showToast('모든 훈련 데이터가 초기화되었습니다.');
+      navigate('home');
+    }
+
+    function renderSettings() {
+      const p = appState.profile;
+      const curScale = Number(p.fontScale) || 1;
+      const soundOn = p.soundOn !== false;
+      const vibrateOn = p.vibrateOn !== false;
+      const defRadius = Number(p.defaultRadius) || 8.5;
+      const targetEv = p.targetEvent || '500m';
+      const exportStr = buildHumanReadableExport(p);
+
+      const scaleBtns = [
+        { label: '보통 (1.0)', val: 1 },
+        { label: '크게 (1.12)', val: 1.12 },
+        { label: '아주 크게 (1.25)', val: 1.25 }
+      ].map(item => {
+        const active = Math.abs(curScale - item.val) < 0.01;
+        return `
+          <button type="button" onclick="setProfileFontScale(${item.val})"
+            class="btn-touch px-2 border-2 ${active ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-white text-[#0B2A3B] border-[#CFE3EA]'}">
+            ${item.label}
+          </button>
+        `;
+      }).join('');
+
+      const eventBtns = ['500m', '1000m', '1500m'].map(ev => {
+        const active = targetEv === ev;
+        return `
+          <button type="button" onclick="setProfileTargetEvent('${ev}')"
+            class="btn-touch border-2 ${active ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-white text-[#0B2A3B] border-[#CFE3EA]'}">
+            ${ev}
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <header class="pt-1 flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-[1.4rem] font-extrabold text-[#0B2A3B]">⚙️ 설정</h1>
+            <p class="text-[0.95rem] text-[#3A5968]">화면 글씨와 훈련 기본값을 맞춥니다.</p>
+          </div>
+          <button type="button" onclick="navigate('home')" class="btn-touch bg-white border border-[#CFE3EA] px-4 text-[#0B2A3B] shrink-0">
+            ← 홈
+          </button>
+        </header>
+
+        <!-- 글자 크기 -->
+        <section class="card-box p-5 space-y-3">
+          <h2 class="text-[1.12rem] font-extrabold text-[#0B2A3B]">글자 크기</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            ${scaleBtns}
+          </div>
+        </section>
+
+        <!-- 소리 및 진동 -->
+        <section class="card-box p-5 space-y-3">
+          <h2 class="text-[1.12rem] font-extrabold text-[#0B2A3B]">리듬랩 알림</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="toggleProfileBool('soundOn')"
+              class="btn-touch border-2 ${soundOn ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-[#F2FAFC] text-[#3A5968] border-[#CFE3EA]'}">
+              🔊 소리: ${soundOn ? '켜짐' : '꺼짐'}
+            </button>
+            <button type="button" onclick="toggleProfileBool('vibrateOn')"
+              class="btn-touch border-2 ${vibrateOn ? 'bg-[#0E7C99] text-white border-[#0E7C99]' : 'bg-[#F2FAFC] text-[#3A5968] border-[#CFE3EA]'}">
+              📳 진동: ${vibrateOn ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
+        </section>
+
+        <!-- 트랙 반경 및 목표 종목 -->
+        <section class="card-box p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <label for="setting-radius" class="text-[1.06rem] font-extrabold text-[#0B2A3B]">트랙 반경 기본값 (m)</label>
+            <div class="flex items-center gap-2">
+              <input id="setting-radius" type="number" min="6" max="20" step="0.5" inputmode="decimal"
+                value="${defRadius}" onchange="setProfileDefaultRadius(this.value)"
+                class="w-[100px] min-h-[52px] px-3 rounded-2xl border-2 border-[#B9D8E2] bg-[#F2FAFC] text-[1.25rem] font-extrabold text-center text-[#0B2A3B]">
+              <span class="font-bold text-[#3A5968]">m</span>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-[#E6F2F6]">
+            <div class="text-[1.06rem] font-extrabold text-[#0B2A3B]">목표 종목</div>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${eventBtns}
+            </div>
+          </div>
+        </section>
+
+        <!-- 데이터 내보내기 -->
+        <section class="card-box p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-[1.12rem] font-extrabold text-[#0B2A3B]">내 훈련 기록 내보내기</h2>
+              <p class="text-[0.88rem] text-[#3A5968]">메모장이나 카카오톡에 붙여넣어 보관하세요.</p>
+            </div>
+            <button type="button" onclick="copyExportJson()" class="btn-touch bg-[#0E7C99] text-white px-4 shrink-0">
+              📋 복사
+            </button>
+          </div>
+          <textarea id="export-json-box" readonly rows="8" aria-label="내 훈련 기록 요약"
+            class="w-full p-3.5 rounded-2xl border border-[#CFE3EA] bg-[#F2FAFC] text-[0.95rem] leading-relaxed text-[#0B2A3B] focus:outline-none">${exportStr}</textarea>
+        </section>
+
+        <!-- 데이터 초기화 -->
+        <section class="rounded-[20px] bg-[#FFF2EE] border-2 border-[#E4572E] p-5 space-y-3">
+          <h2 class="text-[1.12rem] font-extrabold text-[#E4572E]">데이터 초기화</h2>
+          <p class="text-[0.95rem] text-[#0B2A3B] break-keep">모든 완료 체크, 측정 기록, 성적표가 삭제됩니다.</p>
+          <label class="flex items-center gap-3 min-h-[52px] px-3 rounded-2xl bg-white border border-[#F3C6B8] cursor-pointer">
+            <input type="checkbox" ${settingsUiState.resetChecked ? 'checked' : ''} onchange="toggleResetCheck(this.checked)"
+              class="w-6 h-6 accent-[#E4572E]">
+            <span class="font-extrabold text-[#0B2A3B]">정말 지웁니다</span>
+          </label>
+          <button type="button" onclick="executeDataReset()"
+            class="btn-touch w-full ${settingsUiState.resetChecked ? 'bg-[#E4572E] text-white' : 'bg-[#E5D5D0] text-[#5C4B46]'}">
+            🗑️ 전체 데이터 초기화 실행
+          </button>
+        </section>
+      `;
+    }
+
+    // --- 전체 렌더링 ---
+    function render() {
+      const container = document.getElementById('main-view');
+      updateNavHighlight();
+
+      if (currentRoute.page === 'home') {
+        container.innerHTML = renderHome();
+      } else if (currentRoute.page === 'curriculum') {
+        container.innerHTML = renderCurriculum();
+      } else if (currentRoute.page === 'card') {
+        container.innerHTML = renderTrainingCard();
+      } else if (currentRoute.page === 'lean') {
+        container.innerHTML = renderLeanCalc();
+      } else if (currentRoute.page === 'rhythm') {
+        container.innerHTML = renderRhythmLab();
+      } else if (currentRoute.page === 'clinic') {
+        container.innerHTML = renderClinic();
+      } else if (currentRoute.page === 'record') {
+        container.innerHTML = renderRecord();
+      } else if (currentRoute.page === 'settings') {
+        container.innerHTML = renderSettings();
+      }
+    }
+
+    // 앱 초기 실행
+    render();
+  </script>
+</body>
+</html>

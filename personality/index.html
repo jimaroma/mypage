@@ -1,0 +1,3184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마음씨앗 챌린지 30</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* 기본 디자인 토큰 및 CSS 변수 */
+    :root {
+      --fs: 18px;
+      --bg: #FBF7F0;
+      --card: #FFFFFF;
+      --text: #2B2118;
+      --sub: #6B5B4B;
+      --point: #C8552B;
+      --ok: #2F7D50;
+      --line: #E8DFD1;
+      --fam: #E4703A;
+      --sal: #2E7D9A;
+      --fri: #3C8C5A;
+      --tru: #8A5BB5;
+      --hab: #C4903A;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif;
+      font-size: var(--fs);
+      line-height: 1.75;
+      word-break: keep-all;
+      overflow-x: hidden;
+    }
+
+    /* 레이아웃 컨테이너 (모바일 우선, 720px 이상 중앙 정렬) */
+    .app-shell {
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 100px;
+      position: relative;
+    }
+
+    /* 한지 느낌의 카드 스타일 */
+    .hanji-card {
+      background-color: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: 0 2px 10px rgba(80, 60, 40, 0.08);
+    }
+
+    /* 버튼 기본 규칙 (최소 높이 56px, 라운드 16px) */
+    .btn-touch {
+      min-height: 56px;
+      border-radius: 16px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+    .btn-touch:active {
+      transform: scale(0.98);
+    }
+    .btn-touch:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* 리듬 구호 및 박자 점 */
+    .chant-text {
+      font-size: calc(var(--fs) * 1.5); /* 기본 18px 기준 27~28px */
+      font-weight: 800;
+      line-height: 1.65;
+      letter-spacing: -0.02em;
+    }
+    .beat-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background-color: var(--line);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .beat-dot.active {
+      background-color: var(--point);
+      transform: scale(1.35);
+    }
+
+    /* 지혜 카드 획득 뒤집기 애니메이션 (0.6초) */
+    @keyframes cardReveal {
+      0% {
+        opacity: 0;
+        transform: perspective(600px) rotateY(-90deg) scale(0.9);
+      }
+      100% {
+        opacity: 1;
+        transform: perspective(600px) rotateY(0deg) scale(1);
+      }
+    }
+    .animate-card-reveal {
+      animation: cardReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 마음 나무 단계 상승 시 1회 애니메이션 (0.8초) */
+    @keyframes treeGrow {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-tree-grow {
+      animation: treeGrow 0.8s ease-out forwards;
+    }
+
+    /* 하단 내비게이션 바 */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--line);
+      z-index: 40;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px env(safe-area-inset-bottom, 8px);
+    }
+    .nav-item {
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sub);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      color: var(--point);
+      font-weight: 800;
+    }
+
+    /* 발표 모드 오버레이 */
+    .present-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    /* 인쇄 전용 스타일 (@media print) */
+    #print-area {
+      display: none;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 12pt !important;
+      }
+      .app-shell, .bottom-nav, .present-overlay, #modal-layer, #toast-msg {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100%;
+      }
+      .print-page {
+        page-break-after: always;
+        page-break-inside: avoid;
+        border: 2px solid #333;
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 20px;
+        min-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .print-page:last-child {
+        page-break-after: auto;
+      }
+    }
+
+    /* =====================================================================
+       [신규] 메인(웰컴) 화면 & 하단 여백 보정
+       ===================================================================== */
+    .bottom-nav {
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, visibility 0.28s;
+    }
+    .bottom-nav.nav-hidden {
+      transform: translate(-50%, 120%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .app-shell.view-welcome { padding-bottom: 26px; }
+    .app-shell.view-card { padding-bottom: calc(156px + env(safe-area-inset-bottom, 16px)); }
+    .app-shell.view-tab { padding-bottom: calc(124px + env(safe-area-inset-bottom, 16px)); }
+
+    /* 상단 브랜드 바 (다른 화면에서 메인으로 돌아가기) */
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 10px;
+    }
+    .brand-bar.hidden { display: none; }
+    .brand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: none;
+      border: 0;
+      padding: 3px 2px;
+      cursor: pointer;
+      color: var(--text);
+      font: inherit;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 11px;
+      background: linear-gradient(140deg, #EEF3E7, #D9E5CE);
+      border: 1px solid #D8E4CC;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1px 3px rgba(80, 60, 40, 0.08);
+    }
+    .brand-name { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
+    .brand-name b { color: var(--point); font-weight: 900; }
+    .brand-right {
+      font-size: 12px;
+      font-weight: 800;
+      color: #8A7A68;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 11px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* 웰컴 화면 공통 */
+    .welcome {
+      position: relative;
+      padding: 2px 0 6px;
+      isolation: isolate;
+    }
+    .w-glow {
+      position: absolute;
+      inset: -40px -14px auto -14px;
+      height: 520px;
+      z-index: -1;
+      background:
+        radial-gradient(46% 38% at 16% 6%, rgba(168, 192, 155, 0.38) 0%, rgba(168, 192, 155, 0) 70%),
+        radial-gradient(44% 34% at 92% 18%, rgba(228, 112, 58, 0.20) 0%, rgba(228, 112, 58, 0) 72%),
+        radial-gradient(60% 40% at 50% 100%, rgba(240, 226, 205, 0.55) 0%, rgba(240, 226, 205, 0) 75%);
+      filter: blur(2px);
+      pointer-events: none;
+    }
+    .w-brandrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      animation: wUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .w-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .w-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: linear-gradient(140deg, #F3F7EC, #DCE8D1);
+      border: 1px solid #D4E1C8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(96, 120, 80, 0.14), inset 0 1px 0 #FFFFFF;
+    }
+    .w-wordmark {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #55714F;
+    }
+    .w-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid #E8DFD1;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #6B5B4B;
+      box-shadow: 0 2px 8px rgba(80, 60, 40, 0.05);
+      backdrop-filter: blur(6px);
+    }
+    .w-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #7E9C7A;
+      box-shadow: 0 0 0 3px rgba(126, 156, 122, 0.18);
+      animation: wPulse 2.6s ease-in-out infinite;
+    }
+    .w-title {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(34px, 9.6vw, 43px);
+      line-height: 1.16;
+      letter-spacing: -0.04em;
+      font-weight: 900;
+      color: var(--text);
+      animation: wUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+    }
+    .w-title .line { display: block; }
+    .w-title .accent { display: block; padding-bottom: 2px; }
+    .w-title .accent-in {
+      position: relative;
+      display: inline-block;
+      padding-bottom: 8px;
+      background: linear-gradient(96deg, #C8552B 0%, #E4703A 58%, #C4903A 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .w-title .accent-in svg {
+      position: absolute;
+      left: -1%;
+      bottom: 0;
+      width: 102%;
+      height: 10px;
+      color: #A8C09B;
+    }
+    .w-sub {
+      margin: 12px auto 0;
+      max-width: 400px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.72;
+      font-weight: 600;
+      color: #6B5B4B;
+      word-break: keep-all;
+      animation: wUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+    }
+    .w-sub b { color: #2B2118; font-weight: 800; }
+
+    /* 히어로 일러스트 */
+    .w-art {
+      position: relative;
+      margin: 6px -4px 0;
+      animation: wUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+    }
+    .w-art svg.hero-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 14px 24px rgba(120, 96, 66, 0.10));
+    }
+    .w-art .float-chip {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #5C4B3A;
+      box-shadow: 0 6px 16px rgba(80, 60, 40, 0.12);
+      white-space: nowrap;
+    }
+    .w-art .chip-a { top: 13%; left: 1%; animation: wFloat 6s ease-in-out infinite; }
+    .w-art .chip-b { top: 4%; right: 0.5%; animation: wFloat 7s ease-in-out 0.8s infinite; }
+
+    /* CTA 영역 */
+    .w-cta {
+      margin-top: 12px;
+      animation: wUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both;
+    }
+    .w-progress {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 11px 14px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 10px rgba(80, 60, 40, 0.05);
+    }
+    .w-progress-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #6B5B4B;
+    }
+    .w-progress-top b { font-size: 16px; font-weight: 900; color: var(--point); }
+    .w-progress-top .of { font-size: 12px; color: #8A7A68; }
+    .w-bar {
+      position: relative;
+      height: 9px;
+      border-radius: 999px;
+      background: #EDE5D7;
+      overflow: hidden;
+    }
+    .w-bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #9CBB8C, #7E9C7A);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+      transition: width 0.6s ease;
+    }
+    .w-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.9) 0 1px, rgba(255, 255, 255, 0) 1px 10%);
+      pointer-events: none;
+    }
+    .w-btn-primary {
+      width: 100%;
+      min-height: 66px;
+      border: 0;
+      border-radius: 20px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      color: #FFFFFF;
+      background: linear-gradient(135deg, #E4703A 0%, #CB5729 55%, #B8481F 100%);
+      box-shadow: 0 10px 24px rgba(200, 85, 43, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease;
+      font-family: inherit;
+    }
+    .w-btn-primary:active { transform: scale(0.985); box-shadow: 0 6px 14px rgba(200, 85, 43, 0.26); }
+    .w-btn-icon {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+    .w-btn-text { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+    .w-btn-text b { font-size: 18px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.3; }
+    .w-btn-text small { font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, 0.85); letter-spacing: 0; }
+    .w-btn-arrow {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+    }
+    .w-btn-ghost {
+      width: 100%;
+      min-height: 50px;
+      margin-top: 10px;
+      border-radius: 16px;
+      border: 1px solid #E2D8C8;
+      background: rgba(255, 255, 255, 0.72);
+      color: #5C4B3A;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      font-family: inherit;
+    }
+    .w-btn-ghost:active { background: #FFFFFF; }
+
+    /* 섹션(5영역 · 특징) */
+    .w-section {
+      margin-top: 22px;
+      animation: wUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+    }
+    .w-sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+    .w-sec-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #4E4033;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .w-sec-title::before {
+      content: "";
+      width: 14px;
+      height: 2px;
+      border-radius: 2px;
+      background: #A8C09B;
+    }
+    .w-sec-sub { font-size: 11.5px; font-weight: 700; color: #9A8B78; }
+    .w-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      max-width: 430px;
+      margin: 0 auto;
+    }
+    .w-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      border: 1px solid #E8DFD1;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--c, #2B2118);
+      box-shadow: 0 1px 4px rgba(80, 60, 40, 0.05);
+      white-space: nowrap;
+    }
+    .w-pill span.emoji { font-size: 14px; }
+
+    .w-feats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .w-feat {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 13px 10px 12px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(80, 60, 40, 0.05);
+    }
+    .w-feat .em {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-size: 19px;
+      margin-bottom: 8px;
+      background: var(--ebg, #F3EFE6);
+    }
+    .w-feat b {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+      color: #3A2E23;
+      word-break: keep-all;
+    }
+    .w-feat p {
+      margin: 4px 0 0;
+      font-size: 11px;
+      line-height: 1.5;
+      font-weight: 600;
+      color: #8A7A68;
+      word-break: keep-all;
+    }
+    .w-foot {
+      margin: 20px 0 2px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #9A8B78;
+      line-height: 1.6;
+    }
+    .w-foot b { color: #6B5B4B; }
+
+    @keyframes wUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes wPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(126, 156, 122, 0.16); }
+      50% { box-shadow: 0 0 0 6px rgba(126, 156, 122, 0.06); }
+    }
+    @keyframes wFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes wSway {
+      0%, 100% { transform: rotate(-2.2deg); }
+      50% { transform: rotate(2.2deg); }
+    }
+    .hero-svg .sway {
+      transform-box: fill-box;
+      transform-origin: 50% 100%;
+      animation: wSway 7s ease-in-out infinite;
+    }
+    .hero-svg .sway-2 { animation-duration: 8.5s; animation-delay: -2s; }
+    .hero-svg .bob {
+      transform-box: fill-box;
+      transform-origin: 50% 50%;
+      animation: wFloat 6.5s ease-in-out infinite;
+    }
+    .hero-svg .bob-2 { animation-duration: 8s; animation-delay: -1.5s; }
+    @media (prefers-reduced-motion: reduce) {
+      .w-brandrow, .w-title, .w-sub, .w-art, .w-cta, .w-section { animation: none; }
+      .w-badge .dot, .hero-svg .sway, .hero-svg .bob, .w-art .float-chip { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 로컬스토리지 차단 경고 띠 -->
+  <div id="storage-banner" class="hidden bg-amber-100 text-amber-900 text-center text-sm py-2 px-4 border-b border-amber-300 font-semibold">
+    이 기기에서는 기록이 저장되지 않아요
+  </div>
+
+  <!-- 메인 앱 컨테이너 -->
+  <div class="app-shell px-4 pt-4">
+    <!-- 다른 화면에서 메인(웰컴)으로 돌아가기 -->
+    <div id="brand-bar" class="brand-bar hidden">
+      <button type="button" class="brand-btn" onclick="goWelcome()" aria-label="마음씨앗 챌린지 30 메인화면으로">
+        <span class="brand-mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 21v-7.2" stroke="#4E6B4A" stroke-width="2.1" stroke-linecap="round"/>
+            <path d="M12 14.2c0-4.1 2.7-6.5 7.1-6.5 0 4.2-2.8 6.5-7.1 6.5Z" fill="#8FAE86"/>
+            <path d="M12 16.6c0-3.4-2.3-5.6-6.1-5.6 0 3.6 2.3 5.6 6.1 5.6Z" fill="#B6CBA7"/>
+          </svg>
+        </span>
+        <span class="brand-name">마음씨앗 <b>챌린지 30</b></span>
+      </button>
+      <button type="button" class="brand-right" onclick="goWelcome()">메인화면</button>
+    </div>
+    <main id="app-content"></main>
+  </div>
+
+  <!-- 하단 5개 탭 내비게이션 -->
+  <nav class="bottom-nav" aria-label="주요 메뉴">
+    <button type="button" class="nav-item active" data-tab="home" onclick="switchTab('home')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>홈</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="dex" onclick="switchTab('dex')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span>도감</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="tree" onclick="switchTab('tree')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M12 15c-3.5 0-6-2.5-6-6 0-2.8 1.8-5.1 4.4-5.8A4.5 4.5 0 0 1 18 7.5c0 .4-.1.8-.2 1.2A5.5 5.5 0 0 1 12 15z"/></svg>
+      <span>나무</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="teacher" onclick="switchTab('teacher')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <span>교사</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>설정</span>
+    </button>
+  </nav>
+
+  <!-- 모달 및 오버레이 레이어 -->
+  <div id="modal-layer"></div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast-msg" class="fixed top-5 left-1/2 -translate-x-1/2 bg-[#2B2118] text-white px-5 py-3 rounded-2xl text-base font-bold shadow-lg z-50 hidden transition-opacity"></div>
+
+  <!-- 인쇄 전용 영역 -->
+  <div id="print-area"></div>
+
+  <script>
+    // =========================================================================
+    // [상수 데이터] 영역 5개 + Day 1 ~ Day 30 (원문 텍스트 보존)
+    // =========================================================================
+    const AREAS = [
+      {id:"fam", name:"가족 · 감사", short:"가족", emoji:"🏡", color:"#E4703A"},
+      {id:"sal", name:"인사 · 예절", short:"인사", emoji:"🙇", color:"#2E7D9A"},
+      {id:"fri", name:"친구 · 우정", short:"친구", emoji:"🤝", color:"#3C8C5A"},
+      {id:"tru", name:"말 · 정직", short:"정직", emoji:"🗣️", color:"#8A5BB5"},
+      {id:"hab", name:"약속 · 습관", short:"습관", emoji:"⏰", color:"#C4903A"}
+    ];
+    const TOTAL_DAYS = 30;
+
+    const DAYS = [
+      {d:1, a:"fam", title:"나를 있게 한 두 사람", card:["감사의 씨앗","🌱"],
+       chant:"나를 길러 주신 사랑|감사 인사 먼저 해요",
+       src:{no:"001·002", han:"父生我身 母鞠我身 · 腹以懷我 乳以哺我", eum:"부생아신 모국아신 · 복이회아 유이포아",
+         mean:"아버지가 내 몸을 낳으시고 어머니가 내 몸을 기르셨다. 배로 나를 품으시고 젖으로 나를 먹이셨다."},
+       scene:"민준이는 숙제를 하다가 짜증이 나서 ‘엄마는 왜 자꾸 들어와!’ 하고 소리쳤어요. 그런데 문틈으로 엄마가 말없이 두부국을 놓고 나가는 것이 보였어요. 아까 엄마가 ‘밥은 먹었니?’ 하고 물었던 말이 갑자기 다르게 들렸어요.",
+       q:["민준이의 마음은 왜 갑자기 달라졌을까요?","내 하루를 돌봐 주는 사람은 누구이며, 그분은 어떤 일을 해 주시나요?"],
+       tip:"‘부모님’ 대신 ‘나를 돌봐 주시는 분’으로 말해도 좋다고 먼저 안내하면, 가족 형태가 다양한 아이들도 편하게 참여합니다.",
+       mission:"오늘 나를 돌봐 주신 분 한 분께 ‘고마워요’라고 한 마디 전하기."},
+      {d:2, a:"fam", title:"밥상과 옷걸이에 담긴 것", card:["밥상의 손길","🧺"],
+       chant:"밥상 위에 담긴 손길|옷깃 위에 스민 사랑",
+       src:{no:"003", han:"以衣溫我 以食飽我", eum:"이의온아 이식포아",
+         mean:"옷으로 나를 따뜻하게 하시고 밥으로 나를 배부르게 하셨다."},
+       scene:"서연이는 아침에 입을 옷이 없다고 투덜댔어요. 그런데 옷장을 열어 보니 서연이가 제일 좋아하는 초록 잠바가 깨끗하게 개어 있었어요. 어제 늦은 밤 세탁기가 돌아가던 소리를 서연이는 분명히 들었어요.",
+       q:["서연이 옷장의 초록 잠바에는 어떤 손길이 담겨 있을까요?","오늘 내가 당연하게 누린 것 중에서, 누군가의 수고가 숨어 있는 것은 무엇일까요?"],
+       tip:"답이 ‘엄마’로만 쏠리지 않게 아빠, 할머니, 형, 급식실 선생님, 통학버스 기사님도 함께 세워 보게 하세요.",
+       mission:"오늘 한 끼 식사를 마친 뒤 ‘잘 먹었습니다’라고 말하고, 그릇을 제자리에 놓기."},
+      {d:3, a:"fam", title:"하늘처럼 높고 땅처럼 두터운", card:["하늘과 땅","🏔"],
+       chant:"하늘처럼 높고 넓은|땅처럼 두터운 사랑",
+       src:{no:"004·006", han:"恩高如天 德厚似地 · 欲報其德 昊天罔極", eum:"은고여천 덕후사지 · 욕보기덕 호천망극",
+         mean:"은혜는 하늘처럼 높고 덕은 땅처럼 두텁다. 그 은혜를 갚으려 해도 하늘처럼 끝이 없다."},
+       scene:"지우는 받은 상장을 들고 집에 와서 ‘나 잘했지?’ 하고 물었어요. 할머니는 상장보다 지우의 얼굴을 먼저 보시고 ‘우리 지우 얼굴이 제일 반갑다’ 하고 웃으셨어요. 지우는 상장을 자랑하려고 했는데, 자꾸 다른 말이 하고 싶어졌어요.",
+       q:["할머니는 왜 상장보다 얼굴을 먼저 보셨을까요?","갚을 수 없이 큰 사랑을 받았을 때, 우리는 그 마음을 어떻게 표현할 수 있을까요?"],
+       tip:"‘갚는다’가 아니라 ‘표현한다’에 초점을 두면 아이들이 빚을 진 것처럼 느끼지 않습니다.",
+       mission:"오늘 감사한 일 세 가지를 소리 내어 말하고, 그중 하나를 종이에 적어 눈에 보이는 곳에 붙여 두기."},
+      {d:4, a:"fam", title:"아침에 보고, 저녁에 인사하고", card:["아침저녁 인사","🌅"],
+       chant:"아침에도 저녁에도|인사 먼저 건네요",
+       src:{no:"007·008", han:"晨必先起 必盥必漱 · 昏定晨省 冬溫夏凊", eum:"신필선기 필관필수 · 혼정신성 동온하청",
+         mean:"새벽에는 먼저 일어나 씻고 양치하며, 저녁에는 잠자리를 살피고 아침에는 안부를 여쭈며, 겨울에는 따뜻하게 여름에는 시원하게 해 드려라."},
+       scene:"하준이는 아침에 늦잠을 자서 신발을 신다 말고 현관으로 뛰어나갔어요. 그날 저녁, 할아버지가 ‘하준아, 아침에 인사도 못 하고 갔지?’ 하고 조용히 말씀하셨어요. 하준이는 대답 대신 신발끈만 만지작거렸어요.",
+       q:["하준이는 왜 대답을 못 했을까요?","바쁜 아침에도 꼭 지킬 수 있는 인사 한 가지를 정한다면 무엇일까요?"],
+       tip:"‘왜 안 했니’가 아니라 ‘어떻게 하면 지킬 수 있을까’를 물으면 아이들이 스스로 방법을 찾아냅니다.",
+       mission:"오늘 아침과 저녁, 집에 있는 어른께 내가 먼저 인사하기(둘 중 한 번만 해도 좋아요)."},
+      {d:5, a:"fam", title:"맛있는 것은 먼저", card:["먼저 드리는 마음","🍊"],
+       chant:"맛있는 건 먼저 드려|우리 가족 함께 나눠",
+       src:{no:"030", han:"若得美味 歸獻父母", eum:"약득미미 귀헌부모",
+         mean:"맛있는 음식을 얻으면 돌아가 부모님께 드려라."},
+       scene:"급식 시간, 도윤이 좋아하는 탕수육이 두 조각 남았어요. 도윤이는 동생이 탕수육을 아주 좋아한다는 게 생각났어요. 그런데 집에 가면 동생이 벌써 다 먹었을지도 모른다는 생각에 손이 잠깐 멈췄어요.",
+       q:["도윤이는 무엇을 두고 고민하는 걸까요?","좋아하는 것을 나눈 뒤에 남는 마음은 어떤 느낌일까요?"],
+       tip:"‘양보’라는 말 대신 ‘나눔’이라는 말을 쓰면, 아이들이 손해 보는 일로 느끼지 않습니다.",
+       mission:"오늘 좋아하는 간식이나 음식을 한 사람과 나누어 먹기."},
+      {d:6, a:"fam", title:"이어져 온 이야기", card:["가족의 이야기","📖"],
+       chant:"옛이야기 듣고 나서|내 뿌리가 여기 있어",
+       src:{no:"049·050", han:"追遠報本 祭祀必誠 · 非有先祖 我身曷生", eum:"추원보본 제사필성 · 비유선조 아신갈생",
+         mean:"먼 조상을 추모하고 근본에 보답하며 제사를 정성으로 지내라. 선조가 계시지 않았다면 내 몸이 어디서 생겼겠는가."},
+       scene:"예린이는 숙제로 가족 이야기를 조사해 왔어요. 그런데 할아버지가 ‘우리 할아버지는 배를 타고 장사를 하셨단다’라고 하시자, 예린이는 ‘그게 숙제랑 무슨 상관이에요?’ 하고 말했어요. 할아버지의 웃음이 잠깐 멈췄어요.",
+       q:["할아버지의 웃음이 멈춘 까닭은 무엇이었을까요?","우리 가족에게 이어져 온 이야기나 물건이 있다면 무엇일까요?"],
+       tip:"가족 역사를 모르거나 말하기 어려운 아이도 있습니다. ‘우리 반 이야기’, ‘내가 아끼는 물건’으로 넓혀 주세요.",
+       mission:"집에 있는 어른께 옛날이야기 한 가지를 여쭈어보고, 들은 것을 한 문장으로 적어 오기."},
+      {d:7, a:"sal", title:"부르면 ‘네!’", card:["‘네!’ 대답","🙋"],
+       chant:"누가 불러도 ‘네!’ 하고|눈 맞추고 다가가요",
+       src:{no:"009", han:"父母呼我 唯而趨進", eum:"부모호아 유이추진",
+         mean:"부모님이 나를 부르시면 곧바로 대답하고 달려가라."},
+       scene:"수아는 이어폰을 끼고 게임을 하고 있었어요. 엄마가 세 번이나 불렀는데도 들리지 않았어요. 엄마가 어깨를 톡톡 치자 수아는 ‘왜요, 지금 중요한데!’ 하고 말했어요. 엄마는 아무 말 없이 주방으로 돌아갔어요.",
+       q:["수아가 놓친 것은 무엇이었을까요?","내가 무언가에 푹 빠져 있을 때, 부름에 어떻게 답하면 좋을까요?"],
+       tip:"‘즉시’를 요구하기보다 ‘먼저 대답하고 잠깐 멈추기’를 목표로 삼게 하세요. 게임을 끊는 것까지 요구하면 반발합니다.",
+       mission:"오늘 누가 나를 부르면 하던 일을 잠깐 멈추고, 눈을 보며 ‘네’라고 대답하기."},
+      {d:8, a:"sal", title:"가르침을 주는 사람", card:["스승의 은혜","🎓"],
+       chant:"선생님의 가르침에|바른 자세 인사해요",
+       src:{no:"085·086", han:"事師如親 必恭必敬 · 先生施敎 弟子是則", eum:"사사여친 필공필경 · 선생시교 제자시칙",
+         mean:"스승을 섬기기를 어버이처럼 하여 반드시 공손하고 공경하며, 선생님이 가르침을 베푸시면 제자는 그것을 본받아라."},
+       scene:"지호는 수업 중에 몰래 만화를 그리고 있었어요. 선생님이 ‘지호야, 여기 봐 줄래?’ 하고 부르시자 지호는 얼굴이 빨개졌어요. 그런데 선생님은 혼내지 않고 ‘이 문제, 네가 설명해 볼래?’ 하고 물으셨어요.",
+       q:["선생님은 왜 혼내지 않고 질문을 하셨을까요?","나를 가르쳐 주는 사람에게 예절로 보여 줄 수 있는 행동은 무엇일까요?"],
+       tip:"‘선생님’을 특정하지 말고 ‘나를 가르쳐 주는 사람’으로 넓히면 학원·방과후·부모님도 함께 들어옵니다.",
+       mission:"오늘 수업이 끝난 뒤 가르쳐 주신 분께 ‘감사합니다’라고 인사하며 눈을 맞추기."},
+      {d:9, a:"sal", title:"어른과 아이 사이", card:["어른과 아이","🤝"],
+       chant:"어른은 나를 아끼고|나는 어른 공경해요",
+       src:{no:"093", han:"長者慈幼 幼者敬長", eum:"장자자유 유자경장",
+         mean:"어른은 어린이를 사랑으로 아끼고, 어린이는 어른을 공경하라."},
+       scene:"버스에 탄 유나 앞자리가 하나 비었어요. 그때 지팡이를 짚은 할머니가 타셨어요. 유나에게는 ‘앉고 싶다’는 마음과 ‘양보해야 하나’ 하는 마음이 동시에 들었어요. 유나는 결국 창밖만 바라보았어요.",
+       q:["유나의 두 마음은 각각 무엇을 말하고 있을까요?","자리를 양보하는 일이 어려울 때, 조금 더 쉽게 할 수 있는 방법은 무엇일까요?"],
+       tip:"양보하지 못한 아이를 지적하지 말고 ‘두 마음이 다 있었다’는 사실을 인정해 주면 솔직한 이야기가 나옵니다.",
+       mission:"오늘 어른께 자리, 길, 문 가운데 하나를 먼저 양보하기. (못 했다면 왜 어려웠는지 한 줄로 적어 보기)"},
+      {d:10, a:"sal", title:"먼저 하는 인사", card:["먼저 하는 인사","🔔"],
+       chant:"내가 먼저 인사하면|좋은 인사 돌아와요",
+       src:{no:"097·098", han:"我敬人親 人敬我親 · 我敬人兄 人敬我兄", eum:"아경인친 인경아친 · 아경인형 인경아형",
+         mean:"내가 남의 어버이를 공경하면 남도 내 어버이를 공경하고, 내가 남의 형을 공경하면 남도 내 형을 공경한다."},
+       scene:"태윤이는 아파트 엘리베이터에서 이웃 아주머니를 만났어요. 인사를 해야 할 것 같았지만 어색해서 고개만 숙였어요. 그때 아주머니가 ‘어머, 태윤이구나. 오늘도 학교 잘 다녀왔니?’ 하고 먼저 웃어 주셨어요. 태윤이는 다음 날 엘리베이터 앞에서 한 번 더 생각했어요.",
+       q:["태윤이는 다음 날 엘리베이터 앞에서 무엇을 생각했을까요?","내가 먼저 인사해서 기분이 좋아졌던 경험이 있나요?"],
+       tip:"인사는 ‘잘하는 것’이 아니라 ‘먼저 하는 것’임을 강조하면 부담이 줄어듭니다.",
+       mission:"오늘 학교나 집 근처에서 만난 어른 한 명에게 내가 먼저 인사하기."},
+      {d:11, a:"sal", title:"몸이 하는 인사", card:["몸가짐","🧍"],
+       chant:"허리 곧게 눈은 또렷|말소리는 조용조용",
+       src:{no:"127·128·129 (구용九容 중)", han:"足容必重 手容必恭 · 目容必端 口容必止 · 聲容必靜 頭容必直", eum:"족용필중 수용필공 · 목용필단 구용필지 · 성용필정 두용필직",
+         mean:"발은 무겁게, 손은 공손하게, 눈은 단정하게, 입은 삼가며, 목소리는 조용하게, 머리는 곧게 하라."},
+       scene:"급식실에서 민준이는 의자에 비스듬히 앉아 다리를 흔들었어요. 옆자리 친구가 말을 걸었지만 민준이는 휴대폰을 보며 대답했어요. 친구는 ‘야, 듣고 있어?’ 하고 한 번 더 물었어요.",
+       q:["친구는 왜 한 번 더 물었을까요?","말이 아니어도 예절이 되는 ‘몸의 모양’에는 무엇이 있을까요?"],
+       tip:"특정 아이를 흉내 내며 웃지 않도록, 모두가 몸으로 예절을 흉내 내 보는 활동으로 바꾸면 즐거워합니다.",
+       mission:"오늘 친구와 이야기할 때 몸을 돌려 마주 보고, 눈을 보며 듣기."},
+      {d:12, a:"sal", title:"손님과 이웃에게", card:["손님 맞이","☕"],
+       chant:"손님 오면 웃는 얼굴|이웃에도 먼저 인사",
+       src:{no:"099·100", han:"賓客來訪 接待必誠 · 賓客不來 門戶寂寞", eum:"빈객래방 접대필성 · 빈객불래 문호적막",
+         mean:"손님이 찾아오시면 정성으로 맞이하라. 손님이 오지 않으면 집안이 적막할 것이다."},
+       scene:"주말, 집에 초인종이 울렸어요. 예린이는 친구와 놀고 있어서 나가기가 싫었어요. 그런데 엄마가 ‘예린아, 인사해 주면 좋겠다’라고 조용히 말했어요. 예린이는 문 앞에서 한참 망설였어요.",
+       q:["예린이가 망설인 까닭은 무엇일까요?","손님을 맞이할 때 내가 할 수 있는 일에는 무엇이 있을까요?"],
+       tip:"손님 맞이 경험이 적은 아이도 있으니 ‘문 열고 인사하기’, ‘물 드리기’처럼 아주 작은 역할로 나누어 주세요.",
+       mission:"오늘 집에 오는 손님이나 이웃에게 ‘안녕하세요’라고 먼저 인사하기. (손님이 없으면 문 앞에서 마주친 이웃에게)"},
+      {d:13, a:"fri", title:"형제는 첫 번째 친구", card:["첫 친구","🌿"],
+       chant:"형제는 첫 번째 친구|같은 뿌리 같은 마음",
+       src:{no:"061·062·084", han:"兄弟姊妹 同氣而生 · 兄友弟恭 不敢怨怒 · 兄弟和睦 父母喜之", eum:"형제자매 동기이생 · 형우제공 불감원노 · 형제화목 부모희지",
+         mean:"형제와 자매는 같은 기운을 받아 태어났으니, 형은 아끼고 아우는 공손하여 원망하거나 성내지 말며, 형제가 화목하면 부모님이 기뻐하신다."},
+       scene:"동생이 서연이의 필통을 꺼내다가 연필을 떨어뜨렸어요. 서연이는 ‘하지 마! 내 물건이야!’ 하고 소리쳤어요. 동생은 울기 시작했고 엄마가 들어왔어요. 서연이는 억울했지만 엄마의 표정을 보고 마음이 복잡해졌어요.",
+       q:["서연이가 억울한 것과 서연이가 잘못한 것은 각각 무엇일까요?","형제·자매가 서로 아껴 주면 집안에 어떤 일이 생길까요?"],
+       tip:"형제자매가 없는 아이도 있습니다. 사촌, 친구, 함께 사는 사람, 반려동물로 넓혀 자기 경험을 말하게 해 주세요.",
+       mission:"오늘 형제·자매나 함께 사는 사람에게 ‘같이 하자’ 또는 ‘빌려 줄게’ 한 번 말하기."},
+      {d:14, a:"fri", title:"반씩 나누기", card:["반씩 나누기","🥛"],
+       chant:"물 한 잔도 반씩 나눠|밥 한 그릇 함께 나눠",
+       src:{no:"069·073·074", han:"分毋求多 有無相通 · 一杯之水 必分而飮 · 一粒之食 必分而食", eum:"분무구다 유무상통 · 일배지수 필분이음 · 일립지식 필분이식",
+         mean:"나눌 때 많기를 바라지 말고 있고 없음을 서로 통하게 하며, 한 잔의 물이라도 나누어 마시고 한 알의 밥이라도 나누어 먹어라."},
+       scene:"체육 시간이 끝나고 지우의 물통은 거의 비었어요. 옆에 있던 친구의 물통에는 물이 가득했어요. 친구가 물을 마시는 것을 지우는 물끄러미 바라보았어요. 그때 친구가 ‘마실래?’ 하고 자기 물통을 내밀었어요.",
+       q:["친구가 물통을 내밀었을 때 지우의 기분은 어땠을까요?","나누는 일이 ‘손해’가 아니라 ‘더 생기는 일’이 될 때는 언제일까요?"],
+       tip:"물건이 없어서 곤란한 아이로 낙인찍히지 않도록, 물·우산·연필처럼 누구에게나 필요한 사물로 이야기하세요.",
+       mission:"오늘 물, 우산, 필통, 간식 가운데 하나를 친구와 나누기."},
+      {d:15, a:"fri", title:"친구의 좋은 점은 크게", card:["친구 자랑","🌟"],
+       chant:"친구의 좋은 점 크게|친구 실수 감춰 줘요",
+       src:{no:"077·078", han:"兄弟有善 必譽于外 · 兄弟有失 隱而勿揚", eum:"형제유선 필예우외 · 형제유실 은이물양",
+         mean:"형제에게 잘한 일이 있으면 밖에 칭찬하고, 잘못이 있으면 감싸 주고 드러내지 말라."},
+       scene:"모둠 발표 시간, 도윤이 목소리가 작아서 몇몇 친구가 웃었어요. 그때 수아가 ‘도윤이는 어제 밤에 준비 엄청 많이 했어’라고 말했어요. 도윤이의 얼굴이 조금 밝아졌어요. 쉬는 시간에 수아는 웃었던 친구에게 무슨 말을 해야 할지 고민했어요.",
+       q:["수아의 한 마디는 도윤이에게 어떤 힘이 되었을까요?","친구의 실수를 여럿이 보는 앞에서 어떻게 다루면 좋을까요?"],
+       tip:"‘나쁜 친구’를 찾는 토론이 되지 않도록, ‘그 자리에 내가 있었다면’으로 시점을 바꿔 주세요.",
+       mission:"오늘 친구 한 명의 좋은 점을 그 친구가 듣는 앞에서 말해 주기."},
+      {d:16, a:"fri", title:"어려울 때 곁에 있기", card:["곁에 있기","🫂"],
+       chant:"힘든 친구 곁에 서서|같이 울고 같이 웃어",
+       src:{no:"079·082", han:"兄弟有難 悶而思救 · 我有憂患 兄弟亦憂", eum:"형제유난 민이사구 · 아유우환 형제역우",
+         mean:"형제에게 어려움이 있으면 마음 아파하며 구해 줄 생각을 하고, 나에게 근심이 있으면 형제도 함께 근심한다."},
+       scene:"유나가 달리기 시합에서 넘어졌어요. 다행히 다친 데는 없었지만 유나는 화가 나서 아무 말도 하지 않았어요. 친구들이 ‘괜찮아?’ 하고 몰려들었지만 유나는 ‘됐어’라고 했어요. 태윤이는 아무 말 없이 옆에 앉아 물을 건넸어요.",
+       q:["친구들이 많이 위로했는데 왜 유나는 ‘됐어’라고 했을까요?","위로가 필요할 때 말보다 힘이 되는 것은 무엇일까요?"],
+       tip:"위로를 잘 못해도 괜찮다는 것을 알려 주세요. ‘옆에 있어 주기’도 우정이라는 점이 오늘의 핵심입니다.",
+       mission:"오늘 기분이 좋지 않아 보이는 친구 옆에 잠깐 앉아 있기. (말을 걸지 않아도 좋아요)"},
+      {d:17, a:"fri", title:"어떤 친구를 만날까", card:["바른 친구","🧭"],
+       chant:"바른 친구 곁에 서면|나도 바르게 자라요",
+       src:{no:"101·103·107", han:"人之在世 不可無友 · 友其正人 我亦自正 · 近墨者黑 近朱者赤", eum:"인지재세 불가무우 · 우기정인 아역자정 · 근묵자흑 근주자적",
+         mean:"사람이 세상에 살면서 벗이 없을 수 없으니, 바른 사람을 벗하면 나도 저절로 바르게 되고, 먹을 가까이하면 검어지고 주사를 가까이하면 붉어진다."},
+       scene:"하준이는 새로 사귄 친구와 쉬는 시간마다 복도에서 뛰었어요. 재미있었지만 선생님께 여러 번 지적을 받았어요. 하준이는 ‘저 친구가 나쁜 친구인가?’ 싶다가, ‘같이 있으면 내가 이렇게 되는구나’ 하는 생각도 들었어요.",
+       q:["하준이는 친구를 나쁘다고 말해야 할까요, 행동을 말해야 할까요?","나에게 좋은 영향을 주는 친구는 어떤 점이 좋은가요?"],
+       tip:"친구를 낙인찍지 않도록 ‘사람’이 아니라 ‘행동’을 이야기하게 하세요.",
+       mission:"오늘 나에게 좋은 영향을 주는 친구 한 명을 떠올리고, 그 까닭을 한 문장으로 적기."},
+      {d:18, a:"fri", title:"잘못한 친구에게", card:["다정한 충고","🩹"],
+       chant:"잘못한 친구일수록|다정하게 손을 잡아",
+       src:{no:"111·112", han:"朋友有過 忠告善導 · 人無責友 易陷不義", eum:"붕우유과 충고선도 · 인무책우 이함불의",
+         mean:"친구에게 잘못이 있거든 충고하여 착한 길로 인도하라. 꾸짖어 주는 벗이 없으면 옳지 않은 데 빠지기 쉽다."},
+       scene:"모둠 과제에서 친구가 자기 몫을 하지 않고 놀았어요. 서연이는 화가 났어요. ‘너 때문에 우리 조가 다 손해 봤어’라고 말해야 할까, 다른 말이 좋을까 고민했어요.",
+       q:["같은 내용을 화내지 않고 전하려면 말을 어떻게 만들 수 있을까요?","충고를 들을 때 기분이 상하지 않으려면 어떻게 들어야 할까요?"],
+       tip:"‘나는 ~해서 속상했어’ 형식(나-전달법)을 칠판에 적어 두고 그대로 연습하게 하면 효과가 큽니다.",
+       mission:"오늘 친구에게 부탁할 일을 ‘나는 ~해서 그런데, ~해 줄래?’ 형식으로 말해 보기."},
+      {d:19, a:"tru", title:"말의 믿음", card:["말의 믿음","🪞"],
+       chant:"말에 믿음이 없으면|친구 마음도 멀어져",
+       src:{no:"115·116", han:"言而不信 非直之友 · 見善從之 知過必改", eum:"언이불신 비직지우 · 견선종지 지과필개",
+         mean:"말에 믿음이 없으면 정직한 친구가 아니니, 착한 것을 보면 따르고 잘못을 알면 반드시 고쳐라."},
+       scene:"지호가 ‘내일 꼭 축구공 가져올게’라고 했어요. 그런데 다음 날 지호는 축구공을 가져오지 않았어요. ‘까먹었어’라고 했지만 친구들은 이제 지호의 말을 한 번 더 확인하게 되었어요.",
+       q:["축구공 하나 때문에 무엇이 달라졌을까요?","작은 약속을 지키는 일이 왜 큰일이 될까요?"],
+       tip:"‘거짓말’과 ‘잊음’을 구분해 주세요. 잊은 것도 미리 말하면 신뢰가 유지된다는 점이 중요합니다.",
+       mission:"오늘 한 약속을 적어 두고, 저녁에 스스로 지켰는지 확인하기."},
+      {d:20, a:"tru", title:"거짓말의 무게", card:["거짓말의 무게","🪨"],
+       chant:"한 번 거짓말 산처럼|내 어깨를 짓눌러요",
+       src:{no:"044", han:"一欺父母 其罪如山", eum:"일기부모 기죄여산",
+         mean:"한 번 부모님을 속이면 그 허물이 산과 같다."},
+       scene:"유나가 숙제를 해 오지 않았어요. ‘집에 두고 왔어요’라고 말했어요. 선생님은 ‘그래, 내일 가져올 수 있지?’ 하고 넘어가 주셨어요. 그런데 유나는 남은 수업 내내 선생님 얼굴을 제대로 보지 못했어요.",
+       q:["유나는 왜 선생님 얼굴을 보지 못했을까요?","잘못을 숨기는 것과 말하는 것, 어느 쪽이 더 무거울까요?"],
+       tip:"자백을 강요하지 말고, 사실대로 말했을 때 결과가 안전하다는 것을 경험하게 해 주세요. 혼내기보다 함께 푸는 쪽으로.",
+       mission:"오늘 작은 잘못이 있다면 ‘사실은 ~했어요’라고 한 번 말해 보기."},
+      {d:21, a:"tru", title:"말과 행동", card:["말과 행동","👣"],
+       chant:"말과 행동 같아지면|믿음 쑥쑥 자라나요",
+       src:{no:"139·142", han:"行必正直 言則信實 · 作事謀始 出言顧行", eum:"행필정직 언즉신실 · 작사모시 출언고행",
+         mean:"행동은 반드시 정직하게 하고 말은 미덥고 성실하게 하며, 일을 할 때는 시작을 잘 꾀하고 말을 할 때는 행실을 돌아보라."},
+       scene:"민준이가 ‘나 오늘 청소 도와줄게’라고 했어요. 그런데 쉬는 시간이 되자 축구를 하러 나갔어요. 서연이가 ‘도와준다며?’라고 하자 민준이는 ‘이따 할게’라고 했어요. 결국 청소는 서연이 혼자 했어요.",
+       q:["민준이의 말은 어디서 어긋난 걸까요?","말하기 전에 한 번 생각해 보면 좋은 것은 무엇일까요?"],
+       tip:"‘약속은 크게, 말은 작게’라는 말을 아이들 언어로 바꿔 ‘할 수 있는 것만 말하기’로 정리해 주세요.",
+       mission:"오늘 ‘할게’라고 말하기 전에, 정말 할 수 있는지 한 번 생각하고 말하기."},
+      {d:22, a:"tru", title:"남의 흉은 말하지 않기", card:["접어 두기","🤐"],
+       chant:"남의 흉은 가만두고|내 자랑은 접어 둬요",
+       src:{no:"153", han:"莫談他短 靡恃己長", eum:"막담타단 미시기장",
+         mean:"남의 단점을 말하지 말고, 자기 장점을 믿고 뻐기지 말라."},
+       scene:"저녁에 학급 단톡방 알림이 우르르 울렸어요. ‘걔는 원래 좀 이상해’라는 말에 웃는 이모티콘이 줄줄이 달렸어요. 태윤이도 아는 이야기가 있어서 한마디 보태고 싶었어요. 그런데 그 친구 이름이 화면 위에 그대로 떠 있었어요.",
+       q:["태윤이가 입력창에 글자를 쓰다가 지운 까닭은 무엇이었을까요?","단톡방에서 친구 흉을 보는 말이 올라오면, 나는 어떻게 하는 편인가요?"],
+       tip:"‘나쁜 말’ 목록을 만드는 대신 ‘기분 좋은 말’ 목록을 만들면 반 전체 분위기가 바뀝니다.",
+       mission:"오늘 다른 사람 이야기를 하려다가 멈추고, 대신 그 사람의 좋은 점을 한 가지 말하기."},
+      {d:23, a:"tru", title:"따끔한 충고가 진짜 우정", card:["따끔한 우정","🫱"],
+       chant:"좋은 말만 하는 친구|따끔한 충고 고마워",
+       src:{no:"113·114", han:"面讚我善 諂諛之人 · 面責我過 剛直之人", eum:"면찬아선 첨유지인 · 면책아과 강직지인",
+         mean:"앞에서 내 장점만 칭찬하는 사람은 아첨하는 사람이고, 앞에서 내 잘못을 꾸짖는 사람은 굳세고 정직한 사람이다."},
+       scene:"지우가 발표를 마치자 친구가 ‘완전 잘했어!’라고 했어요. 그런데 다른 친구는 ‘목소리가 작아서 잘 안 들렸어’라고 했어요. 지우는 두 번째 친구에게 서운했지만, 다음 발표 때는 조금 더 크게 말했어요.",
+       q:["서운한 말이 왜 도움이 되었을까요?","듣기 좋은 말과 도움이 되는 말을 어떻게 구분할 수 있을까요?"],
+       tip:"충고에도 예절이 필요하다는 점을 함께 다뤄 주세요. ‘무엇을’ 말하는지와 ‘어떻게’ 말하는지는 다릅니다.",
+       mission:"오늘 친구에게 도움이 되는 말 한 마디를 부드러운 말투로 해 보기."},
+      {d:24, a:"tru", title:"한 박자 쉬기", card:["한 박자","⏸"],
+       chant:"싫은 말은 하지 않고|화나면 한 박자 쉬어",
+       src:{no:"154·135", han:"己所不欲 勿施於人 · 忿必思難", eum:"기소불욕 물시어인 · 분필사난",
+         mean:"자기가 하기 싫은 것을 남에게 하지 말고, 화가 날 때는 어려운 일이 생길 것을 생각하라."},
+       scene:"게임 채팅창에 ‘너 진짜 못한다’는 말이 올라왔어요. 수아는 화가 나서 ‘그럼 네가 해 봐’까지 쳤어요. 보내기 버튼에 손이 가려는 순간, 화면 위 ‘전송’ 글자가 잠깐 크게 보였어요.",
+       q:["수아의 손가락이 보내기 버튼에서 멈춘 까닭은 무엇이었을까요?","답장을 바로 치고 싶을 때, 한 박자 쉬는 나만의 방법이 있나요?"],
+       tip:"‘화내지 마’가 아니라 ‘화는 나도 되는 것, 어떻게 표현할지가 중요하다’로 이야기를 열어 주세요.",
+       mission:"오늘 화가 날 것 같으면 속으로 ‘하나, 둘, 셋’ 세고 말하기."},
+      {d:25, a:"hab", title:"‘네’라고 한 말의 무게", card:["약속의 무게","🤙"],
+       chant:"‘네’ 한 마디 무거우니|지킬 것만 약속해요",
+       src:{no:"143", han:"常德固持 然諾重應", eum:"상덕고지 연낙중응",
+         mean:"변하지 않는 덕을 굳게 지키고, 승낙할 때는 신중하게 대답하라."},
+       scene:"친구가 ‘내일 내 생일 파티 올 수 있지?’ 하고 물었어요. 지호는 그날 태권도 시험이 있었지만 ‘응, 갈게’라고 했어요. 집에 와서 그 말을 하자 엄마가 ‘갈 수 있어?’ 하고 물었어요.",
+       q:["지호는 왜 그 자리에서 바로 ‘응’이라고 했을까요?","거절해야 할 때 어떻게 말하면 서운하지 않을까요?"],
+       tip:"거절 연습을 꼭 해 주세요. 아이가 ‘미안하지만 못 가’를 말할 수 있어야 약속도 지킬 수 있습니다.",
+       mission:"오늘 약속을 하기 전에 ‘정말 할 수 있나?’ 한 번 생각하고 대답하기."},
+      {d:26, a:"hab", title:"알리고 나가기", card:["알리고 나가기","🚪"],
+       chant:"나갈 때는 꼭 알리고|돌아오면 얼굴 보여",
+       src:{no:"017·018", han:"出必告之 反必面之 · 愼勿遠遊 遊必有方", eum:"출필고지 반필면지 · 신물원유 유필유방",
+         mean:"나갈 때는 반드시 아뢰고 돌아오면 반드시 얼굴을 보이며, 함부로 멀리 가서 놀지 말고 놀 때도 정한 곳이 있게 하라."},
+       scene:"하준이가 자전거를 타러 나갔어요. 엄마는 하준이가 집에 없는 걸 알고 여기저기 전화를 했어요. 하준이는 30분 뒤 아무 일 없었다는 듯 들어왔어요. 엄마는 화도 나고 마음도 놓였어요.",
+       q:["엄마는 화가 난 걸까요, 안심이 된 걸까요?","‘어디에, 누구와, 언제까지’ 가운데 무엇을 꼭 말하고 나가야 할까요?"],
+       tip:"아이를 묶는 규칙이 아니라 ‘나를 걱정하는 사람을 안심시키는 인사’로 설명해 주세요.",
+       mission:"오늘 나가기 전에 ‘어디에, 누구와, 몇 시에 올게’를 말하고 나가기."},
+      {d:27, a:"hab", title:"하루의 시작을 내가", card:["하루의 시작","⏰"],
+       chant:"아침에 눈을 뜨면|할 일부터 먼저 해요",
+       src:{no:"087·088", han:"夙興夜寐 勿懶讀書 · 勤勉工夫 父母悅之", eum:"숙흥야매 물라독서 · 근면공부 부모열지",
+         mean:"일찍 일어나고 밤늦게까지 책 읽기를 게을리하지 말며, 부지런히 힘쓰면 부모님이 기뻐하신다."},
+       scene:"예린이는 알람을 다섯 번 끄고 일어났어요. 준비물을 챙기다가 늦어서 뛰어갔고, 결국 체육복을 두고 왔어요. 예린이는 ‘엄마가 안 챙겨 줬잖아’ 하고 투덜댔어요.",
+       q:["예린이의 하루는 어디서부터 어긋난 걸까요?","내일 아침을 조금 더 편하게 만들려면 오늘 밤 무엇을 할 수 있을까요?"],
+       tip:"아침에 약한 아이도 있으니 ‘일찍 자기’처럼 아이 스스로 조절할 수 있는 한 가지에 집중하게 하세요.",
+       mission:"오늘 밤 자기 전에 내일 준비물을 미리 챙겨 두기."},
+      {d:28, a:"hab", title:"내 자리는 내가", card:["내 자리","🧹"],
+       chant:"책상 위는 반짝반짝|내 자리는 내가 챙겨",
+       src:{no:"090·042", han:"書冊狼藉 每必整頓 · 室堂有塵 常必灑掃", eum:"서책낭자 매필정돈 · 실당유진 상필쇄소",
+         mean:"책이 어지러이 흩어져 있으면 때마다 가지런히 정리하고, 집안에 먼지가 있으면 늘 쓸고 닦으라."},
+       scene:"4교시가 끝나고 교실 바닥에는 종이와 지우개 가루가 가득했어요. 도윤이는 자기 자리만 정리하고 나가려 했어요. 그때 창가 쪽에 자기 종이가 떨어져 있는 것을 보았어요.",
+       q:["도윤이는 무엇을 발견했을까요?","‘내 자리’와 ‘우리 교실’은 어떻게 다를까요?"],
+       tip:"청소를 벌로 쓰지 마세요. ‘다음 사람을 위한 준비’라는 관점으로 이야기하면 자부심이 생깁니다.",
+       mission:"오늘 내 책상과 서랍을 정리하고, 쓰레기 한 조각을 주워 버리기."},
+      {d:29, a:"hab", title:"내 몸은 내가 아껴요", card:["내 몸","💪"],
+       chant:"고루 먹고 푹 자요|내 몸 내가 아껴요",
+       src:{no:"144·035", han:"飮食愼節 · 身體髮膚 勿毁勿傷", eum:"음식신절 · 신체발부 물훼물상",
+         mean:"먹고 마심을 삼가고 절제하며, 몸과 머리카락과 피부를 함부로 해치거나 다치게 하지 말라."},
+       scene:"지우는 게임을 하느라 새벽 2시에 잠들었어요. 다음 날 아침, 지우는 머리가 아파서 아무것도 하기 싫었어요. 엄마가 ‘밤에 뭐 했어?’ 하고 물었지만 지우는 대답하기 싫었어요.",
+       q:["지우의 몸은 무엇을 말하고 있을까요?","내 몸을 아끼는 작은 습관에는 무엇이 있을까요?"],
+       tip:"‘몸’을 외모가 아니라 건강과 안전으로 다뤄 주세요. 체형·다이어트 이야기로 흐르지 않게 주의합니다.",
+       mission:"오늘 ‘정해진 시간에 잠들기’, ‘물 한 잔 마시기’, ‘10분 걷기’ 가운데 하나 고르고 실천하기."},
+      {d:30, a:"hab", title:"30일이 남긴 것", card:["마음나무","🌳"],
+       chant:"쌓인 마음 나무 되어|우리 교실 활짝 피어",
+       src:{no:"155·158", han:"積善之家 必有餘慶 · 禍福無門 惟人所召", eum:"적선지가 필유여경 · 화복무문 유인소초",
+         mean:"착한 일을 쌓은 집안에는 반드시 기쁨이 남고, 재앙과 복은 정해진 문이 없이 사람이 불러들이는 것이다."},
+       scene:"30일 챌린지 마지막 날, 선생님이 ‘처음과 지금, 무엇이 달라졌니?’ 하고 물었어요. 태윤이는 한참 생각하다가 ‘별로 안 달라진 것 같은데요’라고 했어요. 그때 짝이 ‘너 요즘 고마워 많이 하잖아’라고 했어요.",
+       q:["태윤이가 스스로는 몰랐던 변화를 짝은 어떻게 알았을까요?","30일 동안 내가 가장 자주 한 좋은 말은 무엇이었나요?"],
+       tip:"마지막 날은 평가가 아니라 축하의 자리로. ‘못 한 것’ 대신 ‘한 것’을 세어 주세요.",
+       mission:"30일 동안의 나에게 편지 한 통 쓰기. (‘고마워, ○○아’로 시작해 보세요)"}
+    ];
+
+    // 학부모 안내문 상수
+    const PARENT_NOTICE_SMS = `안녕하세요. ○학년 ○반에서 오늘부터 ‘사자소학 30일 인성 챌린지’를 시작합니다.
+하루 5분, 한자 없이 우리말 4박자 구호로 인사의 예절과 마음가짐을 배웁니다.
+오늘의 구호: “누가 부르면 ‘네!’ 하고 / 눈을 맞추고 다가가요”
+오늘의 미션: 부르면 하던 일을 잠깐 멈추고 눈을 보며 대답하기
+집에서 “오늘 뭐 배웠어?” 하고 한 번만 물어봐 주시면 큰 힘이 됩니다.`;
+
+    const PARENT_NOTICE_LETTER = `1. 무엇을 하나요?
+옛날 어린이들이 배우던 『사자소학』의 덕목을 오늘의 교실 언어로 다시 써서, 30일 동안 하루 한 가지씩 배우고 실천합니다. 한자는 쓰지 않고 우리말 리듬 구호로만 배웁니다.
+
+2. 어떻게 하나요?
+학교에서 상황극을 읽고 이야기를 나눈 뒤, 4박자 구호를 함께 외우고 ‘오늘의 미션’을 하나 정합니다. 집에서는 그 미션을 해 보는 것으로 끝입니다.
+
+3. 집에서 해 주실 일
+- 저녁에 “오늘 구호 뭐였어?” 한 번 물어봐 주세요.
+- 미션을 못 했어도 꾸짖지 말아 주세요. 다음 날 다시 하면 됩니다.
+- 아이가 알려 주는 구호를 함께 읽어 주시면 가장 좋습니다.
+
+4. 개인정보
+이 앱은 학생의 이름·연락처를 받지 않으며, 기록은 학교 기기 안에만 저장됩니다.`;
+
+    // 구글 시트 실시간 댓글 공유 API URL
+    const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbydrv78BJ10RYJaz_gh_q-rOxLlyQIefLbLe8j044DD0pdcO3rHJdhLXOVqV9SvBzlB/exec";
+
+    // =========================================================================
+    // [상태 관리 & 로컬스토리지]
+    // =========================================================================
+    const STORAGE_KEY = "maeumseed.v1";
+    let storageAvailable = true;
+
+    function getDefaultState() {
+      return {
+        v: 1,
+        done: {},
+        notes: {},
+        settings: { font: 1, sound: true, bpm: 100, previewAll: false },
+        lastDay: 1,
+        cls: "",
+        room: ""
+      };
+    }
+
+    let state = getDefaultState();
+
+    function sanitizeRoomCode(raw) {
+      return String(raw == null ? "" : raw)
+        .replace(/[\\\/\?\*\[\]:\s]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 24);
+    }
+
+    function applyUrlRoomParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = sanitizeRoomCode(params.get("room"));
+        if (urlRoom && urlRoom !== state.room) {
+          state.room = urlRoom;
+          saveState();
+        }
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.v === 1) {
+          state = {
+            v: 1,
+            done: (parsed.done && typeof parsed.done === "object") ? parsed.done : {},
+            notes: normalizeNotes(parsed.notes),
+            settings: {
+              font: [1, 2, 3].includes(parsed.settings?.font) ? parsed.settings.font : 1,
+              sound: typeof parsed.settings?.sound === "boolean" ? parsed.settings.sound : true,
+              bpm: [80, 100, 120].includes(parsed.settings?.bpm) ? parsed.settings.bpm : 100,
+              previewAll: !!parsed.settings?.previewAll
+            },
+            lastDay: (parsed.lastDay >= 1 && parsed.lastDay <= 30) ? parsed.lastDay : 1,
+            cls: typeof parsed.cls === "string" ? parsed.cls.slice(0, 20) : "",
+            room: sanitizeRoomCode(parsed.room)
+          };
+        }
+      } catch (e) {
+        storageAvailable = false;
+        document.getElementById("storage-banner").classList.remove("hidden");
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        storageAvailable = false;
+        document.getElementById("storage-banner").classList.remove("hidden");
+      }
+    }
+
+    // 글자 크기 적용
+    function applyFontSetting() {
+      const map = { 1: "18px", 2: "20.5px", 3: "23px" };
+      document.documentElement.style.setProperty("--fs", map[state.settings.font] || "18px");
+    }
+
+    // 오늘 날짜 문자열 (YYYY-MM-DD)
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    // 날짜 문자열(YYYY-MM-DD)을 '2026년 12월 6일' 형태로
+    function formatDateKo(dateStr) {
+      if (typeof dateStr !== "string") return "";
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+      if (!m) return dateStr;
+      return `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일`;
+    }
+
+    // 불러온 notes를 안전한 형태로 정리 (Day 1~30, 1~120자)
+    function normalizeNotes(raw) {
+      const out = {};
+      if (!raw || typeof raw !== "object") return out;
+      Object.keys(raw).forEach(k => {
+        const dayNum = parseInt(k, 10);
+        if (!(dayNum >= 1 && dayNum <= TOTAL_DAYS)) return;
+        const n = raw[k];
+        if (!n || typeof n !== "object") return;
+        const text = typeof n.text === "string" ? n.text.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+        if (!text) return;
+        const date = (typeof n.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(n.date)) ? n.date : "";
+        const updated = (typeof n.updated === "string" && /^\d{4}-\d{2}-\d{2}$/.test(n.updated)) ? n.updated : "";
+        out[String(dayNum)] = { text: text, date: date || updated || getTodayStr(), updated: updated || date || getTodayStr() };
+      });
+      return out;
+    }
+
+    // '오늘의 한 줄' 입력 → 즉시 저장 (화면 전체를 다시 그리지 않음)
+    function handleNoteInput(dayNum, value) {
+      if (!(dayNum >= 1 && dayNum <= TOTAL_DAYS)) return;
+      const key = String(dayNum);
+      const text = String(value == null ? "" : value).replace(/\s+/g, " ").trim().slice(0, 120);
+      const prev = state.notes[key];
+      if (!text) {
+        if (prev) {
+          delete state.notes[key];
+          saveState();
+        }
+      } else {
+        state.notes[key] = {
+          text: text,
+          date: (prev && prev.date) ? prev.date : getTodayStr(),
+          updated: getTodayStr()
+        };
+        saveState();
+      }
+      const cnt = document.getElementById(`note-count-${dayNum}`);
+      if (cnt) cnt.textContent = `${text.length}/120`;
+      const saved = document.getElementById(`note-saved-${dayNum}`);
+      if (saved) {
+        if (text) {
+          saved.textContent = `자동 저장됨 · ${formatDateKo(state.notes[key].date)}`;
+          saved.classList.remove("hidden");
+        } else {
+          saved.classList.add("hidden");
+        }
+      }
+    }
+
+    // 한국어 날짜 헤더 표시
+    function getKoreanDateHeader() {
+      const now = new Date();
+      const days = ["일", "월", "화", "수", "목", "금", "토"];
+      return `${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+    }
+
+    // 연속일수(streak) 계산: 오늘 완료가 없으면 어제부터 거꾸로 계산
+    function calcStreak() {
+      const dateSet = new Set(Object.values(state.done));
+      if (dateSet.size === 0) return 0;
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const format = (dt) => {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      };
+
+      let cursor = new Date(today);
+      if (!dateSet.has(format(cursor))) {
+        cursor.setDate(cursor.getDate() - 1);
+        if (!dateSet.has(format(cursor))) return 0;
+      }
+
+      let streak = 0;
+      while (dateSet.has(format(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return streak;
+    }
+
+    // 가장 앞선 미완료 Day 찾기
+    function getNextTodoDay() {
+      for (let i = 1; i <= TOTAL_DAYS; i++) {
+        if (!state.done[String(i)]) return i;
+      }
+      return null;
+    }
+
+    // 나무 단계 계산 (0~6 인덱스)
+    function getTreeStage(count) {
+      if (count === 0) return { idx: 0, name: "씨앗" };
+      if (count <= 5) return { idx: 1, name: "새싹" };
+      if (count <= 11) return { idx: 2, name: "어린 나무" };
+      if (count <= 17) return { idx: 3, name: "잎이 무성한 나무" };
+      if (count <= 23) return { idx: 4, name: "꽃이 핀 나무" };
+      if (count <= 29) return { idx: 5, name: "열매 맺은 나무" };
+      return { idx: 6, name: "마음나무 완성" };
+    }
+
+    // =========================================================================
+    // [오디오(TTS) & 리듬 따라 읽기 타이머 제어]
+    // =========================================================================
+    let isSpeaking = false;
+    let chantTimer = null;
+    let speechTimeout = null;
+    let hasKoreanVoice = null; // null: 미확인, boolean: 결과
+
+    function checkKoreanSpeechSupport() {
+      if (!("speechSynthesis" in window)) return false;
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length === 0) return true; // 일부 브라우저는 비동기 로드 전 빈 배열 반환
+      return voices.some(v => v.lang && v.lang.toLowerCase().includes("ko"));
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        hasKoreanVoice = checkKoreanSpeechSupport();
+      };
+    }
+
+    function stopAllAudioAndTimers() {
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      if (speechTimeout) {
+        clearTimeout(speechTimeout);
+        speechTimeout = null;
+      }
+      if (chantTimer) {
+        clearInterval(chantTimer);
+        chantTimer = null;
+      }
+      isSpeaking = false;
+      resetBeatDotsUI();
+      const listenBtn = document.getElementById("btn-listen");
+      if (listenBtn) listenBtn.textContent = "🔊 듣기";
+      const followBtn = document.getElementById("btn-follow");
+      if (followBtn) followBtn.textContent = "👏 따라 읽기";
+    }
+
+    function resetBeatDotsUI() {
+      document.querySelectorAll(".beat-dot").forEach(el => el.classList.remove("active"));
+      const l1 = document.getElementById("chant-line-1");
+      const l2 = document.getElementById("chant-line-2");
+      if (l1) l1.style.color = "var(--text)";
+      if (l2) l2.style.color = "var(--text)";
+    }
+
+    function toggleListenChant(dayObj) {
+      if (isSpeaking) {
+        stopAllAudioAndTimers();
+        return;
+      }
+      stopAllAudioAndTimers();
+
+      if (!("speechSynthesis" in window)) return;
+      const lines = dayObj.chant.split("|");
+      isSpeaking = true;
+      const btn = document.getElementById("btn-listen");
+      if (btn) btn.textContent = "⏹ 읽는 중…";
+
+      const u1 = new SpeechSynthesisUtterance(lines[0]);
+      u1.lang = "ko-KR";
+      u1.rate = 0.85;
+      u1.pitch = 1.05;
+
+      const u2 = new SpeechSynthesisUtterance(lines[1]);
+      u2.lang = "ko-KR";
+      u2.rate = 0.85;
+      u2.pitch = 1.05;
+
+      u1.onend = () => {
+        if (!isSpeaking) return;
+        speechTimeout = setTimeout(() => {
+          if (!isSpeaking) return;
+          window.speechSynthesis.speak(u2);
+        }, 350);
+      };
+
+      u2.onend = () => {
+        stopAllAudioAndTimers();
+      };
+      u1.onerror = u2.onerror = () => {
+        stopAllAudioAndTimers();
+      };
+
+      window.speechSynthesis.speak(u1);
+    }
+
+    // 따라 읽기: 한 줄 4박 + 줄 사이 1박 쉼 + 3회 반복 (총 9박 * 3 = 27스텝)
+    function toggleFollowChant() {
+      if (chantTimer) {
+        stopAllAudioAndTimers();
+        return;
+      }
+      stopAllAudioAndTimers();
+
+      const btn = document.getElementById("btn-follow");
+      if (btn) btn.textContent = "⏹ 멈추기";
+
+      const intervalMs = Math.round(60000 / (state.settings.bpm || 100));
+      let step = 0;
+      const totalSteps = 27; // (4박 + 1쉼 + 4박) * 3회
+
+      const tick = () => {
+        if (step >= totalSteps) {
+          stopAllAudioAndTimers();
+          return;
+        }
+        resetBeatDotsUI();
+        const inCycle = step % 9; // 0~3: 첫째줄 1~4박, 4: 쉼, 5~8: 둘째줄 1~4박
+        const l1 = document.getElementById("chant-line-1");
+        const l2 = document.getElementById("chant-line-2");
+
+        if (inCycle >= 0 && inCycle <= 3) {
+          const dot = document.getElementById(`dot-1-${inCycle}`);
+          if (dot) dot.classList.add("active");
+          if (l1) l1.style.color = "var(--point)";
+        } else if (inCycle >= 5 && inCycle <= 8) {
+          const dot = document.getElementById(`dot-2-${inCycle - 5}`);
+          if (dot) dot.classList.add("active");
+          if (l2) l2.style.color = "var(--point)";
+        }
+        step++;
+      };
+
+      tick();
+      chantTimer = setInterval(tick, intervalMs);
+    }
+
+    // =========================================================================
+    // [클립보드 복사 & 토스트]
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast-msg");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 2400);
+    }
+
+    async function copyTextSafe(text, btnId) {
+      let success = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          success = true;
+        } catch (e) {
+          success = false;
+        }
+      }
+      if (!success) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          success = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {
+          success = false;
+        }
+      }
+
+      const btn = btnId ? document.getElementById(btnId) : null;
+      if (success) {
+        if (btn) {
+          const orig = btn.dataset.orig || btn.innerHTML;
+          btn.dataset.orig = orig;
+          btn.innerHTML = "복사했어요 ✓";
+          setTimeout(() => {
+            if (document.getElementById(btnId)) {
+              document.getElementById(btnId).innerHTML = orig;
+            }
+          }, 2000);
+        }
+        showToast("복사했어요. 학급 챗방이나 알림장에 붙여 넣으세요!");
+      } else {
+        showToast("복사가 안 됐어요. 화면 글을 길게 눌러 직접 복사해 주세요.");
+      }
+    }
+
+    function buildCopyPayload(dayObj, includeAll) {
+      const area = AREAS.find(a => a.id === dayObj.a);
+      const qLines = dayObj.q.map((item, idx) => `${idx + 1}. ${item}`).join("\n");
+      let text = `[Day ${dayObj.d} · ${area.name}] ${dayObj.title}\n\n🎭 오늘의 상황\n${dayObj.scene}\n\n💬 생각해 볼 질문\n${qLines}\n\n한 줄로 답해 주세요. 친구 답글에는 비난 대신 ‘나는 ~’로 이어 가요.`;
+
+      if (includeAll) {
+        const chantLines = dayObj.chant.split("|").join("\n");
+        text += `\n\n🎵 오늘의 리듬 구호\n${chantLines}\n\n✅ 오늘의 미션\n${dayObj.mission}`;
+      }
+      return text;
+    }
+
+    // =========================================================================
+    // [라우팅 및 화면 전환]
+    // =========================================================================
+    let currentRoute = { view: "home", day: 1, dexFilter: "all", prevTreeStage: 0 };
+
+    function switchTab(tabName) {
+      stopAllAudioAndTimers();
+      closeModal();
+      currentRoute.view = tabName;
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function openDayCard(dayNum) {
+      stopAllAudioAndTimers();
+      state.lastDay = dayNum;
+      saveState();
+      currentRoute.view = "card";
+      currentRoute.day = dayNum;
+
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === "home");
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      loadCommentsFromSheet(dayNum);
+    }
+
+    // =========================================================================
+    // [구글 시트 실시간 한 줄 토론 댓글 연동]
+    // =========================================================================
+    let sheetDataCache = {}; // { "1": [ {id, nick, text, time, likes} ] }
+    let isCommentsLoading = false;
+
+    function getActiveRoomCode() {
+      return sanitizeRoomCode(state.room) || "기본학급";
+    }
+
+    function buildRoomInviteUrl() {
+      const code = getActiveRoomCode();
+      const base = window.location.href.split("?")[0].split("#")[0];
+      return `${base}?room=${encodeURIComponent(code)}`;
+    }
+
+    function copyRoomInviteLink(btnId) {
+      const code = sanitizeRoomCode(state.room);
+      if (!code) {
+        showToast("먼저 우리 반 방 코드(예: 남촌초-3학년2반)를 입력해 주세요!");
+        return;
+      }
+      copyTextSafe(buildRoomInviteUrl(), btnId);
+    }
+
+    async function loadCommentsFromSheet(dayNum) {
+      if (!SHEET_API_URL) return;
+      isCommentsLoading = true;
+      updateCommentsListUI(dayNum);
+      try {
+        const room = encodeURIComponent(getActiveRoomCode());
+        const res = await fetch(`${SHEET_API_URL}?room=${room}&t=${Date.now()}`, { method: "GET" });
+        const data = await res.json();
+        if (data && typeof data === "object" && !Array.isArray(data)) {
+          sheetDataCache = data;
+        } else {
+          sheetDataCache = {};
+        }
+      } catch (e) {
+        console.warn("댓글 불러오기 실패:", e);
+      } finally {
+        isCommentsLoading = false;
+        updateCommentsListUI(dayNum);
+      }
+    }
+
+    async function submitCommentToSheet(dayNum) {
+      const nickInput = document.getElementById("comment-nick");
+      const textInput = document.getElementById("comment-text");
+      const submitBtn = document.getElementById("btn-submit-comment");
+
+      const nick = (nickInput?.value || "").trim() || "익명 씨앗🌱";
+      const text = (textInput?.value || "").trim();
+
+      if (!text) {
+        showToast("친구들과 나눌 한 줄 생각을 먼저 적어 주세요!");
+        if (textInput) textInput.focus();
+        return;
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "올리는 중…";
+      }
+
+      const roomCode = getActiveRoomCode();
+      const room = encodeURIComponent(roomCode);
+      const now = new Date();
+      const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      const newComment = {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        nick: nick.slice(0, 12),
+        text: text.slice(0, 150),
+        time: timeStr,
+        likes: 0
+      };
+
+      try {
+        await fetch(`${SHEET_API_URL}?room=${room}`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "add",
+            room: roomCode,
+            day: String(dayNum),
+            ...newComment
+          })
+        });
+
+        const key = String(dayNum);
+        if (!Array.isArray(sheetDataCache[key])) {
+          sheetDataCache[key] = [];
+        }
+        sheetDataCache[key].unshift(newComment);
+
+        if (textInput) textInput.value = "";
+        showToast("한 줄 생각이 우리 반 시트에 등록되었어요! 🌱");
+        updateCommentsListUI(dayNum);
+      } catch (e) {
+        showToast("등록 중 오류가 생겼어요. 잠시 후 다시 눌러 주세요.");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "🌱 한 줄 올리기";
+        }
+      }
+    }
+
+    async function likeCommentInSheet(dayNum, commentId) {
+      const key = String(dayNum);
+      const list = sheetDataCache[key];
+      if (!Array.isArray(list)) return;
+      const item = list.find(c => c.id === commentId);
+      if (!item) return;
+
+      item.likes = (item.likes || 0) + 1;
+      updateCommentsListUI(dayNum);
+
+      const roomCode = getActiveRoomCode();
+      const room = encodeURIComponent(roomCode);
+      try {
+        await fetch(`${SHEET_API_URL}?room=${room}`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "like",
+            room: roomCode,
+            id: commentId
+          })
+        });
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateCommentsListUI(dayNum) {
+      const listEl = document.getElementById("comments-list-box");
+      if (!listEl) return;
+
+      if (isCommentsLoading) {
+        listEl.innerHTML = `<div class="text-center text-sm text-[#6B5B4B] py-4">우리 반 친구들의 생각을 불러오고 있어요…</div>`;
+        return;
+      }
+
+      const list = sheetDataCache[String(dayNum)] || [];
+      if (list.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center text-sm text-[#6B5B4B] py-5 bg-[#FBF7F0] rounded-2xl border border-dashed border-[#E8DFD1]">
+            아직 올라온 한 줄이 없어요.<br>첫 번째 마음씨앗을 심어 볼까요? 🌱
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(c => `
+        <div class="p-3.5 rounded-2xl bg-[#FBF7F0] border border-[#E8DFD1]">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-extrabold text-[#2B2118]">${escapeHtml(c.nick)}</span>
+            <span class="text-xs text-[#8A7A68]">${escapeHtml(c.time || "")}</span>
+          </div>
+          <p class="text-base text-[#2B2118] leading-snug mb-2">${escapeHtml(c.text)}</p>
+          <div class="flex justify-end">
+            <button type="button" onclick="likeCommentInSheet(${dayNum}, '${c.id}')"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-[#E8DFD1] text-xs font-bold text-[#C8552B] active:scale-95 transition">
+              ❤️ 공감 ${c.likes || 0}
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // [화면 1: 홈 (30일 챌린지 맵)]
+    // =========================================================================
+    function renderHome() {
+      const doneKeys = Object.keys(state.done);
+      const doneCount = doneKeys.length;
+      const nextDayNum = getNextTodoDay();
+      const nextDayObj = nextDayNum ? DAYS.find(d => d.d === nextDayNum) : null;
+      const streak = calcStreak();
+      const pct = Math.round((doneCount / TOTAL_DAYS) * 100);
+
+      let ctaHtml = "";
+      if (nextDayObj) {
+        ctaHtml = `
+          <button type="button" onclick="openDayCard(${nextDayObj.d})"
+            class="btn-touch w-full text-white text-lg px-5 shadow-md"
+            style="background-color: var(--point);">
+            <span>🌱 DAY ${nextDayObj.d} · ${nextDayObj.title} 시작하기</span>
+          </button>`;
+      } else {
+        ctaHtml = `
+          <div class="w-full py-4 px-5 rounded-2xl bg-[#2F7D50] text-white text-center font-bold text-lg">
+            30일을 모두 마쳤어요 🎉
+          </div>`;
+      }
+
+      const areasHtml = AREAS.map(area => {
+        const areaDays = DAYS.filter(d => d.a === area.id);
+        const areaDoneCount = areaDays.filter(d => !!state.done[String(d.d)]).length;
+        const allAreaDone = areaDoneCount === 6;
+
+        const cellsHtml = areaDays.map(dObj => {
+          const isDone = !!state.done[String(dObj.d)];
+          const isNext = (nextDayNum === dObj.d);
+
+          let circleStyle = `border: 2px solid var(--line); background: #FFFFFF; color: var(--sub);`;
+          let iconInner = `<span class="text-sm font-bold">${dObj.d}</span>`;
+          let scaleClass = "";
+
+          if (isDone) {
+            circleStyle = `background-color: ${area.color}; border: 2px solid ${area.color}; color: #FFFFFF;`;
+            iconInner = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+          } else if (isNext) {
+            circleStyle = `border: 3px solid #E9B949; background-color: #FFFDF5; color: var(--text);`;
+            iconInner = `<span class="text-base">🌱</span>`;
+            scaleClass = "scale-105 shadow-sm";
+          }
+
+          return `
+            <button type="button" onclick="openDayCard(${dObj.d})"
+              aria-label="Day ${dObj.d} ${dObj.title} ${isDone ? '완료' : '미완료'}"
+              class="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-[#F5EFE6] transition min-h-[76px]">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center transition ${scaleClass}" style="${circleStyle}">
+                ${iconInner}
+              </div>
+              <span class="mt-1.5 text-sm font-bold ${isNext ? 'text-[#B7791F]' : 'text-[#6B5B4B]'}">
+                Day ${dObj.d}
+              </span>
+            </button>`;
+        }).join("");
+
+        return `
+          <section class="hanji-card p-4 mb-4">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-[#E8DFD1]">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${area.emoji}</span>
+                <h2 class="font-extrabold text-lg" style="color: ${area.color};">${area.name}</h2>
+                ${allAreaDone ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">다 했어요 🌟</span>` : ""}
+              </div>
+              <span class="text-sm font-bold text-[#6B5B4B] bg-[#FBF7F0] px-2.5 py-1 rounded-full border border-[#E8DFD1]">
+                ${areaDoneCount} / 6
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${cellsHtml}
+            </div>
+          </section>`;
+      }).join("");
+
+      return `
+        <header class="mb-4 pt-1">
+          <p class="text-sm font-bold text-[#6B5B4B]">${getKoreanDateHeader()}</p>
+          <h1 class="text-2xl font-extrabold mt-0.5 tracking-tight">오늘도 마음에 물을 주어요</h1>
+        </header>
+
+        <div class="mb-4">
+          ${ctaHtml}
+        </div>
+
+        <!-- 진행률 및 연속일수 카드 -->
+        <section class="hanji-card p-4 mb-5">
+          <div class="flex items-end justify-between mb-2">
+            <div>
+              <span class="text-xs font-bold text-[#6B5B4B] block">우리의 발걸음</span>
+              <span class="text-3xl font-black" style="color: var(--point);">${doneCount}</span>
+              <span class="text-lg font-bold text-[#6B5B4B]"> / ${TOTAL_DAYS}</span>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-3 py-1 rounded-full text-sm font-bold bg-[#FBF7F0] border border-[#E8DFD1] text-[#2B2118]">
+                ${streak > 0 ? `🔥 연속 ${streak}일` : "오늘부터 시작해 볼까요?"}
+              </span>
+            </div>
+          </div>
+          <div class="w-full h-3.5 bg-[#E8DFD1] rounded-full overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: var(--ok);"></div>
+          </div>
+        </section>
+
+        <!-- 5개 영역 30칸 지도 -->
+        ${areasHtml}
+
+        <div class="text-center mt-4 mb-2">
+          <button type="button" onclick="switchTab('tree')" class="text-base font-bold underline text-[#6B5B4B] py-2 px-4">
+            🌳 마음 나무 보러 가기 →
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // [화면 2: 오늘의 카드 상세 (12개 요소 순서 준수)]
+    // =========================================================================
+    function renderCard(dayNum) {
+      const dayObj = DAYS.find(d => d.d === dayNum) || DAYS[0];
+      const area = AREAS.find(a => a.id === dayObj.a);
+      const isDone = !!state.done[String(dayObj.d)];
+      const noteObj = state.notes[String(dayObj.d)];
+      const noteText = noteObj ? noteObj.text : "";
+      const chantLines = dayObj.chant.split("|");
+
+      const speechSupported = ("speechSynthesis" in window) && (hasKoreanVoice !== false);
+      const showListenBtn = state.settings.sound && speechSupported;
+
+      let audioButtonsHtml = "";
+      if (showListenBtn) {
+        audioButtonsHtml = `
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <button type="button" id="btn-listen" onclick="handleListenClick(${dayObj.d})"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-base">
+              🔊 듣기
+            </button>
+            <button type="button" id="btn-follow" onclick="toggleFollowChant()"
+              class="btn-touch text-white text-base" style="background-color: var(--point);">
+              👏 따라 읽기
+            </button>
+          </div>`;
+      } else {
+        audioButtonsHtml = `
+          <div class="mt-4">
+            <p class="text-center text-sm font-semibold text-[#6B5B4B] mb-2">
+              ${!state.settings.sound ? "설정에서 구호 소리가 꺼져 있어요" : "선생님이 읽어 주세요"}
+            </p>
+            <button type="button" id="btn-follow" onclick="toggleFollowChant()"
+              class="btn-touch w-full text-white text-base" style="background-color: var(--point);">
+              👏 따라 읽기 (4박자 리듬)
+            </button>
+          </div>`;
+      }
+
+      return `
+        <!-- ① 맨 위 띠 -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1 rounded-full text-white text-sm font-bold" style="background-color: ${area.color};">
+              ${area.emoji} ${area.name}
+            </span>
+            <span class="text-sm font-extrabold text-[#6B5B4B]">DAY ${dayObj.d} / 30</span>
+          </div>
+          <button type="button" onclick="switchTab('home')"
+            class="px-3.5 py-2 rounded-xl bg-white border border-[#E8DFD1] text-sm font-bold text-[#2B2118] min-h-[44px]">
+            ← 뒤로
+          </button>
+        </div>
+
+        <!-- ② 제목 -->
+        <h1 class="text-2xl sm:text-3xl font-black mb-4 leading-snug">${dayObj.title}</h1>
+
+        <!-- ③ 오늘의 상황 -->
+        <section class="hanji-card p-5 mb-4">
+          <h2 class="text-base font-extrabold text-[#6B5B4B] mb-2 flex items-center gap-1.5">
+            <span>🎭</span> 오늘의 상황
+          </h2>
+          <div class="bg-[#FBF7F0] p-4 rounded-2xl border border-[#E8DFD1] leading-relaxed">
+            ${dayObj.scene}
+          </div>
+        </section>
+
+        <!-- ④ 생각해 볼 질문 + ⑤ 복사 버튼 + ⑥ 선생님 팁 -->
+        <section class="hanji-card p-5 mb-4">
+          <h2 class="text-base font-extrabold text-[#6B5B4B] mb-3 flex items-center gap-1.5">
+            <span>💬</span> 생각해 볼 질문
+          </h2>
+          <ol class="space-y-3 list-decimal pl-5 font-semibold">
+            ${dayObj.q.map(question => `<li class="pl-1">${question}</li>`).join("")}
+          </ol>
+
+          <!-- ⑤ 질문만 복사 / 전체 복사 -->
+          <div class="grid grid-cols-2 gap-3 mt-5">
+            <button type="button" id="btn-copy-q" onclick="handleCopyCard(${dayObj.d}, false)"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-base px-2">
+              📋 질문만 복사
+            </button>
+            <button type="button" id="btn-copy-all" onclick="handleCopyCard(${dayObj.d}, true)"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-base px-2">
+              📄 전체 복사
+            </button>
+          </div>
+
+          <!-- ⑥ 선생님 팁 보기 토글 -->
+          <div class="mt-4 pt-3 border-t border-[#E8DFD1]">
+            <button type="button" onclick="toggleSection('teacher-tip-box', this)"
+              class="w-full text-left text-sm font-bold text-[#6B5B4B] py-2 flex items-center justify-between">
+              <span>💡 선생님 팁 보기</span>
+              <span class="toggle-arrow">펼치기 ▾</span>
+            </button>
+            <div id="teacher-tip-box" class="hidden mt-2 p-3.5 rounded-xl bg-[#FBF7F0] text-[15px] text-[#6B5B4B] leading-relaxed">
+              ${dayObj.tip}
+            </div>
+          </div>
+        </section>
+
+        <!-- ④-2 우리 반 한 줄 토론 나눔 (구글 시트 실시간 공유) -->
+        <section class="hanji-card p-5 mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base font-extrabold text-[#6B5B4B] flex items-center gap-1.5">
+                <span>🗣️</span> 우리 반 한 줄 토론
+              </h2>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FBF7F0] border border-[#E8DFD1] text-[#2F7D50]">
+                방: ${escapeHtml(getActiveRoomCode())}
+              </span>
+            </div>
+            <button type="button" onclick="loadCommentsFromSheet(${dayObj.d})"
+              class="text-xs font-bold text-[#6B5B4B] bg-[#FBF7F0] border border-[#E8DFD1] px-2.5 py-1 rounded-full shrink-0">
+              🔄 새로고침
+            </button>
+          </div>
+          <p class="text-xs text-[#6B5B4B] mb-3">
+            실명 대신 귀여운 별명(예: 초록씨앗🌱)을 적고, 친구 글에는 비난 대신 <b>‘나는 ~’</b>으로 이어 가요.
+          </p>
+
+          <div class="space-y-2 mb-3">
+            <input type="text" id="comment-nick" maxlength="12" placeholder="별명 (예: 햇살씨앗☀️)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DFD1] bg-[#FBF7F0] text-sm font-bold focus:outline-none focus:border-[#C8552B]" />
+            <textarea id="comment-text" rows="2" maxlength="150" placeholder="질문에 대한 내 생각을 한 줄로 적어 주세요"
+              class="w-full p-3.5 rounded-xl border border-[#E8DFD1] bg-[#FBF7F0] text-base focus:outline-none focus:border-[#C8552B]"></textarea>
+            <button type="button" id="btn-submit-comment" onclick="submitCommentToSheet(${dayObj.d})"
+              class="btn-touch w-full text-white text-base shadow-sm" style="background-color: var(--ok);">
+              🌱 한 줄 올리기
+            </button>
+          </div>
+
+          <div id="comments-list-box" class="space-y-2.5 mt-4 pt-3 border-t border-[#E8DFD1]">
+            <div class="text-center text-sm text-[#6B5B4B] py-4">우리 반 친구들의 생각을 불러오고 있어요…</div>
+          </div>
+        </section>
+
+        <!-- ⑦ 오늘의 리듬 구호 + ⑧ 듣기 / 따라 읽기 + ⑨ 원문 보기 -->
+        <section class="hanji-card p-5 mb-4">
+          <h2 class="text-base font-extrabold text-[#6B5B4B] mb-3 flex items-center gap-1.5">
+            <span>🎵</span> 오늘의 리듬 구호
+          </h2>
+
+          <div class="bg-[#FBF7F0] rounded-2xl p-5 border border-[#E8DFD1] text-center">
+            <!-- 첫째 줄 -->
+            <p id="chant-line-1" class="chant-text transition-colors">${chantLines[0]}</p>
+            <div class="flex justify-center gap-3 my-2.5" aria-hidden="true">
+              <span id="dot-1-0" class="beat-dot"></span>
+              <span id="dot-1-1" class="beat-dot"></span>
+              <span id="dot-1-2" class="beat-dot"></span>
+              <span id="dot-1-3" class="beat-dot"></span>
+            </div>
+
+            <!-- 둘째 줄 -->
+            <p id="chant-line-2" class="chant-text mt-3 transition-colors">${chantLines[1]}</p>
+            <div class="flex justify-center gap-3 mt-2.5" aria-hidden="true">
+              <span id="dot-2-0" class="beat-dot"></span>
+              <span id="dot-2-1" class="beat-dot"></span>
+              <span id="dot-2-2" class="beat-dot"></span>
+              <span id="dot-2-3" class="beat-dot"></span>
+            </div>
+          </div>
+
+          <!-- ⑧ 듣기 / 따라 읽기 -->
+          ${audioButtonsHtml}
+
+          <!-- ⑨ 원문 보기 토글 (기본 접힘: 한자 미노출) -->
+          <div class="mt-4 pt-3 border-t border-[#E8DFD1]">
+            <button type="button" onclick="toggleSection('hanja-src-box', this)"
+              class="w-full text-left text-sm font-bold text-[#6B5B4B] py-2 flex items-center justify-between">
+              <span>📜 원문 보기</span>
+              <span class="toggle-arrow">펼치기 ▾</span>
+            </button>
+            <div id="hanja-src-box" class="hidden mt-2 p-4 rounded-2xl bg-[#FBF7F0] border border-[#E8DFD1]">
+              <div class="text-xs font-bold text-[#6B5B4B] mb-1">원문 ${dayObj.src.no}</div>
+              <div class="text-[20px] font-bold text-[#2B2118] mb-1">${dayObj.src.han}</div>
+              <div class="text-base font-semibold text-[#C8552B] mb-2">${dayObj.src.eum}</div>
+              <div class="text-base text-[#2B2118] mb-3">${dayObj.src.mean}</div>
+              <div class="text-xs text-[#6B5B4B] pt-2 border-t border-[#E8DFD1]">
+                옛날 어린이들이 배우던 구절이에요.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ⑩ 오늘의 미션 + ⑪ 지혜 카드 획득 연출 -->
+        <section class="hanji-card p-5 mb-5">
+          <h2 class="text-base font-extrabold text-[#6B5B4B] mb-2 flex items-center gap-1.5">
+            <span>✅</span> 오늘의 미션
+          </h2>
+          <p class="text-[20px] font-bold leading-relaxed mb-4">
+            ${dayObj.mission}
+          </p>
+
+          <!-- ⑩-1 오늘의 한 줄 (선택 입력) -->
+          <div class="note-box mb-4">
+            <div class="flex items-baseline justify-between mb-1.5">
+              <label for="note-input-${dayObj.d}" class="text-sm font-extrabold text-[#6B5B4B]">
+                ✍️ 오늘의 한 줄 <span class="font-semibold text-[#9A8B7A]">(선택)</span>
+              </label>
+              <span id="note-count-${dayObj.d}" class="text-[11px] font-semibold text-[#9A8B7A]">${noteText.length}/120</span>
+            </div>
+            <textarea id="note-input-${dayObj.d}" rows="2" maxlength="120"
+              oninput="handleNoteInput(${dayObj.d}, this.value)"
+              placeholder="오늘 실천한 일이나 마음을 한 줄로 남겨 보세요 (선택)"
+              class="w-full p-3 text-base leading-relaxed border-2 border-[#E8DFD1] rounded-2xl bg-[#FBF7F0] resize-none focus:outline-none focus:border-[#C8552B]">${escapeHtml(noteText)}</textarea>
+            <p id="note-saved-${dayObj.d}" class="text-xs font-bold mt-1 px-1 ${noteText ? "" : "hidden"}" style="color: var(--ok);">${noteText ? `자동 저장됨 · ${formatDateKo(noteObj.date)}` : ""}</p>
+          </div>
+
+          <button type="button" onclick="toggleMissionDone(${dayObj.d})"
+            class="btn-touch w-full text-xl text-white shadow-sm"
+            style="background-color: ${isDone ? 'var(--ok)' : 'var(--point)'};">
+            ${isDone ? "했어요 ✓" : "했어요"}
+          </button>
+
+          ${isDone ? `
+            <div class="mt-4 p-4 rounded-2xl border-2 text-center animate-card-reveal"
+                 style="border-color: ${area.color}; background-color: #FFFDF9;">
+              <div class="text-4xl mb-1">${dayObj.card[1]}</div>
+              <div class="text-lg font-extrabold" style="color: ${area.color};">
+                ${dayObj.card[1]} ${dayObj.card[0]}을 얻었어요!
+              </div>
+              <div class="text-xs text-[#6B5B4B] mt-1">지혜 카드 도감에 보관되었어요 (${formatDateKo(state.done[String(dayObj.d)])})</div>
+            </div>
+          ` : ""}
+        </section>
+
+        <!-- ⑫ 하단 이전 날 / 다음 날 -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <button type="button" ${dayObj.d <= 1 ? "disabled" : ""} onclick="openDayCard(${dayObj.d - 1})"
+            class="btn-touch bg-white border border-[#E8DFD1] text-[#2B2118] text-base">
+            ← 이전 날
+          </button>
+          <button type="button" ${dayObj.d >= TOTAL_DAYS ? "disabled" : ""} onclick="openDayCard(${dayObj.d + 1})"
+            class="btn-touch bg-white border border-[#E8DFD1] text-[#2B2118] text-base">
+            다음 날 →
+          </button>
+        </div>
+      `;
+    }
+
+    function handleListenClick(dayNum) {
+      const dayObj = DAYS.find(d => d.d === dayNum);
+      if (dayObj) toggleListenChant(dayObj);
+    }
+
+    function handleCopyCard(dayNum, includeAll) {
+      const dayObj = DAYS.find(d => d.d === dayNum);
+      if (!dayObj) return;
+      const text = buildCopyPayload(dayObj, includeAll);
+      copyTextSafe(text, includeAll ? "btn-copy-all" : "btn-copy-q");
+    }
+
+    function toggleSection(boxId, btnEl) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const isHidden = box.classList.contains("hidden");
+      box.classList.toggle("hidden");
+      const arrow = btnEl.querySelector(".toggle-arrow");
+      if (arrow) arrow.textContent = isHidden ? "접기 ▴" : "펼치기 ▾";
+    }
+
+    function toggleMissionDone(dayNum) {
+      const key = String(dayNum);
+      const prevCount = Object.keys(state.done).length;
+      currentRoute.prevTreeStage = getTreeStage(prevCount).idx;
+
+      if (state.done[key]) {
+        delete state.done[key];
+      } else {
+        state.done[key] = getTodayStr();
+      }
+      saveState();
+      render();
+    }
+
+    // =========================================================================
+    // [화면 3: 지혜 카드 도감 (30칸 그리드 & 상세 시트)]
+    // =========================================================================
+    function renderDex() {
+      const doneCount = Object.keys(state.done).length;
+      const filter = currentRoute.dexFilter || "all";
+      const previewAll = state.settings.previewAll;
+
+      const filters = [
+        { id: "all", label: `전체 ${doneCount}/30` },
+        ...AREAS.map(a => {
+          const cnt = DAYS.filter(d => d.a === a.id && state.done[String(d.d)]).length;
+          return { id: a.id, label: `${a.short} ${cnt}/6` };
+        })
+      ];
+
+      const filteredDays = filter === "all" ? DAYS : DAYS.filter(d => d.a === filter);
+
+      const gridHtml = filteredDays.map(dObj => {
+        const area = AREAS.find(a => a.id === dObj.a);
+        const isOwned = !!state.done[String(dObj.d)];
+        const showContent = isOwned || previewAll;
+
+        if (showContent) {
+          return `
+            <button type="button" onclick="openDexDetail(${dObj.d})"
+              class="hanji-card p-3 flex flex-col items-center justify-center text-center min-h-[124px] transition hover:scale-[1.02]"
+              style="border: 2px solid ${area.color}; ${!isOwned ? 'opacity: 0.75;' : ''}">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white mb-1.5" style="background-color: ${area.color};">
+                Day ${dObj.d}
+              </span>
+              <div class="text-3xl my-1">${dObj.card[1]}</div>
+              <div class="text-sm font-extrabold leading-tight mt-1">${dObj.card[0]}</div>
+              ${state.notes[String(dObj.d)] ? `<span class="text-[10px] font-bold mt-0.5 px-1.5 py-0.5 rounded-full" style="background-color: #FBF0E6; color: #8A5A2B;">✍️ 한 줄</span>` : ""}
+              ${!isOwned ? `<span class="text-[11px] text-[#6B5B4B] mt-0.5">(미리 보기)</span>` : ""}
+            </button>`;
+        } else {
+          return `
+            <button type="button" onclick="openDexDetail(${dObj.d})"
+              class="rounded-[20px] p-3 flex flex-col items-center justify-center text-center min-h-[124px] bg-white/60 border-2 border-dashed border-[#D5C9B8] text-[#9A8B7A]">
+              <span class="text-xs font-bold mb-1">Day ${dObj.d}</span>
+              <div class="text-3xl font-black my-1">?</div>
+              <div class="text-xs font-semibold">아직 잠겨 있어요</div>
+            </button>`;
+        }
+      }).join("");
+
+      return `
+        <header class="mb-4 pt-1 flex items-end justify-between">
+          <div>
+            <p class="text-sm font-bold text-[#6B5B4B]">지혜 카드 도감</p>
+            <h1 class="text-2xl font-extrabold">획득 <span style="color: var(--point);">${doneCount}</span> / 30</h1>
+          </div>
+          ${previewAll ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">미리 보기 켜짐</span>` : ""}
+        </header>
+
+        <!-- 필터 칩 -->
+        <div class="flex flex-wrap gap-2 mb-4">
+          ${filters.map(f => {
+            const active = filter === f.id;
+            return `
+              <button type="button" onclick="setDexFilter('${f.id}')"
+                class="px-3.5 py-2 rounded-full text-sm font-bold min-h-[44px] transition ${active ? 'text-white shadow-sm' : 'bg-white border border-[#E8DFD1] text-[#2B2118]'}"
+                style="${active ? 'background-color: var(--point);' : ''}">
+                ${f.label}
+              </button>`;
+          }).join("")}
+        </div>
+
+        <!-- 30칸 격자 (작은 화면 3열, 600px 이상 5열) -->
+        <div class="grid grid-cols-3 min-[600px]:grid-cols-5 gap-2.5">
+          ${gridHtml}
+        </div>
+      `;
+    }
+
+    function setDexFilter(filterId) {
+      currentRoute.dexFilter = filterId;
+      render();
+    }
+
+    function openDexDetail(dayNum) {
+      const dObj = DAYS.find(d => d.d === dayNum);
+      if (!dObj) return;
+      const area = AREAS.find(a => a.id === dObj.a);
+      const earnedDate = state.done[String(dObj.d)];
+      const noteObj = state.notes[String(dObj.d)];
+      const chantLines = dObj.chant.split("|");
+
+      const modalHtml = `
+        <div class="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4" onclick="closeModal()">
+          <div class="hanji-card w-full max-w-[480px] p-6 relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-3 py-1 rounded-full text-white text-xs font-bold" style="background-color: ${area.color};">
+                ${area.emoji} ${area.name} · Day ${dObj.d}
+              </span>
+              <span class="text-xs font-bold text-[#6B5B4B]">
+                ${earnedDate ? `획득일: ${formatDateKo(earnedDate)}` : "아직 받지 않았어요"}
+              </span>
+            </div>
+
+            <div class="text-center my-4">
+              <div class="text-6xl mb-2">${dObj.card[1]}</div>
+              <h2 class="text-2xl font-black">${dObj.card[0]}</h2>
+              <p class="text-sm font-bold text-[#6B5B4B] mt-1">${dObj.title}</p>
+            </div>
+
+            <div class="bg-[#FBF7F0] p-4 rounded-2xl border border-[#E8DFD1] text-center mb-4">
+              <p class="text-xl font-extrabold leading-relaxed">${chantLines[0]}<br>${chantLines[1]}</p>
+            </div>
+
+            <div class="mb-4">
+              <div class="text-xs font-bold text-[#6B5B4B] mb-1">✅ 오늘의 미션</div>
+              <p class="text-base font-bold">${dObj.mission}</p>
+            </div>
+
+            ${noteObj ? `
+            <div class="mb-4 p-4 rounded-2xl border-2" style="border-color: #E8DFD1; background-color: #FFFDF9;">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-extrabold text-[#6B5B4B]">✍️ 내가 남긴 오늘의 한 줄</span>
+                <span class="text-[11px] font-bold text-[#9A8B7A]">${formatDateKo(noteObj.date)}</span>
+              </div>
+              <p class="text-base font-bold leading-relaxed">“${escapeHtml(noteObj.text)}”</p>
+            </div>` : ""}
+
+            <!-- 원문 보기 토글 -->
+            <div class="mb-5 pt-2 border-t border-[#E8DFD1]">
+              <button type="button" onclick="toggleSection('dex-hanja-box', this)"
+                class="w-full text-left text-sm font-bold text-[#6B5B4B] py-2 flex items-center justify-between">
+                <span>📜 원문 보기</span>
+                <span class="toggle-arrow">펼치기 ▾</span>
+              </button>
+              <div id="dex-hanja-box" class="hidden mt-2 p-3.5 rounded-xl bg-[#FBF7F0] border border-[#E8DFD1]">
+                <div class="text-xs font-bold text-[#6B5B4B]">원문 ${dObj.src.no}</div>
+                <div class="text-lg font-bold mt-1">${dObj.src.han}</div>
+                <div class="text-sm font-semibold text-[#C8552B]">${dObj.src.eum}</div>
+                <div class="text-sm mt-1">${dObj.src.mean}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="closeModal(); openDayCard(${dObj.d});"
+                class="btn-touch bg-[#FBF7F0] border border-[#E8DFD1] text-[#2B2118] text-base">
+                카드로 이동
+              </button>
+              <button type="button" onclick="closeModal()"
+                class="btn-touch text-white text-base" style="background-color: var(--point);">
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("modal-layer").innerHTML = modalHtml;
+    }
+
+    function closeModal() {
+      document.getElementById("modal-layer").innerHTML = "";
+    }
+
+    // =========================================================================
+    // [화면 4: 마음 나무 (7단계 SVG 성장)]
+    // =========================================================================
+    function renderTree() {
+      const doneCount = Object.keys(state.done).length;
+      const stage = getTreeStage(doneCount);
+      const shouldAnimate = stage.idx > (currentRoute.prevTreeStage || 0);
+      if (shouldAnimate) currentRoute.prevTreeStage = stage.idx;
+
+      const treeTitle = state.cls.trim() ? state.cls.trim() : "우리 반 마음나무";
+
+      // 7단계 SVG (그룹 display 제어)
+      const svgHtml = `
+        <svg viewBox="0 0 300 280" class="w-[70%] max-w-[320px] mx-auto block ${shouldAnimate ? 'animate-tree-grow' : ''}" role="img" aria-label="${stage.name}">
+          <!-- 배경 원 -->
+          <circle cx="150" cy="140" r="120" fill="#F3ECE0" />
+          <!-- 땅(흙) -->
+          <path d="M50 230 Q150 205 250 230 L250 255 Q150 265 50 255 Z" fill="#A9744F" />
+
+          <!-- 단계 0: 씨앗 -->
+          <g style="display: ${stage.idx === 0 ? 'inline' : 'none'}">
+            <ellipse cx="150" cy="224" rx="14" ry="10" fill="#C8552B" />
+            <path d="M146 220 Q150 214 154 220" stroke="#FBF7F0" stroke-width="2" fill="none" />
+          </g>
+
+          <!-- 단계 1: 새싹 -->
+          <g style="display: ${stage.idx === 1 ? 'inline' : 'none'}">
+            <path d="M150 222 L150 185" stroke="#3C8C5A" stroke-width="6" stroke-linecap="round" />
+            <path d="M150 195 Q125 175 120 192 Q135 205 150 195" fill="#3C8C5A" />
+            <path d="M150 190 Q175 170 180 187 Q165 200 150 190" fill="#4DA36D" />
+          </g>
+
+          <!-- 단계 2 이상: 줄기와 가지 -->
+          <g style="display: ${stage.idx >= 2 ? 'inline' : 'none'}">
+            <path d="M150 225 L150 120" stroke="#7C5233" stroke-width="14" stroke-linecap="round" />
+            <path d="M150 165 L110 135" stroke="#7C5233" stroke-width="8" stroke-linecap="round" />
+            <path d="M150 150 L190 122" stroke="#7C5233" stroke-width="8" stroke-linecap="round" />
+            <path d="M150 130 L125 100" stroke="#7C5233" stroke-width="6" stroke-linecap="round" />
+          </g>
+
+          <!-- 단계 2 전용 작은 잎 -->
+          <g style="display: ${stage.idx === 2 ? 'inline' : 'none'}">
+            <circle cx="110" cy="132" r="16" fill="#3C8C5A" />
+            <circle cx="190" cy="120" r="16" fill="#3C8C5A" />
+            <circle cx="125" cy="98" r="14" fill="#4DA36D" />
+            <circle cx="155" cy="112" r="18" fill="#3C8C5A" />
+          </g>
+
+          <!-- 단계 3 이상: 풍성한 나뭇잎 수관 -->
+          <g style="display: ${stage.idx >= 3 ? 'inline' : 'none'}">
+            <circle cx="150" cy="105" r="55" fill="#3C8C5A" />
+            <circle cx="105" cy="130" r="42" fill="#3C8C5A" />
+            <circle cx="195" cy="130" r="42" fill="#3C8C5A" />
+            <circle cx="125" cy="85" r="36" fill="#479C66" />
+            <circle cx="178" cy="88" r="36" fill="#479C66" />
+          </g>
+
+          <!-- 단계 4 이상: 꽃 5송이 (#E4703A) -->
+          <g style="display: ${stage.idx >= 4 ? 'inline' : 'none'}">
+            <circle cx="115" cy="95" r="8" fill="#E4703A" /><circle cx="115" cy="95" r="3" fill="#FFF" />
+            <circle cx="182" cy="92" r="8" fill="#E4703A" /><circle cx="182" cy="92" r="3" fill="#FFF" />
+            <circle cx="150" cy="70" r="8" fill="#E4703A" /><circle cx="150" cy="70" r="3" fill="#FFF" />
+            <circle cx="95" cy="135" r="8" fill="#E4703A" /><circle cx="95" cy="135" r="3" fill="#FFF" />
+            <circle cx="205" cy="132" r="8" fill="#E4703A" /><circle cx="205" cy="132" r="3" fill="#FFF" />
+          </g>
+
+          <!-- 단계 5 이상: 열매 3개 (#C8552B) -->
+          <g style="display: ${stage.idx >= 5 ? 'inline' : 'none'}">
+            <circle cx="128" cy="125" r="10" fill="#C8552B" />
+            <circle cx="172" cy="122" r="10" fill="#C8552B" />
+            <circle cx="150" cy="102" r="10" fill="#C8552B" />
+          </g>
+
+          <!-- 단계 6: 열매 가득 + 반짝임 -->
+          <g style="display: ${stage.idx === 6 ? 'inline' : 'none'}">
+            <circle cx="102" cy="115" r="9" fill="#C8552B" />
+            <circle cx="198" cy="115" r="9" fill="#C8552B" />
+            <circle cx="150" cy="142" r="9" fill="#C8552B" />
+            <text x="68" y="75" font-size="20">✨</text>
+            <text x="215" y="75" font-size="20">✨</text>
+            <text x="142" y="42" font-size="20">🌟</text>
+          </g>
+        </svg>
+      `;
+
+      return `
+        <header class="mb-4 pt-1">
+          <p class="text-sm font-bold text-[#6B5B4B]">함께 키우는 인성 정원</p>
+          <h1 class="text-2xl font-extrabold">${treeTitle}</h1>
+        </header>
+
+        <section class="hanji-card p-6 text-center mb-5">
+          ${svgHtml}
+
+          <div class="mt-4">
+            <span class="inline-block px-4 py-1.5 rounded-full text-base font-extrabold text-white" style="background-color: var(--ok);">
+              ${stage.name}
+            </span>
+          </div>
+
+          <p class="text-xl font-extrabold mt-4">
+            30일 동안 심은 마음 <span style="color: var(--point);">${doneCount}</span>개
+          </p>
+          <p class="text-sm text-[#6B5B4B] mt-1">${treeTitle}</p>
+        </section>
+
+        <!-- 성장 단계 안내표 -->
+        <section class="hanji-card p-4">
+          <h2 class="text-base font-extrabold text-[#6B5B4B] mb-3">🌱 마음 나무 성장 단계</h2>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>0개</span><b>씨앗</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>1~5개</span><b>새싹</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>6~11개</span><b>어린 나무</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>12~17개</span><b>잎이 무성한 나무</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>18~23개</span><b>꽃이 핀 나무</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] flex justify-between"><span>24~29개</span><b>열매 맺은 나무</b></div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0] col-span-2 flex justify-between"><span>30개 모두 완료</span><b>마음나무 완성 🌟</b></div>
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // [화면 5: 교사 탭 (발표 모드 · 수업 루틴 · 안내문 · 현황 · 백업 · 인쇄)]
+    // =========================================================================
+    function renderTeacher() {
+      const doneEntries = Object.entries(state.done);
+      const doneCount = doneEntries.length;
+      const dates = doneEntries.map(e => e[1]).sort();
+      const lastDate = dates.length > 0 ? dates[dates.length - 1] : "아직 시작 전";
+
+      const targetDayNum = getNextTodoDay() || state.lastDay || 1;
+
+      const areaBarsHtml = AREAS.map(area => {
+        const cnt = DAYS.filter(d => d.a === area.id && state.done[String(d.d)]).length;
+        const pct = Math.round((cnt / 6) * 100);
+        return `
+          <div class="mb-2.5">
+            <div class="flex justify-between text-sm font-bold mb-1">
+              <span>${area.emoji} ${area.name}</span>
+              <span>${cnt} / 6</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#E8DFD1] rounded-full overflow-hidden">
+              <div class="h-full rounded-full" style="width: ${pct}%; background-color: ${area.color};"></div>
+            </div>
+          </div>`;
+      }).join("");
+
+      return `
+        <header class="mb-4 pt-1">
+          <p class="text-sm font-bold text-[#6B5B4B]">선생님을 위한 수업 도구</p>
+          <h1 class="text-2xl font-extrabold">교사용 화면</h1>
+        </header>
+
+        <!-- 1. 발표 모드 큰 버튼 -->
+        <section class="mb-5">
+          <button type="button" onclick="openPresentMode(${targetDayNum})"
+            class="btn-touch w-full text-white text-xl px-5 shadow-md"
+            style="background-color: var(--point);">
+            🖥️ 발표 모드 열기 (DAY ${targetDayNum})
+          </button>
+          <p class="text-xs text-[#6B5B4B] mt-1.5 text-center">
+            전자칠판·TV 화면에서 큰 글씨로 상황극·질문·구호·미션을 순서대로 보여 줍니다.
+          </p>
+        </section>
+
+        <!-- 2. 수업 10분 루틴 (접이식) -->
+        <section class="hanji-card p-4 mb-4">
+          <button type="button" onclick="toggleSection('routine-box', this)"
+            class="w-full text-left font-extrabold text-base flex items-center justify-between py-1">
+            <span>⏱️ 수업 10분 루틴 안내</span>
+            <span class="toggle-arrow text-sm text-[#6B5B4B]">펼치기 ▾</span>
+          </button>
+          <div id="routine-box" class="hidden mt-3 pt-3 border-t border-[#E8DFD1] space-y-2 text-sm">
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>1분 열기</b> — 상황극을 읽어 준다</div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>3분 짝 토론</b> — 질문을 읽고 옆 사람과 1분씩</div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>2분 전체 나누기</b> — 2~3명 지목</div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>2분 리듬</b> — 구호 3번, 손뼉 치며</div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>1분 미션</b> — 오늘 안에 할 일 정하기</div>
+            <div class="p-2.5 rounded-xl bg-[#FBF7F0]"><b>1분 닫기</b> — 내일은 “했니?” 대신 “어땠니?”</div>
+          </div>
+        </section>
+
+        <!-- 3. 학부모 안내문 복사 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-3">✉️ 학부모 안내문 복사</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="btn-copy-sms" onclick="copyParentNotice('sms')"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              📱 문자·알림장용 복사
+            </button>
+            <button type="button" id="btn-copy-letter" onclick="copyParentNotice('letter')"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              📄 가정통신문용 복사
+            </button>
+          </div>
+        </section>
+
+        <!-- 3-2. 우리 반 전용 토론방 연결 (타 학교·타 학급 분리) -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-1">🏫 우리 반 전용 토론방 코드</h2>
+          <p class="text-xs text-[#6B5B4B] mb-3">
+            다른 학교·다른 반과 댓글이 섞이지 않도록 <b>학교명-학년반</b>(예: 남촌초-3학년2반)을 정해 주세요.
+          </p>
+          <input type="text" maxlength="24" value="${escapeHtml(state.room)}"
+            placeholder="예: 남촌초-3학년2반"
+            oninput="updateRoomCode(this.value)"
+            class="w-full p-3.5 rounded-2xl border-2 border-[#E8DFD1] bg-[#FBF7F0] text-base font-bold mb-3 focus:outline-none focus:border-[#C8552B]" />
+          <button type="button" id="btn-copy-room-link" onclick="copyRoomInviteLink('btn-copy-room-link')"
+            class="btn-touch w-full text-white text-sm px-3" style="background-color: var(--ok);">
+            🔗 우리 반 전용 링크 복사 (학생 배포용)
+          </button>
+          <p class="text-[11px] text-[#6B5B4B] mt-2">
+            • 복사된 주소(<span class="font-mono">?room=...</span>)로 학생들이 접속하면 자동으로 우리 반 토론방만 열립니다.
+          </p>
+        </section>
+
+        <!-- 5. 인쇄 기능 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-3">🖨️ 활동지 인쇄</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" onclick="printCards('single', ${targetDayNum})"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              오늘 카드 인쇄 (Day ${targetDayNum})
+            </button>
+            <button type="button" onclick="printCards('all')"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              30일 전체 인쇄 (30장)
+            </button>
+          </div>
+        </section>
+
+        <!-- 6. 데이터 백업·복원·초기화 -->
+        <section class="hanji-card p-4 mb-5">
+          <h2 class="text-base font-extrabold mb-3">💾 기록 백업 및 관리</h2>
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <button type="button" onclick="exportBackupJson()"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              ⬇️ JSON 내려받기
+            </button>
+            <button type="button" onclick="openImportModal()"
+              class="btn-touch bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm px-2">
+              ⬆️ JSON 불러오기
+            </button>
+          </div>
+          <p class="text-xs text-[#6B5B4B] mb-3 -mt-1">완료 기록과 ‘오늘의 한 줄’ 메모가 함께 저장·복원됩니다.</p>
+          <button type="button" onclick="openResetModal(1)"
+            class="btn-touch w-full bg-red-50 border border-red-200 text-red-700 text-sm">
+            🗑️ 전체 기록 초기화
+          </button>
+        </section>
+
+        <!-- 안내 문구 두 줄 -->
+        <footer class="text-xs text-[#6B5B4B] space-y-1 px-1 pb-4">
+          <p>• 이 앱은 학생의 이름을 저장하지 않습니다. 기록은 이 기기 안에만 남습니다.</p>
+          <p>• 이 파일 하나를 학급 태블릿이나 전자칠판에서 열면 됩니다.</p>
+        </footer>
+      `;
+    }
+
+    function copyParentNotice(type) {
+      if (type === "sms") {
+        copyTextSafe(PARENT_NOTICE_SMS, "btn-copy-sms");
+      } else {
+        copyTextSafe(PARENT_NOTICE_LETTER, "btn-copy-letter");
+      }
+    }
+
+    // =========================================================================
+    // [교사용 발표 모드 오버레이]
+    // =========================================================================
+    let presentState = { day: 1, step: 0 }; // step 0:상황극, 1:질문, 2:구호, 3:미션, 4:완료
+
+    function openPresentMode(dayNum) {
+      stopAllAudioAndTimers();
+      presentState = { day: dayNum, step: 0 };
+      renderPresentOverlay();
+    }
+
+    function closePresentMode() {
+      document.getElementById("modal-layer").innerHTML = "";
+    }
+
+    function stepPresentMode(delta) {
+      presentState.step += delta;
+      if (presentState.step < 0) presentState.step = 0;
+      if (presentState.step > 4) {
+        closePresentMode();
+        return;
+      }
+      renderPresentOverlay();
+    }
+
+    function renderPresentOverlay() {
+      const dObj = DAYS.find(d => d.d === presentState.day) || DAYS[0];
+      const area = AREAS.find(a => a.id === dObj.a);
+      const step = presentState.step;
+      const chantLines = dObj.chant.split("|");
+
+      let bodyHtml = "";
+      if (step === 0) {
+        bodyHtml = `
+          <div class="my-auto max-w-4xl mx-auto w-full">
+            <div class="text-xl font-extrabold text-[#6B5B4B] mb-4">🎭 오늘의 상황</div>
+            <p class="text-[30px] sm:text-[34px] font-bold leading-[1.9] text-[#2B2118]">
+              ${dObj.scene}
+            </p>
+          </div>`;
+      } else if (step === 1) {
+        bodyHtml = `
+          <div class="my-auto max-w-4xl mx-auto w-full">
+            <div class="text-xl font-extrabold text-[#6B5B4B] mb-6">💬 생각해 볼 질문</div>
+            <ol class="space-y-8 list-decimal pl-10 text-[32px] sm:text-[38px] font-extrabold leading-relaxed">
+              ${dObj.q.map(qItem => `<li>${qItem}</li>`).join("")}
+            </ol>
+          </div>`;
+      } else if (step === 2) {
+        bodyHtml = `
+          <div class="my-auto max-w-4xl mx-auto w-full text-center">
+            <div class="text-xl font-extrabold text-[#6B5B4B] mb-8">🎵 오늘의 리듬 구호</div>
+            <p class="text-[38px] sm:text-[48px] font-black leading-[1.7] text-[#C8552B]">
+              ${chantLines[0]}<br>${chantLines[1]}
+            </p>
+          </div>`;
+      } else if (step === 3) {
+        bodyHtml = `
+          <div class="my-auto max-w-4xl mx-auto w-full">
+            <div class="text-xl font-extrabold text-[#6B5B4B] mb-6">✅ 오늘의 미션</div>
+            <p class="text-[34px] sm:text-[42px] font-black leading-relaxed text-[#2F7D50]">
+              ${dObj.mission}
+            </p>
+          </div>`;
+      } else {
+        bodyHtml = `
+          <div class="my-auto max-w-3xl mx-auto w-full text-center">
+            <div class="text-7xl mb-6">${dObj.card[1]}</div>
+            <h2 class="text-[36px] sm:text-[44px] font-black mb-4">오늘의 카드를 마쳤어요</h2>
+            <p class="text-2xl font-bold text-[#6B5B4B]">오늘 하루도 마음을 담아 실천해 보아요!</p>
+          </div>`;
+      }
+
+      const dotsHtml = [0, 1, 2, 3].map(idx => `
+        <span class="w-4 h-4 rounded-full inline-block ${step === idx ? 'bg-[#C8552B] scale-125' : 'bg-[#D5C9B8]'}"></span>
+      `).join("");
+
+      const overlayHtml = `
+        <div class="present-overlay">
+          <!-- 상단 상태 표시 -->
+          <div class="flex items-center justify-between max-w-5xl mx-auto w-full pb-3 border-b border-[#E8DFD1]">
+            <div class="flex items-center gap-3">
+              <span class="px-3.5 py-1.5 rounded-full text-white text-base font-bold" style="background-color: ${area.color};">
+                ${area.emoji} DAY ${dObj.d}
+              </span>
+              <span class="text-xl font-extrabold">${dObj.title}</span>
+            </div>
+            <div class="flex items-center gap-2" aria-label="장면 순서">
+              ${step < 4 ? dotsHtml : ""}
+            </div>
+          </div>
+
+          <!-- 중앙 본문 -->
+          <div class="flex-1 flex items-center overflow-y-auto py-4">
+            ${bodyHtml}
+          </div>
+
+          <!-- 하단 4개 고정 버튼 -->
+          <div class="grid grid-cols-4 gap-3 max-w-4xl mx-auto w-full pt-3 border-t border-[#E8DFD1]">
+            <button type="button" ${step === 0 ? "disabled" : ""} onclick="stepPresentMode(-1)"
+              class="btn-touch bg-white border-2 border-[#E8DFD1] text-lg">
+              ← 이전
+            </button>
+            <button type="button" onclick="stepPresentMode(1)"
+              class="btn-touch text-white text-lg" style="background-color: var(--point);">
+              ${step >= 3 ? (step === 4 ? "마침" : "다음 →") : "다음 →"}
+            </button>
+            <button type="button" id="btn-present-copy" onclick="copyTextSafe(buildCopyPayload(DAYS.find(x=>x.d===${dObj.d}), false), 'btn-present-copy')"
+              class="btn-touch bg-white border-2 border-[#E8DFD1] text-lg">
+              질문 복사
+            </button>
+            <button type="button" onclick="closePresentMode()"
+              class="btn-touch bg-[#2B2118] text-white text-lg">
+              닫기
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById("modal-layer").innerHTML = overlayHtml;
+    }
+
+    // =========================================================================
+    // [JSON 백업 · 복원 · 2단계 초기화 모달]
+    // =========================================================================
+    function exportBackupJson() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([jsonStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `마음씨앗_백업_${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("백업 파일을 내려받았어요.");
+    }
+
+    function openImportModal() {
+      const html = `
+        <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="closeModal()">
+          <div class="hanji-card w-full max-w-[460px] p-6" onclick="event.stopPropagation()">
+            <h2 class="text-xl font-extrabold mb-2">⬆️ JSON 기록 불러오기</h2>
+            <p class="text-sm text-[#6B5B4B] mb-4">내려받은 백업 파일을 선택하거나 내용을 붙여 넣어 주세요.</p>
+
+            <label class="block mb-3">
+              <span class="text-sm font-bold block mb-1">1) 파일로 고르기 (.json)</span>
+              <input type="file" id="import-file-input" accept=".json" onchange="handleImportFile(event)"
+                class="w-full text-sm p-2 border border-[#E8DFD1] rounded-xl bg-[#FBF7F0]" />
+            </label>
+
+            <label class="block mb-4">
+              <span class="text-sm font-bold block mb-1">2) 또는 텍스트 직접 붙여넣기</span>
+              <textarea id="import-text-input" rows="4" placeholder='{"v":1,"done":{...}}'
+                class="w-full p-3 text-sm border border-[#E8DFD1] rounded-xl bg-[#FBF7F0]"></textarea>
+            </label>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="closeModal()" class="btn-touch bg-white border border-[#E8DFD1]">취소</button>
+              <button type="button" onclick="processImportText()" class="btn-touch text-white" style="background-color: var(--point);">불러오기</button>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById("modal-layer").innerHTML = html;
+    }
+
+    function handleImportFile(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const ta = document.getElementById("import-text-input");
+        if (ta) ta.value = e.target.result;
+      };
+      reader.readAsText(file);
+    }
+
+    function processImportText() {
+      const raw = document.getElementById("import-text-input")?.value || "";
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.v !== 1 || typeof parsed.done !== "object") {
+          showToast("이 파일은 마음씨앗 백업 파일이 아니에요");
+          return;
+        }
+        // 덮어쓰기 확인 모달
+        const confirmHtml = `
+          <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="closeModal()">
+            <div class="hanji-card w-full max-w-[420px] p-6 text-center" onclick="event.stopPropagation()">
+              <h3 class="text-xl font-extrabold mb-2">지금 기록을 덮어씁니다. 계속할까요?</h3>
+              <p class="text-sm text-[#6B5B4B] mb-5">백업 파일에 저장된 기록으로 바뀝니다.</p>
+              <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeModal()" class="btn-touch bg-white border border-[#E8DFD1]">취소</button>
+                <button type="button" id="btn-confirm-overwrite" class="btn-touch text-white" style="background-color: var(--point);">계속하기</button>
+              </div>
+            </div>
+          </div>`;
+        document.getElementById("modal-layer").innerHTML = confirmHtml;
+        document.getElementById("btn-confirm-overwrite").onclick = () => {
+          state = {
+            v: 1,
+            done: parsed.done || {},
+            notes: normalizeNotes(parsed.notes),
+            settings: {
+              font: [1, 2, 3].includes(parsed.settings?.font) ? parsed.settings.font : 1,
+              sound: typeof parsed.settings?.sound === "boolean" ? parsed.settings.sound : true,
+              bpm: [80, 100, 120].includes(parsed.settings?.bpm) ? parsed.settings.bpm : 100,
+              previewAll: !!parsed.settings?.previewAll
+            },
+            lastDay: parsed.lastDay || 1,
+            cls: typeof parsed.cls === "string" ? parsed.cls.slice(0, 20) : "",
+            room: sanitizeRoomCode(parsed.room || state.room)
+          };
+          saveState();
+          applyFontSetting();
+          closeModal();
+          render();
+          showToast("기록을 성공적으로 불러왔어요!");
+        };
+      } catch (e) {
+        showToast("이 파일은 마음씨앗 백업 파일이 아니에요");
+      }
+    }
+
+    function openResetModal(step) {
+      const isStep1 = step === 1;
+      const html = `
+        <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onclick="closeModal()">
+          <div class="hanji-card w-full max-w-[420px] p-6 text-center" onclick="event.stopPropagation()">
+            <h3 class="text-xl font-extrabold mb-2 text-red-700">
+              ${isStep1 ? "정말 지울까요? 되돌릴 수 없어요." : "한 번 더 확인합니다. 지울까요?"}
+            </h3>
+            <p class="text-sm text-[#6B5B4B] mb-4">
+              모든 완료 스탬프와 도감 카드가 처음 상태로 돌아갑니다.
+            </p>
+            <div class="mb-4">
+              <button type="button" onclick="exportBackupJson()" class="btn-touch w-full bg-[#FBF7F0] border border-[#E8DFD1] text-sm">
+                ⬇️ 먼저 백업하기
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="closeModal()" class="btn-touch bg-white border border-[#E8DFD1]">취소</button>
+              <button type="button" onclick="${isStep1 ? 'openResetModal(2)' : 'executeFullReset()'}"
+                class="btn-touch bg-red-600 text-white">
+                ${isStep1 ? "지우기 진행" : "네, 지웁니다"}
+              </button>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById("modal-layer").innerHTML = html;
+    }
+
+    function executeFullReset() {
+      state = getDefaultState();
+      saveState();
+      applyFontSetting();
+      closeModal();
+      render();
+      showToast("모든 기록을 초기화했어요.");
+    }
+
+    // =========================================================================
+    // [인쇄 출력 생성기]
+    // =========================================================================
+    function printCards(mode, dayNum) {
+      const list = mode === "all" ? DAYS : [DAYS.find(d => d.d === dayNum) || DAYS[0]];
+      const pagesHtml = list.map(dObj => {
+        const area = AREAS.find(a => a.id === dObj.a);
+        const chantLines = dObj.chant.split("|");
+        return `
+          <div class="print-page">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #333; padding-bottom:10px; margin-bottom:16px;">
+                <span style="font-size:14pt; font-weight:bold;">${area.emoji} ${area.name}</span>
+                <span style="font-size:22pt; font-weight:900;">DAY ${dObj.d}</span>
+              </div>
+              <h1 style="font-size:20pt; font-weight:900; margin:0 0 18px 0;">${dObj.title}</h1>
+
+              <div style="margin-bottom:18px;">
+                <div style="font-weight:bold; margin-bottom:6px;">🎭 오늘의 상황</div>
+                <div style="border:1px solid #999; border-radius:10px; padding:14px; line-height:1.7;">${dObj.scene}</div>
+              </div>
+
+              <div style="margin-bottom:18px;">
+                <div style="font-weight:bold; margin-bottom:6px;">💬 생각해 볼 질문</div>
+                <ol style="margin:0; padding-left:22px; line-height:1.8;">
+                  ${dObj.q.map(q => `<li>${q}</li>`).join("")}
+                </ol>
+              </div>
+
+              <div style="margin-bottom:18px; text-align:center; border:2px solid #333; border-radius:12px; padding:16px;">
+                <div style="font-size:11pt; font-weight:bold; margin-bottom:6px;">🎵 오늘의 리듬 구호</div>
+                <div style="font-size:18pt; font-weight:900; line-height:1.6;">${chantLines[0]}<br>${chantLines[1]}</div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; border:1px solid #999; border-radius:10px; padding:14px;">
+                <div>
+                  <div style="font-weight:bold; margin-bottom:4px;">✅ 오늘의 미션</div>
+                  <div>${dObj.mission}</div>
+                </div>
+                <div style="text-align:center; padding-left:14px; border-left:1px solid #ccc; min-width:100px;">
+                  <div style="font-size:24pt;">${dObj.card[1]}</div>
+                  <div style="font-size:10pt; font-weight:bold;">${dObj.card[0]}</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="text-align:center; font-size:9pt; color:#555; padding-top:12px; border-top:1px solid #ccc;">
+              마음씨앗 챌린지 30
+            </div>
+          </div>`;
+      }).join("");
+
+      const printArea = document.getElementById("print-area");
+      printArea.innerHTML = pagesHtml;
+      window.print();
+    }
+
+    // =========================================================================
+    // [화면 6: 설정 탭]
+    // =========================================================================
+    function renderSettings() {
+      const s = state.settings;
+      return `
+        <header class="mb-4 pt-1">
+          <p class="text-sm font-bold text-[#6B5B4B]">화면과 소리 맞춤</p>
+          <h1 class="text-2xl font-extrabold">설정</h1>
+        </header>
+
+        <!-- 1. 글자 크기 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-3">🔠 글자 크기</h2>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { val: 1, label: "보통" },
+              { val: 2, label: "크게" },
+              { val: 3, label: "아주 크게" }
+            ].map(opt => `
+              <button type="button" onclick="updateSetting('font', ${opt.val})"
+                class="btn-touch text-base ${s.font === opt.val ? 'text-white' : 'bg-[#FBF7F0] border border-[#E8DFD1]'}"
+                style="${s.font === opt.val ? 'background-color: var(--point);' : ''}">
+                ${opt.label}
+              </button>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- 2. 구호 소리 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-3">🔊 구호 소리 (읽어 주기)</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="updateSetting('sound', true)"
+              class="btn-touch text-base ${s.sound ? 'text-white' : 'bg-[#FBF7F0] border border-[#E8DFD1]'}"
+              style="${s.sound ? 'background-color: var(--point);' : ''}">
+              켜기
+            </button>
+            <button type="button" onclick="updateSetting('sound', false)"
+              class="btn-touch text-base ${!s.sound ? 'text-white' : 'bg-[#FBF7F0] border border-[#E8DFD1]'}"
+              style="${!s.sound ? 'background-color: var(--point);' : ''}">
+              끄기
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. 따라 읽기 속도 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-3">👏 따라 읽기 리듬 속도</h2>
+          <div class="grid grid-cols-3 gap-2">
+            ${[
+              { val: 80, label: "느리게" },
+              { val: 100, label: "보통" },
+              { val: 120, label: "빠르게" }
+            ].map(opt => `
+              <button type="button" onclick="updateSetting('bpm', ${opt.val})"
+                class="btn-touch text-base ${s.bpm === opt.val ? 'text-white' : 'bg-[#FBF7F0] border border-[#E8DFD1]'}"
+                style="${s.bpm === opt.val ? 'background-color: var(--point);' : ''}">
+                ${opt.label}
+              </button>
+            `).join("")}
+          </div>
+        </section>
+
+        <!-- 4. 학급 이름 (선택) -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-1">🏫 학급 이름 (선택)</h2>
+          <p class="text-xs text-[#6B5B4B] mb-3">비워 두면 ‘우리 반 마음나무’로 표시됩니다. 학생 개인 이름은 적지 마세요.</p>
+          <input type="text" maxlength="20" value="${state.cls.replace(/"/g, '&quot;')}"
+            placeholder="예: 3학년 2반"
+            oninput="updateClassName(this.value)"
+            class="w-full p-3.5 rounded-2xl border-2 border-[#E8DFD1] bg-[#FBF7F0] text-base font-bold focus:outline-none focus:border-[#C8552B]" />
+        </section>
+
+        <!-- 4-2. 우리 반 전용 토론방 코드 -->
+        <section class="hanji-card p-4 mb-4">
+          <h2 class="text-base font-extrabold mb-1">🔑 우리 반 토론방 코드</h2>
+          <p class="text-xs text-[#6B5B4B] mb-3">같은 방 코드를 쓰는 친구들끼리만 한 줄 토론 댓글을 공유합니다.</p>
+          <input type="text" maxlength="24" value="${escapeHtml(state.room)}"
+            placeholder="예: 남촌초-3학년2반"
+            oninput="updateRoomCode(this.value)"
+            class="w-full p-3.5 rounded-2xl border-2 border-[#E8DFD1] bg-[#FBF7F0] text-base font-bold mb-2.5 focus:outline-none focus:border-[#C8552B]" />
+          <button type="button" id="btn-copy-room-link-set" onclick="copyRoomInviteLink('btn-copy-room-link-set')"
+            class="btn-touch w-full bg-[#FBF7F0] border-2 border-[#E8DFD1] text-[#2B2118] text-sm">
+            🔗 우리 반 전용 초대 링크 복사
+          </button>
+        </section>
+
+        <!-- 7. 앱 정보 -->
+        <footer class="hanji-card p-4 text-sm text-[#6B5B4B] space-y-1">
+          <div class="font-extrabold text-[#2B2118]">마음씨앗 챌린지 30 (v1.0)</div>
+          <p>• 학생 이름을 저장하지 않습니다.</p>
+          <p>• 기록은 이 기기 안에만 남습니다.</p>
+        </footer>
+      `;
+    }
+
+    function updateSetting(key, value) {
+      state.settings[key] = value;
+      saveState();
+      if (key === "font") applyFontSetting();
+      render();
+    }
+
+    function updateClassName(val) {
+      state.cls = val.slice(0, 20);
+      saveState();
+    }
+
+    function updateRoomCode(val) {
+      state.room = sanitizeRoomCode(val);
+      sheetDataCache = {};
+      saveState();
+    }
+
+    // =========================================================================
+    // [화면 0: 메인(웰컴) 화면]
+    // =========================================================================
+    function goWelcome() {
+      stopAllAudioAndTimers();
+      closeModal();
+      currentRoute.view = "welcome";
+      document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function startFromWelcome() {
+      const nextDay = getNextTodoDay();
+      if (nextDay) {
+        openDayCard(nextDay);
+      } else {
+        switchTab("dex");
+      }
+    }
+
+    function seedMark(size) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 21v-7.2" stroke="#4E6B4A" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M12 14.2c0-4.1 2.7-6.5 7.1-6.5 0 4.2-2.8 6.5-7.1 6.5Z" fill="#8FAE86"/>
+          <path d="M12 16.6c0-3.4-2.3-5.6-6.1-5.6 0 3.6 2.3 5.6 6.1 5.6Z" fill="#B6CBA7"/>
+        </svg>`;
+    }
+
+    function heroIllustration() {
+      const heart = (x, y, s, fill, cls) => `
+        <g class="${cls || ""}" transform="translate(${x} ${y}) scale(${s})">
+          <path d="M0 5.6C-2.2-1.6-9.6-3.8-11.6 1.4-13.6 8.6-4.4 14.8 0 18.4 4.4 14.8 13.6 8.6 11.6 1.4 9.6-3.8 2.2-1.6 0 5.6Z" fill="${fill}"/>
+        </g>`;
+      return `
+      <svg class="hero-svg" viewBox="0 0 560 340" role="img" aria-label="창문 너머로 마음씨앗이 자라나 나무가 되고, 교실 아이들의 마음이 함께 자라는 그림">
+        <defs>
+          <linearGradient id="wSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFFCF5"/><stop offset="1" stop-color="#F6EBD9"/>
+          </linearGradient>
+          <linearGradient id="wSun" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FBD79F"/><stop offset="1" stop-color="#EE9E62"/>
+          </linearGradient>
+          <linearGradient id="wLeaf" x1="0" y1="0" x2="0.8" y2="1">
+            <stop offset="0" stop-color="#BCD1AC"/><stop offset="1" stop-color="#84A57D"/>
+          </linearGradient>
+          <linearGradient id="wLeaf2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#A9C39E"/><stop offset="1" stop-color="#6F9269"/>
+          </linearGradient>
+          <linearGradient id="wTrunk" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#C08A5F"/><stop offset="1" stop-color="#9A6642"/>
+          </linearGradient>
+          <linearGradient id="wHill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#DEE9D3"/><stop offset="1" stop-color="#C8D9BA"/>
+          </linearGradient>
+          <clipPath id="wArchClip">
+            <path d="M96 318 V212 A184 152 0 0 1 464 212 V318 Z"/>
+          </clipPath>
+        </defs>
+
+        <!-- 창 밖 배경 -->
+        <path d="M96 318 V212 A184 152 0 0 1 464 212 V318 Z" fill="url(#wSky)"/>
+        <g clip-path="url(#wArchClip)">
+          <!-- 해 -->
+          <g class="bob">
+            <circle cx="382" cy="130" r="30" fill="url(#wSun)" opacity="0.95"/>
+            <circle cx="382" cy="130" r="40" fill="#F6C68B" opacity="0.18"/>
+          </g>
+          <!-- 구름 -->
+          <g class="bob-2" opacity="0.9">
+            <ellipse cx="176" cy="120" rx="34" ry="15" fill="#FFFFFF"/>
+            <ellipse cx="200" cy="113" rx="24" ry="14" fill="#FFFFFF"/>
+            <ellipse cx="154" cy="112" rx="18" ry="11" fill="#FFFFFF"/>
+          </g>
+          <!-- 언덕 -->
+          <ellipse cx="280" cy="352" rx="252" ry="84" fill="url(#wHill)"/>
+          <ellipse cx="180" cy="366" rx="196" ry="70" fill="#CFDEC1" opacity="0.85"/>
+
+          <!-- 나무 그림자 -->
+          <ellipse cx="344" cy="306" rx="62" ry="12" fill="#B7CA9F" opacity="0.55"/>
+
+          <!-- 나무 -->
+          <g class="sway">
+            <path d="M336 304c-3-26-2-46-9-66 8 3 14 3 22 1-6 22-5 42-7 65Z" fill="url(#wTrunk)"/>
+            <path d="M334 268c-10-6-16-14-19-24" stroke="#A9744F" stroke-width="6" stroke-linecap="round" fill="none"/>
+            <path d="M342 262c9-8 14-16 16-26" stroke="#A9744F" stroke-width="5" stroke-linecap="round" fill="none"/>
+            <circle cx="336" cy="190" r="56" fill="url(#wLeaf2)"/>
+            <circle cx="290" cy="204" r="42" fill="url(#wLeaf)"/>
+            <circle cx="380" cy="206" r="38" fill="#93B489"/>
+            <circle cx="334" cy="156" r="40" fill="#A9C39E"/>
+            <circle cx="318" cy="168" r="26" fill="#C3D6B4" opacity="0.85"/>
+            <circle cx="366" cy="180" r="18" fill="#C3D6B4" opacity="0.6"/>
+            ${heart(300, 186, 1.0, "#E4703A", "bob")}
+            ${heart(356, 196, 0.82, "#C8552B", "bob-2")}
+            ${heart(326, 222, 0.66, "#E9B949", "bob")}
+          </g>
+
+          <!-- 새싹과 씨앗 -->
+          <ellipse cx="196" cy="306" rx="42" ry="13" fill="#C6B08F" opacity="0.5"/>
+          <g class="sway sway-2">
+            <path d="M196 304c0-14 1-24 3-34" stroke="#6F9269" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+            <path d="M199 278c12-2 20-9 22-20-12-1-20 6-22 20Z" fill="#8FAE86"/>
+            <path d="M197 288c-11-3-17-9-19-19 11 0 17 7 19 19Z" fill="#A9C39E"/>
+          </g>
+          <ellipse cx="196" cy="308" rx="13" ry="9" fill="#B0794F"/>
+          <path d="M192 304q5-6 10 0" stroke="#FBF7F0" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+
+          <!-- 성장 길 (30일 여정) -->
+          <path d="M124 322C168 300 206 316 246 302" stroke="#D9C6A8" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" fill="none" opacity="0.9"/>
+          <circle cx="132" cy="319" r="5" fill="#E4703A"/>
+          <circle cx="176" cy="307" r="5" fill="#2E7D9A"/>
+          <circle cx="220" cy="309" r="5" fill="#3C8C5A"/>
+          <circle cx="258" cy="299" r="5" fill="#8A5BB5"/>
+
+          <!-- 펼친 책 (교실) -->
+          <g>
+            <path d="M286 312c14-9 30-11 46-6v-14c-16-5-32-3-46 6Z" fill="#FFFFFF"/>
+            <path d="M378 312c-14-9-30-11-46-6v-14c16-5 32-3 46 6Z" fill="#FDF9F2"/>
+            <path d="M332 292v18" stroke="#DCCDB6" stroke-width="2"/>
+            <path d="M292 306c12-7 24-9 36-6M372 306c-12-7-24-9-36-6" stroke="#E8DFD1" stroke-width="1.6" fill="none"/>
+          </g>
+        </g>
+
+        <!-- 창틀 -->
+        <path d="M96 318 V212 A184 152 0 0 1 464 212 V318" fill="none" stroke="#DCCDB6" stroke-width="9" stroke-linecap="round"/>
+        <path d="M280 62V318" stroke="#DCCDB6" stroke-width="7" opacity="0.55"/>
+        <path d="M96 268h368" stroke="#DCCDB6" stroke-width="6" opacity="0.4"/>
+        <path d="M78 322h404" stroke="#C9B393" stroke-width="10" stroke-linecap="round"/>
+
+        <!-- 장식 -->
+        <g opacity="0.9">
+          <path d="M52 128l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z" fill="#A8C09B"/>
+          <path d="M508 96l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#E9B949" opacity="0.8"/>
+          <circle cx="486" cy="196" r="4" fill="#E4703A" opacity="0.55"/>
+          <circle cx="72" cy="216" r="4" fill="#7E9C7A" opacity="0.5"/>
+        </g>
+      </svg>`;
+    }
+
+    function renderWelcome() {
+      const doneCount = Object.keys(state.done).length;
+      const nextDayNum = getNextTodoDay();
+      const nextDayObj = nextDayNum ? DAYS.find(d => d.d === nextDayNum) : null;
+      const pct = Math.round((doneCount / TOTAL_DAYS) * 100);
+      const started = doneCount > 0;
+
+      let progressHtml = "";
+      if (started) {
+        progressHtml = `
+          <div class="w-progress" style="margin-bottom:10px;">
+            <div class="w-progress-top">
+              <span>오늘까지 키운 마음씨앗</span>
+              <span><b>${doneCount}</b> <span class="of">/ ${TOTAL_DAYS}</span></span>
+            </div>
+            <div class="w-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${TOTAL_DAYS}" aria-valuenow="${doneCount}" aria-label="챌린지 진행률 ${pct}%">
+              <i style="width: ${pct}%;"></i>
+            </div>
+          </div>`;
+      }
+
+      let ctaLabel = "Day 1 시작하기";
+      let ctaSub = "오늘의 상황극 · 리듬 구호 · 10분";
+      let ctaIcon = "🌱";
+      if (started && nextDayObj) {
+        ctaLabel = "이어서 하기";
+        ctaSub = `현재 ${doneCount} / ${TOTAL_DAYS} · Day ${nextDayObj.d}부터`;
+      } else if (!nextDayObj) {
+        ctaLabel = "30일 완주! 도감 보기";
+        ctaSub = "모은 지혜 카드 30장을 확인해요";
+        ctaIcon = "🎉";
+      }
+
+      const pillsHtml = AREAS.map(a => `
+        <span class="w-pill" style="--c:${a.color};">
+          <span class="emoji">${a.emoji}</span>${a.name.replace(/\s*·\s*/g, "·")}
+        </span>`).join("");
+
+      return `
+        <div class="welcome">
+          <div class="w-glow" aria-hidden="true"></div>
+
+          <div class="w-brandrow">
+            <div class="w-logo">
+              <span class="w-mark">${seedMark(20)}</span>
+              <span class="w-wordmark">마음씨앗</span>
+            </div>
+            <span class="w-badge"><span class="dot" aria-hidden="true"></span>초등 인성 교육 웹앱 · 30일 루틴</span>
+          </div>
+
+          <h1 class="w-title">
+            <span class="line">마음씨앗</span>
+            <span class="line accent"><span class="accent-in">챌린지 30
+              <svg viewBox="0 0 200 12" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M3 8.5C40 3.5 78 3 118 5.5c28 1.7 55 2.4 79 1" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+              </svg>
+            </span></span>
+          </h1>
+          <p class="w-sub">한자 부담 없이 <b>리듬으로 읽고</b>,<br>질문으로 마음을 나누는 <b>하루 10분 인성 여정</b></p>
+
+          <div class="w-art">
+            ${heroIllustration()}
+            <span class="float-chip chip-a">🎵 4박자 리듬</span>
+            <span class="float-chip chip-b">👂 듣기 · 따라 읽기</span>
+          </div>
+
+          <div class="w-cta">
+            ${progressHtml}
+            <button type="button" class="w-btn-primary" onclick="startFromWelcome()">
+              <span class="w-btn-icon" aria-hidden="true">${ctaIcon}</span>
+              <span class="w-btn-text">
+                <b>${ctaLabel}</b>
+                <small>${ctaSub}</small>
+              </span>
+              <span class="w-btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="w-btn-ghost" onclick="switchTab('teacher')">
+              <span aria-hidden="true">🖥️</span> 교사용 발표·자료실
+            </button>
+          </div>
+
+          <div class="w-section">
+            <div class="w-sec-head">
+              <span class="w-sec-title">다섯 가지 마음 영역</span>
+              <span class="w-sec-sub">6일씩 · 30일</span>
+            </div>
+            <div class="w-pills">${pillsHtml}</div>
+          </div>
+
+          <div class="w-section">
+            <div class="w-sec-head">
+              <span class="w-sec-title">이렇게 자라요</span>
+            </div>
+            <div class="w-feats">
+              <div class="w-feat">
+                <span class="em" style="--ebg:#FBEAE1;" aria-hidden="true">🎭</span>
+                <b>상황극·질문 토론</b>
+                <p>또래 상황으로 마음을 열어요</p>
+              </div>
+              <div class="w-feat">
+                <span class="em" style="--ebg:#EAF0E2;" aria-hidden="true">🎵</span>
+                <b>4박자 한글 리듬</b>
+                <p>한자 없이 구호로 익혀요</p>
+              </div>
+              <div class="w-feat">
+                <span class="em" style="--ebg:#FBF3DF;" aria-hidden="true">🌳</span>
+                <b>도감·마음나무</b>
+                <p>30장 카드로 성장을 봐요</p>
+              </div>
+            </div>
+          </div>
+
+          <p class="w-foot">기록은 <b>이 기기에만</b> 저장돼요<br>선생님과 아이가 함께 쓰는 10분 인성 수업</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // [메인 렌더 루프 & 초기화]
+    // =========================================================================
+    function render() {
+      const container = document.getElementById("app-content");
+      if (!container) return;
+
+      const shellEl = document.querySelector(".app-shell");
+      const navEl = document.querySelector(".bottom-nav");
+      const brandEl = document.getElementById("brand-bar");
+      const view = currentRoute.view;
+      const isWelcome = view === "welcome";
+      const tabViews = ["home", "dex", "tree", "teacher", "settings"];
+
+      if (shellEl) {
+        shellEl.classList.toggle("view-welcome", isWelcome);
+        shellEl.classList.toggle("view-card", view === "card");
+        shellEl.classList.toggle("view-tab", tabViews.indexOf(view) !== -1);
+      }
+      if (navEl) navEl.classList.toggle("nav-hidden", isWelcome);
+      if (brandEl) brandEl.classList.toggle("hidden", isWelcome || view === "card");
+      document.body.classList.toggle("on-welcome", isWelcome);
+
+      switch (view) {
+        case "welcome":
+          container.innerHTML = renderWelcome();
+          break;
+        case "home":
+          container.innerHTML = renderHome();
+          break;
+        case "card":
+          container.innerHTML = renderCard(currentRoute.day);
+          break;
+        case "dex":
+          container.innerHTML = renderDex();
+          break;
+        case "tree":
+          container.innerHTML = renderTree();
+          break;
+        case "teacher":
+          container.innerHTML = renderTeacher();
+          break;
+        case "settings":
+          container.innerHTML = renderSettings();
+          break;
+        default:
+          container.innerHTML = renderHome();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      applyUrlRoomParam();
+      applyFontSetting();
+      hasKoreanVoice = checkKoreanSpeechSupport();
+      currentRoute.view = "welcome";
+      render();
+    });
+  </script>
+</body>
+</html>

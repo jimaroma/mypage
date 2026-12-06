@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>구체물 자동생성도구</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #FEF9EC;
+      color: #1E293B;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 모눈(격자) 배경 패턴 */
+    .workspace-grid {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* 구체물(아이템) 스타일 */
+    .manipulative-item {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 2.5px solid #FDE68A;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      z-index: 30;
+      touch-action: none;
+    }
+
+    /* 나눗셈 자동 배분 / 줄 세우기 애니메이션용 클래스 */
+    .manipulative-item.smooth-move {
+      transition: left 0.34s cubic-bezier(0.22, 1, 0.36, 1), top 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+    }
+
+    .manipulative-item:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+      z-index: 80;
+    }
+
+    .manipulative-item.selected {
+      border-color: #7C3AED;
+      background-color: #F5F3FF;
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25);
+    }
+
+    /* 뺄셈 모드 덜어낸 반투명 흔적 */
+    .manipulative-item.dimmed {
+      opacity: 0.35;
+      border: 2px dashed #94A3B8;
+      background-color: #F8FAFC;
+      cursor: default;
+      z-index: 15;
+    }
+
+    .manipulative-item.dimmed::after {
+      content: '✕';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 900;
+      color: #EF4444;
+    }
+
+    /* 뛰어 세기 누적 말풍선 */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+      70% { opacity: 1; transform: translate(-50%, -12px) scale(1.08); }
+      100% { opacity: 1; transform: translate(-50%, -10px) scale(1); }
+    }
+
+    .skip-bubble {
+      position: absolute;
+      top: -28px;
+      left: 50%;
+      transform: translate(-50%, -10px);
+      background: #F59E0B;
+      color: #FFFFFF;
+      font-family: 'Jua', sans-serif;
+      font-size: 18px;
+      padding: 2px 12px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 10px rgba(245, 158, 11, 0.4);
+      border: 2px solid #FFFFFF;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 120;
+      animation: popIn 0.3s ease forwards;
+    }
+
+    @media (min-width: 640px) {
+      .skip-bubble {
+        font-size: 22px;
+        padding: 3px 14px;
+      }
+    }
+
+    /* 뛰어 세기 묶음 하단 통합 곱셈·동수누가 수식 카드 */
+    @keyframes formulaStepBump {
+      0% { transform: translateX(-50%) scale(0.88); }
+      60% { transform: translateX(-50%) scale(1.1); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+
+    #mul-skip-formula-card {
+      position: absolute;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #7C3AED, #4F46E5);
+      color: #FFFFFF;
+      font-family: 'Jua', sans-serif;
+      padding: 6px 20px;
+      border-radius: 9999px;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.38);
+      border: 3px solid #DDD6FE;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 210;
+      display: none;
+    }
+
+    #mul-skip-formula-card.bump {
+      animation: formulaStepBump 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 묶음(그룹) 바구니 스타일 */
+    .group-box {
+      position: absolute;
+      border: 3px dashed #8B5CF6;
+      background-color: rgba(139, 92, 246, 0.08);
+      border-radius: 22px;
+      cursor: grab;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      z-index: 20;
+      touch-action: none;
+    }
+
+    .group-box.selected-group {
+      border-style: solid;
+      border-color: #7C3AED;
+      background-color: rgba(139, 92, 246, 0.14);
+      box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.2);
+    }
+
+    /* 덧셈 10묶음 상자 강조 스타일 */
+    .group-box.ten-bundle-box {
+      border-style: solid;
+      border-color: #0284C7;
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.14), rgba(56, 189, 248, 0.08));
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.18);
+    }
+
+    /* 나눗셈 / 곱셈 모드: 불균등 또는 목표 개수 불일치 주황 강조 */
+    .group-box.div-uneven,
+    .group-box.mul-mismatch {
+      border-color: #F97316;
+      background-color: rgba(249, 115, 22, 0.08);
+    }
+
+    /* 나눗셈 모드: 미션 완료 균등 배분 빛남 연출 */
+    @keyframes basketGlow {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.28), 0 8px 20px rgba(124, 58, 237, 0.22); }
+      50% { box-shadow: 0 0 0 7px rgba(139, 92, 246, 0.35), 0 10px 26px rgba(16, 185, 129, 0.35); }
+    }
+
+    .group-box.div-solved-glow {
+      border-style: solid;
+      border-color: #10B981;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(139, 92, 246, 0.14));
+      animation: basketGlow 1.6s ease-in-out infinite;
+    }
+
+    .group-box.highlight-pulse {
+      border-style: solid;
+      border-color: #F59E0B;
+      background-color: rgba(245, 158, 11, 0.2);
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.3);
+    }
+
+    /* 올가미(블록) 선택 박스 */
+    #lasso-box {
+      position: absolute;
+      border: 2.5px dashed #6366F1;
+      background-color: rgba(99, 102, 241, 0.12);
+      border-radius: 12px;
+      pointer-events: none;
+      z-index: 150;
+    }
+
+    /* 휴지통 호버 강조 */
+    #trash-zone.drag-over {
+      background-color: #FEE2E2;
+      border-color: #EF4444;
+      transform: scale(1.06);
+    }
+
+    /* 축하 꽃가루 애니메이션 */
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(260px) rotate(540deg); opacity: 0; }
+    }
+
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: confettiFall 1.5s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 최상단 헤더 및 연산 모드 네비게이션 -->
+  <header class="bg-white border-b-2 border-amber-200 px-3 sm:px-5 py-2.5 shadow-sm sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <!-- 좌측 타이틀 & 유틸리티 버튼 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-400 flex items-center justify-center text-2xl shadow-sm">
+            🧮
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-jua text-lg sm:text-2xl text-slate-800 leading-tight">구체물 자동생성도구</h1>
+              <span id="app-version-badge" class="text-[10px] font-bold bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">v1.8.0</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-slate-500">만지고 묶으며 깨우치는 사칙연산 놀이</p>
+          </div>
+        </div>
+
+        <!-- 모바일/데스크톱 유틸리티 버튼 -->
+        <div class="flex items-center gap-1.5">
+          <button id="btn-grid-toggle" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            ▦ 격자
+          </button>
+          <button id="btn-sound" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold transition">
+            🔊 소리 켜짐
+          </button>
+          <button id="btn-version-history" class="px-2.5 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs font-bold transition">
+            💾 백업
+          </button>
+          <button id="btn-clear" class="px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">
+            🗑️ 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- 연산 학습 모드 탭 -->
+      <nav class="grid grid-cols-5 sm:flex items-center bg-amber-50 p-1 rounded-2xl border border-amber-200 gap-1">
+        <button data-mode="free" class="mode-tab active-mode bg-amber-400 text-slate-900 font-jua text-xs sm:text-sm px-2 sm:px-3.5 py-1.5 rounded-xl shadow-sm transition">
+          🎨 자유 탐구
+        </button>
+        <button data-mode="add" class="mode-tab text-slate-600 hover:bg-amber-100 font-jua text-xs sm:text-sm px-2 sm:px-3.5 py-1.5 rounded-xl transition">
+          ➕ 덧셈
+        </button>
+        <button data-mode="sub" class="mode-tab text-slate-600 hover:bg-amber-100 font-jua text-xs sm:text-sm px-2 sm:px-3.5 py-1.5 rounded-xl transition">
+          ➖ 뺄셈
+        </button>
+        <button data-mode="mul" class="mode-tab text-slate-600 hover:bg-amber-100 font-jua text-xs sm:text-sm px-2 sm:px-3.5 py-1.5 rounded-xl transition">
+          ✖️ 곱셈
+        </button>
+        <button data-mode="div" class="mode-tab text-slate-600 hover:bg-amber-100 font-jua text-xs sm:text-sm px-2 sm:px-3.5 py-1.5 rounded-xl transition">
+          ➗ 나눗셈
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 안내 배너 및 실시간 수식 표시창 -->
+  <section class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-2.5 pb-1.5">
+    <div class="bg-white rounded-2xl border-2 border-amber-200 p-2.5 sm:p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="guide-badge" class="shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">안내</span>
+        <p id="guide-text" class="text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+          왼쪽에서 원하는 모양을 고르고, 캔버스에서 자유롭게 옮기거나 드래그해서 묶어보세요!
+        </p>
+      </div>
+      <div id="formula-display" class="font-jua text-lg sm:text-2xl text-slate-800 bg-amber-50 border border-amber-200 px-4 py-1.5 rounded-xl text-center shrink-0">
+        현재 구체물: <span class="text-amber-600">0개</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 메인 작업 공간 영역 (좌측 팔레트 + 우측 캔버스) -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 pb-3 flex-1 flex flex-col sm:flex-row gap-2.5">
+    <!-- 구체물 선택 팔레트 (모바일: 하단 가로 바 / 데스크톱: 좌측 사이드바) -->
+    <aside class="order-2 sm:order-1 w-full sm:w-48 lg:w-56 bg-white rounded-2xl border-2 border-amber-200 p-2.5 shadow-sm flex flex-col shrink-0">
+      <div class="mb-1.5 px-1 flex sm:block items-center justify-between">
+        <h2 class="font-jua text-sm sm:text-base text-slate-800">🎁 구체물 고르기</h2>
+        <p class="text-[11px] text-slate-400">누르면 캔버스에 놓여요</p>
+      </div>
+      <div id="palette-scroll" class="flex sm:flex-col overflow-x-auto sm:overflow-y-auto sm:max-h-[430px] gap-2 pb-1">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </aside>
+
+    <!-- 중앙 인터랙티브 캔버스 및 하단 도구 바 -->
+    <div class="order-1 sm:order-2 flex-1 flex flex-col gap-2">
+      <div id="workspace" class="relative w-full h-[380px] sm:h-[460px] rounded-2xl border-2 border-amber-300 workspace-grid shadow-inner overflow-hidden">
+
+        <!-- [덧셈 / 뺄셈 모드 전용] 좌우 접시 영역 -->
+        <div id="addsub-zones" class="hidden absolute inset-0 pointer-events-none flex flex-col">
+          <!-- 덧셈/뺄셈 상단 미션 배너 -->
+          <div id="addsub-mission-bar" class="mx-2.5 sm:mx-4 mt-2.5 z-40 pointer-events-auto flex flex-wrap items-center justify-between gap-2 bg-sky-50/95 border-2 border-sky-200 rounded-2xl px-3 py-1.5 shadow-sm">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="addsub-mission-tag" class="bg-sky-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg">덧셈 미션</span>
+              <span id="addsub-mission-text" class="font-jua text-sm sm:text-base text-slate-800">미션: 4 + 3 = ? (노란 접시에 3개를 더해 보세요!)</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <!-- [덧셈 전용] 기초(10 이하) / 받아올림(10 초과) 난이도 전환 버튼 -->
+              <div id="add-level-toggle" class="inline-flex bg-white p-0.5 rounded-xl border border-sky-200">
+                <button id="btn-add-basic" data-add-level="basic" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-sky-600 text-white transition">
+                  기초(10 이하)
+                </button>
+                <button id="btn-add-carry" data-add-level="carry" class="px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-sky-50 transition">
+                  받아올림(10 초과)
+                </button>
+              </div>
+              <button id="btn-addsub-reset" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1 rounded-xl transition">
+                🔄 다시
+              </button>
+              <button id="btn-addsub-next" class="bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-2.5 py-1 rounded-xl transition">
+                🎲 다른 미션
+              </button>
+            </div>
+          </div>
+
+          <div id="plates-grid" class="flex-1 grid grid-cols-2 gap-2.5 px-2.5 sm:px-4 pt-1 pb-2.5 transition-opacity">
+            <!-- 파란 접시 영역 -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between px-1">
+                <span id="left-plate-label" class="font-jua text-xs sm:text-sm text-sky-700 bg-sky-100/90 px-2.5 py-0.5 rounded-full border border-sky-200">첫째 수 (파란 접시)</span>
+                <span id="left-active-tag" class="text-[10px] font-bold bg-sky-600 text-white px-2 py-0.5 rounded-full">선택됨</span>
+              </div>
+              <div id="plate-left" class="flex-1 pointer-events-auto rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50/40 p-2 cursor-pointer transition"></div>
+            </div>
+            <!-- 노란 접시 영역 -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between px-1">
+                <span id="right-plate-label" class="font-jua text-xs sm:text-sm text-amber-700 bg-amber-100/90 px-2.5 py-0.5 rounded-full border border-amber-200">둘째 수 (노란 접시)</span>
+                <span id="right-active-tag" class="hidden text-[10px] font-bold bg-amber-500 text-white px-2 py-0.5 rounded-full">선택됨</span>
+              </div>
+              <div id="plate-right" class="flex-1 pointer-events-auto rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/40 p-2 cursor-pointer transition"></div>
+            </div>
+          </div>
+
+          <!-- 접시 하단 보조 컨트롤 바 -->
+          <div class="px-3 pb-2.5 flex flex-wrap items-center justify-center gap-2 pointer-events-auto z-40">
+            <button id="btn-gather-plates" class="bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-md transition">
+              ✨ 두 접시 하나로 모으기
+            </button>
+            <button id="btn-make-ten-box" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-jua text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-md ring-2 ring-sky-200 transition">
+              ✨ 10개 묶어 상자 만들기
+            </button>
+            <span id="sub-tip-badge" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold px-3 py-1 rounded-full">
+              💡 파란 접시 구체물을 두 번 누르거나 노란 접시로 끌어 덜어내세요!
+            </span>
+          </div>
+        </div>
+
+        <!-- [곱셈 모드 전용] 상단 미션 및 뛰어 세기 배너 -->
+        <div id="mul-zones" class="hidden absolute top-2.5 left-2.5 right-2.5 z-40 pointer-events-none flex flex-wrap items-center justify-between gap-2 bg-violet-50/95 border-2 border-violet-200 rounded-2xl px-3 py-2 shadow-sm">
+          <div class="flex items-center gap-2">
+            <span class="bg-violet-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg">곱셈 미션</span>
+            <span id="mul-mission-text" class="font-jua text-sm sm:text-base text-violet-900">3개씩 묶으시오! (모두 12개 · 4묶음)</span>
+          </div>
+          <div class="pointer-events-auto flex items-center gap-1.5">
+            <button id="btn-skip-count" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-jua text-xs sm:text-sm px-3 py-1 rounded-xl shadow-sm transition">
+              🐰 뛰어 세기 놀이!
+            </button>
+            <button id="btn-mul-reset" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold text-xs px-2.5 py-1 rounded-xl transition">
+              🔄 다시
+            </button>
+            <button id="btn-mul-next" class="bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs px-2.5 py-1 rounded-xl transition">
+              🎲 다른 미션
+            </button>
+          </div>
+        </div>
+
+        <!-- [나눗셈 모드 전용] 상단 미션 및 등분제 도우미 배너 -->
+        <div id="div-zones" class="hidden absolute top-2.5 left-2.5 right-2.5 z-40 pointer-events-none flex flex-wrap items-center justify-between gap-1.5 bg-emerald-50/95 border-2 border-emerald-200 rounded-2xl px-3 py-2 shadow-sm">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg shrink-0">나눗셈 미션</span>
+            <span id="div-mission-text" class="font-jua text-sm sm:text-base text-emerald-900">미션: 15 ÷ 3 = ? (3묶음으로 똑같이 나누기)</span>
+          </div>
+          <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            <!-- [나눗셈 전용] 딱 나누기 / 나머지 있음 전환 버튼 -->
+            <div id="div-mode-toggle" class="inline-flex bg-white p-0.5 rounded-xl border border-emerald-200">
+              <button id="btn-div-exact" data-div-type="exact" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-600 text-white transition">
+                딱 나누기
+              </button>
+              <button id="btn-div-remainder" data-div-type="remainder" class="px-2 py-0.5 rounded-lg text-[11px] font-bold text-slate-600 hover:bg-emerald-50 transition">
+                나머지 있음
+              </button>
+            </div>
+            <button id="btn-div-deal-one" title="누르면 1개씩 차례로 나눠 담고, 길게 누르면 끝까지 자동으로 나눠 담아요!" class="bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-900 font-jua text-xs px-2.5 py-1 rounded-xl shadow-sm transition">
+              🧺 한 개씩 나눠 담기
+            </button>
+            <button id="btn-div-deal-all" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-jua text-xs px-2.5 py-1 rounded-xl shadow-sm transition">
+              🧺 묶음으로 나누기
+            </button>
+            <button id="btn-div-lineup" class="bg-sky-600 hover:bg-sky-700 active:scale-95 text-white font-jua text-xs px-2.5 py-1 rounded-xl shadow-sm transition">
+              📏 3줄로 줄 세우기
+            </button>
+            <button id="btn-div-next" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 rounded-xl shadow-sm transition">
+              🎲 다른 미션
+            </button>
+          </div>
+        </div>
+
+        <!-- 묶음(그룹) 바구니 레이어 -->
+        <div id="groups-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- 동적 구체물(아이템) 레이어 -->
+        <div id="items-layer" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- [곱셈 모드 전용] 전체 묶음 하단 가운데 단일 통합 곱셈·동수누가 수식 카드 -->
+        <div id="mul-skip-formula-card" class="text-base sm:text-xl tracking-wide text-center">
+          3 + 3 = 6 (3 × 2 = 6)
+        </div>
+
+        <!-- 올가미(블록) 선택 영역 박스 -->
+        <div id="lasso-box" class="hidden"></div>
+
+        <!-- 공용 휴지통 드롭존 (자유 탐구, 덧셈, 뺄셈에서만 표시 / 곱셈, 나눗셈에서는 숨김) -->
+        <div id="trash-zone" class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5 bg-white/90 border-2 border-dashed border-rose-300 rounded-2xl px-3 py-2 shadow-sm transition">
+          <span class="text-xl">🗑️</span>
+          <div class="text-left hidden sm:block">
+            <div class="text-xs font-bold text-rose-600">휴지통</div>
+            <div class="text-[10px] text-slate-400">여기로 끌어 버리기</div>
+          </div>
+        </div>
+
+        <div class="absolute bottom-1.5 left-3 text-[10px] text-slate-300 pointer-events-none">
+          Copyright JIMAROMA
+        </div>
+      </div>
+
+      <!-- 캔버스 하단 조작 버튼 바 -->
+      <div class="grid grid-cols-4 sm:flex items-center gap-2">
+        <button id="btn-align" class="bg-white hover:bg-sky-50 border-2 border-sky-200 text-sky-800 font-jua text-xs sm:text-sm py-2 px-3 rounded-2xl shadow-sm transition">
+          📐 줄 맞추기
+        </button>
+        <button id="btn-group" class="bg-violet-600 hover:bg-violet-700 text-white font-jua text-xs sm:text-sm py-2 px-3 rounded-2xl shadow-sm transition">
+          🧺 묶음 만들기
+        </button>
+        <button id="btn-clone-group" class="bg-purple-100 hover:bg-purple-200 border-2 border-purple-200 text-purple-800 font-jua text-xs sm:text-sm py-2 px-3 rounded-2xl shadow-sm transition">
+          👯 묶음 복제
+        </button>
+        <button id="btn-ungroup" class="bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-700 font-jua text-xs sm:text-sm py-2 px-3 rounded-2xl shadow-sm transition">
+          ✂️ 묶음 풀기
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- 안내 토스트 메시지 -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-xl opacity-0 translate-y-2 pointer-events-none transition-all duration-200 z-[999]">
+    알림 메시지
+  </div>
+
+  <!-- 버전 관리 및 작업 상태 백업/복구 모달 -->
+  <div id="version-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[1000] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-2 border-indigo-200 max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-jua text-lg text-slate-800">💾 버전 관리 및 상태 복구</h3>
+        <button id="btn-close-version" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+      </div>
+      <button id="btn-save-snapshot" class="w-full mb-3 bg-indigo-600 hover:bg-indigo-700 text-white font-jua text-sm py-2.5 rounded-2xl shadow-sm transition">
+        ➕ 현재 작업 상태 스냅샷 저장하기
+      </button>
+      <div id="version-history-list" class="max-h-64 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // [MODULE 0] 버전 관리 및 코드 손실 예방 시스템
+    // ==========================================
+    const VersionManager = (() => {
+      const APP_VERSION = 'v1.8.0';
+      const STORAGE_KEY = 'jimaroma_manipulative_versions_v1';
+
+      const BUILTIN_CHANGELOG = [
+        {
+          version: 'v1.8.0 (현재 안정화 버전)',
+          date: '최신',
+          desc: '덧셈 10묶음 받아올림 상자, 곱셈 동수누가(같은 수 더하기) 연결 및 불일치 상자 힌트, 나눗셈 나머지 있음 모드 추가',
+          isCurrent: true
+        },
+        {
+          version: 'v1.7.2',
+          date: '이전 버전',
+          desc: '덧셈 모으기 후 정답 유지, 뺄셈 팔레트 모양 변경 및 잔상 복구, 곱셈·나눗셈 휴지통 숨김 적용',
+          isCurrent: false
+        }
+      ];
+
+      function init() {
+        const verBadge = document.getElementById('app-version-badge');
+        if (verBadge) verBadge.textContent = APP_VERSION;
+      }
+
+      function renderVersionModal() {
+        const listEl = document.getElementById('version-history-list');
+        if (!listEl) return;
+        let savedList = [];
+        try {
+          savedList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) {}
+
+        let html = '';
+        if (savedList.length > 0) {
+          html += `<div class="text-xs font-bold text-emerald-700 mb-1.5">💾 사용자 저장 스냅샷</div>`;
+          savedList.forEach((snap, idx) => {
+            html += `
+              <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 mb-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-800">${snap.label}</div>
+                  <div class="text-[11px] text-slate-500">${snap.time} · 구체물 ${snap.items.length}개</div>
+                </div>
+                <button data-restore-idx="${idx}" class="btn-restore-snap bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm">
+                  복구
+                </button>
+              </div>
+            `;
+          });
+        }
+
+        html += `<div class="text-xs font-bold text-slate-600 mt-2 mb-1.5">📋 업데이트 내역</div>`;
+        BUILTIN_CHANGELOG.forEach(item => {
+          html += `
+            <div class="p-2.5 rounded-xl border ${item.isCurrent ? 'bg-indigo-50 border-indigo-200' : 'bg-slate-50 border-slate-200'} mb-2">
+              <div class="flex items-center justify-between mb-0.5">
+                <span class="text-xs font-bold ${item.isCurrent ? 'text-indigo-700' : 'text-slate-700'}">${item.version}</span>
+                <span class="text-[10px] text-slate-400">${item.date}</span>
+              </div>
+              <p class="text-[11px] text-slate-600 leading-relaxed">${item.desc}</p>
+            </div>
+          `;
+        });
+        listEl.innerHTML = html;
+
+        listEl.querySelectorAll('.btn-restore-snap').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.restoreIdx);
+            restoreSnapshot(idx);
+          });
+        });
+      }
+
+      function saveCurrentSnapshot(customLabel) {
+        try {
+          const savedList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const modeNames = { free: '자유 탐구', add: '덧셈', sub: '뺄셈', mul: '곱셈', div: '나눗셈' };
+          savedList.unshift({
+            label: customLabel || `[${modeNames[state.mode] || state.mode}] 작업 상태 백업`,
+            time: nowStr,
+            mode: state.mode,
+            items: JSON.parse(JSON.stringify(state.items)),
+            groups: JSON.parse(JSON.stringify(state.groups)),
+            addLevel: state.addLevel,
+            addMission: { ...state.addMission },
+            mulMission: { ...state.mulMission },
+            divType: state.divType,
+            divMission: { ...state.divMission },
+            divDealIndex: state.divDealIndex
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedList.slice(0, 10)));
+          renderVersionModal();
+          showToast('현재 작업 상태가 안전하게 백업되었습니다!');
+        } catch (e) {
+          showToast('백업 저장 중 오류가 발생했습니다.');
+        }
+      }
+
+      function restoreSnapshot(idx) {
+        try {
+          const savedList = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+          const snap = savedList[idx];
+          if (!snap) return;
+          if (snap.addLevel) state.addLevel = snap.addLevel;
+          if (snap.divType) state.divType = snap.divType;
+          switchMode(snap.mode, true);
+          state.items = JSON.parse(JSON.stringify(snap.items || []));
+          state.groups = JSON.parse(JSON.stringify(snap.groups || []));
+          if (snap.addMission) state.addMission = { ...snap.addMission };
+          if (snap.mulMission) state.mulMission = { ...snap.mulMission };
+          if (snap.divMission) state.divMission = { ...snap.divMission };
+          if (typeof snap.divDealIndex === 'number') state.divDealIndex = snap.divDealIndex;
+          updateAddLevelUI();
+          updateDivTypeUI();
+          updateDivMissionBanner();
+          renderAll();
+          const modal = document.getElementById('version-modal');
+          if (modal) modal.classList.add('hidden');
+          showToast('선택한 버전으로 복구되었습니다!');
+        } catch (e) {}
+      }
+
+      return { init, renderVersionModal, saveCurrentSnapshot, restoreSnapshot };
+    })();
+
+    // ==========================================
+    // [MODULE 1] 구체물 팔레트 데이터 및 전역 상태
+    // ==========================================
+    const PALETTE_CATEGORIES = [
+      {
+        title: '과일·간식',
+        items: [
+          { id: 'apple', emoji: '🍎', name: '사과' },
+          { id: 'banana', emoji: '🍌', name: '바나나' },
+          { id: 'strawberry', emoji: '🍓', name: '딸기' },
+          { id: 'grape', emoji: '🍇', name: '포도' },
+          { id: 'cookie', emoji: '🍪', name: '쿠키' },
+          { id: 'candy', emoji: '🍬', name: '사탕' }
+        ]
+      },
+      {
+        title: '동물·자연',
+        items: [
+          { id: 'puppy', emoji: '🐶', name: '강아지' },
+          { id: 'kitten', emoji: '🐱', name: '고양이' },
+          { id: 'rabbit', emoji: '🐰', name: '토끼' },
+          { id: 'chick', emoji: '🐤', name: '병아리' },
+          { id: 'flower', emoji: '🌸', name: '꽃' },
+          { id: 'star', emoji: '⭐', name: '별' }
+        ]
+      },
+      {
+        title: '수 모형·학용품',
+        items: [
+          { id: 'block_red', emoji: '🟥', name: '빨간 블록' },
+          { id: 'block_blue', emoji: '🟦', name: '파란 블록' },
+          { id: 'block_yellow', emoji: '🟨', name: '노란 블록' },
+          { id: 'pencil', emoji: '✏️', name: '연필' },
+          { id: 'ball', emoji: '⚽', name: '축구공' },
+          { id: 'car', emoji: '🚗', name: '자동차' }
+        ]
+      }
+    ];
+
+    const MUL_MISSIONS = [
+      { perGroup: 2, groups: 3 },
+      { perGroup: 2, groups: 4 },
+      { perGroup: 2, groups: 5 },
+      { perGroup: 3, groups: 2 },
+      { perGroup: 3, groups: 3 },
+      { perGroup: 3, groups: 4 },
+      { perGroup: 4, groups: 2 },
+      { perGroup: 4, groups: 3 },
+      { perGroup: 5, groups: 2 },
+      { perGroup: 5, groups: 3 }
+    ];
+
+    // 덧셈 기초(10 이하) & 받아올림(10 초과) 미션
+    const ADD_MISSIONS_BASIC = [
+      { a: 3, b: 2 },
+      { a: 4, b: 3 },
+      { a: 5, b: 2 },
+      { a: 4, b: 4 },
+      { a: 6, b: 3 },
+      { a: 5, b: 4 },
+      { a: 7, b: 2 },
+      { a: 6, b: 4 }
+    ];
+
+    const ADD_MISSIONS_CARRY = [
+      { a: 7, b: 5 },
+      { a: 8, b: 6 },
+      { a: 9, b: 4 },
+      { a: 8, b: 4 },
+      { a: 7, b: 6 },
+      { a: 9, b: 5 },
+      { a: 6, b: 6 },
+      { a: 8, b: 5 }
+    ];
+
+    const SUB_MISSIONS = [
+      { total: 6, remove: 2 },
+      { total: 7, remove: 3 },
+      { total: 8, remove: 3 },
+      { total: 9, remove: 4 },
+      { total: 10, remove: 3 },
+      { total: 10, remove: 4 },
+      { total: 8, remove: 5 },
+      { total: 9, remove: 3 }
+    ];
+
+    // 나눗셈 딱 나누기 & 나머지 있음 미션
+    const DIV_MISSIONS_EXACT = [
+      { total: 6, groups: 2 },
+      { total: 6, groups: 3 },
+      { total: 8, groups: 2 },
+      { total: 8, groups: 4 },
+      { total: 9, groups: 3 },
+      { total: 10, groups: 2 },
+      { total: 10, groups: 5 },
+      { total: 12, groups: 3 },
+      { total: 12, groups: 4 },
+      { total: 15, groups: 3 },
+      { total: 15, groups: 5 },
+      { total: 16, groups: 4 }
+    ];
+
+    const DIV_MISSIONS_REMAINDER = [
+      { total: 7, groups: 2 },
+      { total: 11, groups: 3 },
+      { total: 14, groups: 4 },
+      { total: 17, groups: 5 },
+      { total: 10, groups: 3 },
+      { total: 13, groups: 4 },
+      { total: 9, groups: 2 },
+      { total: 13, groups: 5 }
+    ];
+
+    const state = {
+      mode: 'free',
+      selectedTool: PALETTE_CATEGORIES[0].items[0],
+      activePlate: 'left',
+      items: [],
+      groups: [],
+      selectedIds: new Set(),
+      selectedGroupId: null,
+      nextItemId: 0,
+      nextGroupId: 0,
+      addLevel: 'basic', // 'basic' | 'carry'
+      addMission: { a: 4, b: 3 },
+      addSolved: false,
+      addGatheredSolved: false,
+      addTenBundled: false,
+      subMission: { total: 8, remove: 3 },
+      subSolved: false,
+      mulMission: { perGroup: 3, groups: 4 },
+      mulSolved: false,
+      mulSkipFormulaText: null,
+      mulSkipRepeatedAddText: null,
+      divType: 'exact', // 'exact' | 'remainder'
+      divMission: { total: 15, groups: 3 },
+      divSolved: false,
+      divDealIndex: 0,
+      divIsAutoDealing: false,
+      divLineupGrouped: false,
+      showGrid: true
+    };
+
+    // ==========================================
+    // [MODULE 2] Web Audio API 효과음 엔진
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.enabled = true;
+        this.ctx = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type = 'sine', duration = 0.12, gainVal = 0.15, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      pop() {
+        this.playTone(520, 'sine', 0.08, 0.14, 0);
+        this.playTone(760, 'sine', 0.07, 0.1, 0.03);
+      }
+
+      remove() {
+        this.playTone(320, 'triangle', 0.09, 0.14, 0);
+        this.playTone(210, 'triangle', 0.11, 0.12, 0.04);
+      }
+
+      group() {
+        this.playTone(440, 'sine', 0.09, 0.13, 0);
+        this.playTone(554, 'sine', 0.09, 0.13, 0.05);
+        this.playTone(659, 'sine', 0.12, 0.15, 0.1);
+      }
+
+      skipStep(idx) {
+        const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+        const freq = scale[idx % scale.length];
+        this.playTone(freq, 'triangle', 0.16, 0.18, 0);
+      }
+
+      fanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((n, i) => {
+          this.playTone(n, 'triangle', 0.22, 0.18, i * 0.09);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // ==========================================
+    // [MODULE 3] DOM 참조 및 레이아웃 계산 헬퍼
+    // ==========================================
+    let workspace = document.getElementById('workspace');
+    let itemsLayer = document.getElementById('items-layer');
+    let groupsLayer = document.getElementById('groups-layer');
+    let lassoBox = document.getElementById('lasso-box');
+    let trashZone = document.getElementById('trash-zone');
+    let formulaDisplay = document.getElementById('formula-display');
+    let guideText = document.getElementById('guide-text');
+    let guideBadge = document.getElementById('guide-badge');
+    let paletteScroll = document.getElementById('palette-scroll');
+
+    function refreshDomRefs() {
+      workspace = document.getElementById('workspace');
+      itemsLayer = document.getElementById('items-layer');
+      groupsLayer = document.getElementById('groups-layer');
+      lassoBox = document.getElementById('lasso-box');
+      trashZone = document.getElementById('trash-zone');
+      formulaDisplay = document.getElementById('formula-display');
+      guideText = document.getElementById('guide-text');
+      guideBadge = document.getElementById('guide-badge');
+      paletteScroll = document.getElementById('palette-scroll');
+    }
+
+    function getItemSize() {
+      return window.innerWidth < 640 ? 44 : 56;
+    }
+
+    function getWorkspaceRect() {
+      if (!workspace) refreshDomRefs();
+      const raw = workspace ? workspace.getBoundingClientRect() : null;
+      const width = (raw && raw.width > 100) ? raw.width : (workspace && workspace.clientWidth > 100 ? workspace.clientWidth : Math.max(320, window.innerWidth - 280));
+      const height = (raw && raw.height > 100) ? raw.height : (workspace && workspace.clientHeight > 100 ? workspace.clientHeight : (window.innerWidth < 640 ? 380 : 460));
+      return {
+        left: raw ? raw.left : 0,
+        top: raw ? raw.top : 0,
+        width,
+        height
+      };
+    }
+
+    function getMulTopSafeY() {
+      const mulZones = document.getElementById('mul-zones');
+      if (state.mode === 'mul' && mulZones && !mulZones.classList.contains('hidden') && mulZones.offsetHeight > 0) {
+        return mulZones.offsetTop + mulZones.offsetHeight + 10;
+      }
+      return window.innerWidth < 640 ? 110 : 96;
+    }
+
+    function getDivTopSafeY() {
+      const divZones = document.getElementById('div-zones');
+      if (state.mode === 'div' && divZones && !divZones.classList.contains('hidden') && divZones.offsetHeight > 0) {
+        return divZones.offsetTop + divZones.offsetHeight + 10;
+      }
+      return window.innerWidth < 640 ? 110 : 96;
+    }
+
+    function getAddSubTopSafeY() {
+      const plateEl = document.getElementById('plate-left');
+      if ((state.mode === 'add' || state.mode === 'sub') && plateEl && plateEl.offsetTop > 0) {
+        return plateEl.offsetTop + 14;
+      }
+      const bar = document.getElementById('addsub-mission-bar');
+      if ((state.mode === 'add' || state.mode === 'sub') && bar && bar.offsetHeight > 0) {
+        return bar.offsetTop + bar.offsetHeight + 44;
+      }
+      return window.innerWidth < 640 ? 104 : 96;
+    }
+
+    function getPlateBounds(side) {
+      const wRect = getWorkspaceRect();
+      const midX = Math.max(160, wRect.width / 2);
+      const topY = getAddSubTopSafeY();
+      const bottomY = Math.max(topY + 100, wRect.height - 64);
+      if (side === 'left') {
+        return {
+          minX: 20,
+          maxX: Math.max(120, midX - 16),
+          minY: topY,
+          maxY: bottomY
+        };
+      }
+      return {
+        minX: midX + 20,
+        maxX: Math.max(midX + 120, wRect.width - 20),
+        minY: topY,
+        maxY: bottomY
+      };
+    }
+
+    function getAddMissionsPool() {
+      return state.addLevel === 'carry' ? ADD_MISSIONS_CARRY : ADD_MISSIONS_BASIC;
+    }
+
+    function updateAddLevelUI() {
+      const toggleWrap = document.getElementById('add-level-toggle');
+      const btnBasic = document.getElementById('btn-add-basic');
+      const btnCarry = document.getElementById('btn-add-carry');
+      if (toggleWrap) {
+        if (state.mode === 'add') toggleWrap.classList.remove('hidden');
+        else toggleWrap.classList.add('hidden');
+      }
+      if (btnBasic && btnCarry) {
+        const isCarry = state.addLevel === 'carry';
+        btnBasic.className = `px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
+          !isCarry ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-sky-50'
+        }`;
+        btnCarry.className = `px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
+          isCarry ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-sky-50'
+        }`;
+      }
+    }
+
+    function getDivMissionsPool() {
+      return state.divType === 'remainder' ? DIV_MISSIONS_REMAINDER : DIV_MISSIONS_EXACT;
+    }
+
+    function updateDivTypeUI() {
+      const btnExact = document.getElementById('btn-div-exact');
+      const btnRem = document.getElementById('btn-div-remainder');
+      if (btnExact && btnRem) {
+        const isRem = state.divType === 'remainder';
+        btnExact.className = `px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
+          !isRem ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-emerald-50'
+        }`;
+        btnRem.className = `px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${
+          isRem ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-emerald-50'
+        }`;
+      }
+    }
+
+    function initAddMissionItems() {
+      const wRect = getWorkspaceRect();
+      const midX = Math.max(160, wRect.width / 2);
+      const itemSize = getItemSize();
+      const gap = window.innerWidth < 640 ? 8 : 12;
+      const count = state.addMission.a;
+      const cols = Math.min(3, count);
+      const startX = 24;
+      const startY = getAddSubTopSafeY();
+
+      state.items = [];
+      state.groups = [];
+      state.selectedIds.clear();
+      state.selectedGroupId = null;
+      state.addSolved = false;
+      state.addGatheredSolved = false;
+      state.addTenBundled = false;
+
+      const platesGrid = document.getElementById('plates-grid');
+      if (platesGrid) platesGrid.classList.remove('opacity-30');
+      const tenBtn = document.getElementById('btn-make-ten-box');
+      if (tenBtn) tenBtn.classList.add('hidden');
+
+      for (let i = 0; i < count; i++) {
+        const candX = startX + (i % cols) * (itemSize + gap);
+        const candY = startY + Math.floor(i / cols) * (itemSize + gap);
+        state.items.push({
+          id: 'item_' + (++state.nextItemId),
+          emoji: state.selectedTool.emoji,
+          name: state.selectedTool.name,
+          x: Math.max(16, Math.min(midX - itemSize - 16, candX)),
+          y: Math.max(startY, Math.min(wRect.height - itemSize - 64, candY)),
+          groupId: null,
+          dimmed: false,
+          spawnedTargetId: null
+        });
+      }
+      setActivePlate('right');
+      updateAddLevelUI();
+      updateAddSubMissionBanner();
+    }
+
+    function initSubMissionItems() {
+      const wRect = getWorkspaceRect();
+      const midX = Math.max(160, wRect.width / 2);
+      const itemSize = getItemSize();
+      const gap = window.innerWidth < 640 ? 8 : 12;
+      const count = state.subMission.total;
+      const cols = Math.min(4, Math.ceil(count / 2));
+      const startX = 24;
+      const startY = getAddSubTopSafeY();
+
+      state.items = [];
+      state.groups = [];
+      state.selectedIds.clear();
+      state.selectedGroupId = null;
+      state.subSolved = false;
+      state.addGatheredSolved = false;
+      state.addTenBundled = false;
+
+      const platesGrid = document.getElementById('plates-grid');
+      if (platesGrid) platesGrid.classList.remove('opacity-30');
+      const tenBtn = document.getElementById('btn-make-ten-box');
+      if (tenBtn) tenBtn.classList.add('hidden');
+
+      for (let i = 0; i < count; i++) {
+        const candX = startX + (i % cols) * (itemSize + gap);
+        const candY = startY + Math.floor(i / cols) * (itemSize + gap);
+        state.items.push({
+          id: 'item_' + (++state.nextItemId),
+          emoji: state.selectedTool.emoji,
+          name: state.selectedTool.name,
+          x: Math.max(16, Math.min(midX - itemSize - 16, candX)),
+          y: Math.max(startY, Math.min(wRect.height - itemSize - 64, candY)),
+          groupId: null,
+          dimmed: false,
+          spawnedTargetId: null
+        });
+      }
+      setActivePlate('left');
+      updateAddLevelUI();
+      updateAddSubMissionBanner();
+    }
+
+    function updateAddSubMissionBanner() {
+      const tag = document.getElementById('addsub-mission-tag');
+      const text = document.getElementById('addsub-mission-text');
+      const bar = document.getElementById('addsub-mission-bar');
+      const nextBtn = document.getElementById('btn-addsub-next');
+      if (!tag || !text) return;
+
+      if (state.mode === 'add') {
+        const { a, b } = state.addMission;
+        tag.textContent = state.addLevel === 'carry' ? '받아올림 미션' : '덧셈 미션';
+        tag.className = 'bg-sky-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg';
+        if (bar) bar.className = 'mx-2.5 sm:mx-4 mt-2.5 z-40 pointer-events-auto flex flex-wrap items-center justify-between gap-2 bg-sky-50/95 border-2 border-sky-200 rounded-2xl px-3 py-1.5 shadow-sm';
+        if (nextBtn) nextBtn.className = 'bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs px-2.5 py-1 rounded-xl transition';
+        text.textContent = `미션: ${a} + ${b} = ? (파란 접시 ${a}개에 노란 접시 ${b}개를 더해 보세요!)`;
+      } else if (state.mode === 'sub') {
+        const { total, remove } = state.subMission;
+        tag.textContent = '뺄셈 미션';
+        tag.className = 'bg-rose-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-lg';
+        if (bar) bar.className = 'mx-2.5 sm:mx-4 mt-2.5 z-40 pointer-events-auto flex flex-wrap items-center justify-between gap-2 bg-rose-50/95 border-2 border-rose-200 rounded-2xl px-3 py-1.5 shadow-sm';
+        if (nextBtn) nextBtn.className = 'bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-2.5 py-1 rounded-xl transition';
+        text.textContent = `미션: ${total} - ${remove} = ? (파란 접시 ${total}개에서 ${remove}개를 덜어내 보세요!)`;
+      }
+    }
+
+    // [덧셈 받아올림 확장] 앞의 10개를 '10묶음 상자'로 묶고 나머지 낱개와 나란히 배치
+    function makeTenBundleBox() {
+      if (state.mode !== 'add') return;
+      const activeItems = state.items.filter(it => !it.dimmed);
+      if (activeItems.length < 10) {
+        showToast('10개 이상 모아야 10묶음 상자를 만들 수 있어요!');
+        return;
+      }
+
+      const wRect = getWorkspaceRect();
+      const itemSize = getItemSize();
+      const isMobile = window.innerWidth < 640;
+      const gap = isMobile ? 6 : 10;
+      const topSafeY = getAddSubTopSafeY() + 8;
+
+      // 위치 순(좌→우, 상→하)으로 정렬하여 앞의 10개를 10묶음으로 선택
+      const sorted = [...activeItems].sort((a, b) => {
+        if (Math.abs(a.y - b.y) > itemSize * 0.5) return a.y - b.y;
+        return a.x - b.x;
+      });
+
+      const tenItems = sorted.slice(0, 10);
+      const restItems = sorted.slice(10);
+
+      state.groups = [];
+      state.items.forEach(it => {
+        it.groupId = null;
+      });
+
+      const tenGroupId = 'grp_' + (++state.nextGroupId);
+      const cols = 5;
+      const boxStartX = isMobile ? 22 : Math.max(36, Math.floor(wRect.width * 0.12));
+      const boxStartY = topSafeY + 12;
+
+      tenItems.forEach((it, idx) => {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        it.groupId = tenGroupId;
+        it.x = boxStartX + c * (itemSize + gap);
+        it.y = boxStartY + r * (itemSize + gap);
+      });
+
+      state.groups.push({
+        id: tenGroupId,
+        itemIds: tenItems.map(it => it.id),
+        skipLabel: null,
+        isTenBundle: true
+      });
+
+      const tenBoxW = cols * itemSize + (cols - 1) * gap;
+      const restStartX = boxStartX + tenBoxW + (isMobile ? 28 : 48);
+      const restCols = Math.max(2, Math.min(3, restItems.length || 2));
+
+      restItems.forEach((it, idx) => {
+        const r = Math.floor(idx / restCols);
+        const c = idx % restCols;
+        it.x = Math.min(wRect.width - itemSize - 20, restStartX + c * (itemSize + gap));
+        it.y = boxStartY + r * (itemSize + gap);
+      });
+
+      state.addTenBundled = true;
+      state.selectedGroupId = tenGroupId;
+      state.selectedIds.clear();
+
+      const platesGrid = document.getElementById('plates-grid');
+      if (platesGrid) platesGrid.classList.add('opacity-30');
+
+      sound.group();
+      renderAll();
+
+      const total = activeItems.length;
+      const ones = total - 10;
+      showToast(`10묶음 상자 1개와 낱개 ${ones}개! 10과 ${ones} → ${total}이에요!`);
+    }
+
+    function getGroupBounds(grp) {
+      if (grp.fixedBox) {
+        const members = state.items.filter(it => it.groupId === grp.id && !it.dimmed);
+        return {
+          x: grp.fixedBox.x,
+          y: grp.fixedBox.y,
+          w: grp.fixedBox.w,
+          h: grp.fixedBox.h,
+          count: members.length
+        };
+      }
+
+      const members = state.items.filter(it => it.groupId === grp.id && !it.dimmed);
+      if (members.length === 0) return null;
+      const itemSize = getItemSize();
+      const pad = window.innerWidth < 640 ? 10 : 14;
+      const minX = Math.min(...members.map(m => m.x));
+      const minY = Math.min(...members.map(m => m.y));
+      const maxX = Math.max(...members.map(m => m.x + itemSize));
+      const maxY = Math.max(...members.map(m => m.y + itemSize));
+      return {
+        x: minX - pad,
+        y: minY - pad,
+        w: (maxX - minX) + pad * 2,
+        h: (maxY - minY) + pad * 2,
+        count: members.length
+      };
+    }
+
+    function normalizeGroupLayout(groupId) {
+      const grp = state.groups.find(g => g.id === groupId);
+      if (!grp) return;
+
+      if (grp.fixedBox) {
+        const members = grp.itemIds
+          .map(id => state.items.find(it => it.id === id))
+          .filter(it => it && !it.dimmed);
+        if (members.length === 0) return;
+
+        const itemSize = getItemSize();
+        const padX = window.innerWidth < 640 ? 8 : 12;
+        const padY = window.innerWidth < 640 ? 14 : 18;
+        const gap = window.innerWidth < 640 ? 5 : 8;
+        const innerW = Math.max(itemSize, grp.fixedBox.w - padX * 2);
+        const cols = Math.max(1, Math.min(3, Math.floor((innerW + gap) / (itemSize + gap))));
+        const startX = grp.fixedBox.x + padX;
+        const startY = grp.fixedBox.y + padY;
+
+        members.forEach((m, idx) => {
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          m.x = Math.min(grp.fixedBox.x + grp.fixedBox.w - itemSize - 6, startX + c * (itemSize + gap));
+          m.y = Math.min(grp.fixedBox.y + grp.fixedBox.h - itemSize - 6, startY + r * (itemSize + gap));
+        });
+        return;
+      }
+
+      const members = grp.itemIds
+        .map(id => state.items.find(it => it.id === id))
+        .filter(it => it && !it.dimmed);
+      if (members.length === 0) return;
+
+      const itemSize = getItemSize();
+      const gap = window.innerWidth < 640 ? 6 : 8;
+      const count = members.length;
+      const cols = grp.isTenBundle ? 5 : (count <= 4 ? count : Math.ceil(Math.sqrt(count)));
+
+      const baseX = Math.min(...members.map(m => m.x));
+      const baseY = Math.min(...members.map(m => m.y));
+      const wRect = getWorkspaceRect();
+
+      const totalW = cols * itemSize + (cols - 1) * gap;
+      const rows = Math.ceil(count / cols);
+      const totalH = rows * itemSize + (rows - 1) * gap;
+
+      const minYBound = state.mode === 'mul'
+        ? getMulTopSafeY()
+        : (state.mode === 'div' ? getDivTopSafeY() : (state.mode === 'add' ? getAddSubTopSafeY() : 16));
+      const safeX = Math.max(16, Math.min(wRect.width - totalW - 16, baseX));
+      const safeY = Math.max(minYBound, Math.min(wRect.height - totalH - 16, baseY));
+
+      members.forEach((m, idx) => {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        m.x = safeX + c * (itemSize + gap);
+        m.y = safeY + r * (itemSize + gap);
+      });
+    }
+
+    function cleanupEmptyGroups() {
+      const validGroupIds = new Set();
+      state.groups = state.groups.filter(grp => {
+        grp.itemIds = grp.itemIds.filter(id => state.items.some(it => it.id === id && it.groupId === grp.id));
+        if (grp.itemIds.length > 0 || grp.isDivBasket) {
+          validGroupIds.add(grp.id);
+          return true;
+        }
+        return false;
+      });
+      state.items.forEach(it => {
+        if (it.groupId && !validGroupIds.has(it.groupId)) {
+          it.groupId = null;
+        }
+      });
+      if (state.selectedGroupId && !validGroupIds.has(state.selectedGroupId)) {
+        state.selectedGroupId = null;
+      }
+    }
+
+    function initMultiplicationMissionItems() {
+      const rect = getWorkspaceRect();
+      const tool = state.selectedTool;
+      const perGroup = Math.max(2, Number(state.mulMission.perGroup) || 3);
+      const groups = Math.max(2, Number(state.mulMission.groups) || 4);
+      const total = perGroup * groups;
+      const itemSize = getItemSize();
+      const gap = window.innerWidth < 640 ? 12 : 18;
+      const cols = perGroup;
+      const rows = groups;
+      const gridW = cols * itemSize + (cols - 1) * gap;
+      const gridH = rows * itemSize + (rows - 1) * gap;
+      const startX = Math.max(24, Math.floor((rect.width - gridW) / 2));
+      const minTopY = getMulTopSafeY() + 34;
+      const availH = Math.max(gridH, rect.height - minTopY - 76);
+      const startY = minTopY + Math.max(0, Math.floor((availH - gridH) / 2));
+
+      state.items = [];
+      state.groups = [];
+      state.selectedIds.clear();
+      state.selectedGroupId = null;
+      state.mulSolved = false;
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      hideMulSkipFormulaCard();
+
+      for (let i = 0; i < total; i++) {
+        state.items.push({
+          id: 'item_' + (++state.nextItemId),
+          emoji: tool.emoji,
+          name: tool.name,
+          x: startX + (i % cols) * (itemSize + gap),
+          y: startY + Math.floor(i / cols) * (itemSize + gap),
+          groupId: null,
+          dimmed: false,
+          spawnedTargetId: null
+        });
+      }
+    }
+
+    function hideMulSkipFormulaCard() {
+      const card = document.getElementById('mul-skip-formula-card');
+      if (card) {
+        card.style.display = 'none';
+        card.classList.remove('bump');
+      }
+    }
+
+    function updateMulSkipFormulaCard(text = state.mulSkipFormulaText, animate = false) {
+      const card = document.getElementById('mul-skip-formula-card');
+      if (!card) return;
+
+      if (state.mode !== 'mul' || !text || state.groups.length === 0) {
+        hideMulSkipFormulaCard();
+        return;
+      }
+
+      const boundsList = state.groups.map(g => getGroupBounds(g)).filter(Boolean);
+      if (boundsList.length === 0) {
+        hideMulSkipFormulaCard();
+        return;
+      }
+
+      const wRect = getWorkspaceRect();
+      const minX = Math.min(...boundsList.map(b => b.x));
+      const maxX = Math.max(...boundsList.map(b => b.x + b.w));
+      const maxY = Math.max(...boundsList.map(b => b.y + b.h));
+
+      const centerX = Math.max(130, Math.min(wRect.width - 130, (minX + maxX) / 2));
+      const topY = Math.min(wRect.height - 54, maxY + 14);
+
+      card.textContent = text;
+      card.style.left = `${centerX}px`;
+      card.style.top = `${topY}px`;
+      card.style.display = 'block';
+
+      if (animate) {
+        card.classList.remove('bump');
+        void card.offsetWidth;
+        card.classList.add('bump');
+      }
+    }
+
+    // ==========================================
+    // [MODULE 4] 묶음(그룹) 생성·편집·자동 정렬 엔진
+    // ==========================================
+    function autoAlignItems(forceAll = false) {
+      if (state.mode === 'div') {
+        lineUpDivisionRows();
+        return;
+      }
+
+      const wRect = getWorkspaceRect();
+      const itemSize = getItemSize();
+      const gap = window.innerWidth < 640 ? 8 : 12;
+      const startMargin = window.innerWidth < 640 ? 18 : 32;
+      const topSafeOffset = state.mode === 'mul' ? 38 : (state.mode === 'add' ? 8 : 14);
+      let cursorX = startMargin;
+      let cursorY = state.mode === 'mul'
+        ? (getMulTopSafeY() + topSafeOffset)
+        : (state.mode === 'div'
+          ? (getDivTopSafeY() + topSafeOffset)
+          : (state.mode === 'add' ? (getAddSubTopSafeY() + topSafeOffset) : (window.innerWidth < 640 ? 24 : 44)));
+      let rowMaxH = 0;
+      const rowGap = window.innerWidth < 640 ? 28 : 38;
+
+      state.groups.forEach(grp => {
+        normalizeGroupLayout(grp.id);
+        const bounds = getGroupBounds(grp);
+        if (!bounds) return;
+
+        if (cursorX + bounds.w > wRect.width - startMargin && cursorX > startMargin) {
+          cursorX = startMargin;
+          cursorY += rowMaxH + rowGap;
+          rowMaxH = 0;
+        }
+
+        const dx = cursorX - bounds.x;
+        const dy = cursorY - bounds.y;
+        state.items.forEach(it => {
+          if (it.groupId === grp.id && !it.dimmed) {
+            it.x += dx;
+            it.y += dy;
+          }
+        });
+
+        cursorX += bounds.w + (window.innerWidth < 640 ? 16 : 24);
+        rowMaxH = Math.max(rowMaxH, bounds.h);
+      });
+
+      const ungrouped = state.items.filter(it => !it.groupId && !it.dimmed);
+      if (ungrouped.length > 0 && (forceAll || state.groups.length > 0)) {
+        if (state.groups.length > 0) {
+          cursorX = startMargin;
+          cursorY += rowMaxH + rowGap;
+        }
+        ungrouped.forEach(it => {
+          if (cursorX + itemSize > wRect.width - startMargin) {
+            cursorX = startMargin;
+            cursorY += itemSize + gap;
+          }
+          it.x = cursorX;
+          it.y = cursorY;
+          cursorX += itemSize + gap;
+        });
+      }
+
+      renderAll();
+    }
+
+    function createGroupWithItems(itemIds) {
+      const validIds = [...new Set(itemIds)].filter(id => state.items.some(it => it.id === id && !it.dimmed));
+      if (validIds.length < 2) return;
+
+      if (state.mode === 'div') {
+        const targetBasket = state.groups.find(g => g.isDivBasket && g.itemIds.length === 0)
+          || state.groups.find(g => g.isDivBasket);
+        if (targetBasket) {
+          validIds.forEach(id => {
+            const it = state.items.find(x => x.id === id);
+            if (!it) return;
+            if (it.groupId) {
+              const oldG = state.groups.find(g => g.id === it.groupId);
+              if (oldG) oldG.itemIds = oldG.itemIds.filter(x => x !== id);
+            }
+            it.groupId = targetBasket.id;
+            if (!targetBasket.itemIds.includes(id)) targetBasket.itemIds.push(id);
+          });
+          normalizeGroupLayout(targetBasket.id);
+          state.selectedGroupId = targetBasket.id;
+          state.selectedIds.clear();
+          sound.group();
+          renderAll();
+          return;
+        }
+      }
+
+      validIds.forEach(id => {
+        const it = state.items.find(x => x.id === id);
+        if (it && it.groupId) {
+          const oldGrp = state.groups.find(g => g.id === it.groupId);
+          if (oldGrp) {
+            oldGrp.itemIds = oldGrp.itemIds.filter(x => x !== id);
+            oldGrp.skipLabel = null;
+          }
+        }
+      });
+
+      const groupId = 'grp_' + (++state.nextGroupId);
+      validIds.forEach(id => {
+        const it = state.items.find(x => x.id === id);
+        if (it) it.groupId = groupId;
+      });
+
+      state.groups.push({ id: groupId, itemIds: validIds, skipLabel: null });
+      cleanupEmptyGroups();
+      normalizeGroupLayout(groupId);
+      state.selectedGroupId = groupId;
+      state.selectedIds.clear();
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      sound.group();
+
+      if (state.mode === 'mul' || state.mode === 'div') {
+        autoAlignItems(false);
+      } else {
+        renderAll();
+      }
+    }
+
+    function cloneSelectedGroup() {
+      const targetGroup = state.groups.find(g => g.id === state.selectedGroupId) || state.groups[state.groups.length - 1];
+      if (!targetGroup || targetGroup.itemIds.length === 0) {
+        showToast('복제할 묶음을 먼저 선택해 주세요!');
+        return;
+      }
+
+      const wRect = getWorkspaceRect();
+      const newGroupId = 'grp_' + (++state.nextGroupId);
+      const newItemIds = [];
+
+      targetGroup.itemIds.forEach(id => {
+        const orig = state.items.find(it => it.id === id);
+        if (!orig) return;
+        const newId = 'item_' + (++state.nextItemId);
+        newItemIds.push(newId);
+        state.items.push({
+          id: newId,
+          emoji: orig.emoji,
+          name: orig.name,
+          x: Math.min(wRect.width - 60, orig.x + 36),
+          y: Math.min(wRect.height - 60, orig.y + 36),
+          groupId: newGroupId,
+          dimmed: false,
+          spawnedTargetId: null
+        });
+      });
+
+      state.groups.push({ id: newGroupId, itemIds: newItemIds, skipLabel: null });
+      normalizeGroupLayout(newGroupId);
+      state.selectedGroupId = newGroupId;
+      state.selectedIds.clear();
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      sound.group();
+
+      if (state.mode === 'mul' || state.mode === 'div') {
+        autoAlignItems(false);
+      } else {
+        renderAll();
+      }
+    }
+
+    function ungroupSelected() {
+      const targetGroup = state.groups.find(g => g.id === state.selectedGroupId) || state.groups[state.groups.length - 1];
+      if (!targetGroup) {
+        showToast('풀어줄 묶음을 먼저 선택해 주세요!');
+        return;
+      }
+
+      if (state.mode === 'div' && targetGroup.isDivBasket) {
+        initDivisionMissionItems();
+        sound.remove();
+        renderAll();
+        showToast('바구니에 담긴 구체물을 모두 위로 꺼냈어요!');
+        return;
+      }
+
+      targetGroup.itemIds.forEach(id => {
+        const it = state.items.find(x => x.id === id);
+        if (it) it.groupId = null;
+      });
+
+      if (targetGroup.isTenBundle) {
+        state.addTenBundled = false;
+        const platesGrid = document.getElementById('plates-grid');
+        if (platesGrid) platesGrid.classList.remove('opacity-30');
+      }
+
+      state.groups = state.groups.filter(g => g.id !== targetGroup.id);
+      state.selectedGroupId = null;
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      sound.remove();
+      renderAll();
+    }
+
+    // ==========================================
+    // [MODULE 8] 곱셈 뛰어 세기 & 동수누가(같은 수 더하기) 놀이 엔진
+    // ==========================================
+    async function runSkipCounting() {
+      if (state.groups.length === 0) {
+        showToast('먼저 구체물들을 묶음으로 만들어 주세요!');
+        return;
+      }
+
+      if (state.mode === 'mul') {
+        autoAlignItems(true);
+      }
+
+      state.groups.forEach(g => {
+        g.skipLabel = null;
+      });
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      hideMulSkipFormulaCard();
+      renderAll();
+
+      const sortedGroups = [...state.groups].sort((a, b) => {
+        const ba = getGroupBounds(a);
+        const bb = getGroupBounds(b);
+        if (!ba || !bb) return 0;
+        if (Math.abs(ba.y - bb.y) > 40) return ba.y - bb.y;
+        return ba.x - bb.x;
+      });
+
+      let runningTotal = 0;
+      const addParts = [];
+      for (let i = 0; i < sortedGroups.length; i++) {
+        const grp = sortedGroups[i];
+        const count = grp.itemIds.length;
+        const stepNum = i + 1;
+        runningTotal += count;
+        addParts.push(count);
+        grp.skipLabel = `${runningTotal}!`;
+
+        const repeatedAddExpr = addParts.length >= 2
+          ? `${addParts.join(' + ')} = ${runningTotal}`
+          : `${count}`;
+        state.mulSkipRepeatedAddText = repeatedAddExpr;
+        state.mulSkipFormulaText = addParts.length >= 2
+          ? `${repeatedAddExpr}  ( ${count} × ${stepNum} = ${runningTotal} )`
+          : `${count} × ${stepNum} = ${runningTotal}`;
+
+        const grpEl = document.querySelector(`[data-group-id="${grp.id}"]`);
+        if (grpEl) {
+          grpEl.classList.add('highlight-pulse');
+
+          const bubble = document.createElement('div');
+          bubble.className = 'skip-bubble';
+          bubble.textContent = grp.skipLabel;
+          grpEl.appendChild(bubble);
+
+          updateMulSkipFormulaCard(state.mulSkipFormulaText, true);
+          updateFormulaAndFeedback();
+
+          sound.skipStep(i);
+          await new Promise(res => setTimeout(res, 600));
+          grpEl.classList.remove('highlight-pulse');
+        }
+      }
+      showToast(`뛰어 세기 완료! ${addParts.join(' + ')} = ${runningTotal}개예요!`);
+    }
+
+    // ==========================================
+    // [MODULE 8-2] 나눗셈 등분제 자동 배분 및 줄 세우기 엔진
+    // ==========================================
+    function dealOneItemToBasket() {
+      if (state.mode !== 'div') return false;
+      const baskets = state.groups.filter(g => g.isDivBasket);
+      if (baskets.length === 0) return false;
+
+      const remaining = state.items.filter(it => !it.dimmed && !it.groupId);
+      if (remaining.length === 0) {
+        showToast('바구니 밖에 남은 구체물이 없어요!');
+        return false;
+      }
+
+      const rowThreshold = Math.max(20, getItemSize() * 0.6);
+      const sortedRemaining = [...remaining].sort((a, b) => {
+        const colA = Math.round(a.x / rowThreshold);
+        const colB = Math.round(b.x / rowThreshold);
+        if (colA !== colB) return colA - colB;
+        return a.y - b.y;
+      });
+
+      const nextItem = sortedRemaining[0];
+      const targetBasket = baskets[state.divDealIndex % baskets.length];
+      state.divDealIndex = (state.divDealIndex + 1) % baskets.length;
+
+      nextItem.groupId = targetBasket.id;
+      if (!targetBasket.itemIds.includes(nextItem.id)) {
+        targetBasket.itemIds.push(nextItem.id);
+      }
+
+      normalizeGroupLayout(targetBasket.id);
+      sound.skipStep(targetBasket.basketIndex || 0);
+      renderAll();
+
+      requestAnimationFrame(() => {
+        const movedEl = document.querySelector(`[data-item-id="${nextItem.id}"]`);
+        if (movedEl) {
+          movedEl.classList.add('smooth-move');
+          movedEl.style.transform = 'scale(1.14)';
+          setTimeout(() => {
+            if (movedEl) movedEl.style.transform = '';
+          }, 220);
+        }
+      });
+
+      const grpEl = document.querySelector(`[data-group-id="${targetBasket.id}"]`);
+      if (grpEl) {
+        grpEl.classList.add('highlight-pulse');
+        setTimeout(() => grpEl.classList.remove('highlight-pulse'), 320);
+      }
+
+      return true;
+    }
+
+    async function dealAllItemsStepByStep() {
+      if (state.mode !== 'div' || state.divIsAutoDealing) return;
+      const baskets = state.groups.filter(g => g.isDivBasket);
+      if (baskets.length === 0) return;
+
+      const remaining = state.items.filter(it => !it.dimmed && !it.groupId);
+      if (remaining.length === 0) {
+        showToast('이미 모든 구체물을 바구니에 나눠 담았어요!');
+        return;
+      }
+
+      const { total, groups } = state.divMission;
+      const maxQuotient = Math.max(1, Math.floor(total / groups)); // 바구니당 들어갈 최대 몫
+      state.divIsAutoDealing = true;
+
+      const axisThreshold = Math.max(20, getItemSize() * 0.6);
+      const uniqueRows = new Set(remaining.map(it => Math.round(it.y / axisThreshold))).size;
+      const uniqueCols = new Set(remaining.map(it => Math.round(it.x / axisThreshold))).size;
+      const itemsPerRow = uniqueRows > 0 ? Math.round(remaining.length / uniqueRows) : 0;
+      const itemsPerCol = uniqueCols > 0 ? Math.round(remaining.length / uniqueCols) : 0;
+
+      const useColumnMajor = (itemsPerCol === maxQuotient && itemsPerRow !== maxQuotient);
+
+      const sortedRemaining = [...remaining].sort((a, b) => {
+        if (useColumnMajor) {
+          const colA = Math.round(a.x / axisThreshold);
+          const colB = Math.round(b.x / axisThreshold);
+          if (colA !== colB) return colA - colB;
+          return a.y - b.y;
+        } else {
+          const rowA = Math.round(a.y / axisThreshold);
+          const rowB = Math.round(b.y / axisThreshold);
+          if (rowA !== rowB) return rowA - rowB;
+          return a.x - b.x;
+        }
+      });
+
+      let cursor = 0;
+      for (let bIdx = 0; bIdx < baskets.length; bIdx++) {
+        if (state.mode !== 'div' || !state.divIsAutoDealing) break;
+        const targetBasket = baskets[bIdx];
+        const needed = Math.max(0, maxQuotient - targetBasket.itemIds.length);
+        if (needed === 0) continue;
+
+        const batch = sortedRemaining.slice(cursor, cursor + needed);
+        cursor += batch.length;
+        if (batch.length === 0) break;
+
+        batch.forEach(item => {
+          item.groupId = targetBasket.id;
+          if (!targetBasket.itemIds.includes(item.id)) {
+            targetBasket.itemIds.push(item.id);
+          }
+        });
+
+        normalizeGroupLayout(targetBasket.id);
+        sound.group();
+        renderAll();
+
+        const grpEl = document.querySelector(`[data-group-id="${targetBasket.id}"]`);
+        if (grpEl) {
+          grpEl.classList.add('highlight-pulse');
+          setTimeout(() => grpEl.classList.remove('highlight-pulse'), 320);
+        }
+
+        await new Promise(res => setTimeout(res, 300));
+      }
+
+      // 나머지 있음 모드에서는 바구니 수(groups)보다 적은 남은 낱개는 바구니 밖에 남겨둠
+      state.divIsAutoDealing = false;
+    }
+
+    function lineUpDivisionRows() {
+      if (state.mode !== 'div') return;
+      state.divIsAutoDealing = false;
+
+      const rect = getWorkspaceRect();
+      const { total, groups } = state.divMission;
+      const activeItems = state.items.filter(it => !it.dimmed);
+      if (activeItems.length === 0) return;
+
+      const perGroup = Math.max(1, Math.floor(activeItems.length / groups));
+      const cols = Math.max(groups, perGroup);
+
+      state.groups.forEach(g => {
+        g.itemIds = [];
+      });
+      activeItems.forEach(it => {
+        it.groupId = null;
+      });
+      state.divDealIndex = 0;
+      state.divSolved = false;
+      state.divLineupGrouped = true;
+
+      const isMobile = window.innerWidth < 640;
+      const rows = Math.ceil(activeItems.length / cols);
+      const baseItemSize = getItemSize();
+      const topSafeY = getDivTopSafeY() + 6;
+      const bottomMargin = isMobile ? 48 : 54;
+      const baskets = state.groups.filter(g => g.isDivBasket);
+
+      const minBasketH = isMobile ? 92 : 112;
+      const maxLineupBottomY = rect.height - bottomMargin - minBasketH + 22;
+      const availForRows = Math.max(110, maxLineupBottomY - topSafeY);
+
+      const rawGapY = rows >= 4 ? (isMobile ? 4 : 6) : (isMobile ? 6 : 10);
+      const neededUnscaledH = rows * baseItemSize + (rows - 1) * rawGapY;
+      const scaleRatio = neededUnscaledH > availForRows ? Math.max(0.68, availForRows / neededUnscaledH) : 1;
+
+      const effectiveSize = Math.floor(baseItemSize * scaleRatio);
+      const gapX = Math.max(8, Math.floor((isMobile ? 14 : 22) * scaleRatio));
+      const gapY = Math.max(3, Math.floor(rawGapY * scaleRatio));
+      const gridW = cols * effectiveSize + (cols - 1) * gapX;
+      const gridH = rows * effectiveSize + (rows - 1) * gapY;
+
+      const startX = Math.max(24, Math.floor((rect.width - gridW) / 2));
+      const startY = topSafeY;
+      const gridBottomY = startY + gridH;
+
+      if (baskets.length > 0) {
+        const safeBasketTopY = Math.max(gridBottomY + 20, baskets[0].fixedBox ? baskets[0].fixedBox.y : gridBottomY + 20);
+        const safeBasketH = Math.max(88, rect.height - safeBasketTopY - bottomMargin + 34);
+        baskets.forEach(b => {
+          if (b.fixedBox) {
+            b.fixedBox.y = safeBasketTopY;
+            b.fixedBox.h = safeBasketH;
+          }
+        });
+      }
+
+      activeItems.forEach((it, idx) => {
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        it.x = startX + c * (effectiveSize + gapX);
+        it.y = startY + r * (effectiveSize + gapY);
+      });
+
+      sound.group();
+      renderAll();
+
+      if (scaleRatio < 1) {
+        activeItems.forEach(it => {
+          const el = document.querySelector(`[data-item-id="${it.id}"]`);
+          if (el) {
+            el.style.width = `${effectiveSize}px`;
+            el.style.height = `${effectiveSize}px`;
+            el.style.fontSize = `${Math.round(effectiveSize * 0.64)}px`;
+          }
+        });
+      }
+
+      const missionTextEl = document.getElementById('div-mission-text');
+      if (missionTextEl && activeItems.length === total) {
+        missionTextEl.textContent = `${rows}줄로 줄 세우기 완료! 한 줄에 ${cols}개씩 놓여 있어요.`;
+      }
+      showToast(`${rows}줄로 줄을 세웠어요! 한 줄에 ${cols}개씩 놓여 있어요.`);
+    }
+
+    // ==========================================
+    // [MODULE 9] 렌더링 및 실시간 수식 계산 엔진
+    // ==========================================
+    function renderAll() {
+      refreshDomRefs();
+      renderGroups();
+      renderItems();
+      updateFormulaAndFeedback();
+      updateMulSkipFormulaCard(state.mulSkipFormulaText, false);
+    }
+
+    function renderGroups() {
+      if (!groupsLayer) return;
+      groupsLayer.innerHTML = '';
+
+      let divUneven = false;
+      let divAllEqualAndComplete = false;
+      if (state.mode === 'div') {
+        const { total, groups } = state.divMission;
+        const maxQuotient = Math.floor(total / groups);
+        const expectedRem = total % groups;
+        const baskets = state.groups.filter(g => g.isDivBasket);
+        const ungroupedCount = state.items.filter(it => !it.dimmed && !it.groupId).length;
+        const counts = baskets.map(b => b.itemIds.length);
+        const hasAny = counts.some(c => c > 0);
+        const allSame = counts.length > 0 && counts.every(c => c === counts[0]);
+        divUneven = hasAny && !allSame;
+        divAllEqualAndComplete = baskets.length === groups && allSame && counts[0] === maxQuotient && ungroupedCount === expectedRem && ungroupedCount < groups;
+      }
+
+      state.groups.forEach(grp => {
+        const bounds = getGroupBounds(grp);
+        if (!bounds) return;
+
+        const div = document.createElement('div');
+        let extraClass = '';
+        let mulMismatch = false;
+
+        if (state.mode === 'div' && grp.isDivBasket) {
+          if (divAllEqualAndComplete) extraClass = 'div-solved-glow';
+          else if (divUneven) extraClass = 'div-uneven';
+        } else if (state.mode === 'mul') {
+          mulMismatch = bounds.count !== state.mulMission.perGroup;
+          if (mulMismatch) extraClass = 'mul-mismatch';
+        } else if (grp.isTenBundle) {
+          extraClass = 'ten-bundle-box';
+        }
+
+        div.className = `group-box pointer-events-auto ${state.selectedGroupId === grp.id ? 'selected-group' : ''} ${extraClass}`;
+        div.dataset.groupId = grp.id;
+        div.style.left = `${bounds.x}px`;
+        div.style.top = `${bounds.y}px`;
+        div.style.width = `${bounds.w}px`;
+        div.style.height = `${bounds.h}px`;
+
+        const badge = document.createElement('div');
+        if (state.mode === 'div' && grp.isDivBasket) {
+          let badgeColor = 'bg-violet-600 text-white';
+          if (divAllEqualAndComplete) badgeColor = 'bg-emerald-600 text-white';
+          else if (divUneven) badgeColor = 'bg-orange-500 text-white';
+          badge.className = `absolute -top-3 left-2.5 ${badgeColor} font-jua text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full shadow-sm pointer-events-none transition-colors`;
+          badge.textContent = `바구니 ${grp.basketIndex + 1} · ${bounds.count}개`;
+        } else if (grp.isTenBundle) {
+          badge.className = 'absolute -top-3 left-2.5 bg-sky-600 text-white font-jua text-[11px] sm:text-xs px-2.5 py-0.5 rounded-full shadow-sm pointer-events-none';
+          badge.textContent = `10묶음 상자 (${bounds.count}개)`;
+        } else if (state.mode === 'mul') {
+          const badgeColor = mulMismatch ? 'bg-orange-500 text-white' : 'bg-violet-600 text-white';
+          badge.className = `absolute -top-3 left-2.5 ${badgeColor} font-jua text-[11px] sm:text-xs px-2 py-0.5 rounded-full shadow-sm pointer-events-none transition-colors`;
+          badge.textContent = `${bounds.count}개씩`;
+        } else {
+          badge.className = 'absolute -top-3 left-2.5 bg-violet-600 text-white font-jua text-[11px] sm:text-xs px-2 py-0.5 rounded-full shadow-sm pointer-events-none';
+          badge.textContent = `${bounds.count}개씩`;
+        }
+        div.appendChild(badge);
+
+        if (grp.skipLabel) {
+          const bubble = document.createElement('div');
+          bubble.className = 'skip-bubble';
+          bubble.style.animation = 'none';
+          bubble.style.opacity = '1';
+          bubble.style.transform = 'translate(-50%, -10px)';
+          bubble.textContent = grp.skipLabel;
+          div.appendChild(bubble);
+        }
+
+        groupsLayer.appendChild(div);
+      });
+    }
+
+    function renderItems() {
+      if (!itemsLayer) return;
+      itemsLayer.innerHTML = '';
+      const itemSize = getItemSize();
+
+      state.items.forEach(it => {
+        const div = document.createElement('div');
+        const isSelected = state.selectedIds.has(it.id);
+        div.className = `manipulative-item pointer-events-auto ${isSelected ? 'selected' : ''} ${it.dimmed ? 'dimmed' : ''}`;
+        div.dataset.itemId = it.id;
+        div.style.left = `${it.x}px`;
+        div.style.top = `${it.y}px`;
+        div.style.width = `${itemSize}px`;
+        div.style.height = `${itemSize}px`;
+        div.style.fontSize = `${Math.round(itemSize * 0.64)}px`;
+        div.textContent = it.emoji;
+        itemsLayer.appendChild(div);
+      });
+    }
+
+    function updateFormulaAndFeedback() {
+      if (!formulaDisplay) return;
+      const activeItems = state.items.filter(it => !it.dimmed);
+      const dimmedItems = state.items.filter(it => it.dimmed);
+
+      if (state.mode !== 'div' && state.mode !== 'mul' && guideBadge) {
+        guideBadge.textContent = '안내';
+        guideBadge.className = 'shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+      }
+
+      if (state.mode === 'free') {
+        formulaDisplay.innerHTML = `현재 구체물: <span class="text-amber-600">${activeItems.length}개</span>`;
+        return;
+      }
+
+      if (state.mode === 'add') {
+        const wRect = getWorkspaceRect();
+        const midX = wRect.width / 2;
+        const leftCount = activeItems.filter(it => it.x + getItemSize() / 2 < midX).length;
+        const rightCount = activeItems.length - leftCount;
+        const totalCount = activeItems.length;
+        const { a, b } = state.addMission;
+        const missionTextEl = document.getElementById('addsub-mission-text');
+        const tenBtn = document.getElementById('btn-make-ten-box');
+
+        // 두 접시를 모았거나 구체물이 10개 이상일 때 [✨ 10개 묶어 상자 만들기] 버튼 표시
+        if (tenBtn) {
+          if (totalCount >= 10 && !state.addTenBundled) {
+            tenBtn.classList.remove('hidden');
+          } else {
+            tenBtn.classList.add('hidden');
+          }
+        }
+
+        const isSolved = (leftCount === a && rightCount === b) || (state.addGatheredSolved && totalCount === a + b);
+        const remainToAdd = Math.max(0, b - rightCount);
+
+        if (missionTextEl) {
+          if (state.addTenBundled && totalCount >= 10) {
+            const ones = totalCount - 10;
+            missionTextEl.textContent = `10묶음 완성: 10과 ${ones} → ${totalCount} (${a} + ${b} = ${totalCount})`;
+          } else if (isSolved) {
+            missionTextEl.textContent = `미션 완료: ${a} + ${b} = ${a + b} (정답이에요!)`;
+          } else if (leftCount === a && rightCount < b) {
+            missionTextEl.textContent = `미션: ${a} + ${b} = ? (현재 +${rightCount}개 · 노란 접시에 ${remainToAdd}개 더 놓아보세요!)`;
+          } else if (leftCount === a && rightCount > b) {
+            missionTextEl.textContent = `미션: ${a} + ${b} = ? (현재 +${rightCount}개 · 노란 접시에서 ${rightCount - b}개 줄여보세요!)`;
+          } else {
+            missionTextEl.textContent = `현재 식: ${leftCount} + ${rightCount} = ${totalCount} (목표: ${a} + ${b})`;
+          }
+        }
+
+        if (state.addTenBundled && totalCount >= 10) {
+          const ones = totalCount - 10;
+          formulaDisplay.innerHTML = `<span class="text-sky-600">10</span> + <span class="text-amber-500">${ones}</span> = <span class="text-emerald-600">${totalCount} 🎉</span>`;
+          if (guideText) {
+            guideText.textContent = `10개씩 묶어 상자 1개(10)와 낱개 ${ones}개가 되었어요! 10과 ${ones} → ${totalCount}이에요!`;
+          }
+          return;
+        }
+
+        if (isSolved) {
+          const dispLeft = state.addGatheredSolved ? a : leftCount;
+          const dispRight = state.addGatheredSolved ? b : rightCount;
+          formulaDisplay.innerHTML = `<span class="text-sky-600">${dispLeft}</span> + <span class="text-amber-500">${dispRight}</span> = <span class="text-emerald-600">${dispLeft + dispRight} 🎉</span>`;
+          if (!state.addSolved) {
+            state.addSolved = true;
+            sound.fanfare();
+            launchConfetti();
+            showToast(`정답이에요! ${a} + ${b} = ${a + b}!`);
+          }
+          if (totalCount >= 10 && guideText) {
+            guideText.textContent = `정답이에요! [✨ 두 접시 하나로 모으기]나 [✨ 10개 묶어 상자 만들기]를 눌러 10묶음 원리를 확인해 보세요!`;
+          }
+        } else {
+          state.addSolved = false;
+          state.addGatheredSolved = false;
+          formulaDisplay.innerHTML = `<span class="text-sky-600">${leftCount}</span> + <span class="text-amber-500">${rightCount}</span> = <span class="text-emerald-600">${totalCount}</span>`;
+        }
+        return;
+      }
+
+      if (state.mode === 'sub') {
+        const wRect = getWorkspaceRect();
+        const midX = wRect.width / 2;
+        const itemCenterOffset = getItemSize() / 2;
+        const remainCount = activeItems.filter(it => it.x + itemCenterOffset < midX).length;
+        const rightCount = activeItems.filter(it => it.x + itemCenterOffset >= midX).length;
+        const removedCount = Math.max(dimmedItems.length, rightCount);
+        const initialCount = remainCount + removedCount;
+        const { total, remove } = state.subMission;
+        const missionTextEl = document.getElementById('addsub-mission-text');
+        const remainToRemove = Math.max(0, remove - removedCount);
+        if (missionTextEl) {
+          if (initialCount === total && removedCount === remove) {
+            missionTextEl.textContent = `미션 완료: ${initialCount} - ${removedCount} = ${remainCount} (정답이에요!)`;
+          } else if (initialCount === total && removedCount < remove) {
+            missionTextEl.textContent = `미션: ${total} - ${remove} = ? (현재 -${removedCount}개 · ${remainToRemove}개 더 덜어내 보세요!)`;
+          } else if (initialCount === total && removedCount > remove) {
+            missionTextEl.textContent = `미션: ${total} - ${remove} = ? (현재 -${removedCount}개 · ${removedCount - remove}개 다시 되돌려 보세요!)`;
+          } else {
+            missionTextEl.textContent = `현재 식: ${initialCount} - ${removedCount} = ${remainCount} (목표: ${total} - ${remove})`;
+          }
+        }
+        const isSolved = initialCount === total && removedCount === remove;
+        if (isSolved) {
+          formulaDisplay.innerHTML = `<span class="text-sky-600">${initialCount}</span> - <span class="text-rose-500">${removedCount}</span> = <span class="text-emerald-600">${Math.max(0, remainCount)} 🎉</span>`;
+          if (!state.subSolved) {
+            state.subSolved = true;
+            sound.fanfare();
+            launchConfetti();
+            showToast(`정답이에요! ${total} - ${remove} = ${total - remove}!`);
+          }
+        } else {
+          state.subSolved = false;
+          formulaDisplay.innerHTML = `<span class="text-sky-600">${initialCount}</span> - <span class="text-rose-500">${removedCount}</span> = <span class="text-emerald-600">${Math.max(0, remainCount)}</span>`;
+        }
+        return;
+      }
+
+      if (state.mode === 'mul') {
+        const { perGroup, groups } = state.mulMission;
+        const targetTotal = perGroup * groups;
+        const currentGroups = state.groups.length;
+        const wrongGroup = state.groups.find(g => g.itemIds.length !== perGroup);
+        const allGrouped = activeItems.length === targetTotal && activeItems.every(it => it.groupId !== null);
+        const eachEqual = currentGroups === groups && !wrongGroup;
+
+        // 잘못된 개수가 들어간 상자 구체적 힌트 안내
+        if (wrongGroup) {
+          if (guideBadge && guideText) {
+            guideBadge.textContent = '힌트';
+            guideBadge.className = 'shrink-0 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+            guideText.textContent = `이 묶음에는 ${wrongGroup.itemIds.length}개가 있어요! ${perGroup}개씩 맞춰 보세요`;
+          }
+        } else if (guideBadge && guideText) {
+          guideBadge.textContent = '안내';
+          guideBadge.className = 'shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+          guideText.textContent = '드래그로 똑같은 개수씩 묶음을 만들고 [뛰어 세기 놀이!]를 눌러보세요!';
+        }
+
+        if (allGrouped && eachEqual) {
+          if (state.mulSkipRepeatedAddText) {
+            formulaDisplay.innerHTML = `<span class="text-amber-600 text-base sm:text-lg">${state.mulSkipRepeatedAddText}</span> · <span class="text-violet-600">${perGroup} × ${groups} = ${targetTotal} 🎉</span>`;
+          } else {
+            formulaDisplay.innerHTML = `<span class="text-violet-600">${perGroup} × ${groups} = ${targetTotal} 🎉</span>`;
+          }
+          if (!state.mulSolved) {
+            state.mulSolved = true;
+            sound.fanfare();
+            launchConfetti();
+            showToast(`정답! ${perGroup}개씩 ${groups}묶음! 자동으로 뛰어 세기를 시작해요!`);
+            setTimeout(() => {
+              if (state.mode === 'mul' && state.mulSolved) {
+                runSkipCounting();
+              }
+            }, 450);
+          }
+        } else {
+          state.mulSolved = false;
+          if (state.mulSkipRepeatedAddText) {
+            formulaDisplay.innerHTML = `<span class="text-amber-600 text-base sm:text-lg">${state.mulSkipRepeatedAddText}</span>`;
+          } else {
+            formulaDisplay.innerHTML = `미션: <span class="text-violet-600">${perGroup}개씩 ${groups}묶음</span> (${currentGroups}/${groups}묶음)`;
+          }
+        }
+        return;
+      }
+
+      if (state.mode === 'div') {
+        const { total, groups } = state.divMission;
+        const quotient = Math.floor(total / groups);
+        const remainder = total % groups;
+        const baskets = state.groups.filter(g => g.isDivBasket);
+        const ungroupedCount = activeItems.filter(it => !it.groupId).length;
+        const counts = baskets.map(b => b.itemIds.length);
+        const hasAnyInBasket = counts.some(c => c > 0);
+        const allBasketsEqual = baskets.length === groups && counts.every(c => c === counts[0]);
+
+        // 모든 바구니에 똑같은 개수(최대 몫)가 담기고, 남은 낱개가 나누는 수(groups)보다 적을 때 완료 인정
+        const isSolved =
+          activeItems.length === total &&
+          baskets.length === groups &&
+          allBasketsEqual &&
+          counts[0] === quotient &&
+          ungroupedCount === remainder &&
+          ungroupedCount < groups;
+
+        const missionTextEl = document.getElementById('div-mission-text');
+
+        if (isSolved) {
+          if (remainder > 0) {
+            formulaDisplay.innerHTML = `<span class="text-emerald-600">${total} ÷ ${groups} = ${quotient} ··· ${remainder}</span> <span class="text-amber-600 text-base sm:text-lg">(나머지 ${remainder}개) 🎉</span>`;
+            if (missionTextEl) {
+              missionTextEl.textContent = `미션 완료: ${total} ÷ ${groups} = ${quotient} ··· ${remainder} (한 묶음에 ${quotient}개씩, 나머지 ${remainder}개!)`;
+            }
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '정답!';
+              guideBadge.className = 'shrink-0 bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = `미션 완료: ${total} ÷ ${groups} = ${quotient} ··· ${remainder} (한 묶음에 ${quotient}개씩, 나머지 ${remainder}개!)`;
+            }
+          } else {
+            formulaDisplay.innerHTML = `<span class="text-emerald-600">${total} ÷ ${groups} = ${quotient} 🎉</span>`;
+            if (missionTextEl) {
+              missionTextEl.textContent = `미션 완료: ${total} ÷ ${groups} = ${quotient} (한 묶음에 ${quotient}개씩이에요!)`;
+            }
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '정답!';
+              guideBadge.className = 'shrink-0 bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = `미션 완료: ${total} ÷ ${groups} = ${quotient} (한 묶음에 ${quotient}개씩이에요!)`;
+            }
+          }
+
+          if (!state.divSolved) {
+            state.divSolved = true;
+            sound.fanfare();
+            launchConfetti();
+            showToast(
+              remainder > 0
+                ? `미션 완료: ${total} ÷ ${groups} = ${quotient} ··· ${remainder} (나머지 ${remainder}개)!`
+                : `미션 완료: ${total} ÷ ${groups} = ${quotient} (한 묶음에 ${quotient}개씩이에요!)`
+            );
+          }
+        } else {
+          state.divSolved = false;
+          updateDivMissionBanner();
+
+          if (hasAnyInBasket && !allBasketsEqual) {
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '확인';
+              guideBadge.className = 'shrink-0 bg-orange-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = '모든 묶음의 개수를 똑같이 맞춰 보세요!';
+            }
+          } else if (ungroupedCount >= groups && hasAnyInBasket) {
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '안내';
+              guideBadge.className = 'shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = `바구니 밖에 남은 구체물 ${ungroupedCount}개도 모든 바구니에 똑같이 더 나눠 담아 보세요!`;
+            }
+          } else if (state.divLineupGrouped) {
+            const lineupCols = Math.max(groups, quotient);
+            const lineupRows = Math.ceil(activeItems.length / lineupCols);
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '힌트';
+              guideBadge.className = 'shrink-0 bg-sky-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = `${lineupRows}줄로 나란히 세웠어요! 이제 아래 ${groups}개의 바구니에 똑같이 나눠 담아 보세요!`;
+            }
+          } else {
+            if (guideBadge && guideText) {
+              guideBadge.textContent = '안내';
+              guideBadge.className = 'shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg';
+              guideText.textContent = state.divType === 'remainder'
+                ? `구체물 ${total}개를 ${groups}개의 바구니에 똑같이 나누고, 남는 낱개는 바구니 밖에 두세요!`
+                : `구체물을 아래 ${groups}개의 빈 바구니에 끌어다 놓거나 [한 개씩 나눠 담기]를 눌러보세요!`;
+            }
+          }
+
+          formulaDisplay.innerHTML = `미션: <span class="text-emerald-600">${total} ÷ ${groups} = ?</span> (남은 낱개 ${ungroupedCount}개)`;
+        }
+      }
+    }
+
+    // ==========================================
+    // [MODULE 10] 모드 전환 및 토스트·축하 효과
+    // ==========================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast-box');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2500);
+    }
+
+    function launchConfetti() {
+      const colors = ['#F59E0B', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${15 + Math.random() * 70}%`;
+        piece.style.top = `${15 + Math.random() * 25}%`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.25}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 1700);
+      }
+    }
+
+    function switchMode(newMode, skipInit = false) {
+      state.mode = newMode;
+      state.divIsAutoDealing = false;
+      state.selectedIds.clear();
+      state.selectedGroupId = null;
+      state.mulSkipFormulaText = null;
+      state.mulSkipRepeatedAddText = null;
+      hideMulSkipFormulaCard();
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.mode === newMode;
+        btn.classList.toggle('active-mode', active);
+        btn.classList.toggle('bg-amber-400', active);
+        btn.classList.toggle('text-slate-900', active);
+        btn.classList.toggle('shadow-sm', active);
+        btn.classList.toggle('text-slate-600', !active);
+      });
+
+      const addsubZones = document.getElementById('addsub-zones');
+      const mulZones = document.getElementById('mul-zones');
+      const divZones = document.getElementById('div-zones');
+      const gatherBtn = document.getElementById('btn-gather-plates');
+      const tenBtn = document.getElementById('btn-make-ten-box');
+      const subTip = document.getElementById('sub-tip-badge');
+      const leftLabel = document.getElementById('left-plate-label');
+      const rightLabel = document.getElementById('right-plate-label');
+
+      if (addsubZones) addsubZones.classList.add('hidden');
+      if (mulZones) mulZones.classList.add('hidden');
+      if (divZones) divZones.classList.add('hidden');
+      if (tenBtn) tenBtn.classList.add('hidden');
+
+      // 곱셈과 나눗셈 미션 모드에서는 휴지통 숨김
+      if (trashZone) {
+        if (newMode === 'mul' || newMode === 'div') {
+          trashZone.classList.add('hidden');
+        } else {
+          trashZone.classList.remove('hidden');
+        }
+      }
+
+      if (!skipInit) {
+        state.items = [];
+        state.groups = [];
+      }
+
+      if (newMode === 'free') {
+        if (guideText) guideText.textContent = '왼쪽에서 원하는 모양을 고르고, 캔버스에서 자유롭게 옮기거나 드래그해서 묶어보세요!';
+      } else if (newMode === 'add') {
+        if (addsubZones) addsubZones.classList.remove('hidden');
+        if (gatherBtn) gatherBtn.classList.remove('hidden');
+        if (subTip) subTip.classList.add('hidden');
+        if (leftLabel) leftLabel.textContent = '첫째 수 (파란 접시)';
+        if (rightLabel) rightLabel.textContent = '둘째 수 (노란 접시)';
+        updateAddLevelUI();
+        if (!skipInit) {
+          const pool = getAddMissionsPool();
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          state.addMission = { ...pick };
+          initAddMissionItems();
+        } else {
+          setActivePlate('right');
+          updateAddSubMissionBanner();
+        }
+        if (guideText) guideText.textContent = `파란 접시에 놓인 ${state.addMission.a}개에 노란 접시로 ${state.addMission.b}개를 더한 뒤 모으기를 해보세요!`;
+      } else if (newMode === 'sub') {
+        if (addsubZones) addsubZones.classList.remove('hidden');
+        if (gatherBtn) gatherBtn.classList.add('hidden');
+        if (subTip) subTip.classList.remove('hidden');
+        if (leftLabel) leftLabel.textContent = '전체 수 (파란 접시)';
+        if (rightLabel) rightLabel.textContent = '덜어낸 수 (노란 접시)';
+        updateAddLevelUI();
+        if (!skipInit) {
+          const pick = SUB_MISSIONS[Math.floor(Math.random() * SUB_MISSIONS.length)];
+          state.subMission = { ...pick };
+          initSubMissionItems();
+        } else {
+          setActivePlate('left');
+          updateAddSubMissionBanner();
+        }
+        if (guideText) guideText.textContent = `파란 접시의 ${state.subMission.total}개에서 ${state.subMission.remove}개를 두 번 누르거나 노란 접시로 끌어 덜어내 보세요!`;
+      } else if (newMode === 'mul') {
+        if (mulZones) mulZones.classList.remove('hidden');
+        if (!skipInit) {
+          const pick = MUL_MISSIONS[Math.floor(Math.random() * MUL_MISSIONS.length)];
+          state.mulMission = { ...pick };
+          updateMulMissionBanner();
+          initMultiplicationMissionItems();
+        } else {
+          updateMulMissionBanner();
+        }
+        if (guideText) guideText.textContent = '드래그로 똑같은 개수씩 묶음을 만들고 [뛰어 세기 놀이!]를 눌러보세요!';
+      } else if (newMode === 'div') {
+        if (divZones) divZones.classList.remove('hidden');
+        updateDivTypeUI();
+        if (!skipInit) {
+          pickRandomDivisionMission();
+        } else {
+          updateDivMissionBanner();
+        }
+      }
+
+      renderAll();
+    }
+
+    function setActivePlate(side) {
+      state.activePlate = state.mode === 'sub' ? 'left' : side;
+      const leftPlate = document.getElementById('plate-left');
+      const rightPlate = document.getElementById('plate-right');
+      const leftActive = document.getElementById('left-active-tag');
+      const rightActive = document.getElementById('right-active-tag');
+
+      if (leftPlate && rightPlate) {
+        if (state.activePlate === 'left') {
+          leftPlate.classList.add('ring-4', 'ring-sky-300');
+          rightPlate.classList.remove('ring-4', 'ring-amber-300');
+          if (leftActive) leftActive.classList.remove('hidden');
+          if (rightActive) rightActive.classList.add('hidden');
+        } else {
+          rightPlate.classList.add('ring-4', 'ring-amber-300');
+          leftPlate.classList.remove('ring-4', 'ring-sky-300');
+          if (rightActive) rightActive.classList.remove('hidden');
+          if (leftActive) leftActive.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateMulMissionBanner() {
+      const badge = document.getElementById('mul-mission-text');
+      if (badge) {
+        const { perGroup, groups } = state.mulMission;
+        badge.textContent = `${perGroup}개씩 묶으시오! (모두 ${perGroup * groups}개 · ${groups}묶음)`;
+      }
+    }
+
+    function updateDivMissionBanner() {
+      const badge = document.getElementById('div-mission-text');
+      const lineupBtn = document.getElementById('btn-div-lineup');
+      const { total, groups } = state.divMission;
+      const rem = total % groups;
+      if (badge) {
+        badge.textContent = rem > 0
+          ? `미션: ${total} ÷ ${groups} = ? (${groups}묶음으로 똑같이 나누기 · 나머지 있음)`
+          : `미션: ${total} ÷ ${groups} = ? (${groups}묶음으로 똑같이 나누기)`;
+      }
+      if (lineupBtn) {
+        lineupBtn.textContent = `📏 ${groups}줄로 줄 세우기`;
+      }
+    }
+
+    function pickRandomDivisionMission() {
+      const pool = getDivMissionsPool();
+      const candidates = pool.filter(
+        m => !(m.total === state.divMission.total && m.groups === state.divMission.groups)
+      );
+      const next = candidates[Math.floor(Math.random() * candidates.length)] || pool[0];
+      state.divMission = { ...next };
+      updateDivMissionBanner();
+      initDivisionMissionItems();
+    }
+
+    function initDivisionMissionItems() {
+      state.divIsAutoDealing = false;
+      const rect = getWorkspaceRect();
+      const wsW = rect.width > 60 ? rect.width : Math.max(320, window.innerWidth - 260);
+      const wsH = rect.height > 60 ? rect.height : 420;
+      const tool = state.selectedTool;
+      const total = state.divMission.total;
+      const groups = Math.max(2, state.divMission.groups || 3);
+      const perGroup = Math.max(1, Math.floor(total / groups));
+      const itemSize = getItemSize();
+      const isMobile = window.innerWidth < 640;
+
+      state.items = [];
+      state.groups = [];
+      state.selectedIds.clear();
+      state.selectedGroupId = null;
+      state.divSolved = false;
+      state.divDealIndex = 0;
+      state.divLineupGrouped = false;
+
+      const topSafeY = Math.max(isMobile ? 96 : 84, getDivTopSafeY() + 6);
+      const bottomMargin = isMobile ? 48 : 54;
+      const availH = Math.max(220, wsH - topSafeY - bottomMargin);
+
+      // 1) 상단 영역: 전체 구체물 배치
+      const gapX = isMobile ? 8 : 14;
+      const gapY = isMobile ? 6 : 10;
+      const maxCols = Math.max(3, Math.min(8, Math.floor((wsW - 48 + gapX) / (itemSize + gapX))));
+      const cols = Math.min(total, maxCols);
+      const rows = Math.ceil(total / cols);
+      const gridW = cols * itemSize + (cols - 1) * gapX;
+      const startX = Math.max(20, Math.floor((wsW - gridW) / 2));
+      const startY = topSafeY + 2;
+
+      for (let i = 0; i < total; i++) {
+        state.items.push({
+          id: 'item_' + (++state.nextItemId),
+          emoji: tool.emoji,
+          name: tool.name,
+          x: startX + (i % cols) * (itemSize + gapX),
+          y: startY + Math.floor(i / cols) * (itemSize + gapY),
+          groupId: null,
+          dimmed: false,
+          spawnedTargetId: null
+        });
+      }
+
+      // 2) 하단 영역: 목표 묶음 수(groups)만큼 점선으로 된 '빈 묶음 틀(바구니 1, 2, ...)' 미리 배치
+      const topUsedH = rows * itemSize + (rows - 1) * gapY;
+      const basketGap = isMobile ? 10 : 18;
+      const sideMargin = isMobile ? 14 : 28;
+      const totalBasketW = wsW - sideMargin * 2 - basketGap * (groups - 1);
+      const basketW = Math.max(76, Math.floor(totalBasketW / groups));
+      const basketTopY = Math.max(startY + topUsedH + (isMobile ? 18 : 24), topSafeY + Math.floor(availH * 0.46));
+      const innerCols = Math.max(1, Math.min(3, Math.floor((basketW - 16 + 6) / (itemSize + 6))));
+      const innerRows = Math.max(2, Math.ceil(perGroup / innerCols));
+      const minBasketH = innerRows * itemSize + (innerRows - 1) * 6 + 26;
+      const basketH = Math.max(isMobile ? 104 : 124, Math.min(wsH - basketTopY - bottomMargin + 34, minBasketH));
+
+      for (let b = 0; b < groups; b++) {
+        const bx = sideMargin + b * (basketW + basketGap);
+        state.groups.push({
+          id: 'grp_' + (++state.nextGroupId),
+          itemIds: [],
+          skipLabel: null,
+          isDivBasket: true,
+          basketIndex: b,
+          fixedBox: {
+            x: bx,
+            y: basketTopY,
+            w: basketW,
+            h: basketH
+          }
+        });
+      }
+    }
+
+    // ==========================================
+    // [MODULE 11] 구체물 팔레트 및 포인터 인터랙션
+    // ==========================================
+    function renderPalette() {
+      if (!paletteScroll) return;
+      paletteScroll.innerHTML = '';
+
+      PALETTE_CATEGORIES.forEach(cat => {
+        const section = document.createElement('div');
+        section.className = 'mb-2 sm:mb-3 shrink-0';
+
+        const title = document.createElement('div');
+        title.className = 'text-[11px] font-bold text-slate-400 px-1 mb-1 hidden sm:block';
+        title.textContent = cat.title;
+        section.appendChild(title);
+
+        const grid = document.createElement('div');
+        grid.className = 'flex sm:grid sm:grid-cols-2 gap-1.5';
+
+        cat.items.forEach(item => {
+          const btn = document.createElement('button');
+          const isSelected = state.selectedTool.id === item.id;
+          btn.className = `palette-btn shrink-0 flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-xl border-2 transition ${
+            isSelected
+              ? 'border-amber-400 bg-amber-50 shadow-sm scale-105'
+              : 'border-slate-100 bg-white hover:border-amber-200 hover:bg-amber-50/40'
+          }`;
+          btn.innerHTML = `
+            <span class="text-xl sm:text-2xl leading-none">${item.emoji}</span>
+            <span class="text-[10px] font-bold text-slate-600 mt-1 whitespace-nowrap">${item.name}</span>
+          `;
+          btn.addEventListener('click', () => handlePaletteSelect(item));
+          grid.appendChild(btn);
+        });
+
+        section.appendChild(grid);
+        paletteScroll.appendChild(section);
+      });
+    }
+
+    function handlePaletteSelect(tool) {
+      state.selectedTool = tool;
+      renderPalette();
+
+      if (state.mode === 'div' || state.mode === 'mul' || state.mode === 'sub') {
+        state.items.forEach(it => {
+          it.emoji = tool.emoji;
+          it.name = tool.name;
+        });
+        sound.pop();
+        renderAll();
+        return;
+      }
+
+      if (state.mode === 'add' && state.activePlate === 'left') {
+        state.items.forEach(it => {
+          it.emoji = tool.emoji;
+          it.name = tool.name;
+        });
+        sound.pop();
+        renderAll();
+        showToast('파란 접시 구체물 모양을 바꿨어요! 추가하려면 노란 접시를 눌러주세요.');
+        return;
+      }
+
+      spawnItemAtSmartPosition(tool);
+    }
+
+    function findNonOverlappingPos(baseX, baseY, minX, maxX, minY, maxY) {
+      const itemSize = getItemSize();
+      const step = itemSize + 8;
+      const radii = [0, 1, 2, 3, 4, 5, 6, 7];
+      for (const r of radii) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const candX = Math.min(maxX, Math.max(minX, baseX + dx * step));
+            const candY = Math.min(maxY, Math.max(minY, baseY + dy * step));
+            const overlapped = state.items.some(
+              it => Math.abs(it.x - candX) < itemSize * 0.92 && Math.abs(it.y - candY) < itemSize * 0.92
+            );
+            if (!overlapped) return { x: candX, y: candY };
+          }
+        }
+      }
+      for (let y = minY; y <= maxY; y += step) {
+        for (let x = minX; x <= maxX; x += step) {
+          const overlapped = state.items.some(
+            it => Math.abs(it.x - x) < itemSize * 0.92 && Math.abs(it.y - y) < itemSize * 0.92
+          );
+          if (!overlapped) return { x, y };
+        }
+      }
+      return {
+        x: Math.min(maxX, Math.max(minX, baseX)),
+        y: Math.min(maxY, Math.max(minY, baseY))
+      };
+    }
+
+    function resolveItemOverlaps(movedIds = []) {
+      const wRect = getWorkspaceRect();
+      const itemSize = getItemSize();
+      const minGap = itemSize + 6;
+      const movedSet = new Set(movedIds);
+      const minTopY = state.mode === 'mul'
+        ? getMulTopSafeY() + 12
+        : (state.mode === 'div' ? getDivTopSafeY() + 6 : ((state.mode === 'add' || state.mode === 'sub') ? getAddSubTopSafeY() : 16));
+      const maxBottomY = wRect.height - itemSize - ((state.mode === 'add' || state.mode === 'sub') ? 60 : 20);
+
+      for (let pass = 0; pass < 8; pass++) {
+        let hadOverlap = false;
+        for (let i = 0; i < state.items.length; i++) {
+          for (let j = i + 1; j < state.items.length; j++) {
+            const a = state.items[i];
+            const b = state.items[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const absX = Math.abs(dx);
+            const absY = Math.abs(dy);
+
+            if (absX < minGap && absY < minGap) {
+              hadOverlap = true;
+              const overlapX = minGap - absX;
+              const overlapY = minGap - absY;
+              const target = movedSet.has(b.id) && !movedSet.has(a.id) ? b : (movedSet.has(a.id) && !movedSet.has(b.id) ? a : b);
+              const other = target === b ? a : b;
+
+              if (overlapX <= overlapY) {
+                const dir = target.x >= other.x ? 1 : -1;
+                target.x += dir * overlapX;
+              } else {
+                const dir = target.y >= other.y ? 1 : -1;
+                target.y += dir * overlapY;
+              }
+
+              if ((state.mode === 'add' || state.mode === 'sub') && !state.addGatheredSolved && !state.addTenBundled) {
+                const midX = wRect.width / 2;
+                const onLeft = (target.x + itemSize / 2) < midX;
+                const minX = onLeft ? 16 : midX + 16;
+                const maxX = onLeft ? midX - itemSize - 16 : wRect.width - itemSize - 16;
+                target.x = Math.max(minX, Math.min(maxX, target.x));
+              } else {
+                target.x = Math.max(16, Math.min(wRect.width - itemSize - 16, target.x));
+              }
+              target.y = Math.max(minTopY, Math.min(maxBottomY, target.y));
+            }
+          }
+        }
+        if (!hadOverlap) break;
+      }
+    }
+
+    function spawnItemAtSmartPosition(tool) {
+      const wRect = getWorkspaceRect();
+      const itemSize = getItemSize();
+      let pos;
+
+      if (state.mode === 'add' || state.mode === 'sub') {
+        const side = (state.mode === 'sub' || state.activePlate === 'left') ? 'left' : 'right';
+        const bounds = getPlateBounds(side);
+        pos = findNonOverlappingPos(
+          bounds.minX,
+          bounds.minY,
+          bounds.minX,
+          Math.max(bounds.minX, bounds.maxX - itemSize),
+          bounds.minY,
+          Math.max(bounds.minY, bounds.maxY - itemSize)
+        );
+      } else {
+        pos = findNonOverlappingPos(36, 36, 24, wRect.width - itemSize - 24, 24, wRect.height - itemSize - 24);
+      }
+
+      state.items.push({
+        id: 'item_' + (++state.nextItemId),
+        emoji: tool.emoji,
+        name: tool.name,
+        x: pos.x,
+        y: pos.y,
+        groupId: null,
+        dimmed: false,
+        spawnedTargetId: null
+      });
+
+      sound.pop();
+      renderAll();
+    }
+
+    let pointerState = null;
+    let lastTapInfo = { id: null, time: 0 };
+
+    function bindWorkspaceEvents() {
+      refreshDomRefs();
+      if (!workspace) return;
+
+      workspace.addEventListener('pointerdown', (e) => {
+        const itemEl = e.target.closest('.manipulative-item');
+        const groupEl = e.target.closest('.group-box');
+        const wRect = getWorkspaceRect();
+        const startX = e.clientX - wRect.left;
+        const startY = e.clientY - wRect.top;
+
+        if (itemEl) {
+          const itemId = itemEl.dataset.itemId;
+          const item = state.items.find(it => it.id === itemId);
+          if (!item) return;
+
+          const now = Date.now();
+          if (lastTapInfo.id === itemId && now - lastTapInfo.time < 550) {
+            lastTapInfo = { id: null, time: 0 };
+            if (pointerState && pointerState.ghostDimmedId) {
+              state.items = state.items.filter(it => it.id !== pointerState.ghostDimmedId);
+            }
+            pointerState = null;
+            if (state.mode === 'sub' && !item.dimmed && item.x + getItemSize() / 2 < wRect.width / 2) {
+              performSubRemoveItem(item);
+            }
+            return;
+          }
+          lastTapInfo = { id: itemId, time: now };
+
+          if (item.dimmed) return;
+
+          const wasAlreadySelected = state.selectedIds.size === 1 && state.selectedIds.has(itemId);
+          state.selectedIds.clear();
+          state.selectedIds.add(itemId);
+          state.selectedGroupId = item.groupId || null;
+
+          const movingItems = (item.groupId && state.mode !== 'div')
+            ? state.items.filter(it => it.groupId === item.groupId && !it.dimmed)
+            : [item];
+
+          pointerState = {
+            type: 'drag-items',
+            primaryItem: item,
+            needsSubGhost: state.mode === 'sub' && item.x + getItemSize() / 2 < wRect.width / 2,
+            ghostDimmedId: null,
+            startX,
+            startY,
+            hasMoved: false,
+            origins: movingItems.map(m => ({ id: m.id, x: m.x, y: m.y }))
+          };
+
+          if (!wasAlreadySelected) {
+            renderAll();
+          }
+          return;
+        }
+
+        if (groupEl) {
+          const groupId = groupEl.dataset.groupId;
+          const grp = state.groups.find(g => g.id === groupId);
+          if (!grp) return;
+          state.selectedGroupId = groupId;
+          state.selectedIds.clear();
+
+          if (state.mode === 'div' && grp.isDivBasket) {
+            renderAll();
+            return;
+          }
+
+          const members = state.items.filter(it => it.groupId === groupId && !it.dimmed);
+          pointerState = {
+            type: 'drag-items',
+            primaryItem: members[0],
+            ghostDimmedId: null,
+            startX,
+            startY,
+            hasMoved: false,
+            origins: members.map(m => ({ id: m.id, x: m.x, y: m.y }))
+          };
+          renderAll();
+          return;
+        }
+
+        state.selectedIds.clear();
+        state.selectedGroupId = null;
+        pointerState = {
+          type: 'lasso',
+          startX,
+          startY
+        };
+        if (lassoBox) {
+          lassoBox.style.left = `${startX}px`;
+          lassoBox.style.top = `${startY}px`;
+          lassoBox.style.width = '0px';
+          lassoBox.style.height = '0px';
+          lassoBox.classList.remove('hidden');
+        }
+        renderAll();
+      });
+
+      workspace.addEventListener('dblclick', (e) => {
+        if (state.mode !== 'sub') return;
+        const itemEl = e.target.closest('.manipulative-item');
+        if (!itemEl) return;
+        const item = state.items.find(it => it.id === itemEl.dataset.itemId);
+        if (!item || item.dimmed) return;
+        const wRect = getWorkspaceRect();
+        if (item.x + getItemSize() / 2 < wRect.width / 2) {
+          if (pointerState && pointerState.ghostDimmedId) {
+            state.items = state.items.filter(it => it.id !== pointerState.ghostDimmedId);
+          }
+          pointerState = null;
+          lastTapInfo = { id: null, time: 0 };
+          performSubRemoveItem(item);
+        }
+      });
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pointerState) return;
+      const wRect = getWorkspaceRect();
+      const curX = e.clientX - wRect.left;
+      const curY = e.clientY - wRect.top;
+
+      if (pointerState.type === 'drag-items') {
+        const dx = curX - pointerState.startX;
+        const dy = curY - pointerState.startY;
+        if (!pointerState.hasMoved && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+          pointerState.hasMoved = true;
+          if (pointerState.needsSubGhost && pointerState.primaryItem) {
+            const origPos = pointerState.origins.find(o => o.id === pointerState.primaryItem.id);
+            const ghostId = 'item_' + (++state.nextItemId);
+            pointerState.ghostDimmedId = ghostId;
+            state.items.push({
+              id: ghostId,
+              emoji: pointerState.primaryItem.emoji,
+              name: pointerState.primaryItem.name,
+              x: origPos ? origPos.x : pointerState.primaryItem.x,
+              y: origPos ? origPos.y : pointerState.primaryItem.y,
+              groupId: null,
+              dimmed: true,
+              spawnedTargetId: pointerState.primaryItem.id
+            });
+          }
+        }
+        if (!pointerState.hasMoved) return;
+        const itemSize = getItemSize();
+
+        pointerState.origins.forEach(orig => {
+          const it = state.items.find(x => x.id === orig.id);
+          if (it) {
+            it.x = Math.max(4, Math.min(wRect.width - itemSize - 4, orig.x + dx));
+            it.y = Math.max(4, Math.min(wRect.height - itemSize - 4, orig.y + dy));
+          }
+        });
+
+        if (state.mode === 'div' && pointerState.primaryItem) {
+          const cx = pointerState.primaryItem.x + itemSize / 2;
+          const cy = pointerState.primaryItem.y + itemSize / 2;
+          state.groups.forEach(g => {
+            if (!g.isDivBasket || !g.fixedBox) return;
+            const b = g.fixedBox;
+            const isOver = cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+            const grpEl = document.querySelector(`[data-group-id="${g.id}"]`);
+            if (grpEl) grpEl.classList.toggle('highlight-pulse', isOver);
+          });
+        }
+
+        if (trashZone && !trashZone.classList.contains('hidden')) {
+          const tRect = trashZone.getBoundingClientRect();
+          const overTrash =
+            e.clientX >= tRect.left && e.clientX <= tRect.right &&
+            e.clientY >= tRect.top && e.clientY <= tRect.bottom;
+          trashZone.classList.toggle('drag-over', overTrash);
+        }
+
+        renderAll();
+      } else if (pointerState.type === 'lasso' && lassoBox) {
+        const left = Math.min(pointerState.startX, curX);
+        const top = Math.min(pointerState.startY, curY);
+        const width = Math.abs(curX - pointerState.startX);
+        const height = Math.abs(curY - pointerState.startY);
+        lassoBox.style.left = `${left}px`;
+        lassoBox.style.top = `${top}px`;
+        lassoBox.style.width = `${width}px`;
+        lassoBox.style.height = `${height}px`;
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!pointerState) return;
+      const wRect = getWorkspaceRect();
+
+      if (pointerState.type === 'drag-items') {
+        if (!pointerState.hasMoved) {
+          pointerState = null;
+          return;
+        }
+        let overTrash = false;
+        if (trashZone && !trashZone.classList.contains('hidden')) {
+          const tRect = trashZone.getBoundingClientRect();
+          overTrash =
+            e.clientX >= tRect.left && e.clientX <= tRect.right &&
+            e.clientY >= tRect.top && e.clientY <= tRect.bottom;
+          trashZone.classList.remove('drag-over');
+        }
+
+        if (overTrash) {
+          const movingIds = new Set(pointerState.origins.map(o => o.id));
+          if (pointerState.ghostDimmedId) movingIds.add(pointerState.ghostDimmedId);
+          state.items = state.items.filter(it => !movingIds.has(it.id));
+          cleanupEmptyGroups();
+          sound.remove();
+          pointerState = null;
+          renderAll();
+          return;
+        }
+
+        if (state.mode === 'div' && pointerState.primaryItem) {
+          const item = pointerState.primaryItem;
+          const itemSize = getItemSize();
+          const cx = item.x + itemSize / 2;
+          const cy = item.y + itemSize / 2;
+          const prevGroupId = item.groupId;
+
+          const matchedBasket = state.groups.find(g => {
+            if (!g.isDivBasket || !g.fixedBox) return false;
+            const b = g.fixedBox;
+            return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+          });
+
+          if (prevGroupId) {
+            const oldGrp = state.groups.find(g => g.id === prevGroupId);
+            if (oldGrp) {
+              oldGrp.itemIds = oldGrp.itemIds.filter(id => id !== item.id);
+              normalizeGroupLayout(oldGrp.id);
+            }
+          }
+
+          if (matchedBasket) {
+            item.groupId = matchedBasket.id;
+            if (!matchedBasket.itemIds.includes(item.id)) {
+              matchedBasket.itemIds.push(item.id);
+            }
+            normalizeGroupLayout(matchedBasket.id);
+            sound.pop();
+          } else {
+            item.groupId = null;
+            resolveItemOverlaps([item.id]);
+          }
+
+          pointerState = null;
+          renderAll();
+          return;
+        }
+
+        if (state.mode === 'sub' && pointerState.primaryItem) {
+          const item = pointerState.primaryItem;
+          const midX = wRect.width / 2;
+          const droppedOnRight = item.x + getItemSize() / 2 >= midX;
+
+          if (pointerState.ghostDimmedId) {
+            const topSafeY = getAddSubTopSafeY();
+            if (droppedOnRight) {
+              const safePos = findNonOverlappingPos(midX + 24, topSafeY, midX + 16, wRect.width - getItemSize() - 20, topSafeY, wRect.height - getItemSize() - 64);
+              item.x = safePos.x;
+              item.y = safePos.y;
+              sound.pop();
+            } else {
+              state.items = state.items.filter(it => it.id !== pointerState.ghostDimmedId);
+              const safePos = findNonOverlappingPos(item.x, item.y, 16, midX - getItemSize() - 16, topSafeY, wRect.height - getItemSize() - 64);
+              item.x = safePos.x;
+              item.y = safePos.y;
+            }
+          } else if (!droppedOnRight) {
+            const topSafeY = getAddSubTopSafeY();
+            let dimmedIdx = state.items.findIndex(it => it.dimmed && it.spawnedTargetId === item.id);
+            if (dimmedIdx === -1) {
+              dimmedIdx = state.items.findIndex(it => it.dimmed);
+            }
+            if (dimmedIdx !== -1) {
+              state.items.splice(dimmedIdx, 1);
+            }
+            const safePos = findNonOverlappingPos(item.x, item.y, 16, midX - getItemSize() - 16, topSafeY, wRect.height - getItemSize() - 64);
+            item.x = safePos.x;
+            item.y = safePos.y;
+            sound.pop();
+          }
+        }
+
+        const movedIds = pointerState.origins.map(o => o.id);
+        resolveItemOverlaps(movedIds);
+        pointerState = null;
+        renderAll();
+        return;
+      }
+
+      if (pointerState.type === 'lasso') {
+        const boxRect = lassoBox ? lassoBox.getBoundingClientRect() : { width: 0, height: 0, left: 0, right: 0, top: 0, bottom: 0 };
+        if (lassoBox) lassoBox.classList.add('hidden');
+        const itemSize = getItemSize();
+
+        if (boxRect.width > 12 && boxRect.height > 12) {
+          const selected = [];
+          state.items.forEach(it => {
+            if (it.dimmed) return;
+            const cx = wRect.left + it.x + itemSize / 2;
+            const cy = wRect.top + it.y + itemSize / 2;
+            if (cx >= boxRect.left && cx <= boxRect.right && cy >= boxRect.top && cy <= boxRect.bottom) {
+              state.selectedIds.add(it.id);
+              selected.push(it.id);
+            }
+          });
+          if (selected.length >= 2) {
+            createGroupWithItems(selected);
+          }
+        }
+
+        pointerState = null;
+        renderAll();
+      }
+    });
+
+    function performSubRemoveItem(item) {
+      const wRect = getWorkspaceRect();
+      const midX = wRect.width / 2;
+      const topSafeY = getAddSubTopSafeY();
+      const ghostId = 'item_' + (++state.nextItemId);
+      state.items.push({
+        id: ghostId,
+        emoji: item.emoji,
+        name: item.name,
+        x: item.x,
+        y: item.y,
+        groupId: null,
+        dimmed: true,
+        spawnedTargetId: item.id
+      });
+      const safePos = findNonOverlappingPos(midX + 24, topSafeY, midX + 16, wRect.width - getItemSize() - 20, topSafeY, wRect.height - getItemSize() - 64);
+      item.x = safePos.x;
+      item.y = safePos.y;
+      sound.pop();
+      renderAll();
+    }
+
+    // ==========================================
+    // [MODULE 12] 버튼 이벤트 바인딩 및 초기화
+    // ==========================================
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+    });
+
+    const plateLeftEl = document.getElementById('plate-left');
+    const plateRightEl = document.getElementById('plate-right');
+    if (plateLeftEl) plateLeftEl.addEventListener('click', () => setActivePlate('left'));
+    if (plateRightEl) plateRightEl.addEventListener('click', () => setActivePlate('right'));
+
+    // [덧셈 전용] 기초(10 이하) / 받아올림(10 초과) 난이도 전환
+    const btnAddBasic = document.getElementById('btn-add-basic');
+    const btnAddCarry = document.getElementById('btn-add-carry');
+    if (btnAddBasic) {
+      btnAddBasic.addEventListener('click', () => {
+        if (state.addLevel === 'basic') return;
+        state.addLevel = 'basic';
+        const pool = getAddMissionsPool();
+        state.addMission = { ...pool[Math.floor(Math.random() * pool.length)] };
+        initAddMissionItems();
+        renderAll();
+      });
+    }
+    if (btnAddCarry) {
+      btnAddCarry.addEventListener('click', () => {
+        if (state.addLevel === 'carry') return;
+        state.addLevel = 'carry';
+        const pool = getAddMissionsPool();
+        state.addMission = { ...pool[Math.floor(Math.random() * pool.length)] };
+        initAddMissionItems();
+        renderAll();
+      });
+    }
+
+    const btnAddSubReset = document.getElementById('btn-addsub-reset');
+    if (btnAddSubReset) {
+      btnAddSubReset.addEventListener('click', () => {
+        if (state.mode === 'add') initAddMissionItems();
+        else if (state.mode === 'sub') initSubMissionItems();
+        renderAll();
+      });
+    }
+
+    const btnAddSubNext = document.getElementById('btn-addsub-next');
+    if (btnAddSubNext) {
+      btnAddSubNext.addEventListener('click', () => {
+        if (state.mode === 'add') {
+          const pool = getAddMissionsPool();
+          const candidates = pool.filter(m => !(m.a === state.addMission.a && m.b === state.addMission.b));
+          state.addMission = { ...(candidates[Math.floor(Math.random() * candidates.length)] || pool[0]) };
+          initAddMissionItems();
+        } else if (state.mode === 'sub') {
+          const candidates = SUB_MISSIONS.filter(m => !(m.total === state.subMission.total && m.remove === state.subMission.remove));
+          state.subMission = { ...(candidates[Math.floor(Math.random() * candidates.length)] || SUB_MISSIONS[0]) };
+          initSubMissionItems();
+        }
+        renderAll();
+      });
+    }
+
+    const btnGather = document.getElementById('btn-gather-plates');
+    if (btnGather) {
+      btnGather.addEventListener('click', () => {
+        const activeItems = state.items.filter(it => !it.dimmed);
+        const { a, b } = state.addMission;
+        if (state.addSolved || activeItems.length === a + b) {
+          state.addGatheredSolved = true;
+        }
+        autoAlignItems(true);
+        sound.group();
+        if (activeItems.length >= 10) {
+          showToast('두 접시의 구체물을 모았어요! 이제 [✨ 10개 묶어 상자 만들기]를 눌러보세요!');
+        } else {
+          showToast('두 접시의 구체물을 한곳으로 모았어요!');
+        }
+      });
+    }
+
+    const btnMakeTenBox = document.getElementById('btn-make-ten-box');
+    if (btnMakeTenBox) {
+      btnMakeTenBox.addEventListener('click', makeTenBundleBox);
+    }
+
+    const btnAlign = document.getElementById('btn-align');
+    if (btnAlign) btnAlign.addEventListener('click', () => { autoAlignItems(true); sound.pop(); });
+
+    const btnGroup = document.getElementById('btn-group');
+    if (btnGroup) {
+      btnGroup.addEventListener('click', () => {
+        if (state.selectedIds.size >= 2) {
+          createGroupWithItems([...state.selectedIds]);
+        } else {
+          showToast('묶을 구체물들을 먼저 드래그해서 선택해 주세요!');
+        }
+      });
+    }
+
+    const btnCloneGroup = document.getElementById('btn-clone-group');
+    if (btnCloneGroup) btnCloneGroup.addEventListener('click', cloneSelectedGroup);
+
+    const btnUngroup = document.getElementById('btn-ungroup');
+    if (btnUngroup) btnUngroup.addEventListener('click', ungroupSelected);
+
+    const btnSkipCount = document.getElementById('btn-skip-count');
+    if (btnSkipCount) btnSkipCount.addEventListener('click', runSkipCounting);
+
+    const btnMulReset = document.getElementById('btn-mul-reset');
+    if (btnMulReset) {
+      btnMulReset.addEventListener('click', () => {
+        initMultiplicationMissionItems();
+        renderAll();
+      });
+    }
+
+    const btnMulNext = document.getElementById('btn-mul-next');
+    if (btnMulNext) {
+      btnMulNext.addEventListener('click', () => {
+        const candidates = MUL_MISSIONS.filter(
+          m => !(m.perGroup === state.mulMission.perGroup && m.groups === state.mulMission.groups)
+        );
+        const next = candidates[Math.floor(Math.random() * candidates.length)] || MUL_MISSIONS[0];
+        state.mulMission = { ...next };
+        updateMulMissionBanner();
+        initMultiplicationMissionItems();
+        renderAll();
+      });
+    }
+
+    // [나눗셈 전용] 딱 나누기 / 나머지 있음 전환 버튼
+    const btnDivExact = document.getElementById('btn-div-exact');
+    const btnDivRemainder = document.getElementById('btn-div-remainder');
+    if (btnDivExact) {
+      btnDivExact.addEventListener('click', () => {
+        if (state.divType === 'exact') return;
+        state.divType = 'exact';
+        updateDivTypeUI();
+        pickRandomDivisionMission();
+        renderAll();
+      });
+    }
+    if (btnDivRemainder) {
+      btnDivRemainder.addEventListener('click', () => {
+        if (state.divType === 'remainder') return;
+        state.divType = 'remainder';
+        updateDivTypeUI();
+        pickRandomDivisionMission();
+        renderAll();
+      });
+    }
+
+    const btnDivDealOne = document.getElementById('btn-div-deal-one');
+    if (btnDivDealOne) {
+      let holdTimer = null;
+      let repeatInterval = null;
+
+      const clearHoldDeal = () => {
+        clearTimeout(holdTimer);
+        clearInterval(repeatInterval);
+        holdTimer = null;
+        repeatInterval = null;
+      };
+
+      btnDivDealOne.addEventListener('pointerdown', () => {
+        clearHoldDeal();
+        holdTimer = setTimeout(() => {
+          repeatInterval = setInterval(() => {
+            const ok = dealOneItemToBasket();
+            if (!ok) clearHoldDeal();
+          }, 180);
+        }, 420);
+      });
+
+      btnDivDealOne.addEventListener('pointerup', clearHoldDeal);
+      btnDivDealOne.addEventListener('pointerleave', clearHoldDeal);
+      btnDivDealOne.addEventListener('pointercancel', clearHoldDeal);
+
+      btnDivDealOne.addEventListener('click', () => {
+        if (state.divIsAutoDealing) return;
+        dealOneItemToBasket();
+      });
+    }
+
+    const btnDivDealAll = document.getElementById('btn-div-deal-all');
+    if (btnDivDealAll) {
+      btnDivDealAll.addEventListener('click', dealAllItemsStepByStep);
+    }
+
+    const btnDivLineup = document.getElementById('btn-div-lineup');
+    if (btnDivLineup) {
+      btnDivLineup.addEventListener('click', lineUpDivisionRows);
+    }
+
+    const btnDivNext = document.getElementById('btn-div-next');
+    if (btnDivNext) btnDivNext.addEventListener('click', () => { pickRandomDivisionMission(); renderAll(); });
+
+    const btnClear = document.getElementById('btn-clear');
+    if (btnClear) {
+      btnClear.addEventListener('click', () => {
+        if (state.mode === 'add') {
+          initAddMissionItems();
+        } else if (state.mode === 'sub') {
+          initSubMissionItems();
+        } else if (state.mode === 'mul') {
+          initMultiplicationMissionItems();
+        } else if (state.mode === 'div') {
+          initDivisionMissionItems();
+        } else {
+          state.items = [];
+          state.groups = [];
+          state.selectedIds.clear();
+          state.selectedGroupId = null;
+        }
+        sound.remove();
+        renderAll();
+      });
+    }
+
+    const btnGridToggle = document.getElementById('btn-grid-toggle');
+    if (btnGridToggle) {
+      btnGridToggle.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        if (workspace) {
+          workspace.classList.toggle('workspace-grid', state.showGrid);
+          workspace.classList.toggle('bg-white', !state.showGrid);
+        }
+      });
+    }
+
+    const btnSound = document.getElementById('btn-sound');
+    if (btnSound) {
+      btnSound.addEventListener('click', () => {
+        sound.enabled = !sound.enabled;
+        btnSound.textContent = sound.enabled ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
+      });
+    }
+
+    const btnVersion = document.getElementById('btn-version-history');
+    const versionModal = document.getElementById('version-modal');
+    const btnCloseVersion = document.getElementById('btn-close-version');
+    const btnSaveSnapshot = document.getElementById('btn-save-snapshot');
+
+    if (btnVersion && versionModal) {
+      btnVersion.addEventListener('click', () => {
+        VersionManager.renderVersionModal();
+        versionModal.classList.remove('hidden');
+      });
+    }
+    if (btnCloseVersion && versionModal) {
+      btnCloseVersion.addEventListener('click', () => versionModal.classList.add('hidden'));
+    }
+    if (btnSaveSnapshot) {
+      btnSaveSnapshot.addEventListener('click', () => VersionManager.saveCurrentSnapshot());
+    }
+
+    window.addEventListener('resize', () => {
+      updateMulSkipFormulaCard(state.mulSkipFormulaText, false);
+    });
+
+    function bootstrapApp() {
+      refreshDomRefs();
+      bindWorkspaceEvents();
+      VersionManager.init();
+      renderPalette();
+      switchMode('free');
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootstrapApp);
+    } else {
+      bootstrapApp();
+    }
+  </script>
+</body>
+</html>

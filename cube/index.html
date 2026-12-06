@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>직육면체와 전개도 - 3D 수학 교구</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts: Jua & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fce7f3 100%);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            cursor: pointer;
+            margin-top: -8px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        /* 모바일 가로 스크롤바 숨김 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulse-border {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pop {
+            animation: pulse-border 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="w-screen h-[100dvh] flex flex-col justify-between relative overflow-hidden">
+
+    <!-- 상단 컴팩트 앱 바 & 가로 스와이프 모드 탭 (모바일 3D 시야 최대 확보) -->
+    <header class="z-20 w-full px-2.5 pt-2.5 sm:px-5 sm:pt-4 flex flex-col gap-2 pointer-events-none">
+        <!-- 1단: 타이틀 + 선택 카운터 + 음향/시점 초기화 버튼 -->
+        <div class="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="bg-white/95 backdrop-blur-md px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl shadow-md border border-sky-200/80 flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-sky-400 to-indigo-500 flex items-center justify-center text-white text-base sm:text-lg shadow-inner shrink-0">
+                    🧊
+                </div>
+                <div class="leading-tight truncate">
+                    <h1 class="font-jua text-base sm:text-xl text-slate-800 tracking-wide truncate">직육면체와 전개도</h1>
+                    <p class="hidden sm:block text-[11px] text-slate-500 font-medium">초등 4학년 수학 · 3D 공간지각 교구</p>
+                </div>
+            </div>
+
+            <!-- 우측 빠른 액션: 면 선택 카운터 + 음향 토글 + 시점 초기화 버튼 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span id="face-counter" class="bg-sky-500 text-white font-jua px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm shadow-md whitespace-nowrap transition-colors">
+                    선택: 0 / 6개
+                </span>
+                <button id="btn-sound-toggle" onclick="toggleSound()" title="음향 켜기/끄기" class="bg-white/95 hover:bg-white active:scale-95 text-slate-700 font-bold text-xs sm:text-sm p-1.5 sm:px-3 sm:py-2 rounded-xl shadow-md border border-slate-200 flex items-center justify-center shrink-0 transition">
+                    <span id="sound-icon" class="text-sm sm:text-base">🔊</span>
+                </button>
+                <button onclick="resetCamera()" title="시점 초기화" class="bg-white/95 hover:bg-white active:scale-95 text-slate-700 font-bold text-xs sm:text-sm px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl shadow-md border border-slate-200 flex items-center gap-1 whitespace-nowrap shrink-0 transition">
+                    <span class="text-sm sm:text-base">🎥</span>
+                    <span class="hidden sm:inline">시점 초기화</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2단: 4가지 모드 탭 -->
+        <nav class="w-full max-w-2xl mx-auto bg-white/95 backdrop-blur-md p-1 rounded-2xl shadow-md border border-amber-200/80 grid grid-cols-4 gap-1 pointer-events-auto">
+            <button onclick="switchMode('explore')" id="tab-explore" class="mode-tab py-2 px-1 sm:px-3 rounded-xl font-jua text-xs sm:text-base transition-all bg-sky-500 text-white shadow-sm whitespace-nowrap">
+                1. 자유탐구
+            </button>
+            <button onclick="switchMode('opposite')" id="tab-opposite" class="mode-tab py-2 px-1 sm:px-3 rounded-xl font-jua text-xs sm:text-base transition-all text-slate-600 hover:bg-sky-50 whitespace-nowrap">
+                2. 마주보는면
+            </button>
+            <button onclick="switchMode('dice')" id="tab-dice" class="mode-tab py-2 px-1 sm:px-3 rounded-xl font-jua text-xs sm:text-base transition-all text-slate-600 hover:bg-sky-50 whitespace-nowrap">
+                3. 주사위
+            </button>
+            <button onclick="switchMode('game')" id="tab-game" class="mode-tab py-2 px-1 sm:px-3 rounded-xl font-jua text-xs sm:text-base transition-all text-slate-600 hover:bg-sky-50 whitespace-nowrap">
+                4. OX게임
+            </button>
+        </nav>
+
+        <!-- 3단: 피드백 안내 토스트 배너 -->
+        <div id="feedback-box" class="w-full max-w-2xl mx-auto px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl bg-sky-50/95 backdrop-blur-sm border border-sky-200 text-sky-900 text-xs sm:text-sm font-medium flex items-center gap-2 shadow-sm pointer-events-auto">
+            <span id="feedback-icon" class="text-base sm:text-lg shrink-0">✨</span>
+            <span id="feedback-text" class="leading-snug">4×3 그리드에서 정사각형 6개를 터치해 전개도를 만들어 보세요!</span>
+        </div>
+    </header>
+
+    <!-- 중앙 3D 캔버스 컨테이너 -->
+    <div id="canvas-container" class="absolute inset-0 z-0 w-full h-full"></div>
+
+    <!-- 하단 모바일 바텀 시트형 컨트롤 독 (엄지손가락 한손 조작 최적화) -->
+    <div class="z-20 w-full px-2.5 pb-2 sm:px-5 sm:pb-3 flex flex-col items-center gap-1.5 pointer-events-none">
+        <div id="ui-panel" class="w-full max-w-2xl bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-indigo-100 p-3 sm:p-4 pointer-events-auto transition-all">
+
+            <!-- 1. 자유 탐구 모드 컨트롤 -->
+            <div id="controls-explore" class="mode-controls flex flex-col gap-2.5">
+                <!-- 접기/펼치기 버튼 + 넓은 터치 슬라이더 -->
+                <div class="flex flex-col sm:flex-row items-center gap-2.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                        <button id="btn-fold" onclick="animateFold(1)" disabled class="py-2.5 px-4 rounded-xl font-jua text-sm sm:text-base bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-300 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-1">
+                            <span>📦</span> 접기
+                        </button>
+                        <button id="btn-unfold" onclick="animateFold(0)" disabled class="py-2.5 px-4 rounded-xl font-jua text-sm sm:text-base bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-1">
+                            <span>📄</span> 펼치기
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-1 w-full px-1">
+                        <span class="text-[11px] font-bold text-slate-400">0%</span>
+                        <input type="range" id="fold-slider" min="0" max="100" value="0" disabled oninput="onSliderChange(this.value)" class="w-full h-7">
+                        <span id="fold-percent" class="text-xs font-bold text-indigo-600 w-9 text-right">0%</span>
+                    </div>
+                </div>
+                <!-- 보조 액션 버튼 (모바일 2열 균등 배치) -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="fillSampleNet()" class="py-2 px-3 rounded-xl bg-emerald-100/90 hover:bg-emerald-200 active:scale-95 text-emerald-800 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <span>🪄</span> 예시 자동 채우기
+                    </button>
+                    <button onclick="clearGrid()" class="py-2 px-3 rounded-xl bg-rose-100/90 hover:bg-rose-200 active:scale-95 text-rose-700 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <span>🗑️</span> 모두 지우기
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. 마주보는 면 찾기 모드 컨트롤 -->
+            <div id="controls-opposite" class="mode-controls hidden flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2 bg-amber-50 px-3 py-2 rounded-2xl border border-amber-200">
+                    <p class="text-xs sm:text-sm text-amber-900 font-medium leading-snug">
+                        <b class="text-amber-600">★(노란 별)</b>과 <b>마주보는 면</b>을 그리드에서 터치하세요!
+                    </p>
+                    <button onclick="initOppositeMode()" class="shrink-0 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-jua text-xs sm:text-sm shadow-sm transition active:scale-95">
+                        다음 문제 ➔
+                    </button>
+                </div>
+                <!-- 마주보는 면 모드 접기/펼치기 버튼 및 프로그레스 슬라이더 -->
+                <div class="flex flex-col sm:flex-row items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+                    <div class="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                        <button onclick="animateFold(1)" class="py-2 px-3.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-jua text-xs sm:text-sm shadow-sm transition active:scale-95">
+                            📦 접기
+                        </button>
+                        <button onclick="animateFold(0)" class="py-2 px-3.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 font-jua text-xs sm:text-sm hover:bg-amber-200 transition active:scale-95">
+                            📄 펼치기
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2.5 flex-1 w-full px-1">
+                        <span class="text-[11px] font-bold text-slate-400">0%</span>
+                        <input type="range" id="fold-slider-opposite" min="0" max="100" value="0" oninput="onSliderChange(this.value)" class="w-full h-7">
+                        <span id="fold-percent-opposite" class="text-xs font-bold text-indigo-600 w-9 text-right">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 주사위 눈 만들기 모드 컨트롤 -->
+            <div id="controls-dice" class="mode-controls hidden flex flex-col gap-2">
+                <div class="bg-purple-50 px-3 py-2 rounded-2xl border border-purple-200 text-xs sm:text-sm text-purple-900 flex items-center justify-between gap-2">
+                    <span>🎲 면을 터치해 <b>1~6</b> 입력 (마주보는 합 = <b>7</b>)</span>
+                    <button onclick="initDiceMode()" class="shrink-0 px-2.5 py-1 rounded-lg bg-purple-200 hover:bg-purple-300 text-purple-900 font-bold text-xs active:scale-95">
+                        새 전개도
+                    </button>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="animateFold(0)" class="py-2.5 px-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 font-jua text-xs sm:text-sm hover:bg-slate-200 active:scale-95">
+                        📄 펼치기
+                    </button>
+                    <button onclick="checkDiceMode()" class="col-span-2 py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-jua text-sm sm:text-base shadow-sm active:scale-95">
+                        🎲 접어서 정답 확인하기
+                    </button>
+                </div>
+                <!-- 주사위 모드 접기/펼치기 프로그레스 슬라이더 -->
+                <div class="flex items-center gap-2.5 bg-slate-50 px-3 py-2 rounded-2xl border border-slate-200/80">
+                    <span class="text-[11px] font-bold text-slate-400">0%</span>
+                    <input type="range" id="fold-slider-dice" min="0" max="100" value="0" oninput="onSliderChange(this.value)" class="w-full h-7">
+                    <span id="fold-percent-dice" class="text-xs font-bold text-purple-600 w-9 text-right">0%</span>
+                </div>
+            </div>
+
+            <!-- 4. 스피드 OX 게임 모드 컨트롤 -->
+            <div id="controls-game" class="mode-controls hidden flex flex-col gap-2">
+                <div class="flex items-center justify-between bg-rose-50 px-3 py-1.5 rounded-2xl border border-rose-200">
+                    <div class="flex items-center gap-2.5 sm:gap-4">
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-[11px] text-emerald-600 font-bold">문항</span>
+                            <span id="game-q-num" class="font-jua text-base sm:text-xl text-emerald-700">1번</span>
+                        </div>
+                        <div class="h-4 w-[1px] bg-rose-200"></div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-[11px] text-rose-500 font-bold">시간</span>
+                            <span id="game-timer" class="font-jua text-base sm:text-xl text-rose-600">60초</span>
+                        </div>
+                        <div class="h-4 w-[1px] bg-rose-200"></div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-[11px] text-indigo-500 font-bold">점수</span>
+                            <span id="game-score" class="font-jua text-base sm:text-xl text-indigo-600">0점</span>
+                        </div>
+                        <div class="h-4 w-[1px] bg-rose-200"></div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-[11px] text-amber-500 font-bold">콤보</span>
+                            <span id="game-combo" class="font-jua text-base sm:text-xl text-amber-600">0🔥</span>
+                        </div>
+                    </div>
+                    <button id="btn-game-start" onclick="startSpeedGame()" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-jua text-xs sm:text-sm shadow-sm active:scale-95">
+                        다시 시작
+                    </button>
+                </div>
+                <!-- 게임 종료 후 문항별 OX 결과 및 복습 패널 -->
+                <div id="game-review-panel" class="hidden flex flex-col gap-1.5 bg-indigo-50/90 p-2.5 rounded-2xl border border-indigo-200">
+                    <div class="flex items-center justify-between text-[11px] sm:text-xs font-bold text-indigo-800 px-1">
+                        <span>📋 문항별 OX 결과 (터치하면 다시 접어볼 수 있어요!)</span>
+                        <span id="game-review-summary">0 / 0 정답</span>
+                    </div>
+                    <div id="game-review-list" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+                </div>
+                <div id="game-ox-buttons" class="grid grid-cols-2 gap-2.5">
+                    <button onclick="submitOX(true)" class="py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-jua text-base sm:text-xl shadow-md active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span class="text-xl sm:text-2xl">⭕</span> 된다!
+                    </button>
+                    <button onclick="submitOX(false)" class="py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-jua text-base sm:text-xl shadow-md active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span class="text-xl sm:text-2xl">❌</span> 안 된다!
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단 플로팅 바: Copyright JIMAROMA -->
+        <footer class="w-full text-center pointer-events-none">
+            <span class="inline-block bg-slate-900/70 backdrop-blur-sm text-white/90 text-[10px] sm:text-[11px] font-medium px-3 py-0.5 rounded-full tracking-wider shadow">
+                Copyright JIMAROMA
+            </span>
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. 전역 상태 및 수학적 데이터 정의 (4x3 그리드 정육면체 전개도 데이터셋)
+         * ============================================================================
+         * 4x3 그리드 (가로 4칸 COLS=4, 세로 3칸 ROWS=3, 총 12칸) 인덱스:
+         *  0 |  1 |  2 |  3
+         * ---+----+----+---
+         *  4 |  5 |  6 |  7
+         * ---+----+----+---
+         *  8 |  9 | 10 | 11
+         */
+        const GRID_COLS = 4;
+        const GRID_ROWS = 3;
+        const TOTAL_CELLS = GRID_COLS * GRID_ROWS; // 12칸
+        const CELL_SIZE = 1.0;
+
+        // 4x3(12칸) 중 6칸을 뽑는 모든 조합(12C6 = 924가지) 중 실제 정육면체가 되는 전개도(11종 전 패턴 포함)와 오답 전개도 자동 분류
+        let ALL_VALID_4X3 = [];
+        let ALL_INVALID_4X3 = [];
+
+        // 앱 상태
+        let currentMode = 'explore'; // 'explore' | 'opposite' | 'dice' | 'game'
+        let selectedCells = new Set(); // 선택된 그리드 인덱스 (0~11)
+        let cursorIndex = 5; // 키보드 및 마우스 커서 위치 (중앙 부근 5번)
+        let foldProgress = 0; // 0.0 (펼침) ~ 1.0 (접힘)
+        let targetFold = 0;
+        let isAnimating = false;
+        let foldTree = null; // 3D 힌지 계층 구조
+        let conflictCells = new Set(); // 겹치는 면 인덱스
+
+        // 모드별 상태
+        let starCellIndex = -1; // 마주보는 면 찾기: 별이 그려진 칸
+        let oppositeTargetIndex = -1; // 정답 칸
+        let oppositeGuessIndex = -1; // 학생이 선택한 예측 칸
+        let diceValues = {}; // { cellIndex: 1~6 }
+        let gameTimer = null;
+        let timeLeft = 60;
+        let gameScore = 0;
+        let gameCombo = 0;
+        let gameQuestionNumber = 0;
+        let currentGameIsValid = true;
+        let gameLocked = false;
+        let gameHistory = []; // 문항별 OX 풀이 기록 [{ cells, isValid, userGuess, isCorrect }]
+        let isSoundEnabled = true;
+        let audioCtx = null;
+        const FACE_COLORS = [
+            0x38bdf8, // Sky Blue
+            0xfbbf24, // Amber Yellow
+            0x34d399, // Emerald Green
+            0xf472b6, // Pink
+            0xa78bfa, // Violet
+            0xfb923c  // Orange
+        ];
+
+        /**
+         * ============================================================================
+         * 2. 전개도 수학적 검증 엔진 (그래프 BFS + 3D 법선 벡터 시뮬레이션)
+         * ============================================================================
+         */
+        function getNeighbors(idx) {
+            const r = Math.floor(idx / GRID_COLS);
+            const c = idx % GRID_COLS;
+            const res = [];
+            if (r > 0) res.push({ idx: (r - 1) * GRID_COLS + c, dir: 'N' }); // 위 (-Z)
+            if (r < GRID_ROWS - 1) res.push({ idx: (r + 1) * GRID_COLS + c, dir: 'S' }); // 아래 (+Z)
+            if (c > 0) res.push({ idx: r * GRID_COLS + (c - 1), dir: 'W' }); // 왼쪽 (-X)
+            if (c < GRID_COLS - 1) res.push({ idx: r * GRID_COLS + (c + 1), dir: 'E' }); // 오른쪽 (+X)
+            return res;
+        }
+
+        // 선택된 6개 면의 연결 여부 및 접었을 때 6면이 모두 다른 방향(겹침 없음)을 향하는지 검사
+        function analyzeNet(cellsArray) {
+            if (cellsArray.length !== 6) {
+                return { connected: false, valid: false, conflicts: new Set(), faceNormals: {} };
+            }
+
+            const cellSet = new Set(cellsArray);
+            // 루트 면 선택 (중앙에 가까운 면 우선: 5, 6, 4, 7, 1, 2, 9, 10 순)
+            const priority = [5, 6, 4, 7, 1, 2, 9, 10, 0, 3, 8, 11];
+            const root = priority.find(p => cellSet.has(p)) ?? cellsArray[0];
+
+            // 3D 가상 회전 시뮬레이션으로 각 면의 최종 법선 벡터(Normal) 계산
+            // 초기 상태: 모든 면이 바닥(XZ 평면)에 놓여 법선 벡터가 (0, 1, 0)
+            const visited = new Set([root]);
+            const queue = [{
+                idx: root,
+                // 누적 회전 행렬 (Matrix4)
+                matrix: new THREE.Matrix4()
+            }];
+
+            const faceNormals = {};
+            faceNormals[root] = { normal: new THREE.Vector3(0, 1, 0), key: '0,1,0' };
+
+            const normalMap = { '0,1,0': [root] };
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                const neighbors = getNeighbors(curr.idx);
+
+                for (const nb of neighbors) {
+                    if (cellSet.has(nb.idx) && !visited.has(nb.idx)) {
+                        visited.add(nb.idx);
+
+                        // 부모 기준 힌지 회전 축 및 각도 (+90도 또는 -90도 위로 접기)
+                        let axis = new THREE.Vector3();
+                        let angle = 0;
+                        if (nb.dir === 'N') { axis.set(1, 0, 0); angle = Math.PI / 2; }   // 위쪽 면을 +Y 방향으로 90도 접음
+                        if (nb.dir === 'S') { axis.set(1, 0, 0); angle = -Math.PI / 2; }  // 아래쪽 면을 +Y 방향으로 90도 접음
+                        if (nb.dir === 'W') { axis.set(0, 0, 1); angle = -Math.PI / 2; }  // 왼쪽 면을 +Y 방향으로 90도 접음
+                        if (nb.dir === 'E') { axis.set(0, 0, 1); angle = Math.PI / 2; }   // 오른쪽 면을 +Y 방향으로 90도 접음
+
+                        const rotMat = new THREE.Matrix4().makeRotationAxis(axis, angle);
+                        const childMatrix = new THREE.Matrix4().multiplyMatrices(curr.matrix, rotMat);
+
+                        const normal = new THREE.Vector3(0, 1, 0).applyMatrix4(childMatrix);
+                        const nx = Math.round(normal.x);
+                        const ny = Math.round(normal.y);
+                        const nz = Math.round(normal.z);
+                        const key = `${nx},${ny},${nz}`;
+
+                        faceNormals[nb.idx] = { normal: new THREE.Vector3(nx, ny, nz), key };
+                        if (!normalMap[key]) normalMap[key] = [];
+                        normalMap[key].push(nb.idx);
+
+                        queue.push({ idx: nb.idx, matrix: childMatrix });
+                    }
+                }
+            }
+
+            const connected = visited.size === 6;
+            const conflicts = new Set();
+
+            // 같은 방향(법선)을 가진 면이 2개 이상이면 접었을 때 서로 겹친 것!
+            Object.values(normalMap).forEach(list => {
+                if (list.length > 1) {
+                    list.forEach(idx => conflicts.add(idx));
+                }
+            });
+
+            const valid = connected && conflicts.size === 0 && Object.keys(normalMap).length === 6;
+            return { connected, valid, conflicts, faceNormals };
+        }
+
+        // 앱 시작 시 4x3 그리드에서 가능한 모든 6칸 조합(924개) 중 연결된 유효 전개도(11종 전체 패턴)와 오답 전개도 자동 생성
+        function precomputeDataset() {
+            const validList = [];
+            const invalidConnectedList = [];
+
+            function backtrack(start, current) {
+                if (current.length === 6) {
+                    const res = analyzeNet(current);
+                    if (res.connected) {
+                        if (res.valid) {
+                            validList.push([...current]);
+                        } else {
+                            invalidConnectedList.push([...current]);
+                        }
+                    }
+                    return;
+                }
+                for (let i = start; i < TOTAL_CELLS; i++) {
+                    current.push(i);
+                    backtrack(i + 1, current);
+                    current.pop();
+                }
+            }
+
+            backtrack(0, []);
+            ALL_VALID_4X3 = validList;
+            ALL_INVALID_4X3 = invalidConnectedList;
+        }
+
+        /**
+         * ============================================================================
+         * 3. Three.js 3D 씬 초기화 및 4x3 그리드 + 커서 시스템
+         * ============================================================================
+         */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        // 모바일 세로 화면에서는 4x3 그리드가 화면 양옆으로 잘리지 않도록 카메라 거리를 자동 보정
+        function getInitialCameraPos() {
+            const isPortrait = window.innerWidth < window.innerHeight;
+            return isPortrait ? new THREE.Vector3(0, 7.6, 5.2) : new THREE.Vector3(0, 5.6, 3.8);
+        }
+        camera.position.copy(getInitialCameraPos());
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // OrbitControls: 마우스 드래그 및 터치 360도 시점 회전 / 줌
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.set(0, 0, 0.15);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 3.2;
+        controls.maxDistance = 13;
+        controls.maxPolarAngle = Math.PI; // 바닥 아래로 완전히 뒤집어서도 관찰 가능
+        controls.update();
+
+        // 조명 설정 (따뜻하고 선명한 에듀테크 톤)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+        dirLight.position.set(5, 10, 6);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const backLight = new THREE.DirectionalLight(0xe0f2fe, 0.55);
+        backLight.position.set(-5, -8, -5);
+        scene.add(backLight);
+
+        // 4x3 바닥 그리드 판 생성
+        const gridGroup = new THREE.Group();
+        scene.add(gridGroup);
+
+        // 외곽 보드 받침대 (뒤집었을 때 바닥면이 비쳐 보이도록 반투명 처리)
+        const boardGeo = new THREE.BoxGeometry(GRID_COLS * CELL_SIZE + 0.32, 0.06, GRID_ROWS * CELL_SIZE + 0.32);
+        const boardMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.5,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false
+        });
+        const boardMesh = new THREE.Mesh(boardGeo, boardMat);
+        boardMesh.position.y = -0.04;
+        boardMesh.receiveShadow = true;
+        gridGroup.add(boardMesh);
+
+        // 12개의 개별 셀 히트박스 및 시각적 타일 생성
+        const gridCellMeshes = [];
+        function cellToXZ(idx) {
+            const r = Math.floor(idx / GRID_COLS);
+            const c = idx % GRID_COLS;
+            const x = (c - (GRID_COLS - 1) / 2) * CELL_SIZE;
+            const z = (r - (GRID_ROWS - 1) / 2) * CELL_SIZE;
+            return { x, z };
+        }
+
+        for (let i = 0; i < TOTAL_CELLS; i++) {
+            const { x, z } = cellToXZ(i);
+            const tileGeo = new THREE.BoxGeometry(CELL_SIZE * 0.94, 0.015, CELL_SIZE * 0.94);
+            const tileMat = new THREE.MeshStandardMaterial({
+                color: 0xf1f5f9,
+                roughness: 0.7,
+                transparent: true,
+                opacity: 0.45,
+                depthWrite: false
+            });
+            const tile = new THREE.Mesh(tileGeo, tileMat);
+            tile.position.set(x, 0, z);
+            tile.receiveShadow = true;
+            tile.userData = { cellIndex: i };
+            gridGroup.add(tile);
+            gridCellMeshes.push(tile);
+
+            // 격자 테두리 라인
+            const edges = new THREE.EdgesGeometry(tileGeo);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x94a3b8 }));
+            tile.add(line);
+        }
+
+        // 타겟형 3D 사각형 커서 (채워진 면과 헷갈리지 않도록 네 모서리 ㄱ·ㄴ 브래킷으로 구성)
+        const cursorMesh = new THREE.Group();
+        const cursorMat = new THREE.MeshBasicMaterial({ color: 0x1e293b }); // 진한 네이비 슬레이트 색상으로 고대비 시인성 확보
+
+        const armLen = 0.24;
+        const armThick = 0.045;
+        const armHeight = 0.035;
+        const offset = 0.44;
+
+        // 4개 모서리 코너 브래킷 생성 (좌상, 우상, 좌하, 우하)
+        const corners = [
+            { sx: -1, sz: -1 },
+            { sx:  1, sz: -1 },
+            { sx: -1, sz:  1 },
+            { sx:  1, sz:  1 }
+        ];
+        corners.forEach(({ sx, sz }) => {
+            // 가로 팔
+            const hBar = new THREE.Mesh(new THREE.BoxGeometry(armLen, armHeight, armThick), cursorMat);
+            hBar.position.set(sx * (offset - armLen / 2), 0.02, sz * offset);
+            cursorMesh.add(hBar);
+
+            // 세로 팔
+            const vBar = new THREE.Mesh(new THREE.BoxGeometry(armThick, armHeight, armLen), cursorMat);
+            vBar.position.set(sx * offset, 0.02, sz * (offset - armLen / 2));
+            cursorMesh.add(vBar);
+        });
+
+        scene.add(cursorMesh);
+
+        function updateCursorPosition() {
+            // OX 게임 모드에서는 문제 전개도에 집중할 수 있도록 커서를 숨김
+            if (currentMode === 'game') {
+                cursorMesh.visible = false;
+                return;
+            }
+            cursorMesh.visible = true;
+
+            const { x, z } = cellToXZ(cursorIndex);
+            // 이미 면이 채워진 칸 위에서는 면 두께(0.04) 위로 커서가 자연스럽게 올라오도록 높이 조정
+            const yOffset = selectedCells.has(cursorIndex) ? 0.045 : 0.01;
+            cursorMesh.position.set(x, yOffset, z);
+        }
+
+        /**
+         * ============================================================================
+         * 4. 전개도 3D 메쉬 및 계층적 힌지(Hinge) 트리 구축
+         * ============================================================================
+         */
+        function createFaceTexture(cellIndex, colorHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // 배경 채우기
+            const hexStr = '#' + colorHex.toString(16).padStart(6, '0');
+            ctx.fillStyle = hexStr;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // 안쪽 둥근 테두리 장식
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(12, 12, 232, 232);
+
+            // 모드별 특수 아이콘 그리기
+            if (currentMode === 'opposite') {
+                if (cellIndex === starCellIndex) {
+                    // 문제 기준 면: 노란 별 그리기
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 6;
+                    drawStar(ctx, 128, 128, 5, 68, 32);
+                } else if (cellIndex === oppositeGuessIndex) {
+                    // 학생이 마주보는 면으로 선택한 면: 파란 별 그리기
+                    ctx.fillStyle = '#2563eb';
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 6;
+                    drawStar(ctx, 128, 128, 5, 68, 32);
+                }
+            } else if (currentMode === 'dice' && diceValues[cellIndex]) {
+                // 주사위 눈 그리기
+                drawDiceDots(ctx, diceValues[cellIndex]);
+            }
+
+            const tex = new THREE.CanvasTexture(canvas);
+            return tex;
+        }
+
+        function drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+            let rot = Math.PI / 2 * 3;
+            let x = cx;
+            let y = cy;
+            let step = Math.PI / spikes;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                x = cx + Math.cos(rot) * outerRadius;
+                y = cy + Math.sin(rot) * outerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+                x = cx + Math.cos(rot) * innerRadius;
+                y = cy + Math.sin(rot) * innerRadius;
+                ctx.lineTo(x, y);
+                rot += step;
+            }
+            ctx.lineTo(cx, cy - outerRadius);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        function drawDiceDots(ctx, num) {
+            // 흰색 주사위 스티커 원형 배경
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(128, 128, 86, 0, Math.PI * 2);
+            ctx.fill();
+
+            const dotPos = {
+                1: [[128, 128]],
+                2: [[88, 88], [168, 168]],
+                3: [[85, 85], [128, 128], [171, 171]],
+                4: [[90, 90], [166, 90], [90, 166], [166, 166]],
+                5: [[90, 90], [166, 90], [128, 128], [90, 166], [166, 166]],
+                6: [[90, 82], [166, 82], [90, 128], [166, 128], [90, 174], [166, 174]]
+            };
+
+            ctx.fillStyle = (num === 1 || num === 4) ? '#ef4444' : '#1e293b';
+            (dotPos[num] || []).forEach(([x, y]) => {
+                ctx.beginPath();
+                ctx.arc(x, y, 16, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // 3D 전개도 그룹 관리
+        let netRootGroup = new THREE.Group();
+        scene.add(netRootGroup);
+        let hinges = []; // { pivot: THREE.Group, axis: 'x'|'z', targetAngle: number, order: number }
+        let faceMeshes = {}; // cellIndex -> THREE.Mesh
+
+        function rebuildNet3D() {
+            // 기존 메쉬 제거
+            while (netRootGroup.children.length > 0) {
+                netRootGroup.remove(netRootGroup.children[0]);
+            }
+            hinges = [];
+            faceMeshes = {};
+
+            const cellsArray = Array.from(selectedCells).sort((a, b) => a - b);
+            updateUIStatus(cellsArray);
+
+            if (cellsArray.length === 0) return;
+
+            // 루트 면 결정 (중앙에 가까운 면 우선)
+            const priority = [5, 6, 4, 7, 1, 2, 9, 10, 0, 3, 8, 11];
+            const rootIdx = priority.find(p => selectedCells.has(p)) ?? cellsArray[0];
+
+            const visited = new Set([rootIdx]);
+            const nodeMap = {};
+
+            // 루트 면 생성 (바닥에 고정)
+            const rootPos = cellToXZ(rootIdx);
+            const rootPivot = new THREE.Group();
+            rootPivot.position.set(rootPos.x, 0.035, rootPos.z);
+            netRootGroup.add(rootPivot);
+
+            const rootMesh = createSingleFaceMesh(rootIdx, 0);
+            rootPivot.add(rootMesh);
+            faceMeshes[rootIdx] = rootMesh;
+            nodeMap[rootIdx] = rootPivot;
+
+            // BFS로 인접한 면들을 힌지(Pivot) 계층으로 연결
+            const queue = [rootIdx];
+            let colorCounter = 1;
+
+            while (queue.length > 0) {
+                const currIdx = queue.shift();
+                const parentCenterGroup = nodeMap[currIdx];
+                const neighbors = getNeighbors(currIdx);
+
+                for (const nb of neighbors) {
+                    if (selectedCells.has(nb.idx) && !visited.has(nb.idx)) {
+                        visited.add(nb.idx);
+
+                        // 1) 부모 면의 중심에서 0.5칸 떨어진 모서리에 회전 힌지(hingePivot) 배치
+                        // 2) 회전 힌지에서 0.5칸 더 나아간 위치에 자식 면의 중심(childCenterGroup) 배치
+                        const hingePivot = new THREE.Group();
+                        const childCenterGroup = new THREE.Group();
+                        const childMesh = createSingleFaceMesh(nb.idx, colorCounter++);
+                        faceMeshes[nb.idx] = childMesh;
+
+                        let axis = 'x';
+                        let targetAngle = 0;
+
+                        if (nb.dir === 'N') { // 위쪽 (-Z 모서리)
+                            hingePivot.position.set(0, 0, -CELL_SIZE / 2);
+                            childCenterGroup.position.set(0, 0, -CELL_SIZE / 2);
+                            axis = 'x';
+                            targetAngle = Math.PI / 2;
+                        } else if (nb.dir === 'S') { // 아래쪽 (+Z 모서리)
+                            hingePivot.position.set(0, 0, CELL_SIZE / 2);
+                            childCenterGroup.position.set(0, 0, CELL_SIZE / 2);
+                            axis = 'x';
+                            targetAngle = -Math.PI / 2;
+                        } else if (nb.dir === 'W') { // 왼쪽 (-X 모서리)
+                            hingePivot.position.set(-CELL_SIZE / 2, 0, 0);
+                            childCenterGroup.position.set(-CELL_SIZE / 2, 0, 0);
+                            axis = 'z';
+                            targetAngle = -Math.PI / 2;
+                        } else if (nb.dir === 'E') { // 오른쪽 (+X 모서리)
+                            hingePivot.position.set(CELL_SIZE / 2, 0, 0);
+                            childCenterGroup.position.set(CELL_SIZE / 2, 0, 0);
+                            axis = 'z';
+                            targetAngle = Math.PI / 2;
+                        }
+
+                        childCenterGroup.add(childMesh);
+                        hingePivot.add(childCenterGroup);
+                        parentCenterGroup.add(hingePivot);
+
+                        // 각 면이 하나씩 순차적으로 접히고 펼쳐지도록 순서(order) 부여
+                        hinges.push({ pivot: hingePivot, axis, targetAngle, order: hinges.length });
+                        nodeMap[nb.idx] = childCenterGroup;
+                        queue.push(nb.idx);
+                    }
+                }
+            }
+
+            // 떨어져 있는(연결되지 않은) 면이 있다면 바닥에 별도 배치
+            cellsArray.forEach(idx => {
+                if (!visited.has(idx)) {
+                    const pos = cellToXZ(idx);
+                    const detachedMesh = createSingleFaceMesh(idx, colorCounter++);
+                    detachedMesh.position.set(pos.x, 0.035, pos.z);
+                    netRootGroup.add(detachedMesh);
+                    faceMeshes[idx] = detachedMesh;
+                }
+            });
+
+            applyFoldAngle(foldProgress);
+        }
+
+        function createSingleFaceMesh(cellIndex, colorIdx) {
+            const colorHex = FACE_COLORS[colorIdx % FACE_COLORS.length];
+            const tex = createFaceTexture(cellIndex, colorHex);
+
+            const geo = new THREE.BoxGeometry(CELL_SIZE * 0.96, 0.04, CELL_SIZE * 0.96);
+            const mat = new THREE.MeshStandardMaterial({
+                map: tex,
+                roughness: 0.35,
+                metalness: 0.05
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.userData = { cellIndex, baseColor: colorHex };
+
+            // 외곽선 강조
+            const edges = new THREE.EdgesGeometry(geo);
+            const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffffff }));
+            mesh.add(line);
+
+            return mesh;
+        }
+
+        // 전체 진행도(t: 0.0 ~ 1.0)를 힌지 개수만큼의 구간으로 나누어 한 면씩 순차적으로 접고 펼침
+        function applyFoldAngle(t) {
+            const count = hinges.length;
+            if (count === 0) return;
+
+            hinges.forEach((h, i) => {
+                // i번째 면의 동작 구간: [i / count, (i + 1) / count]
+                const start = i / count;
+                const end = (i + 1) / count;
+                const localT = Math.max(0, Math.min(1, (t - start) / (end - start)));
+
+                // 각 면 내부의 움직임은 부드러운 easeInOut 적용
+                const smoothLocalT = localT < 0.5
+                    ? 2 * localT * localT
+                    : 1 - Math.pow(-2 * localT + 2, 2) / 2;
+
+                const angle = h.targetAngle * smoothLocalT;
+                if (h.axis === 'x') h.pivot.rotation.x = angle;
+                if (h.axis === 'z') h.pivot.rotation.z = angle;
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 5. 인터랙션 (마우스/터치 클릭, 키보드 방향키, 접기 애니메이션)
+         * ============================================================================
+         */
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let pointerDownPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            updatePointerRay(e);
+            const intersects = raycaster.intersectObjects(gridCellMeshes);
+            if (intersects.length > 0) {
+                const idx = intersects[0].object.userData.cellIndex;
+                if (idx !== cursorIndex) {
+                    cursorIndex = idx;
+                    updateCursorPosition();
+                }
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            // 드래그 회전이 아니라 제자리 클릭일 때만 면 토글 실행
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) return;
+
+            updatePointerRay(e);
+            const intersects = raycaster.intersectObjects(gridCellMeshes);
+            if (intersects.length > 0) {
+                const idx = intersects[0].object.userData.cellIndex;
+                cursorIndex = idx;
+                updateCursorPosition();
+                handleCellAction(idx);
+            }
+        });
+
+        function updatePointerRay(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+        }
+
+        // 키보드 방향키 + 스페이스바/엔터 지원
+        window.addEventListener('keydown', (e) => {
+            const r = Math.floor(cursorIndex / GRID_COLS);
+            const c = cursorIndex % GRID_COLS;
+
+            if (e.key === 'ArrowUp') {
+                cursorIndex = ((r + GRID_ROWS - 1) % GRID_ROWS) * GRID_COLS + c;
+                updateCursorPosition();
+            } else if (e.key === 'ArrowDown') {
+                cursorIndex = ((r + 1) % GRID_ROWS) * GRID_COLS + c;
+                updateCursorPosition();
+            } else if (e.key === 'ArrowLeft') {
+                cursorIndex = r * GRID_COLS + ((c + GRID_COLS - 1) % GRID_COLS);
+                updateCursorPosition();
+            } else if (e.key === 'ArrowRight') {
+                cursorIndex = r * GRID_COLS + ((c + 1) % GRID_COLS);
+                updateCursorPosition();
+            } else if (e.key === ' ' || e.key === 'Enter') {
+                e.preventDefault();
+                handleCellAction(cursorIndex);
+            }
+        });
+
+        function handleCellAction(idx) {
+            if (currentMode === 'explore') {
+                // 자유 탐구: 면 추가/제거
+                if (foldProgress > 0.05) {
+                    // 접혀있는 상태면 먼저 펼친 후 수정
+                    animateFold(0);
+                    return;
+                }
+                if (selectedCells.has(idx)) {
+                    selectedCells.delete(idx);
+                } else {
+                    if (selectedCells.size >= 6) {
+                        setFeedback('⚠️', '정육면체는 면이 6개예요! 기존 칸을 클릭해 지운 뒤 선택하세요.', 'amber');
+                        return;
+                    }
+                    selectedCells.add(idx);
+                }
+                conflictCells.clear();
+                rebuildNet3D();
+                updateCursorPosition();
+            } else if (currentMode === 'opposite') {
+                // 마주보는 면 찾기: 정답 추측 클릭
+                handleOppositeGuess(idx);
+            } else if (currentMode === 'dice') {
+                // 주사위 눈 만들기: 숫자 1~6 순환 배치
+                handleDiceCellClick(idx);
+            }
+        }
+
+        // 접기/펼치기 애니메이션 실행
+        let foldCompleteCallback = null;
+        function animateFold(target, callback = null) {
+            if (selectedCells.size !== 6) return;
+            targetFold = target;
+            isAnimating = true;
+            foldCompleteCallback = callback;
+        }
+
+        function onSliderChange(val) {
+            isAnimating = false;
+            foldProgress = val / 100;
+            targetFold = foldProgress;
+            syncFoldSliders(val);
+            applyFoldAngle(foldProgress);
+
+            if (foldProgress >= 0.98) {
+                evaluateFoldedState();
+            } else {
+                conflictCells.clear();
+            }
+        }
+
+        function syncFoldSliders(pct) {
+            const sliderExplore = document.getElementById('fold-slider');
+            const percentExplore = document.getElementById('fold-percent');
+            if (sliderExplore) sliderExplore.value = pct;
+            if (percentExplore) percentExplore.textContent = `${pct}%`;
+
+            const sliderOpp = document.getElementById('fold-slider-opposite');
+            const percentOpp = document.getElementById('fold-percent-opposite');
+            if (sliderOpp) sliderOpp.value = pct;
+            if (percentOpp) percentOpp.textContent = `${pct}%`;
+
+            const sliderDice = document.getElementById('fold-slider-dice');
+            const percentDice = document.getElementById('fold-percent-dice');
+            if (sliderDice) sliderDice.value = pct;
+            if (percentDice) percentDice.textContent = `${pct}%`;
+        }
+
+        function evaluateFoldedState() {
+            const analysis = analyzeNet(Array.from(selectedCells));
+            conflictCells = analysis.conflicts;
+
+            if (!analysis.connected) {
+                setFeedback('🧩', '면들이 서로 떨어져 있어요! 6개의 정사각형이 모두 연결되게 배치해 보세요.', 'rose');
+            } else if (!analysis.valid) {
+                setFeedback('🚨', '앗! 접었을 때 빨간색으로 반짝이는 두 면이 서로 겹쳐요. 다른 칸을 선택해 볼까요?', 'rose');
+            } else {
+                if (currentMode === 'explore') {
+                    setFeedback('🎉', '성공! 완벽한 정육면체가 되었어요! 시점을 돌려 확인해 보세요.', 'emerald');
+                    playSuccessSound();
+                    triggerConfetti();
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. 4가지 교육 및 게임 모드 로직
+         * ============================================================================
+         */
+        function switchMode(mode) {
+            currentMode = mode;
+            clearInterval(gameTimer);
+            conflictCells.clear();
+            starCellIndex = -1;
+            oppositeGuessIndex = -1;
+            diceValues = {};
+            foldProgress = 0;
+            targetFold = 0;
+
+            // 탭 버튼 스타일 업데이트
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600');
+            });
+            const activeTab = document.getElementById(`tab-${mode}`);
+            activeTab.classList.add('bg-sky-500', 'text-white', 'shadow-md');
+            activeTab.classList.remove('text-slate-600');
+
+            // 하단 컨트롤 패널 전환
+            document.querySelectorAll('.mode-controls').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`controls-${mode}`).classList.remove('hidden');
+
+            // 모드별 초기화
+            if (mode === 'explore') {
+                selectedCells.clear();
+                rebuildNet3D();
+                updateCursorPosition();
+                setFeedback('✨', '4×3 그리드에서 정사각형 6개를 선택해 전개도를 만들어 보세요!', 'sky');
+            } else if (mode === 'opposite') {
+                initOppositeMode();
+            } else if (mode === 'dice') {
+                initDiceMode();
+            } else if (mode === 'game') {
+                startSpeedGame();
+            }
+        }
+
+        // [모드 1] 자유 탐구 보조 버튼
+        function fillSampleNet() {
+            foldProgress = 0;
+            targetFold = 0;
+            conflictCells.clear();
+            const randomNet = ALL_VALID_4X3[Math.floor(Math.random() * ALL_VALID_4X3.length)];
+            selectedCells = new Set(randomNet);
+            rebuildNet3D();
+            updateCursorPosition();
+            setFeedback('🪄', '예시 전개도를 채웠어요! [접기] 버튼이나 슬라이더를 움직여 보세요.', 'emerald');
+        }
+
+        function clearGrid() {
+            foldProgress = 0;
+            targetFold = 0;
+            conflictCells.clear();
+            selectedCells.clear();
+            rebuildNet3D();
+            updateCursorPosition();
+            setFeedback('✨', '4×3 그리드에서 정사각형 6개를 선택해 전개도를 만들어 보세요!', 'sky');
+        }
+
+        // [모드 2] 마주보는 면 찾기
+        function initOppositeMode() {
+            foldProgress = 0;
+            targetFold = 0;
+            syncFoldSliders(0);
+            oppositeGuessIndex = -1;
+            const randomNet = ALL_VALID_4X3[Math.floor(Math.random() * ALL_VALID_4X3.length)];
+            selectedCells = new Set(randomNet);
+
+            // 별(★)이 표시될 기준 면 선택
+            starCellIndex = randomNet[Math.floor(Math.random() * randomNet.length)];
+
+            // 3D 법선 벡터 분석으로 별과 정반대(법선 내적 == -1)인 면 찾기
+            const analysis = analyzeNet(randomNet);
+            const starNormal = analysis.faceNormals[starCellIndex].normal;
+            oppositeTargetIndex = randomNet.find(idx => {
+                if (idx === starCellIndex) return false;
+                const n = analysis.faceNormals[idx].normal;
+                return Math.round(starNormal.dot(n)) === -1;
+            });
+
+            rebuildNet3D();
+            updateCursorPosition();
+            setFeedback('⭐', '노란 별(★)과 마주보게 될 면을 4×3 그리드에서 클릭하세요!', 'amber');
+        }
+
+        function handleOppositeGuess(clickedIdx) {
+            if (!selectedCells.has(clickedIdx)) {
+                setFeedback('💡', '색칠된 전개도 칸 중에서 선택해 주세요!', 'amber');
+                return;
+            }
+            if (clickedIdx === starCellIndex) {
+                setFeedback('😅', '그 칸은 별(★)이 그려진 자기 자신이에요! 다른 칸을 골라보세요.', 'amber');
+                return;
+            }
+
+            // 선택한 칸에 파란 별(★)을 표시하기 위해 전개도 텍스처를 갱신한 뒤 3D 접기 실행
+            oppositeGuessIndex = clickedIdx;
+            foldProgress = 0;
+            targetFold = 0;
+            rebuildNet3D();
+
+            animateFold(1, () => {
+                if (clickedIdx === oppositeTargetIndex) {
+                    setFeedback('🎉', '정답입니다! 노란 별(★)과 선택한 파란 별(★)이 서로 평행하게 마주보고 있어요!', 'emerald');
+                    playSuccessSound();
+                    triggerConfetti();
+                } else {
+                    setFeedback('🤔', '아쉬워요! 시점을 돌려 노란 별(★)과 파란 별(★)이 어디에 위치했는지 비교해 보세요.', 'rose');
+                }
+            });
+        }
+
+        // [모드 3] 주사위 눈 만들기
+        function initDiceMode() {
+            foldProgress = 0;
+            targetFold = 0;
+            syncFoldSliders(0);
+            diceValues = {};
+            const randomNet = ALL_VALID_4X3[Math.floor(Math.random() * ALL_VALID_4X3.length)];
+            selectedCells = new Set(randomNet);
+
+            // 힌트로 1개 면에 숫자 '1' 미리 배치
+            const hintCell = randomNet[0];
+            diceValues[hintCell] = 1;
+
+            rebuildNet3D();
+            updateCursorPosition();
+            setFeedback('🎲', '각 면을 클릭해 1~6 눈을 채우세요! (마주보는 면의 합 = 7)', 'purple');
+        }
+
+        function handleDiceCellClick(idx) {
+            if (!selectedCells.has(idx)) return;
+            if (foldProgress > 0.1) {
+                animateFold(0);
+                return;
+            }
+            const curr = diceValues[idx] || 0;
+            diceValues[idx] = (curr % 6) + 1;
+            rebuildNet3D();
+        }
+
+        function checkDiceMode() {
+            const cells = Array.from(selectedCells);
+            const nums = cells.map(c => diceValues[c]);
+
+            if (nums.some(n => !n)) {
+                setFeedback('⚠️', '아직 주사위 눈이 비어 있는 칸이 있어요! 6칸 모두 채워주세요.', 'amber');
+                return;
+            }
+            if (new Set(nums).size !== 6) {
+                setFeedback('⚠️', '1부터 6까지의 눈이 중복 없이 한 번씩만 들어가야 해요!', 'amber');
+                return;
+            }
+
+            const analysis = analyzeNet(cells);
+            animateFold(1, () => {
+                // 마주보는 세 쌍의 합이 모두 7인지 검증
+                let allSeven = true;
+                for (let i = 0; i < cells.length; i++) {
+                    for (let j = i + 1; j < cells.length; j++) {
+                        const n1 = analysis.faceNormals[cells[i]].normal;
+                        const n2 = analysis.faceNormals[cells[j]].normal;
+                        if (Math.round(n1.dot(n2)) === -1) {
+                            if (diceValues[cells[i]] + diceValues[cells[j]] !== 7) {
+                                allSeven = false;
+                            }
+                        }
+                    }
+                }
+
+                if (allSeven) {
+                    setFeedback('🏆', '완벽해요! 마주보는 세 쌍의 주사위 눈의 합이 모두 7입니다!', 'emerald');
+                    playSuccessSound();
+                    triggerConfetti();
+                } else {
+                    setFeedback('❌', '마주보는 면의 합이 7이 아닌 곳이 있어요. 다시 펼쳐서 수정해 보세요!', 'rose');
+                }
+            });
+        }
+
+        // [모드 4] 스피드 OX 게임
+        function startSpeedGame() {
+            clearInterval(gameTimer);
+            timeLeft = 60;
+            gameScore = 0;
+            gameCombo = 0;
+            gameQuestionNumber = 0;
+            gameLocked = false;
+            gameHistory = [];
+            updateGameHUD();
+            document.getElementById('game-review-panel').classList.add('hidden');
+            document.getElementById('game-ox-buttons').classList.remove('hidden', 'opacity-50', 'pointer-events-none');
+
+            nextOXQuestion();
+
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                updateGameHUD();
+                if (timeLeft <= 0) {
+                    clearInterval(gameTimer);
+                    gameLocked = true;
+                    document.getElementById('game-ox-buttons').classList.add('hidden');
+                    renderGameReviewPanel();
+                    setFeedback('⏰', `시간 종료! 최종 점수는 ${gameScore}점입니다! 아래 문항을 눌러 다시 확인해 보세요.`, 'indigo');
+                    triggerConfetti();
+                }
+            }, 1000);
+        }
+
+        function nextOXQuestion() {
+            gameQuestionNumber++;
+            updateGameHUD();
+            gameLocked = false;
+            foldProgress = 0;
+            targetFold = 0;
+            conflictCells.clear();
+
+            // 50% 확률로 정육면체 가능(O) 또는 불가능(X) 출제
+            currentGameIsValid = Math.random() < 0.5;
+            const pool = currentGameIsValid ? ALL_VALID_4X3 : ALL_INVALID_4X3;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+            selectedCells = new Set(chosen);
+            rebuildNet3D();
+            updateCursorPosition();
+            setFeedback('⚡', `[${gameQuestionNumber}번 문제] 이 전개도를 접으면 정육면체가 될까요? 머릿속으로 접어보세요!`, 'rose');
+        }
+
+        function submitOX(userSaysYes) {
+            if (gameLocked || timeLeft <= 0) return;
+            gameLocked = true;
+
+            const isCorrect = (userSaysYes === currentGameIsValid);
+            gameHistory.push({
+                cells: Array.from(selectedCells),
+                isValid: currentGameIsValid,
+                userGuess: userSaysYes,
+                isCorrect
+            });
+
+            // 즉시 3D로 접어서 눈으로 확인시켜 줌
+            animateFold(1, () => {
+                if (isCorrect) {
+                    gameCombo++;
+                    const earned = 100 + (gameCombo - 1) * 20;
+                    gameScore += earned;
+                    setFeedback('⭕', `정답! (+${earned}점) ${currentGameIsValid ? '완벽한 정육면체입니다!' : '접었을 때 면이 겹쳐서 안 돼요!'}`, 'emerald');
+                    playSuccessSound();
+                } else {
+                    gameCombo = 0;
+                    setFeedback('❌', `아쉬워요! ${currentGameIsValid ? '실제로는 정육면체가 되는 전개도예요.' : '빨간색 면이 서로 겹쳐서 정육면체가 안 돼요!'}`, 'rose');
+                }
+                updateGameHUD();
+
+                setTimeout(() => {
+                    if (currentMode === 'game' && timeLeft > 0) {
+                        nextOXQuestion();
+                    }
+                }, 1400);
+            });
+        }
+
+        function renderGameReviewPanel() {
+            const panel = document.getElementById('game-review-panel');
+            const listEl = document.getElementById('game-review-list');
+            const summaryEl = document.getElementById('game-review-summary');
+
+            panel.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            if (gameHistory.length === 0) {
+                summaryEl.textContent = '0 / 0 정답';
+                listEl.innerHTML = '<span class="text-xs text-slate-500 py-1 px-2">풀이한 문항이 없습니다. [다시 시작]을 눌러 도전해 보세요!</span>';
+                return;
+            }
+
+            const correctCount = gameHistory.filter(item => item.isCorrect).length;
+            summaryEl.textContent = `${correctCount} / ${gameHistory.length} 정답`;
+
+            gameHistory.forEach((item, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `shrink-0 px-2.5 py-1.5 rounded-xl border text-xs font-jua flex flex-col items-center gap-0.5 transition active:scale-95 ${
+                    item.isCorrect
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                        : 'bg-rose-50 border-rose-300 text-rose-800 hover:bg-rose-100'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-[11px] opacity-80">${idx + 1}번</span>
+                    <span class="text-sm leading-none">${item.isCorrect ? '⭕' : '❌'}</span>
+                `;
+                btn.onclick = () => replayGameQuestion(idx);
+                listEl.appendChild(btn);
+            });
+
+            // 첫 번째 문항 자동 복습 표시
+            replayGameQuestion(0);
+        }
+
+        function replayGameQuestion(idx) {
+            const item = gameHistory[idx];
+            if (!item) return;
+
+            isAnimating = false;
+            foldProgress = 0;
+            targetFold = 0;
+            conflictCells.clear();
+            selectedCells = new Set(item.cells);
+            rebuildNet3D();
+            updateCursorPosition();
+
+            const actualText = item.isValid ? 'O (정육면체 가능)' : 'X (면이 겹쳐 불가능)';
+            const guessText = item.userGuess ? 'O' : 'X';
+            setFeedback(
+                item.isCorrect ? '⭕' : '❌',
+                `[${idx + 1}번 복습] 내 선택: ${guessText} / 정답: ${actualText} — 다시 접어서 확인 중!`,
+                item.isCorrect ? 'emerald' : 'rose'
+            );
+
+            setTimeout(() => {
+                animateFold(1);
+            }, 350);
+        }
+
+        function updateGameHUD() {
+            const qNumEl = document.getElementById('game-q-num');
+            if (qNumEl) qNumEl.textContent = `${Math.max(1, gameQuestionNumber)}번`;
+            document.getElementById('game-timer').textContent = `${timeLeft}초`;
+            document.getElementById('game-score').textContent = `${gameScore}점`;
+            document.getElementById('game-combo').textContent = `${gameCombo}🔥`;
+        }
+
+        /**
+         * ============================================================================
+         * 7. UI 피드백 및 유틸리티
+         * ============================================================================
+         */
+        function updateUIStatus(cellsArray) {
+            const count = cellsArray.length;
+            const counterEl = document.getElementById('face-counter');
+            counterEl.textContent = `선택: ${count} / 6개`;
+
+            const btnFold = document.getElementById('btn-fold');
+            const btnUnfold = document.getElementById('btn-unfold');
+            const slider = document.getElementById('fold-slider');
+
+            if (count === 6) {
+                btnFold.disabled = false;
+                btnUnfold.disabled = false;
+                slider.disabled = false;
+                counterEl.classList.replace('bg-sky-500', 'bg-emerald-500');
+                if (currentMode === 'explore' && foldProgress === 0) {
+                    setFeedback('👍', '6면이 모두 준비되었어요! [접기] 버튼이나 슬라이더로 접어보세요.', 'emerald');
+                }
+            } else {
+                btnFold.disabled = true;
+                btnUnfold.disabled = true;
+                slider.disabled = true;
+                syncFoldSliders(0);
+                counterEl.classList.replace('bg-emerald-500', 'bg-sky-500');
+            }
+        }
+
+        function setFeedback(icon, text, theme = 'sky') {
+            const box = document.getElementById('feedback-box');
+            const iconEl = document.getElementById('feedback-icon');
+            const textEl = document.getElementById('feedback-text');
+
+            const themes = {
+                sky: 'bg-sky-50 border-sky-200 text-sky-900',
+                emerald: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+                amber: 'bg-amber-50 border-amber-300 text-amber-900',
+                rose: 'bg-rose-50 border-rose-300 text-rose-900',
+                purple: 'bg-purple-50 border-purple-200 text-purple-900',
+                indigo: 'bg-indigo-50 border-indigo-200 text-indigo-900'
+            };
+
+            box.className = `w-full max-w-2xl mx-auto px-3 py-2 sm:px-4 sm:py-2.5 rounded-2xl border backdrop-blur-sm text-xs sm:text-sm font-medium flex items-center gap-2 shadow-sm pointer-events-auto transition-colors ${themes[theme] || themes.sky}`;
+            iconEl.textContent = icon;
+            textEl.textContent = text;
+        }
+
+        function resetCamera() {
+            camera.position.copy(getInitialCameraPos());
+            controls.target.set(0, 0, 0.15);
+            controls.update();
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const iconEl = document.getElementById('sound-icon');
+            if (iconEl) {
+                iconEl.textContent = isSoundEnabled ? '🔊' : '🔇';
+            }
+            if (isSoundEnabled) {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+        }
+
+        function playSuccessSound() {
+            if (!isSoundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                // 밝고 경쾌한 4음계 팡파레 (도5 - 미5 - 솔5 - 도6)
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                const now = audioCtx.currentTime;
+
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.09 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + (idx === 3 ? 0.45 : 0.18));
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + (idx === 3 ? 0.46 : 0.19));
+                });
+            } catch (e) {
+                // 오디오 컨텍스트 제한 환경 예외 무시
+            }
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 65,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 8. 메인 렌더링 루프 및 리사이즈 처리
+         * ============================================================================
+         */
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+
+            // 한 면씩 순차적으로 접기/펼치기 보간 애니메이션 (전체 시간 약 2.0초 동안 5개 힌지 순차 작동)
+            if (isAnimating) {
+                const diff = targetFold - foldProgress;
+                const step = 0.014;
+                if (Math.abs(diff) <= step) {
+                    foldProgress = targetFold;
+                    isAnimating = false;
+                    applyFoldAngle(foldProgress);
+
+                    const pct = Math.round(foldProgress * 100);
+                    syncFoldSliders(pct);
+
+                    if (foldProgress >= 0.99) evaluateFoldedState();
+                    if (foldCompleteCallback) {
+                        const cb = foldCompleteCallback;
+                        foldCompleteCallback = null;
+                        cb();
+                    }
+                } else {
+                    foldProgress += Math.sign(diff) * step;
+                    applyFoldAngle(foldProgress);
+                    const pct = Math.round(foldProgress * 100);
+                    syncFoldSliders(pct);
+                }
+            }
+
+            // 잘못된 전개도로 면이 겹칠 때 빨간색 경고 반짝임 효과
+            if (conflictCells.size > 0) {
+                const flash = Math.sin(elapsed * 10) > 0;
+                conflictCells.forEach(idx => {
+                    const mesh = faceMeshes[idx];
+                    if (mesh) {
+                        mesh.material.emissive.setHex(flash ? 0xef4444 : 0x450a0a);
+                        mesh.material.emissiveIntensity = flash ? 0.65 : 0.2;
+                    }
+                });
+            } else {
+                Object.values(faceMeshes).forEach(mesh => {
+                    if (mesh && mesh.material.emissive) {
+                        mesh.material.emissive.setHex(0x000000);
+                    }
+                });
+            }
+
+            // 타겟형 커서 숨 쉬듯 부드러운 펄스 애니메이션 (면과 헷갈리지 않도록 포인터 강조)
+            const pulse = 1 + Math.sin(elapsed * 5) * 0.04;
+            cursorMesh.scale.set(pulse, 1, pulse);
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // 초기화 실행
+        window.onload = function () {
+            precomputeDataset();
+            updateCursorPosition();
+            animate();
+        };
+    </script>
+</body>
+</html>
