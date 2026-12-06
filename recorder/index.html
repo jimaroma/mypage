@@ -253,8 +253,8 @@ user-select: none;
         <ellipse cx="160" cy="486" rx="31" ry="6" fill="#5D3010" opacity="0.55" />
 
         <!-- 뒤 엄지 구멍(0번) 최소화 배치 -->
-        <rect x="64" y="108" width="52" height="54" rx="11" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8" />
-        <text x="90" y="122" text-anchor="middle" font-family="Jua" font-size="11.5" fill="#B45309">뒤(0)</text>
+        <rect x="64" y="108" width="52" height="54" rx="11" fill="#FDE68A" stroke="#CA8A04" stroke-width="1.8" />
+        <text x="90" y="122" text-anchor="middle" font-family="Jua" font-size="11.5" font-weight="bold" fill="#111827">뒤(0)</text>
         <line x1="116" y1="141" x2="137" y2="141" stroke="#D97706" stroke-width="1.8" stroke-dasharray="3 3" />
 
         <!-- 인터랙티브 구멍 0~7번 그룹 (JS에서 상태 업데이트 및 클릭 바인딩) -->
@@ -518,8 +518,8 @@ user-select: none;
             <path d="M104,323 L140,323 L147,374 Q122,384 97,374 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
 
             <!-- 뒤 엄지(0번) 최소화 배치 -->
-            <rect x="44" y="82" width="42" height="44" rx="9" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6" />
-            <text x="65" y="95" text-anchor="middle" font-family="Jua" font-size="9.5" fill="#B45309">뒤(0)</text>
+            <rect x="44" y="82" width="42" height="44" rx="9" fill="#FDE68A" stroke="#CA8A04" stroke-width="1.6" />
+            <text x="65" y="95" text-anchor="middle" font-family="Jua" font-size="9.5" font-weight="bold" fill="#111827">뒤(0)</text>
             <line x1="86" y1="112" x2="105" y2="112" stroke="#D97706" stroke-width="1.5" stroke-dasharray="2.5 2.5" />
             <circle cx="65" cy="112" r="10.5" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="0" />
             <text x="65" y="116" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="0">0</text>
@@ -555,13 +555,18 @@ user-select: none;
         </div>
       </div>
 
-      <!-- 2. 가운데: 음표 카드 악보 그리드 -->
-      <div class="flex-1 min-w-0 flex flex-col justify-between bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-2 sm:p-3">
-        <div class="text-[10px] sm:text-xs text-stone-500 font-medium text-center pb-1.5 border-b border-amber-100">
-          노란색으로 빛나는 음표를 연주하세요!
+      <!-- 2. 가운데: 이 곡에 쓰이는 계이름 요약 카드 -->
+      <div class="flex-1 min-w-0 flex flex-col justify-between bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-2.5 sm:p-3.5">
+        <div class="flex flex-col items-center gap-1 pb-2 border-b border-amber-100">
+          <div class="text-[11px] sm:text-xs text-stone-600 font-bold text-center">
+            이 곡에 쓰이는 계이름 (노란 카드를 연주하세요!)
+          </div>
+          <div id="song-current-lyric-pill" class="text-xs sm:text-sm font-jua text-amber-800 bg-amber-100/90 px-3 py-0.5 rounded-full">
+            1 / 25 · 가사: 떴
+          </div>
         </div>
-        <div id="song-notes-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-1.5 sm:gap-2 max-h-[340px] sm:max-h-[400px] overflow-y-auto p-1 my-auto">
-          <!-- JS로 음표 카드 렌더링 -->
+        <div id="song-notes-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 p-1 my-auto">
+          <!-- JS로 이 곡의 사용 계이름 요약 카드 렌더링 -->
         </div>
       </div>
 
@@ -1711,19 +1716,11 @@ function initSongMode() {
     updateSongVisuals();
   });
 
-  // 첫 곡 로드 (곡별 사용 계이름 패드도 selectSong 내부에서 함께 갱신)
-  selectSong('airplane');
-}
-
-function renderSongNotePads(song) {
+  // 따라 불기용 세로형 9음 패드 렌더링 (높은 음이 위쪽 / 낮은 도가 아래쪽)
   const songPadsContainer = document.getElementById('song-note-pads');
-  if (!songPadsContainer || !song) return;
-  const usedNoteIds = new Set(song.notes.map((item) => item.noteId));
-  const usedNotes = [...RECORDER_NOTES].reverse().filter((note) => usedNoteIds.has(note.id));
-
-  songPadsContainer.innerHTML = usedNotes.map((note) => `
+  songPadsContainer.innerHTML = [...RECORDER_NOTES].reverse().map((note) => `
     <button type="button" data-song-pad="${note.id}"
-      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-2 sm:py-2.5 px-2 sm:px-3 flex items-center justify-between gap-1 shadow-sm select-none">
+      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-1.5 sm:py-2 px-2 sm:px-3 flex items-center justify-between shadow-sm select-none">
       <span class="font-jua text-sm sm:text-lg leading-tight whitespace-nowrap">${note.shortName}</span>
       <span class="text-[9px] sm:text-xs font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded shrink-0">
         ${note.key}
@@ -1736,6 +1733,9 @@ function renderSongNotePads(song) {
       handleSongInputNote(btn.dataset.songPad);
     });
   });
+
+  // 첫 곡 로드
+  selectSong('airplane');
 }
 
 function getCurrentSong() {
@@ -1761,33 +1761,28 @@ function selectSong(songId) {
 
   const song = getCurrentSong();
   document.getElementById('song-current-title').textContent = song.title;
-  renderSongNotePads(song);
 
-  // 악보 음표 카드 생성
+  // 이 곡에서 실제로 사용되는 고유 계이름만 추출해 요약 카드 생성
+  const usedNoteIds = new Set(song.notes.map((item) => item.noteId));
+  const usedNotes = RECORDER_NOTES.filter((note) => usedNoteIds.has(note.id));
+
   const grid = document.getElementById('song-notes-grid');
-  grid.innerHTML = song.notes.map((item, idx) => {
-    const note = getNoteById(item.noteId);
-    const beatDots = item.beats >= 2 ? '──' : item.beats === 0.5 ? '♪' : '';
-    return `
-      <div id="song-note-card-${idx}" data-idx="${idx}"
-        class="song-note-card cursor-pointer rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] p-2 flex flex-col items-center justify-between transition-all">
-        <span class="text-[11px] font-bold text-stone-400">${idx + 1}</span>
-        <span class="font-jua text-lg sm:text-xl text-[#5D331A] leading-tight">${note.shortName}</span>
-        <span class="text-xs font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full mt-1">
-          ${item.lyric}${beatDots}
-        </span>
-      </div>
-    `;
-  }).join('');
+  grid.innerHTML = usedNotes.map((note) => `
+    <button type="button" id="song-used-note-${note.id}" data-note-id="${note.id}"
+      class="song-used-card cursor-pointer rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm hover:bg-amber-50">
+      <span class="font-jua text-xl sm:text-2xl text-[#5D331A] leading-tight">${note.shortName}</span>
+      <span class="text-[11px] sm:text-xs font-bold text-stone-500">${note.id} (${note.key})</span>
+    </button>
+  `).join('');
 
-  // 악보 카드를 직접 클릭해도 해당 위치부터 확인 가능
-  grid.querySelectorAll('.song-note-card').forEach((card) => {
+  // 사용 계이름 카드를 직접 눌러 소리·운지 미리 확인 가능
+  grid.querySelectorAll('.song-used-card').forEach((card) => {
     card.addEventListener('click', () => {
-      const idx = Number(card.dataset.idx);
-      state.songStepIndex = idx;
-      const note = getNoteById(song.notes[idx].noteId);
+      const note = getNoteById(card.dataset.noteId);
+      if (!note) return;
       audio.playTimedNote(note.freq, 0.5);
-      updateSongVisuals();
+      updateSongRecorderSVG(note.holes);
+      document.getElementById('song-finger-hint-text').textContent = note.fingerText;
     });
   });
 
@@ -1926,11 +1921,11 @@ function handleSongInputNote(inputNoteId) {
     fb.textContent = `아쉬워요! '${targetNote.name}' 버튼을 눌러보세요 💡`;
     fb.className = 'text-rose-600 font-jua';
 
-    const currentCard = document.getElementById(`song-note-card-${state.songStepIndex}`);
-    if (currentCard) {
-      currentCard.classList.remove('shake-anim');
-      void currentCard.offsetWidth;
-      currentCard.classList.add('shake-anim');
+    const targetCard = document.getElementById(`song-used-note-${targetNote.id}`);
+    if (targetCard) {
+      targetCard.classList.remove('shake-anim');
+      void targetCard.offsetWidth;
+      targetCard.classList.add('shake-anim');
     }
   }
 }
@@ -1959,24 +1954,24 @@ function updateSongVisuals() {
     badge.className = 'font-jua text-sm px-3 py-1 rounded-full bg-amber-100 text-[#6B3E26]';
   }
 
-  // 악보 카드 하이라이트
-  song.notes.forEach((_, idx) => {
-    const card = document.getElementById(`song-note-card-${idx}`);
-    if (!card) return;
-    card.className = 'song-note-card cursor-pointer rounded-2xl border-2 p-2 flex flex-col items-center justify-between transition-all';
+  // 현재 순서/가사 배지 업데이트
+  const lyricPill = document.getElementById('song-current-lyric-pill');
+  if (lyricPill) {
+    const stepNum = Math.min(state.songStepIndex + 1, total);
+    lyricPill.textContent = `${stepNum} / ${total} · 가사: ${currentItem.lyric}`;
+  }
 
-    if (idx < state.songStepIndex) {
-      // 이미 연주 완료한 음
-      card.classList.add('bg-emerald-50', 'border-emerald-300', 'opacity-70');
-    } else if (idx === state.songStepIndex) {
-      // 현재 연주할 음
+  // 사용 계이름 요약 카드 하이라이트 (현재 차례인 음을 노란색으로 강조)
+  document.querySelectorAll('.song-used-card').forEach((card) => {
+    const isCurrent = card.dataset.noteId === currentItem.noteId;
+    card.className = 'song-used-card cursor-pointer rounded-2xl border-2 p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm';
+    if (isCurrent) {
       card.classList.add('bg-amber-100', 'border-amber-500', 'ring-2', 'ring-amber-300');
       if (state.songMode === 'follow') {
         card.classList.add('active-target-note');
       }
-      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } else {
-      card.classList.add('bg-[#FFFDF7]', 'border-[#E6D5B8]');
+      card.classList.add('bg-[#FFFDF7]', 'border-[#E6D5B8]', 'hover:bg-amber-50');
     }
   });
 
