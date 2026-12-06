@@ -357,7 +357,7 @@
           <div class="bg-slate-100 rounded-2xl p-3 border border-slate-300 flex flex-col items-center">
             <div class="text-xs font-bold text-slate-800 mb-1">왼쪽 스틱</div>
             <div class="text-[10px] text-slate-600 mb-2">위아래: 스로틀 · 좌우: 러더(방향)</div>
-            <div id="stick-left" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center">
+            <div id="stick-left" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl flex items-center justify-center">
               <div class="absolute inset-x-3 h-0.5 bg-slate-400/60"></div>
               <div class="absolute inset-y-3 w-0.5 bg-slate-400/60"></div>
               <div id="knob-left" class="stick-knob absolute w-11 h-11 rounded-full cursor-grab active:cursor-grabbing" style="transform: translate(0px, 42px);"></div>
@@ -368,7 +368,7 @@
           <div class="bg-slate-100 rounded-2xl p-3 border border-slate-300 flex flex-col items-center">
             <div class="text-xs font-bold text-slate-800 mb-1">오른쪽 스틱</div>
             <div class="text-[10px] text-slate-600 mb-2">위아래: 상승/하강 · 좌우: 기울기</div>
-            <div id="stick-right" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center">
+            <div id="stick-right" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl flex items-center justify-center">
               <div class="absolute inset-x-3 h-0.5 bg-slate-400/60"></div>
               <div class="absolute inset-y-3 w-0.5 bg-slate-400/60"></div>
               <div id="knob-right" class="stick-knob absolute w-11 h-11 rounded-full cursor-grab active:cursor-grabbing" style="transform: translate(0px, 0px);"></div>
@@ -800,7 +800,7 @@
         aileronLPivot.rotation.x = ailRad;
         aileronRPivot.rotation.x = -ailRad;
         elevatorPivot.rotation.x = (-ele / 100) * 0.55;
-        rudderPivot.rotation.y = (-rud / 100) * 0.65;
+        rudderPivot.rotation.y = (rud / 100) * 0.65; // 좌(rud<0) -> 왼쪽(-X), 우(rud>0) -> 오른쪽(+X)
 
         // 기체 자세는 프로펠러 회전 속도(추력)에 비례해서만 움직임! (스로틀 0%면 몸체 고정)
         const airFlow = thr <= 10 ? 0 : (thr - 10) / 90;
@@ -853,13 +853,8 @@
         const rect = pad.getBoundingClientRect();
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
-        let dx = clientX - cx;
-        let dy = clientY - cy;
-        const dist = Math.hypot(dx, dy);
-        if (dist > maxR) {
-          dx = (dx / dist) * maxR;
-          dy = (dy / dist) * maxR;
-        }
+        let dx = Math.max(-maxR, Math.min(maxR, clientX - cx));
+        let dy = Math.max(-maxR, Math.min(maxR, clientY - cy));
         knob.style.transform = `translate(${dx}px, ${dy}px)`;
         if (isLeft) {
           stickState.rud = (dx / maxR) * 100;
