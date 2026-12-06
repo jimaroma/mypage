@@ -299,23 +299,20 @@
       // 두 자석 인력/척력 판정
       const banner = document.getElementById('mag-status');
       if (state.magnets.length === 2) {
-        const m1 = state.magnets[0], m2 = state.magnets[1];
-        const dx = (m2.x - m1.x) * w;
-        const dy = (m2.y - m1.y) * h;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 170) {
-          const sameFacing = (m1.x < m2.x)
-            ? (m1.flipped === !m2.flipped)
-            : (m2.flipped === !m1.flipped);
-          if (sameFacing) {
-            banner.textContent = '💥 같은 극끼리 마주 봐서 서로 밀어내는 척력이 작용해요!';
+        const pair = findClosestPolePair(w, h);
+        if (pair && pair.snapped) {
+          banner.textContent = '🧲 철컥! 다른 극끼리 끌어당겨 딱 붙었어요!';
+          banner.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-emerald-900 text-center';
+        } else if (pair && pair.dist < 140 * magScale) {
+          if (pair.same) {
+            banner.textContent = '💥 같은 극끼리 마주 봐서 서로 밀어내요!';
             banner.className = 'rounded-2xl bg-rose-50 border border-rose-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-rose-900 text-center';
           } else {
-            banner.textContent = '🧲 다른 극끼리 마주 봐서 서로 끌어당기는 인력이 작용해요!';
+            banner.textContent = '🧲 다른 극끼리 서로 끌어당기고 있어요!';
             banner.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-emerald-900 text-center';
           }
         } else {
-          banner.textContent = '👆 두 자석을 가까이 대어 인력과 척력을 확인해 보세요!';
+          banner.textContent = '👆 두 자석을 가까이 대어 철컥 붙고 밀려나는 힘을 확인해 보세요!';
           banner.className = 'rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-sky-950 text-center';
         }
       } else {
@@ -323,6 +320,139 @@
         banner.className = 'rounded-2xl bg-sky-50 border border-sky-200 px-3.5 py-2 mb-3 text-xs sm:text-sm font-bold text-sky-950 text-center';
       }
     }
+
+    // ============================================================
+    // 두 자석 물리 반응 (인력: 철컥 붙기 / 척력: 밀어내기)
+    // ============================================================
+    let audioCtx = null;
+    let wasSnapped = false;
+    function playClackSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.065);
+      } catch (e) {}
+    }
+
+    function getPoles(m, w, h, scale) {
+      const mx = m.x * w, my = m.y * h;
+      const half = 54 * scale;
+      const cos = Math.cos(m.angle), sin = Math.sin(m.angle);
+      const sign = m.flipped ? -1 : 1;
+      return {
+        N: { x: mx - cos * half * sign, y: my - sin * half * sign, side: -sign },
+        S: { x: mx + cos * half * sign, y: my + sin * half * sign, side: sign }
+      };
+    }
+
+    function findClosestPolePair(w, h) {
+      if (state.magnets.length < 2) return null;
+      const scale = SIZE_STEPS[state.magSizeIdx].scale;
+      const p0 = getPoles(state.magnets[0], w, h, scale);
+      const p1 = getPoles(state.magnets[1], w, h, scale);
+      const pairs = [
+        { a: p0.N, b: p1.N, same: true },
+        { a: p0.S, b: p1.S, same: true },
+        { a: p0.N, b: p1.S, same: false },
+        { a: p0.S, b: p1.N, same: false }
+      ];
+      let best = null;
+      pairs.forEach((pr) => {
+        const d = Math.hypot(pr.b.x - pr.a.x, pr.b.y - pr.a.y);
+        if (!best || d < best.dist) best = { ...pr, dist: d };
+      });
+      best.snapped = !best.same && best.dist < 14 * scale;
+      return best;
+    }
+
+    function stepPhysics() {
+      if (state.magnets.length === 2) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (w > 0 && h > 0) {
+          const scale = SIZE_STEPS[state.magSizeIdx].scale;
+          const power = SIZE_STEPS[state.magSizeIdx].power;
+          const pair = findClosestPolePair(w, h);
+          const m0 = state.magnets[0], m1 = state.magnets[1];
+
+          // 움직일 대상 (드래그 중이 아닌 쪽 우선)
+          const move0 = state.dragIdx !== 0;
+          const move1 = state.dragIdx !== 1;
+
+          if (pair && pair.same && pair.dist < 145 * scale) {
+            // 척력: 같은 극끼리 밀어냄
+            wasSnapped = false;
+            const dx = (m1.x - m0.x) * w;
+            const dy = (m1.y - m0.y) * h;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            const force = ((145 * scale - pair.dist) / (145 * scale)) * 5.5 * power;
+            const ux = (dx / len) * force / w;
+            const uy = (dy / len) * force / h;
+            if (move1 && !move0) {
+              m1.x = Math.max(0.10, Math.min(0.90, m1.x + ux));
+              m1.y = Math.max(0.14, Math.min(0.86, m1.y + uy));
+            } else if (move0 && !move1) {
+              m0.x = Math.max(0.10, Math.min(0.90, m0.x - ux));
+              m0.y = Math.max(0.14, Math.min(0.86, m0.y - uy));
+            } else if (move0 && move1) {
+              m1.x = Math.max(0.10, Math.min(0.90, m1.x + ux * 0.5));
+              m1.y = Math.max(0.14, Math.min(0.86, m1.y + uy * 0.5));
+              m0.x = Math.max(0.10, Math.min(0.90, m0.x - ux * 0.5));
+              m0.y = Math.max(0.14, Math.min(0.86, m0.y - uy * 0.5));
+            }
+            draw();
+          } else if (pair && !pair.same && pair.dist < 115 * scale && (move0 || move1)) {
+            // 인력: 다른 극끼리 끌어당겨 철컥 붙기
+            const targetIdx = move1 ? 1 : 0;
+            const anchorIdx = targetIdx === 1 ? 0 : 1;
+            const anchor = state.magnets[anchorIdx];
+            const target = state.magnets[targetIdx];
+
+            // 붙을 목표 위치: anchor와 나란히 접하는 위치
+            const pAnchor = getPoles(anchor, w, h, scale);
+            const usePole = (anchorIdx === 0) ? pair.a : pair.b;
+            const dirX = Math.cos(anchor.angle) * usePole.side;
+            const dirY = Math.sin(anchor.angle) * usePole.side;
+            const snapX = (anchor.x * w + dirX * 108 * scale) / w;
+            const snapY = (anchor.y * h + dirY * 108 * scale) / h;
+
+            if (pair.dist < 28 * scale) {
+              target.x = snapX;
+              target.y = snapY;
+              target.angle = anchor.angle;
+              if (!wasSnapped) {
+                wasSnapped = true;
+                playClackSound();
+              }
+              draw();
+            } else {
+              wasSnapped = false;
+              const pull = 0.14 * power;
+              target.x += (snapX - target.x) * Math.min(0.35, pull);
+              target.y += (snapY - target.y) * Math.min(0.35, pull);
+              target.angle += (anchor.angle - target.angle) * 0.15;
+              draw();
+            }
+          } else {
+            wasSnapped = false;
+          }
+        }
+      } else {
+        wasSnapped = false;
+      }
+      requestAnimationFrame(stepPhysics);
+    }
+    requestAnimationFrame(stepPhysics);
 
     canvas.addEventListener('pointerdown', (e) => {
       const rect = canvas.getBoundingClientRect();
