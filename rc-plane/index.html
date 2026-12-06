@@ -450,14 +450,26 @@
     </section>
 
     <!-- ==================== TAB 3: 수신기 배선 공방 ==================== -->
-    <section id="tab-wiring" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+    <section id="tab-wiring" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-blue-100 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="font-jua text-base sm:text-lg text-blue-900">🔌 수신기(RX) 1~4번 채널 배선 실습</h2>
-            <p class="text-xs text-slate-600">먼저 <strong>부품 선</strong>을 누른 다음, 알맞은 <strong>수신기 채널(CH1~CH4)</strong>을 눌러 꽂아 봐요!</p>
+            <h2 class="font-jua text-base sm:text-lg text-blue-900">🔌 3D 수신기(RX) 배선 실습</h2>
+            <p class="text-xs text-slate-600">부품을 고르고 수신기 채널(CH1~4)을 누르면 <strong>3D 전선</strong>이 직접 꽂혀요!</p>
           </div>
-          <button type="button" id="btn-reset-wiring" class="shrink-0 text-xs font-bold bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl">↺ 다시 꽂기</button>
+          <button type="button" id="btn-reset-wiring" class="shrink-0 text-xs font-bold bg-slate-800 text-white px-3 py-1.5 rounded-xl">↺ 다시 꽂기</button>
+        </div>
+
+        <!-- 3D 배선 작업대 -->
+        <div class="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-inner bg-slate-900">
+          <canvas id="wiring-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-2 left-2 bg-slate-900/75 text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+            📡 수신기 (오른쪽) · 부품 (왼쪽)
+          </div>
+          <div id="wiring-score" class="absolute top-2 right-2 text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-full">0 / 4 연결</div>
+          <div class="absolute bottom-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+            👆 드래그: 360° 회전 · 부품/포트 직접 터치도 가능!
+          </div>
         </div>
 
         <!-- 진행 상황 -->
@@ -465,22 +477,26 @@
           👉 아래 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!
         </div>
 
+        <!-- 4개 연결 완료 시: 비행기에 장착하고 3D 테스트하기 버튼! -->
+        <button type="button" id="btn-mount-and-test" class="hidden w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl p-3.5 shadow-md font-jua text-base flex items-center justify-center gap-2 transition">
+          ✈️ 기체에 장착하고 3D 비행 테스트하기 →
+        </button>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
           <!-- 부품 커넥터 목록 -->
           <div class="space-y-2">
             <div class="text-xs font-bold text-slate-700">1단계: 꽂을 부품 선 고르기</div>
-            <div id="wire-source-list" class="space-y-2"></div>
+            <div id="wire-source-list" class="space-y-1.5"></div>
           </div>
 
           <!-- 수신기 채널 슬롯 -->
-          <div class="bg-slate-800 text-white rounded-2xl p-3.5 border-2 border-slate-700 space-y-2">
+          <div class="bg-slate-800 text-white rounded-2xl p-3 border-2 border-slate-700 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-jua text-sm text-amber-300">📡 RC 수신기 (Mode 2)</span>
-              <span id="wiring-score" class="text-xs font-bold bg-slate-700 px-2 py-0.5 rounded-full">0 / 4 연결</span>
+              <span class="font-jua text-sm text-amber-300">2단계: 수신기 포트 꽂기</span>
             </div>
-            <div id="rx-channel-list" class="space-y-2"></div>
+            <div id="rx-channel-list" class="space-y-1.5"></div>
             <div class="bg-slate-900/80 rounded-xl p-2 text-[11px] text-slate-300 leading-relaxed">
-              ⚠️ <strong>선 방향 주의!</strong> 보통 <span class="text-amber-300 font-bold">노랑/주황(신호 S)</span>이 안쪽(라벨 쪽), <span class="text-rose-300 font-bold">빨강(+)</span>이 가운데, <span class="text-slate-400 font-bold">검정/갈색(-)</span>이 바깥쪽으로 가게 꽂아요!
+              ⚠️ <strong>극성 주의!</strong> <span class="text-amber-300 font-bold">노랑/주황(신호 S)</span>이 안쪽, <span class="text-rose-300 font-bold">빨강(+)</span>이 가운데, <span class="text-slate-400 font-bold">검정(-)</span>이 바깥쪽이에요!
             </div>
           </div>
         </div>
@@ -578,6 +594,9 @@
       });
       if (target === 'flight' && window.__resizePlane3D) {
         setTimeout(window.__resizePlane3D, 30);
+      }
+      if (target === 'wiring' && window.__resizeWiring3D) {
+        setTimeout(window.__resizeWiring3D, 30);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -968,6 +987,269 @@
     let selectedWire = null;
     let connectedMap = {};
 
+    // 5-1. Three.js 3D 배선 오브젝트 씬
+    let wScene, wCamera, wRenderer, wControls;
+    const wPartMeshes = {};
+    const wSlotMeshes = {};
+    const wCableGroup = new THREE.Group();
+
+    function init3DWiring() {
+      const canvas = document.getElementById('wiring-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      wScene = new THREE.Scene();
+      wScene.background = new THREE.Color(0x0f172a);
+
+      const w = canvas.clientWidth || 340;
+      const h = canvas.clientHeight || 224;
+      wCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 50);
+      wCamera.position.set(0, 3.2, 4.4);
+
+      wRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      wRenderer.setSize(w, h, false);
+      wRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      wControls = new THREE.OrbitControls(wCamera, canvas);
+      wControls.enableDamping = true;
+      wControls.dampingFactor = 0.08;
+      wControls.minDistance = 2.6;
+      wControls.maxDistance = 8.5;
+      wControls.target.set(0, 0.1, 0);
+      wControls.update();
+
+      wScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(3, 6, 4);
+      wScene.add(dir);
+
+      const matMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 0.08, 3.6),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      );
+      matMesh.position.y = -0.25;
+      wScene.add(matMesh);
+      const grid = new THREE.GridHelper(6.2, 16, 0x334155, 0x334155);
+      grid.position.y = -0.205;
+      wScene.add(grid);
+
+      // 오른쪽: 3D RC 수신기 (RX)
+      const rxGroup = new THREE.Group();
+      rxGroup.position.set(1.55, 0.05, 0);
+      const rxBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.42, 2.2),
+        new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 60 })
+      );
+      rxGroup.add(rxBody);
+      const rxLabel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.02, 1.8),
+        new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+      );
+      rxLabel.position.y = 0.22;
+      rxGroup.add(rxLabel);
+      [-0.25, 0.25].forEach((az, i) => {
+        const ant = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.02, 0.02, 0.9, 8),
+          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+        );
+        ant.position.set(0.55, 0.35, az);
+        ant.rotation.z = -0.7;
+        ant.rotation.y = i === 0 ? 0.3 : -0.3;
+        rxGroup.add(ant);
+      });
+
+      const chZ = [-0.72, -0.24, 0.24, 0.72];
+      channels.forEach((c, idx) => {
+        const sg = new THREE.Group();
+        sg.position.set(-0.62, 0, chZ[idx]);
+        const housing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.22, 0.34),
+          new THREE.MeshPhongMaterial({ color: 0x334155 })
+        );
+        housing.userData = { clickType: 'slot', ch: c.ch };
+        sg.add(housing);
+        [-0.08, 0, 0.08].forEach(pz => {
+          const pin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6),
+            new THREE.MeshPhongMaterial({ color: 0xfbbf24 })
+          );
+          pin.rotation.z = Math.PI / 2;
+          pin.position.set(-0.08, 0, pz);
+          sg.add(pin);
+        });
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), ledMat);
+        led.position.set(0.05, 0.22, 0);
+        sg.add(led);
+
+        rxGroup.add(sg);
+        wSlotMeshes[c.ch] = {
+          group: sg,
+          ledMat,
+          portPos: new THREE.Vector3(0.86, 0.05, chZ[idx])
+        };
+      });
+      wScene.add(rxGroup);
+
+      // 왼쪽: 4개 3D 부품 오브젝트
+      const partConfigs = [
+        { id: 'ail', z: -0.95, color: 0xfacc15, isEsc: false },
+        { id: 'ele', z: -0.32, color: 0x38bdf8, isEsc: false },
+        { id: 'esc', z:  0.32, color: 0xef4444, isEsc: true },
+        { id: 'rud', z:  0.95, color: 0x4ade80, isEsc: false }
+      ];
+      partConfigs.forEach(cfg => {
+        const pg = new THREE.Group();
+        pg.position.set(-1.65, 0.05, cfg.z);
+        const body = new THREE.Mesh(
+          cfg.isEsc ? new THREE.BoxGeometry(0.75, 0.22, 0.44) : new THREE.BoxGeometry(0.55, 0.34, 0.32),
+          new THREE.MeshPhongMaterial({ color: cfg.color, shininess: 50 })
+        );
+        body.userData = { clickType: 'part', wireId: cfg.id };
+        pg.add(body);
+
+        if (!cfg.isEsc) {
+          const horn = new THREE.Mesh(
+            new THREE.BoxGeometry(0.1, 0.08, 0.36),
+            new THREE.MeshPhongMaterial({ color: 0xf8fafc })
+          );
+          horn.position.set(0.05, 0.21, 0);
+          horn.userData = { clickType: 'part', wireId: cfg.id };
+          pg.add(horn);
+        } else {
+          const hs = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.05, 0.36),
+            new THREE.MeshPhongMaterial({ color: 0x1e293b })
+          );
+          hs.position.y = 0.13;
+          pg.add(hs);
+        }
+
+        wScene.add(pg);
+        wPartMeshes[cfg.id] = {
+          group: pg,
+          body,
+          startPos: new THREE.Vector3(-1.32, 0.05, cfg.z),
+          color: cfg.color
+        };
+      });
+
+      wScene.add(wCableGroup);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0, downY = 0;
+      canvas.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+      canvas.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, wCamera);
+        const hits = raycaster.intersectObjects(wScene.children, true);
+        for (const h of hits) {
+          const ud = h.object.userData;
+          if (ud && ud.clickType === 'part') { selectWireById(ud.wireId); break; }
+          if (ud && ud.clickType === 'slot') { tryConnectSlot(ud.ch); break; }
+        }
+      });
+
+      window.__resizeWiring3D = () => {
+        const nw = canvas.clientWidth;
+        const nh = canvas.clientHeight;
+        if (!nw || !nh) return;
+        wCamera.aspect = nw / nh;
+        wCamera.updateProjectionMatrix();
+        wRenderer.setSize(nw, nh, false);
+      };
+      window.addEventListener('resize', window.__resizeWiring3D);
+
+      function animateWiring() {
+        requestAnimationFrame(animateWiring);
+        Object.keys(wPartMeshes).forEach(id => {
+          const pm = wPartMeshes[id];
+          const isSel = selectedWire && selectedWire.id === id;
+          pm.group.position.y = isSel ? 0.22 + Math.sin(Date.now() * 0.008) * 0.05 : 0.05;
+        });
+        wControls.update();
+        wRenderer.render(wScene, wCamera);
+      }
+      animateWiring();
+    }
+
+    function sync3DCables() {
+      if (!wScene) return;
+      while (wCableGroup.children.length) wCableGroup.remove(wCableGroup.children[0]);
+
+      channels.forEach(c => {
+        const slot = wSlotMeshes[c.ch];
+        const wireId = connectedMap[c.ch];
+        if (!slot) return;
+        if (!wireId) { slot.ledMat.color.setHex(0xf59e0b); return; }
+        slot.ledMat.color.setHex(0x10b981);
+        const part = wPartMeshes[wireId];
+        if (!part) return;
+
+        const p0 = part.startPos.clone();
+        const p3 = slot.portPos.clone();
+        const mid1 = new THREE.Vector3((p0.x + p3.x) * 0.35, 0.55, p0.z * 0.7);
+        const mid2 = new THREE.Vector3((p0.x + p3.x) * 0.65, 0.45, p3.z * 0.85);
+        const curve = new THREE.CatmullRomCurve3([p0, mid1, mid2, p3]);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 20, 0.032, 8, false),
+          new THREE.MeshPhongMaterial({ color: part.color, shininess: 40 })
+        );
+        wCableGroup.add(tube);
+
+        const plug = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.14, 0.22),
+          new THREE.MeshPhongMaterial({ color: 0x0f172a })
+        );
+        plug.position.copy(p3).add(new THREE.Vector3(-0.04, 0, 0));
+        wCableGroup.add(plug);
+      });
+    }
+
+    function selectWireById(wireId) {
+      if (Object.values(connectedMap).includes(wireId)) return;
+      const w = wires.find(item => item.id === wireId);
+      if (!w) return;
+      selectedWire = w;
+      const feedback = document.getElementById('wiring-feedback');
+      feedback.className = 'bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-amber-950';
+      feedback.textContent = `🔌 "${w.label}" 선택됨! 수신기에서 알맞은 채널을 눌러 꽂아 보세요.`;
+      renderWiring();
+    }
+
+    function tryConnectSlot(ch) {
+      if (connectedMap[ch]) return;
+      const c = channels.find(item => item.ch === ch);
+      const feedback = document.getElementById('wiring-feedback');
+      if (!selectedWire) {
+        feedback.className = 'bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
+        feedback.textContent = '먼저 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!';
+        return;
+      }
+      if (selectedWire.ch === ch) {
+        connectedMap[ch] = selectedWire.id;
+        const okMsg = selectedWire.hint;
+        selectedWire = null;
+        if (Object.keys(connectedMap).length === 4) {
+          feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-emerald-900';
+          feedback.textContent = '🎉 완벽해요! 4개 채널 3D 전선이 모두 꽂혔어요! 아래 버튼으로 기체에 장착해 테스트해 보세요!';
+          completeMission('wiring');
+        } else {
+          feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-emerald-900';
+          feedback.textContent = `⭕ 정답! ${okMsg}`;
+        }
+        renderWiring();
+      } else {
+        feedback.className = 'bg-rose-50 border border-rose-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
+        feedback.textContent = `❌ 앗, ${ch}은 "${c ? c.desc : ''}" 채널이에요! 다른 채널을 확인해 보세요.`;
+      }
+    }
+
+    init3DWiring();
+
     function renderWiring() {
       const sourceList = document.getElementById('wire-source-list');
       const rxList = document.getElementById('rx-channel-list');
@@ -992,12 +1274,7 @@
               : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-blue-400'
         }`;
         btn.textContent = isDone ? `✅ ${w.label}` : w.label;
-        btn.addEventListener('click', () => {
-          selectedWire = w;
-          feedback.className = 'bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-amber-950';
-          feedback.textContent = `🔌 "${w.label}" 선택됨! 오른쪽 수신기에서 알맞은 채널을 눌러 꽂아 보세요.`;
-          renderWiring();
-        });
+        btn.addEventListener('click', () => selectWireById(w.id));
         sourceList.appendChild(btn);
       });
 
@@ -1019,34 +1296,19 @@
           </div>
           <span class="shrink-0 text-[10px] text-slate-300">${connectedWire ? '연결됨 ✅' : '⚪⚪⚪'}</span>
         `;
-        slot.addEventListener('click', () => {
-          if (connectedWire) return;
-          if (!selectedWire) {
-            feedback.className = 'bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
-            feedback.textContent = '먼저 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!';
-            return;
-          }
-          if (selectedWire.ch === c.ch) {
-            connectedMap[c.ch] = selectedWire.id;
-            const okMsg = selectedWire.hint;
-            selectedWire = null;
-            if (Object.keys(connectedMap).length === 4) {
-              feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-emerald-900';
-              feedback.textContent = '🎉 완벽해요! 4개 채널 모두 정확히 연결됐어요! 이제 조종기로 움직일 준비 끝!';
-              completeMission('wiring');
-            } else {
-              feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-emerald-900';
-              feedback.textContent = `⭕ 정답! ${okMsg}`;
-            }
-            renderWiring();
-          } else {
-            feedback.className = 'bg-rose-50 border border-rose-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
-            feedback.textContent = `❌ 앗, ${c.ch}은 "${c.desc}" 채널이에요! 다른 채널을 확인해 보세요.`;
-          }
-        });
+        slot.addEventListener('click', () => tryConnectSlot(c.ch));
         rxList.appendChild(slot);
       });
+
+      const mountBtn = document.getElementById('btn-mount-and-test');
+      if (mountBtn) mountBtn.classList.toggle('hidden', doneCount < 4);
+      sync3DCables();
     }
+
+    document.getElementById('btn-mount-and-test').addEventListener('click', () => {
+      switchTab('flight');
+      simStatus.textContent = '⚡ 수신기 장착 완료! CH1~4 작동 테스트';
+    });
 
     document.getElementById('btn-reset-wiring').addEventListener('click', () => {
       selectedWire = null;
