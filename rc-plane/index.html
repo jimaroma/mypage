@@ -467,7 +467,7 @@
         <div class="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-inner bg-slate-900">
           <canvas id="wiring-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
           <div class="absolute top-2 left-2 bg-slate-900/75 text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
-            📡 수신기 (오른쪽) · 부품 (왼쪽)
+            📡 위: 수신기(RX) · 아래: 부품 4개
           </div>
           <div id="wiring-score" class="absolute top-2 right-2 text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-full">0 / 4 연결</div>
           <div class="absolute bottom-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
@@ -755,7 +755,7 @@
       const canopyMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 100 });
       const ailMat = new THREE.MeshPhongMaterial({ color: 0xf97316 }); // 에일러론: 오렌지
       const eleMat = new THREE.MeshPhongMaterial({ color: 0x2563eb }); // 엘리베이터: 파랑
-      const rudMat = new THREE.MeshPhongMaterial({ color: 0xfacc15 }); // 러더: 진노랑
+      const rudMat = new THREE.MeshPhongMaterial({ color: 0x22c55e }); // 러더: 그린
       const darkMat = new THREE.MeshPhongMaterial({ color: 0x1e293b }); // 프로펠러: 검정
 
       // 동체 앞부분 & 꼬리 붐
@@ -1079,6 +1079,28 @@
       dir.position.set(3, 6, 4);
       wScene.add(dir);
 
+      function makeLabelSprite(text, bg, fg = '#ffffff') {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 72;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 240, 56, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 28px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 37);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sp.scale.set(0.95, 0.27, 1);
+        return sp;
+      }
+
       const matMesh = new THREE.Mesh(
         new THREE.BoxGeometry(6.4, 0.08, 3.6),
         new THREE.MeshLambertMaterial({ color: 0x1e293b })
@@ -1139,20 +1161,28 @@
         sg.add(led);
 
         rxGroup.add(sg);
+        const chSprite = makeLabelSprite(c.ch, '#1e293b', '#fde047');
+        chSprite.scale.set(0.46, 0.16, 1);
+        chSprite.position.set(-0.62, 0.42, chZ[idx]);
+        rxGroup.add(chSprite);
         wSlotMeshes[c.ch] = {
           group: sg,
           ledMat,
           portPos: new THREE.Vector3(0.86, 0.05, chZ[idx])
         };
       });
+      const rxTitle = makeLabelSprite('📡 수신기 (RX)', '#f59e0b', '#0f172a');
+      rxTitle.scale.set(1.15, 0.32, 1);
+      rxTitle.position.set(0, 0.62, 0);
+      rxGroup.add(rxTitle);
       wScene.add(rxGroup);
 
-      // 왼쪽: 4개 3D 부품 오브젝트
+      // 왼쪽: 4개 3D 부품 오브젝트 (비행기 조종면 색상과 통일 + 3D 이름표!)
       const partConfigs = [
-        { id: 'ail', z: -0.95, color: 0xfacc15, isEsc: false },
-        { id: 'ele', z: -0.32, color: 0x38bdf8, isEsc: false },
-        { id: 'esc', z:  0.32, color: 0xef4444, isEsc: true },
-        { id: 'rud', z:  0.95, color: 0x4ade80, isEsc: false }
+        { id: 'ail', label: '에일러론 서보', z: -1.05, color: 0xf97316, bg: '#ea580c', isEsc: false },
+        { id: 'ele', label: '엘리베이터 서보', z: -0.35, color: 0x2563eb, bg: '#1d4ed8', isEsc: false },
+        { id: 'esc', label: '변속기 (ESC)', z:  0.35, color: 0xef4444, bg: '#dc2626', isEsc: true },
+        { id: 'rud', label: '러더 서보', z:  1.05, color: 0x22c55e, bg: '#16a34a', isEsc: false }
       ];
       partConfigs.forEach(cfg => {
         const pg = new THREE.Group();
@@ -1180,6 +1210,10 @@
           hs.position.y = 0.13;
           pg.add(hs);
         }
+
+        const labelSp = makeLabelSprite(cfg.label, cfg.bg, '#ffffff');
+        labelSp.position.set(0, 0.56, 0);
+        pg.add(labelSp);
 
         wScene.add(pg);
         wPartMeshes[cfg.id] = {
