@@ -455,129 +455,140 @@ user-select: none;
     </div>
   </div>
 
-  <!-- 중단: 좌측 실시간 연동 미니 리코더 + 우측 동요 계이름/가사 악보 카드 -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+  <!-- 중단: 3열 나란히 배치 ([리코더] - [동요 악보] - [계이름 버튼]) -->
+  <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-3 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+    <!-- 완주 축하 배너 & 콘페티 영역 -->
+    <div id="song-celebration-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
+      <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      <div class="text-6xl sm:text-7xl mb-2 animate-bounce">🏆</div>
+      <span class="font-jua text-sm px-4 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 mb-2">
+        참 잘했어요! 최고 연주자 배지 획득!
+      </span>
+      <h3 id="celebration-title" class="font-jua text-2xl sm:text-4xl text-[#5D331A] mb-2">
+        「비행기」 완주 성공!
+      </h3>
+      <p class="text-stone-600 font-medium mb-5">
+        바른 운지법으로 끝까지 멋지게 연주했어요! ⭐⭐⭐
+      </p>
+      <button id="btn-celebration-replay" type="button"
+        class="btn-3d px-6 py-3 rounded-2xl font-jua text-lg bg-amber-500 text-white border-b-4 border-amber-700 shadow-lg">
+        🔄 한 번 더 연주하기
+      </button>
+    </div>
 
-    <!-- 좌측 연동 리코더 & 현재 음 가이드 (4칸) -->
-    <div class="lg:col-span-4 bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 flex flex-col items-center justify-between">
-      <div class="w-full flex items-center justify-between">
-        <span id="song-mode-badge" class="font-jua text-sm px-3 py-1 rounded-full bg-sky-100 text-sky-800">
+    <!-- 상단 상태 바 -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-amber-100">
+      <div class="flex items-center gap-2">
+        <span id="song-mode-badge" class="font-jua text-xs sm:text-sm px-2.5 sm:px-3 py-1 rounded-full bg-sky-100 text-sky-800">
           시범 연주 대기 중
         </span>
-        <span id="song-current-note-badge" class="font-jua text-xl text-[#5D331A]">
+        <span id="song-current-note-badge" class="font-jua text-base sm:text-xl text-[#5D331A]">
           -
         </span>
       </div>
-
-      <!-- 연동 미니 리코더 SVG -->
-      <div class="my-2 flex items-center justify-center w-full">
-        <svg id="song-recorder-svg" viewBox="0 0 240 370" class="w-full max-w-[205px] h-auto">
-          <defs>
-            <linearGradient id="songWoodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#C88A4B" />
-              <stop offset="35%" stop-color="#F2C994" />
-              <stop offset="75%" stop-color="#D99B5A" />
-              <stop offset="100%" stop-color="#9A5C25" />
-            </linearGradient>
-          </defs>
-          <!-- 취구 & 몸통 -->
-          <path d="M116,10 L144,10 L148,58 L112,58 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
-          <rect x="123" y="36" width="14" height="11" rx="2" fill="#4A250C" />
-          <rect x="108" y="57" width="44" height="9" rx="4.5" fill="#9A5C25" />
-          <rect x="113" y="66" width="34" height="225" rx="5" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
-          <rect x="109" y="180" width="42" height="8" rx="4" fill="#9A5C25" />
-          <path d="M112,291 L148,291 L155,342 Q130,352 105,342 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
-
-          <!-- 뒤 엄지(0번) -->
-          <rect x="18" y="72" width="72" height="58" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8" />
-          <text x="54" y="88" text-anchor="middle" font-family="Jua" font-size="12" fill="#B45309">뒤 엄지(0)</text>
-          <circle cx="54" cy="109" r="11" fill="#FFFDF7" stroke="#F59E0B" stroke-width="2.5" data-song-hole="0" />
-          <text x="54" y="113" text-anchor="middle" font-family="Jua" font-size="11" fill="#78350F" data-song-hole-text="0">0</text>
-
-          <!-- 1~7번 구멍 -->
-          <circle cx="130" cy="102" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="1" />
-          <text x="130" y="106" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="1">1</text>
-
-          <circle cx="130" cy="128" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="2" />
-          <text x="130" y="132" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="2">2</text>
-
-          <circle cx="130" cy="154" r="9.5" fill="#FFFDF7" stroke="#F43F5E" stroke-width="2.5" data-song-hole="3" />
-          <text x="130" y="158" text-anchor="middle" font-family="Jua" font-size="10" fill="#881337" data-song-hole-text="3">3</text>
-
-          <circle cx="130" cy="212" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="4" />
-          <text x="130" y="216" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="4">4</text>
-
-          <circle cx="130" cy="238" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="5" />
-          <text x="130" y="242" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="5">5</text>
-
-          <circle cx="130" cy="264" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="6" />
-          <text x="130" y="268" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="6">6</text>
-
-          <circle cx="133" cy="296" r="9.5" fill="#FFFDF7" stroke="#14B8A6" stroke-width="2.5" data-song-hole="7" />
-          <text x="133" y="300" text-anchor="middle" font-family="Jua" font-size="10" fill="#134E4A" data-song-hole-text="7">7</text>
-
-          <!-- 손 구분 라벨 -->
-          <text x="192" y="132" text-anchor="middle" font-family="Jua" font-size="13" fill="#E11D48">왼손(1~3)</text>
-          <text x="192" y="254" text-anchor="middle" font-family="Jua" font-size="13" fill="#0F766E">오른손(4~7)</text>
-        </svg>
-      </div>
-
-      <div id="song-finger-hint-box" class="w-full bg-[#FAF3E3] rounded-2xl p-2.5 text-center border border-[#E5D2B5]">
-        <p id="song-finger-hint-text" class="font-jua text-sm sm:text-base text-[#5D331A]">
-          동요를 선택하고 연주를 시작해 보세요!
-        </p>
+      <div class="flex items-center gap-2">
+        <h3 id="song-current-title" class="font-jua text-base sm:text-xl text-[#5D331A]">
+          ✈️ 비행기
+        </h3>
+        <span id="follow-feedback-msg" class="text-xs sm:text-sm text-emerald-600 font-jua"></span>
       </div>
     </div>
 
-    <!-- 우측 악보 카드 영역 (8칸) -->
-    <div class="lg:col-span-8 bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
-      <!-- 완주 축하 배너 & 콘페티 영역 -->
-      <div id="song-celebration-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center">
-        <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
-        <div class="text-6xl sm:text-7xl mb-2 animate-bounce">🏆</div>
-        <span class="font-jua text-sm px-4 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 mb-2">
-          참 잘했어요! 최고 연주자 배지 획득!
-        </span>
-        <h3 id="celebration-title" class="font-jua text-2xl sm:text-4xl text-[#5D331A] mb-2">
-          「비행기」 완주 성공!
-        </h3>
-        <p class="text-stone-600 font-medium mb-5">
-          바른 운지법으로 끝까지 멋지게 연주했어요! ⭐⭐⭐
-        </p>
-        <button id="btn-celebration-replay" type="button"
-          class="btn-3d px-6 py-3 rounded-2xl font-jua text-lg bg-amber-500 text-white border-b-4 border-amber-700 shadow-lg">
-          🔄 한 번 더 연주하기
-        </button>
-      </div>
+    <!-- 3열 본문: [리코더] - [악보 음표 그리드] - [세로 계이름 버튼] -->
+    <div class="w-full flex flex-row items-stretch justify-between gap-2 sm:gap-4">
 
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <h3 id="song-current-title" class="font-jua text-xl sm:text-2xl text-[#5D331A]">
-            ✈️ 비행기
-          </h3>
-          <span class="text-xs sm:text-sm text-stone-500 font-medium">
-            노란색으로 빛나는 음표를 연주하세요!
-          </span>
+      <!-- 1. 좌측: 날씬한 연동 리코더 SVG + 힌트 -->
+      <div class="w-[29%] sm:w-[185px] shrink-0 flex flex-col items-center justify-between">
+        <div class="my-auto flex items-center justify-center w-full">
+          <svg id="song-recorder-svg" viewBox="0 0 165 360" class="w-full max-w-[125px] sm:max-w-[175px] h-auto drop-shadow-sm">
+            <defs>
+              <linearGradient id="songWoodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#C88A4B" />
+                <stop offset="35%" stop-color="#F2C994" />
+                <stop offset="75%" stop-color="#D99B5A" />
+                <stop offset="100%" stop-color="#9A5C25" />
+              </linearGradient>
+            </defs>
+            <!-- 취구 & 몸통 -->
+            <path d="M108,10 L136,10 L140,58 L104,58 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+            <rect x="115" y="36" width="14" height="11" rx="2" fill="#4A250C" />
+            <rect x="100" y="57" width="44" height="9" rx="4.5" fill="#9A5C25" />
+            <rect x="105" y="66" width="34" height="225" rx="5" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+            <rect x="101" y="180" width="42" height="8" rx="4" fill="#9A5C25" />
+            <path d="M104,291 L140,291 L147,342 Q122,352 97,342 Z" fill="url(#songWoodGrad)" stroke="#7C471E" stroke-width="2" />
+
+            <!-- 뒤 엄지(0번) -->
+            <rect x="10" y="72" width="72" height="58" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.8" />
+            <text x="46" y="88" text-anchor="middle" font-family="Jua" font-size="11.5" fill="#B45309">뒤 엄지(0)</text>
+            <line x1="82" y1="109" x2="105" y2="109" stroke="#D97706" stroke-width="1.5" stroke-dasharray="2.5 2.5" />
+            <circle cx="46" cy="109" r="11.5" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="0" />
+            <text x="46" y="113" text-anchor="middle" font-family="Jua" font-size="11" font-weight="bold" fill="#111827" data-song-hole-text="0">0</text>
+
+            <!-- 1~7번 구멍 -->
+            <circle cx="122" cy="102" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="1" />
+            <text x="122" y="106" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="1">1</text>
+
+            <circle cx="122" cy="128" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="2" />
+            <text x="122" y="132" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="2">2</text>
+
+            <circle cx="122" cy="154" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="3" />
+            <text x="122" y="158" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="3">3</text>
+
+            <circle cx="122" cy="212" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="4" />
+            <text x="122" y="216" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="4">4</text>
+
+            <circle cx="122" cy="238" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="5" />
+            <text x="122" y="242" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="5">5</text>
+
+            <circle cx="122" cy="264" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="6" />
+            <text x="122" y="268" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="6">6</text>
+
+            <circle cx="124" cy="296" r="11" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2" data-song-hole="7" />
+            <text x="124" y="300" text-anchor="middle" font-family="Jua" font-size="10.5" font-weight="bold" fill="#111827" data-song-hole-text="7">7</text>
+          </svg>
         </div>
 
-        <!-- 음표 카드 그리드 (자동 스크롤 및 줄바꿈) -->
-        <div id="song-notes-grid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-2.5 max-h-[290px] overflow-y-auto p-1.5">
+        <div id="song-finger-hint-box" class="w-full bg-[#FAF3E3] rounded-2xl p-2 text-center border border-[#E5D2B5] mt-1">
+          <p id="song-finger-hint-text" class="font-jua text-[11px] sm:text-sm text-[#5D331A] leading-snug">
+            동요를 선택하고 연주를 시작해 보세요!
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. 가운데: 음표 카드 악보 그리드 -->
+      <div class="flex-1 min-w-0 flex flex-col justify-between bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-2 sm:p-3">
+        <div class="text-[10px] sm:text-xs text-stone-500 font-medium text-center pb-1.5 border-b border-amber-100">
+          노란색으로 빛나는 음표를 연주하세요!
+        </div>
+        <div id="song-notes-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 gap-1.5 sm:gap-2 max-h-[340px] sm:max-h-[400px] overflow-y-auto p-1 my-auto">
           <!-- JS로 음표 카드 렌더링 -->
         </div>
       </div>
 
-      <!-- 하단: 따라 불기용 9음 연주 패드 -->
-      <div class="mt-4 pt-3 border-t-2 border-dashed border-amber-200">
-        <p class="text-xs sm:text-sm font-bold text-[#6B3E26] mb-2 flex items-center justify-between">
-          <span>🎹 따라 불기 계이름 버튼 (키보드 A ~ L 도 가능!)</span>
-          <span id="follow-feedback-msg" class="text-emerald-600 font-jua"></span>
-        </p>
-        <div id="song-note-pads" class="grid grid-cols-3 sm:grid-cols-9 gap-1.5 sm:gap-2">
+      <!-- 3. 우측: 세로형 따라 불기 계이름 버튼 패널 -->
+      <div class="w-[70px] sm:w-[126px] shrink-0 bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-1.5 sm:p-2.5 flex flex-col gap-1 sm:gap-1.5">
+        <div class="text-center pb-1 border-b border-amber-100">
+          <div class="font-jua text-[11px] sm:text-sm text-[#5D331A]">🎹 계이름</div>
+          <div class="text-[9px] sm:text-[10px] text-stone-400 font-medium hidden sm:block">키보드 A ~ L</div>
+        </div>
+        <div id="song-note-pads" class="flex flex-col gap-1 sm:gap-1.5">
           <!-- JS로 9개 버튼 렌더링 -->
         </div>
       </div>
+
     </div>
 
+    <!-- 하단 범례 -->
+    <div class="w-full flex items-center justify-center gap-5 text-xs sm:text-sm font-bold pt-2.5 mt-2.5 border-t border-amber-100">
+      <span class="flex items-center gap-1.5">
+        <span class="w-3.5 h-3.5 rounded-full bg-[#1E3A8A] inline-block border-2 border-[#60A5FA]"></span>
+        막은 구멍 (닫힘)
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="w-3.5 h-3.5 rounded-full bg-[#FEF9C3] inline-block border-2 border-[#CA8A04]"></span>
+        연 구멍 (열림)
+      </span>
+    </div>
   </div>
 </section>
 
@@ -1380,8 +1391,8 @@ function initHeaderControls() {
  */
 function createMiniRecorderSVG(holesArray, width = 76, height = 165) {
   const closed = new Set(holesArray);
-  const holeFill = (h) => (closed.has(h) ? '#291D18' : '#FFFDF7');
-  const holeStroke = (h) => (h === 0 ? '#D97706' : h <= 3 ? '#F43F5E' : '#14B8A6');
+  const holeFill = (h) => (closed.has(h) ? '#1E3A8A' : '#FEF9C3');
+  const holeStroke = (h) => (closed.has(h) ? '#60A5FA' : '#CA8A04');
 
   return `
     <svg viewBox="0 0 110 230" width="${width}" height="${height}" class="mx-auto">
@@ -1700,13 +1711,15 @@ function initSongMode() {
     updateSongVisuals();
   });
 
-  // 하단 따라 불기용 9음 패드 렌더링
+  // 따라 불기용 세로형 9음 패드 렌더링 (높은 음이 위쪽 / 낮은 도가 아래쪽)
   const songPadsContainer = document.getElementById('song-note-pads');
-  songPadsContainer.innerHTML = RECORDER_NOTES.map((note) => `
+  songPadsContainer.innerHTML = [...RECORDER_NOTES].reverse().map((note) => `
     <button type="button" data-song-pad="${note.id}"
-      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-2.5 px-1 flex flex-col items-center justify-center shadow">
-      <span class="font-jua text-base sm:text-lg leading-none">${note.shortName}</span>
-      <span class="text-[10px] font-mono opacity-85 mt-1">${note.key}</span>
+      class="song-pad btn-3d ${note.color} text-white rounded-xl border-b-4 py-1.5 sm:py-2 px-2 sm:px-3 flex items-center justify-between shadow-sm select-none">
+      <span class="font-jua text-sm sm:text-lg leading-tight">${note.shortName}</span>
+      <span class="text-[9px] sm:text-xs font-mono font-bold bg-black/20 px-1.5 py-0.5 rounded">
+        ${note.key}
+      </span>
     </button>
   `).join('');
 
