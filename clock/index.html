@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🕰️ 시계 읽기 & 시간 계산 놀이터</title>
+  <meta property="og:title" content="🕰️ 시계 읽기 & 시간 계산 놀이터" />
+  <meta property="og:description" content="초등 1~3학년을 위한 아날로그 시계 돌리기, 몇 분 전·후 계산, 단계별 시계 퀴즈 웹앱" />
+  <meta property="og:image" content="https://jimaroma.github.io/mypage/bts.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #FFF9EE;
+      background-image: radial-gradient(#EBDCCB 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: #3D2516;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+    }
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(2px);
+    }
+    .clock-svg {
+      touch-action: none;
+      user-select: none;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.25s ease-out;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake-anim {
+      animation: shake 0.3s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-8">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white/95 backdrop-blur border-b-2 border-[#EADBC2] sticky top-0 z-30 shadow-xs">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-amber-100 border-2 border-amber-300 flex items-center justify-center text-2xl shrink-0">
+          🕰️
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-jua text-lg sm:text-2xl text-[#5D331A] truncate">시계 읽기 & 시간 계산 놀이터</h1>
+          <p class="text-[11px] sm:text-xs text-stone-500 truncate">바늘을 직접 돌리며 시·분 읽기와 시간 계산을 익혀요!</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="btn-sound-toggle"
+          class="btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-emerald-500 text-white border-b-2 border-emerald-700 shadow-xs">
+          🔊 소리 ON
+        </button>
+      </div>
+    </div>
+
+    <!-- 3개 메인 탭 -->
+    <nav class="max-w-5xl mx-auto px-3 sm:px-6 pb-2.5">
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2 bg-[#F5EBDC] p-1 rounded-2xl border border-[#E5D2B5]">
+        <button type="button" data-tab="explore"
+          class="tab-btn font-jua text-xs sm:text-base py-2 px-2 rounded-xl bg-white text-[#5D331A] shadow-sm border border-amber-300 transition">
+          🕐 자유 탐색
+        </button>
+        <button type="button" data-tab="calc"
+          class="tab-btn font-jua text-xs sm:text-base py-2 px-2 rounded-xl text-stone-600 hover:bg-white/60 transition">
+          ⏳ 시간 계산
+        </button>
+        <button type="button" data-tab="quiz"
+          class="tab-btn font-jua text-xs sm:text-base py-2 px-2 rounded-xl text-stone-600 hover:bg-white/60 transition">
+          🎯 시계 퀴즈
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-4">
+
+    <!-- ============================================================
+         탭 1: 자유 탐색 (시계 바늘 돌리기)
+         ============================================================ -->
+    <section id="tab-explore" class="tab-panel">
+      <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-6">
+        <!-- 상단 옵션 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-amber-100">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-stone-500 mr-1">학년 맞춤:</span>
+            <button type="button" id="btn-grade-1"
+              class="grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-100 text-[#5D331A] border border-amber-300">
+              1학년 (정각·30분)
+            </button>
+            <button type="button" id="btn-grade-2"
+              class="grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-500 text-white border border-amber-600 shadow-xs">
+              2·3학년 (1분·5분)
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs sm:text-sm font-bold text-stone-700 bg-[#FAF3E3] px-3 py-1.5 rounded-xl border border-[#E5D2B5]">
+              <input type="checkbox" id="chk-minute-hints" checked class="w-4 h-4 accent-amber-600 rounded" />
+              <span>5분 눈금 보기</span>
+            </label>
+            <button type="button" id="btn-explore-now"
+              class="btn-3d px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua bg-sky-500 text-white border-b-2 border-sky-700">
+              🕒 지금 시각
+            </button>
+          </div>
+        </div>
+
+        <!-- 시계 + 디지털/조작 패널 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <!-- 좌측: 아날로그 시계 -->
+          <div class="flex flex-col items-center">
+            <div class="relative w-full max-w-[320px] aspect-square">
+              <svg id="explore-clock-svg" viewBox="0 0 320 320" class="clock-svg w-full h-full drop-shadow-md"></svg>
+            </div>
+            <p class="mt-2 text-xs sm:text-sm text-stone-500 font-medium text-center">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#1D4ED8] mr-1"></span><strong class="text-[#1D4ED8]">파란 짧은 바늘(시침)</strong> ·
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#EA580C] ml-1.5 mr-1"></span><strong class="text-[#EA580C]">주황 긴 바늘(분침)</strong>을 돌려 보세요!
+            </p>
+          </div>
+
+          <!-- 우측: 디지털 읽기 + 시간 조절 버튼 -->
+          <div class="flex flex-col gap-4">
+            <!-- 디지털 & 한글 읽기 카드 -->
+            <div class="bg-[#FFFDF7] rounded-3xl border-2 border-[#EADBC2] p-4 sm:p-5 text-center shadow-xs">
+              <div class="flex items-center justify-center gap-2 mb-2">
+                <button type="button" id="btn-ampm-toggle"
+                  class="btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-indigo-100 text-indigo-800 border border-indigo-300">
+                  오전
+                </button>
+                <span class="text-xs text-stone-400 font-bold">(눌러서 오전/오후 전환)</span>
+              </div>
+              <div id="explore-digital-time" class="font-jua text-4xl sm:text-5xl text-[#3D2516] tracking-wider">
+                03 : 00
+              </div>
+              <div id="explore-korean-time" class="font-jua text-xl sm:text-2xl text-[#EA580C] mt-2">
+                세 시 정각
+              </div>
+              <div id="explore-extra-hint" class="text-xs sm:text-sm font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 mt-3 inline-block">
+                짧은 바늘은 3, 긴 바늘은 12를 가리켜요!
+              </div>
+            </div>
+
+            <!-- 시간 이동 버튼 -->
+            <div class="bg-[#FAF3E3] rounded-2xl border border-[#E5D2B5] p-3.5">
+              <div class="text-xs font-bold text-stone-600 mb-2 text-center">버튼으로 시간 움직이기</div>
+              <div class="grid grid-cols-4 gap-1.5 sm:gap-2 mb-2">
+                <button type="button" data-delta="-60" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white border border-[#E5D2B5] text-stone-700 hover:bg-amber-50">-1시간</button>
+                <button type="button" data-delta="-30" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white border border-[#E5D2B5] text-stone-700 hover:bg-amber-50">-30분</button>
+                <button type="button" data-delta="-5" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white border border-[#E5D2B5] text-stone-700 hover:bg-amber-50">-5분</button>
+                <button type="button" data-delta="-1" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-white border border-[#E5D2B5] text-stone-700 hover:bg-amber-50">-1분</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+                <button type="button" data-delta="1" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-b-2 border-amber-700">+1분</button>
+                <button type="button" data-delta="5" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-b-2 border-amber-700">+5분</button>
+                <button type="button" data-delta="30" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-b-2 border-amber-700">+30분</button>
+                <button type="button" data-delta="60" class="delta-btn btn-3d py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-b-2 border-amber-700">+1시간</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         탭 2: 시간 계산 (몇 분 전 · 몇 분 후)
+         ============================================================ -->
+    <section id="tab-calc" class="tab-panel hidden">
+      <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-amber-100">
+          <div>
+            <h2 class="font-jua text-lg sm:text-xl text-[#5D331A]">⏳ 몇 분 전 · 몇 분 후 시간 계산하기</h2>
+            <p class="text-xs text-stone-500">출발 시각에서 시간이 흐르면 시계 바늘이 어떻게 움직이는지 비교해 봐요!</p>
+          </div>
+          <button type="button" id="btn-calc-random"
+            class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-b-2 border-amber-700">
+            🎲 새 문제 만들기
+          </button>
+        </div>
+
+        <!-- 이야기 문제 배너 -->
+        <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 sm:p-4 mb-5 text-center">
+          <div id="calc-story-text" class="font-jua text-base sm:text-xl text-[#5D331A] leading-relaxed">
+            오후 2시 20분에 수업을 시작해서 40분 동안 공부했어요. 끝난 시각은 몇 시 몇 분일까요?
+          </div>
+        </div>
+
+        <!-- 두 시계 비교 (출발 시계 -> 도착 시계) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center mb-5">
+          <!-- 출발 시계 -->
+          <div class="bg-[#FFFDF7] rounded-2xl border-2 border-[#EADBC2] p-3.5 flex flex-col items-center">
+            <span class="font-jua text-sm px-3 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-300 mb-2">
+              1️⃣ 시작 시각
+            </span>
+            <div class="w-full max-w-[230px] aspect-square">
+              <svg id="calc-start-svg" viewBox="0 0 320 320" class="w-full h-full"></svg>
+            </div>
+            <div id="calc-start-label" class="font-jua text-xl text-[#1D4ED8] mt-1">오후 2시 20분</div>
+          </div>
+
+          <!-- 도착 시계 (직접 맞추기 또는 정답 확인) -->
+          <div class="bg-[#FFFDF7] rounded-2xl border-2 border-amber-300 p-3.5 flex flex-col items-center">
+            <span class="font-jua text-sm px-3 py-1 rounded-full bg-orange-100 text-orange-800 border border-orange-300 mb-2">
+              2️⃣ 끝난 시각 (바늘을 돌려 맞춰 보세요!)
+            </span>
+            <div class="w-full max-w-[230px] aspect-square">
+              <svg id="calc-target-svg" viewBox="0 0 320 320" class="clock-svg w-full h-full"></svg>
+            </div>
+            <div id="calc-target-label" class="font-jua text-xl text-[#EA580C] mt-1">오후 2시 20분</div>
+          </div>
+        </div>
+
+        <!-- 경과 시간 빠른 버튼 & 정답 확인 -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" data-calc-delta="-10" class="calc-delta-btn btn-3d px-3 py-2 rounded-xl font-jua text-sm bg-white border border-[#E5D2B5]">-10분</button>
+          <button type="button" data-calc-delta="-5" class="calc-delta-btn btn-3d px-3 py-2 rounded-xl font-jua text-sm bg-white border border-[#E5D2B5]">-5분</button>
+          <button type="button" data-calc-delta="5" class="calc-delta-btn btn-3d px-3 py-2 rounded-xl font-jua text-sm bg-amber-100 border border-amber-300 text-[#5D331A]">+5분</button>
+          <button type="button" data-calc-delta="10" class="calc-delta-btn btn-3d px-3 py-2 rounded-xl font-jua text-sm bg-amber-100 border border-amber-300 text-[#5D331A]">+10분</button>
+          <button type="button" data-calc-delta="30" class="calc-delta-btn btn-3d px-3 py-2 rounded-xl font-jua text-sm bg-amber-100 border border-amber-300 text-[#5D331A]">+30분</button>
+          <button type="button" id="btn-calc-check"
+            class="btn-3d px-5 py-2 rounded-xl font-jua text-base bg-emerald-500 text-white border-b-2 border-emerald-700 shadow-sm ml-1">
+            ✅ 정답 확인!
+          </button>
+        </div>
+
+        <div id="calc-feedback" class="mt-3 text-center font-jua text-base sm:text-lg min-h-[28px]"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         탭 3: 시계 퀴즈 (10문항)
+         ============================================================ -->
+    <section id="tab-quiz" class="tab-panel hidden">
+      <div class="bg-white rounded-3xl border-2 border-[#E6D5B8] shadow-md p-4 sm:p-6 max-w-3xl mx-auto">
+        <!-- 퀴즈 시작 전 / 난이도 선택 -->
+        <div id="quiz-start-view" class="text-center py-4">
+          <div class="text-4xl mb-2">🎯</div>
+          <h2 class="font-jua text-2xl text-[#5D331A] mb-1">시계 박사 10문제 도전!</h2>
+          <p class="text-xs sm:text-sm text-stone-500 mb-5">학년을 고르면 딱 맞는 시계 문제가 10개 출제돼요.</p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto mb-4">
+            <button type="button" data-level="1"
+              class="quiz-start-btn btn-3d bg-emerald-50 hover:bg-emerald-100 border-2 border-emerald-300 rounded-2xl p-4 text-center">
+              <div class="font-jua text-lg text-emerald-800">🌱 초등 1학년</div>
+              <div class="text-xs text-emerald-700 mt-1">정각 · 30분 읽기</div>
+            </button>
+            <button type="button" data-level="2"
+              class="quiz-start-btn btn-3d bg-amber-50 hover:bg-amber-100 border-2 border-amber-300 rounded-2xl p-4 text-center">
+              <div class="font-jua text-lg text-amber-800">🌿 초등 2학년</div>
+              <div class="text-xs text-amber-700 mt-1">5분 · 1분 단위 읽기</div>
+            </button>
+            <button type="button" data-level="3"
+              class="quiz-start-btn btn-3d bg-sky-50 hover:bg-sky-100 border-2 border-sky-300 rounded-2xl p-4 text-center">
+              <div class="font-jua text-lg text-sky-800">🌳 초등 3학년</div>
+              <div class="text-xs text-sky-700 mt-1">몇 분 전·후 계산</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 퀴즈 진행 화면 -->
+        <div id="quiz-play-view" class="hidden">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-amber-100">
+            <span id="quiz-progress-badge" class="font-jua text-sm sm:text-base px-3.5 py-1 rounded-full bg-amber-100 text-[#5D331A] border border-amber-300">
+              문제 1 / 10
+            </span>
+            <span id="quiz-score-badge" class="font-jua text-sm sm:text-base px-3.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+              점수: 0점
+            </span>
+            <button type="button" id="btn-quiz-quit" class="text-xs font-bold text-stone-500 hover:text-stone-800 underline">
+              난이도 다시 고르기
+            </button>
+          </div>
+
+          <h3 id="quiz-question-text" class="font-jua text-lg sm:text-2xl text-center text-[#3D2516] mb-4">
+            시계가 가리키는 시각은 몇 시 몇 분일까요?
+          </h3>
+
+          <div class="flex flex-col items-center mb-4">
+            <div class="w-full max-w-[260px] aspect-square">
+              <svg id="quiz-clock-svg" viewBox="0 0 320 320" class="w-full h-full"></svg>
+            </div>
+          </div>
+
+          <!-- 4지선다 보기 -->
+          <div id="quiz-options-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3 max-w-lg mx-auto"></div>
+
+          <div id="quiz-feedback" class="mt-4 text-center font-jua text-base sm:text-lg min-h-[28px]"></div>
+        </div>
+
+        <!-- 퀴즈 결과 화면 -->
+        <div id="quiz-result-view" class="hidden text-center py-6 pop-in">
+          <div class="text-5xl mb-3">🏆</div>
+          <h3 class="font-jua text-2xl sm:text-3xl text-[#5D331A] mb-2">참 잘했어요!</h3>
+          <p id="quiz-final-score" class="font-jua text-xl text-amber-600 mb-4">10문제 중 9문제 정답! (90점)</p>
+          <button type="button" id="btn-quiz-retry"
+            class="btn-3d px-6 py-3 rounded-2xl font-jua text-lg bg-amber-500 text-white border-b-4 border-amber-700 shadow">
+            🔄 다시 도전하기
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ============================================================
+    // Web Audio API 효과음
+    // ============================================================
+    const soundCtrl = {
+      enabled: true,
+      ctx: null,
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+      playTick() {
+        if (!this.enabled) return;
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.035);
+      },
+      playCorrect() {
+        if (!this.enabled) return;
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const now = ctx.currentTime + i * 0.09;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        });
+      },
+      playWrong() {
+        if (!this.enabled) return;
+        const ctx = this.ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      }
+    };
+
+    // ============================================================
+    // 상태 & 한글 시각 변환 유틸
+    // ============================================================
+    const HOUR_WORDS = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열', '열한', '열두'];
+
+    const appState = {
+      // 탐색 탭: 분 단위 총합 (0 ~ 1439, 기본 15:00 -> 오후 3시)
+      exploreTotalMins: 9 * 60, // 오전 9시
+      gradeMode: 2, // 1: 정각·30분, 2: 1분·5분
+      showMinuteHints: true,
+
+      // 계산 탭
+      calcStartTotalMins: 14 * 60 + 20, // 오후 2시 20분
+      calcDeltaMins: 40,
+      calcUserTotalMins: 14 * 60 + 20,
+
+      // 퀴즈 탭
+      quizLevel: 1,
+      quizQuestions: [],
+      quizIdx: 0,
+      quizScore: 0,
+      quizLocked: false
+    };
+
+    function splitMins(totalMins) {
+      const norm = ((totalMins % 1440) + 1440) % 1440;
+      const h24 = Math.floor(norm / 60);
+      const m = norm % 60;
+      const isPm = h24 >= 12;
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return { norm, h24, h12, m, isPm };
+    }
+
+    function formatKoreanRead(totalMins, includeAmPm = false) {
+      const { h12, m, isPm } = splitMins(totalMins);
+      const prefix = includeAmPm ? (isPm ? '오후 ' : '오전 ') : '';
+      const hWord = HOUR_WORDS[h12];
+      if (m === 0) return `${prefix}${hWord} 시 정각`;
+      if (m === 30) return `${prefix}${hWord} 시 30분 (반)`;
+      return `${prefix}${hWord} 시 ${m}분`;
+    }
+
+    function formatSimpleKorean(totalMins, includeAmPm = true) {
+      const { h12, m, isPm } = splitMins(totalMins);
+      const prefix = includeAmPm ? (isPm ? '오후 ' : '오전 ') : '';
+      if (m === 0) return `${prefix}${h12}시 정각`;
+      return `${prefix}${h12}시 ${m}분`;
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    // ============================================================
+    // SVG 아날로그 시계 렌더러 & 드래그 바인더
+    // ============================================================
+    function renderAnalogClock(svgEl, totalMins, options = {}) {
+      const { showMinuteHints = true, interactive = false } = options;
+      const { h12, m } = splitMins(totalMins);
+
+      const minAngle = m * 6;
+      const hourAngle = (h12 % 12) * 30 + m * 0.5;
+
+      let html = `
+        <!-- 외곽 베젤 -->
+        <circle cx="160" cy="160" r="150" fill="#FDE68A" stroke="#D97706" stroke-width="4" />
+        <circle cx="160" cy="160" r="136" fill="#FFFDF7" stroke="#EADBC2" stroke-width="2" />
+      `;
+
+      // 60개 분 눈금
+      for (let i = 0; i < 60; i++) {
+        const angle = (i * 6 - 90) * (Math.PI / 180);
+        const isMajor = i % 5 === 0;
+        const r1 = isMajor ? 120 : 126;
+        const r2 = 132;
+        const x1 = 160 + r1 * Math.cos(angle);
+        const y1 = 160 + r1 * Math.sin(angle);
+        const x2 = 160 + r2 * Math.cos(angle);
+        const y2 = 160 + r2 * Math.sin(angle);
+        html += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"
+          stroke="${isMajor ? '#78350F' : '#CBD5E1'}" stroke-width="${isMajor ? 3 : 1.5}" stroke-linecap="round" />`;
+      }
+
+      // 5분 단위 바깥 숫자 힌트 (0, 5, 10 ... 55)
+      if (showMinuteHints) {
+        for (let i = 0; i < 12; i++) {
+          const minVal = i * 5;
+          const angle = (i * 30 - 90) * (Math.PI / 180);
+          const x = 160 + 143 * Math.cos(angle);
+          const y = 160 + 143 * Math.sin(angle);
+          html += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-family="Jua" font-size="11" fill="#B45309">${minVal}</text>`;
+        }
+      }
+
+      // 1~12 시 숫자
+      for (let num = 1; num <= 12; num++) {
+        const angle = (num * 30 - 90) * (Math.PI / 180);
+        const x = 160 + 99 * Math.cos(angle);
+        const y = 160 + 99 * Math.sin(angle);
+        html += `<text x="${x.toFixed(1)}" y="${(y + 7).toFixed(1)}" text-anchor="middle" font-family="Jua" font-size="22" fill="#3D2516">${num}</text>`;
+      }
+
+      // 시침 (파란 짧은 바늘)
+      html += `
+        <g transform="rotate(${hourAngle} 160 160)">
+          <line x1="160" y1="168" x2="160" y2="86" stroke="#1D4ED8" stroke-width="9" stroke-linecap="round" />
+        </g>
+      `;
+
+      // 분침 (주황 긴 바늘)
+      html += `
+        <g transform="rotate(${minAngle} 160 160)">
+          <line x1="160" y1="172" x2="160" y2="48" stroke="#EA580C" stroke-width="6" stroke-linecap="round" />
+          ${interactive ? '<circle cx="160" cy="52" r="11" fill="#EA580C" fill-opacity="0.22" stroke="#EA580C" stroke-width="2" />' : ''}
+        </g>
+      `;
+
+      // 중심 핀
+      html += `<circle cx="160" cy="160" r="8" fill="#3D2516" stroke="#FFFDF7" stroke-width="2.5" />`;
+
+      svgEl.innerHTML = html;
+    }
+
+    function attachClockDrag(svgEl, getTotalMins, setTotalMins, getStepMode) {
+      let dragging = false;
+      let lastMinute = null;
+
+      function pointerToMinute(e) {
+        const rect = svgEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
+        let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+        if (deg < 0) deg += 360;
+        let rawMin = Math.round(deg / 6) % 60;
+        if (getStepMode && getStepMode() === 1) {
+          // 1학년 모드: 정각(0) 또는 30분으로 스냅
+          rawMin = rawMin >= 15 && rawMin < 45 ? 30 : 0;
+        }
+        return rawMin;
+      }
+
+      svgEl.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        svgEl.setPointerCapture(e.pointerId);
+        const cur = splitMins(getTotalMins());
+        lastMinute = cur.m;
+        const newMin = pointerToMinute(e);
+        applyMinChange(newMin);
+      });
+
+      svgEl.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const newMin = pointerToMinute(e);
+        if (newMin !== lastMinute) {
+          applyMinChange(newMin);
+        }
+      });
+
+      const stopDrag = () => {
+        dragging = false;
+        lastMinute = null;
+      };
+      svgEl.addEventListener('pointerup', stopDrag);
+      svgEl.addEventListener('pointercancel', stopDrag);
+
+      function applyMinChange(newMin) {
+        const curTotal = getTotalMins();
+        if (lastMinute === null) lastMinute = curTotal % 60;
+        let diff = newMin - lastMinute;
+        if (diff < -30) diff += 60;
+        else if (diff > 30) diff -= 60;
+        lastMinute = newMin;
+        if (diff !== 0) {
+          soundCtrl.playTick();
+          setTotalMins(curTotal + diff);
+        }
+      }
+    }
+
+    // ============================================================
+    // 탭 1: 자유 탐색 업데이트
+    // ============================================================
+    function updateExploreUI() {
+      const svg = document.getElementById('explore-clock-svg');
+      renderAnalogClock(svg, appState.exploreTotalMins, {
+        showMinuteHints: appState.showMinuteHints,
+        interactive: true
+      });
+
+      const { h12, m, isPm } = splitMins(appState.exploreTotalMins);
+      document.getElementById('btn-ampm-toggle').textContent = isPm ? '오후' : '오전';
+      document.getElementById('explore-digital-time').textContent = `${pad2(h12)} : ${pad2(m)}`;
+      document.getElementById('explore-korean-time').textContent = formatKoreanRead(appState.exploreTotalMins);
+
+      let hint = `짧은 바늘은 ${h12} 쪽을, 긴 바늘은 ${m === 0 ? '12' : m % 5 === 0 ? m / 5 : `${m}분`} 눈금을 가리켜요!`;
+      if (m >= 45) {
+        const nextH = (h12 % 12) + 1;
+        hint = `곧 ${nextH}시가 돼요! (${nextH}시 ${60 - m}분 전)`;
+      }
+      document.getElementById('explore-extra-hint').textContent = hint;
+    }
+
+    // ============================================================
+    // 탭 2: 시간 계산
+    // ============================================================
+    const CALC_SCENARIOS = [
+      (s, d) => `${formatSimpleKorean(s)}에 수업을 시작해서 ${d}분 동안 공부했어요. 끝난 시각은?`,
+      (s, d) => `${formatSimpleKorean(s)}에 버스를 타고 ${d}분 뒤에 내렸어요. 내린 시각은?`,
+      (s, d) => `${formatSimpleKorean(s)}에 빵을 굽기 시작해 ${d}분 뒤에 꺼냈어요. 꺼낸 시각은?`,
+      (s, d) => `${formatSimpleKorean(s)}에서 ${Math.abs(d)}분 전은 몇 시 몇 분일까요?`
+    ];
+
+    function generateCalcProblem() {
+      const hours = [9, 10, 11, 13, 14, 15, 16];
+      const mins = [0, 10, 15, 20, 25, 30, 40, 45, 50];
+      const h = hours[Math.floor(Math.random() * hours.length)];
+      const m = mins[Math.floor(Math.random() * mins.length)];
+      const start = h * 60 + m;
+
+      const deltas = [15, 20, 25, 30, 40, 45, 50, -15, -20, -30];
+      const d = deltas[Math.floor(Math.random() * deltas.length)];
+
+      appState.calcStartTotalMins = start;
+      appState.calcDeltaMins = d;
+      appState.calcUserTotalMins = start;
+
+      const story = d > 0
+        ? CALC_SCENARIOS[Math.floor(Math.random() * 3)](start, d)
+        : CALC_SCENARIOS[3](start, d);
+      document.getElementById('calc-story-text').textContent = story;
+      document.getElementById('calc-feedback').textContent = '';
+      updateCalcUI();
+    }
+
+    function updateCalcUI() {
+      renderAnalogClock(document.getElementById('calc-start-svg'), appState.calcStartTotalMins, {
+        showMinuteHints: true,
+        interactive: false
+      });
+      renderAnalogClock(document.getElementById('calc-target-svg'), appState.calcUserTotalMins, {
+        showMinuteHints: true,
+        interactive: true
+      });
+      document.getElementById('calc-start-label').textContent = formatSimpleKorean(appState.calcStartTotalMins);
+      document.getElementById('calc-target-label').textContent = formatSimpleKorean(appState.calcUserTotalMins);
+    }
+
+    // ============================================================
+    // 탭 3: 시계 퀴즈
+    // ============================================================
+    function startQuiz(level) {
+      appState.quizLevel = level;
+      appState.quizIdx = 0;
+      appState.quizScore = 0;
+      appState.quizLocked = false;
+      appState.quizQuestions = [];
+
+      for (let i = 0; i < 10; i++) {
+        let h = Math.floor(Math.random() * 12) + 1;
+        let m = 0;
+        let delta = 0;
+
+        if (level === 1) {
+          m = Math.random() < 0.5 ? 0 : 30;
+        } else if (level === 2) {
+          m = Math.random() < 0.7 ? Math.floor(Math.random() * 12) * 5 : Math.floor(Math.random() * 60);
+        } else {
+          m = Math.floor(Math.random() * 12) * 5;
+          const ds = [10, 15, 20, 30, 40, -15, -20];
+          delta = ds[Math.floor(Math.random() * ds.length)];
+        }
+
+        const baseMins = (h % 12) * 60 + m;
+        const answerMins = ((baseMins + delta) % 720 + 720) % 720;
+
+        // 오답 보기 3개 생성
+        const optionSet = new Set([answerMins]);
+        const offsets = level === 1 ? [30, 60, -30, 90, -60] : [5, -5, 10, -10, 15, 30, 60];
+        while (optionSet.size < 4) {
+          const off = offsets[Math.floor(Math.random() * offsets.length)];
+          const cand = ((answerMins + off) % 720 + 720) % 720;
+          optionSet.add(cand);
+        }
+        const options = [...optionSet].sort(() => Math.random() - 0.5);
+
+        appState.quizQuestions.push({
+          showMins: baseMins,
+          delta,
+          answerMins,
+          options
+        });
+      }
+
+      document.getElementById('quiz-start-view').classList.add('hidden');
+      document.getElementById('quiz-result-view').classList.add('hidden');
+      document.getElementById('quiz-play-view').classList.remove('hidden');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      appState.quizLocked = false;
+      const q = appState.quizQuestions[appState.quizIdx];
+      document.getElementById('quiz-progress-badge').textContent = `문제 ${appState.quizIdx + 1} / 10`;
+      document.getElementById('quiz-score-badge').textContent = `점수: ${appState.quizScore * 10}점`;
+      document.getElementById('quiz-feedback').textContent = '';
+
+      if (q.delta === 0) {
+        document.getElementById('quiz-question-text').textContent = '시계가 가리키는 시각은 몇 시 몇 분일까요?';
+      } else if (q.delta > 0) {
+        document.getElementById('quiz-question-text').textContent = `지금 시계에서 ${q.delta}분 뒤는 몇 시 몇 분일까요?`;
+      } else {
+        document.getElementById('quiz-question-text').textContent = `지금 시계에서 ${Math.abs(q.delta)}분 전은 몇 시 몇 분일까요?`;
+      }
+
+      renderAnalogClock(document.getElementById('quiz-clock-svg'), q.showMins, {
+        showMinuteHints: appState.quizLevel !== 2,
+        interactive: false
+      });
+
+      const grid = document.getElementById('quiz-options-grid');
+      grid.innerHTML = q.options.map((optMins) => `
+        <button type="button" data-opt="${optMins}"
+          class="quiz-opt-btn btn-3d py-3.5 px-3 rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] hover:bg-amber-50 font-jua text-lg sm:text-xl text-[#5D331A] shadow-xs">
+          ${formatSimpleKorean(optMins, false)}
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (appState.quizLocked) return;
+          appState.quizLocked = true;
+          const picked = Number(btn.dataset.opt);
+          const fb = document.getElementById('quiz-feedback');
+          if (picked === q.answerMins) {
+            appState.quizScore += 1;
+            soundCtrl.playCorrect();
+            btn.className = 'quiz-opt-btn py-3.5 px-3 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-jua text-lg sm:text-xl text-emerald-900';
+            fb.textContent = '정답이에요! 🎉';
+            fb.className = 'mt-4 text-center font-jua text-lg text-emerald-700';
+          } else {
+            soundCtrl.playWrong();
+            btn.className = 'quiz-opt-btn shake-anim py-3.5 px-3 rounded-2xl border-2 border-rose-500 bg-rose-100 font-jua text-lg sm:text-xl text-rose-900';
+            const correctBtn = grid.querySelector(`[data-opt="${q.answerMins}"]`);
+            if (correctBtn) {
+              correctBtn.className = 'quiz-opt-btn py-3.5 px-3 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-jua text-lg sm:text-xl text-emerald-900';
+            }
+            fb.textContent = `아쉬워요! 정답은 '${formatSimpleKorean(q.answerMins, false)}'이에요.`;
+            fb.className = 'mt-4 text-center font-jua text-lg text-rose-700';
+          }
+
+          setTimeout(() => {
+            appState.quizIdx += 1;
+            if (appState.quizIdx >= 10) {
+              document.getElementById('quiz-play-view').classList.add('hidden');
+              document.getElementById('quiz-result-view').classList.remove('hidden');
+              document.getElementById('quiz-final-score').textContent =
+                `10문제 중 ${appState.quizScore}문제 정답! (${appState.quizScore * 10}점)`;
+            } else {
+              renderQuizQuestion();
+            }
+          }, 1100);
+        });
+      });
+    }
+
+    // ============================================================
+    // 초기화 및 이벤트 연결
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // 탭 전환
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.className = b === btn
+              ? 'tab-btn font-jua text-xs sm:text-base py-2 px-2 rounded-xl bg-white text-[#5D331A] shadow-sm border border-amber-300 transition'
+              : 'tab-btn font-jua text-xs sm:text-base py-2 px-2 rounded-xl text-stone-600 hover:bg-white/60 transition';
+          });
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+          document.getElementById(`tab-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // 소리 토글
+      document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
+        soundCtrl.enabled = !soundCtrl.enabled;
+        e.currentTarget.textContent = soundCtrl.enabled ? '🔊 소리 ON' : '🔇 소리 OFF';
+        e.currentTarget.className = soundCtrl.enabled
+          ? 'btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-emerald-500 text-white border-b-2 border-emerald-700 shadow-xs'
+          : 'btn-3d px-3 py-1.5 rounded-xl font-jua text-xs sm:text-sm bg-stone-400 text-white border-b-2 border-stone-600 shadow-xs';
+      });
+
+      // 학년 모드 토글
+      document.getElementById('btn-grade-1').addEventListener('click', () => {
+        appState.gradeMode = 1;
+        document.getElementById('btn-grade-1').className = 'grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-500 text-white border border-amber-600 shadow-xs';
+        document.getElementById('btn-grade-2').className = 'grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-100 text-[#5D331A] border border-amber-300';
+        const cur = splitMins(appState.exploreTotalMins);
+        appState.exploreTotalMins = cur.h24 * 60 + (cur.m >= 15 && cur.m < 45 ? 30 : 0);
+        updateExploreUI();
+      });
+
+      document.getElementById('btn-grade-2').addEventListener('click', () => {
+        appState.gradeMode = 2;
+        document.getElementById('btn-grade-2').className = 'grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-500 text-white border border-amber-600 shadow-xs';
+        document.getElementById('btn-grade-1').className = 'grade-mode-btn btn-3d px-3 py-1 rounded-full text-xs sm:text-sm font-jua bg-amber-100 text-[#5D331A] border border-amber-300';
+      });
+
+      // 5분 눈금 토글
+      document.getElementById('chk-minute-hints').addEventListener('change', (e) => {
+        appState.showMinuteHints = e.target.checked;
+        updateExploreUI();
+      });
+
+      // 지금 시각
+      document.getElementById('btn-explore-now').addEventListener('click', () => {
+        const now = new Date();
+        appState.exploreTotalMins = now.getHours() * 60 + now.getMinutes();
+        soundCtrl.playTick();
+        updateExploreUI();
+      });
+
+      // 오전/오후 토글
+      document.getElementById('btn-ampm-toggle').addEventListener('click', () => {
+        appState.exploreTotalMins = (appState.exploreTotalMins + 720) % 1440;
+        soundCtrl.playTick();
+        updateExploreUI();
+      });
+
+      // 자유 탐색 +/- 버튼
+      document.querySelectorAll('.delta-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.dataset.delta);
+          appState.exploreTotalMins = ((appState.exploreTotalMins + d) % 1440 + 1440) % 1440;
+          soundCtrl.playTick();
+          updateExploreUI();
+        });
+      });
+
+      // 자유 탐색 시계 드래그
+      attachClockDrag(
+        document.getElementById('explore-clock-svg'),
+        () => appState.exploreTotalMins,
+        (val) => {
+          appState.exploreTotalMins = ((val % 1440) + 1440) % 1440;
+          updateExploreUI();
+        },
+        () => appState.gradeMode
+      );
+
+      // 시간 계산 탭 드래그 & 버튼
+      attachClockDrag(
+        document.getElementById('calc-target-svg'),
+        () => appState.calcUserTotalMins,
+        (val) => {
+          appState.calcUserTotalMins = ((val % 1440) + 1440) % 1440;
+          updateCalcUI();
+        }
+      );
+
+      document.querySelectorAll('.calc-delta-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const d = Number(btn.dataset.calcDelta);
+          appState.calcUserTotalMins = ((appState.calcUserTotalMins + d) % 1440 + 1440) % 1440;
+          soundCtrl.playTick();
+          updateCalcUI();
+        });
+      });
+
+      document.getElementById('btn-calc-random').addEventListener('click', generateCalcProblem);
+
+      document.getElementById('btn-calc-check').addEventListener('click', () => {
+        const expected = ((appState.calcStartTotalMins + appState.calcDeltaMins) % 1440 + 1440) % 1440;
+        const userMod = appState.calcUserTotalMins % 720;
+        const expMod = expected % 720;
+        const fb = document.getElementById('calc-feedback');
+        if (userMod === expMod) {
+          soundCtrl.playCorrect();
+          fb.textContent = `정답이에요! 🎉 (${formatSimpleKorean(expected)})`;
+          fb.className = 'mt-3 text-center font-jua text-base sm:text-lg text-emerald-700';
+        } else {
+          soundCtrl.playWrong();
+          fb.textContent = `다시 한 번 계산해 볼까요? 현재 맞춘 시각은 ${formatSimpleKorean(appState.calcUserTotalMins, false)}이에요.`;
+          fb.className = 'mt-3 text-center font-jua text-base sm:text-lg text-rose-700';
+        }
+      });
+
+      // 퀴즈 버튼
+      document.querySelectorAll('.quiz-start-btn').forEach((btn) => {
+        btn.addEventListener('click', () => startQuiz(Number(btn.dataset.level)));
+      });
+      document.getElementById('btn-quiz-quit').addEventListener('click', () => {
+        document.getElementById('quiz-play-view').classList.add('hidden');
+        document.getElementById('quiz-result-view').classList.add('hidden');
+        document.getElementById('quiz-start-view').classList.remove('hidden');
+      });
+      document.getElementById('btn-quiz-retry').addEventListener('click', () => {
+        document.getElementById('quiz-result-view').classList.add('hidden');
+        document.getElementById('quiz-start-view').classList.remove('hidden');
+      });
+
+      updateExploreUI();
+      generateCalcProblem();
+    });
+  </script>
+</body>
+</html>
