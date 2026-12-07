@@ -79,7 +79,7 @@
 
         <!-- 우상단: 범례 -->
         <div class="absolute top-2.5 right-2.5 pointer-events-none bg-white/90 border border-[#cbd5e1] rounded-xl px-2.5 py-1.5 text-[10px] font-bold text-[#0f172a] space-y-0.5 shadow">
-          <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span> 무게중심</div>
+          <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span> 중심축(엉덩이)</div>
           <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span> 체중·반발력</div>
           <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10b981]"></span> 추진 가속</div>
         </div>
@@ -114,7 +114,7 @@
           <div class="flex items-center justify-between gap-3 text-[11px] font-bold">
             <div class="flex-1">
               <div class="flex justify-between text-[#9a3412] mb-1">
-                <span>📐 중심축 위치 <b id="cutter-angle-val">+22° (뒤로 기울임)</b></span>
+                <span>📐 중심축(엉덩이) <b id="cutter-angle-val">+22° (뒤로 기울임)</b></span>
                 <span id="cutter-dir-val" class="text-[#059669]">🚀 앞으로 전진!</span>
               </div>
               <div class="w-full h-2.5 bg-[#e2e8f0] rounded-full overflow-hidden relative">
@@ -163,7 +163,7 @@
 
         <div class="bg-[#fff7ed] border border-[#fdba74] rounded-2xl p-2.5 space-y-2">
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-bold text-[#9a3412] shrink-0">중심축 각도</span>
+            <span class="text-[11px] font-bold text-[#9a3412] shrink-0">중심축(엉덩이) 각도</span>
             <input id="cutter-tilt-slider" type="range" min="-30" max="30" value="22" class="w-full accent-[#ea580c]" />
             <span id="cutter-tilt-pct" class="text-[11px] font-bold text-[#9a3412] w-10 text-right">+22°</span>
           </div>
@@ -841,6 +841,33 @@
     );
     pressSphere.position.y = 1.16;
     handlePivot.add(pressSphere);
+
+    // 3D '중심축 (엉덩이)' 이름표 Sprite
+    function makeHipLabelSprite(text, bg, fg) {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 84;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 308, 72, 20);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 34px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 160, 44);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(1.15, 0.30, 1);
+      return sp;
+    }
+    const hipLabel = makeHipLabelSprite('중심축 (엉덩이)', '#dc2626', '#ffffff');
+    hipLabel.position.set(0, 1.44, 0);
+    handlePivot.add(hipLabel);
 
     // 수직 가압 화살표 (위에서 아래로 누르는 힘 F)
     const pressArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1.5, 0), 0.7, 0xf59e0b, 0.16, 0.12);
