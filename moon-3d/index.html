@@ -416,7 +416,7 @@
       const mz = Math.sin(rad) * ORBIT_R;
 
       // 평소엔 5° 기울어진 궤도 느낌 (일식/월식 모드일 땐 정확히 0)
-      const tiltY = eclipseMode === 'none' ? Math.sin(rad) * 0.36 : 0;
+      const tiltY = eclipseMode === 'none' ? Math.cos(rad) * 0.42 : 0;
       moon.position.set(mx, tiltY, mz);
       moon.lookAt(0, 0, 0); // 동주기 자전 (달은 항상 같은 면이 지구를 향함)
 
@@ -425,8 +425,8 @@
 
       // 일식/월식 판정 및 붉은 블러드 문 연출
       const badge = document.getElementById('eclipseBadge');
-      const isSolar = eclipseMode === 'solar' || (eclipseMode !== 'lunar' && (orbitDeg <= 4 || orbitDeg >= 356) && Math.abs(tiltY) < 0.08);
-      const isLunar = eclipseMode === 'lunar' || (eclipseMode !== 'solar' && Math.abs(orbitDeg - 180) <= 5 && Math.abs(tiltY) < 0.08);
+      const isSolar = eclipseMode === 'solar';
+      const isLunar = eclipseMode === 'lunar';
 
       if (isLunar) {
         moonMat.emissive.setHex(0x7f1d1d);
@@ -444,7 +444,7 @@
         badge.classList.add('hidden');
       }
 
-      orbitLine.rotation.z = eclipseMode === 'none' ? 0.085 : 0;
+      orbitLine.rotation.z = eclipseMode === 'none' ? -0.10 : 0;
       earthShadowCone.visible = true;
       moonShadowCone.visible = (orbitDeg < 75 || orbitDeg > 285 || eclipseMode === 'solar');
 
@@ -557,12 +557,12 @@
         if (waxing) {
           // 오른쪽 반원
           sctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
-          // 안쪽 경계 타원
-          sctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k < 0);
+          // 안쪽 경계 타원 (k > 0: 초승달, k < 0: 상현~보름)
+          sctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
         } else {
           // 왼쪽 반원
           sctx.arc(cx, cy, r, Math.PI / 2, -Math.PI / 2, false);
-          sctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k < 0);
+          sctx.ellipse(cx, cy, Math.abs(k) * r, r, 0, -Math.PI / 2, Math.PI / 2, k > 0);
         }
         sctx.closePath();
         sctx.clip();
