@@ -1521,8 +1521,19 @@
     // =========================================================================
     // 2. 라운드별 게임배정 화면 (T1~T5 탁구대 + 네트 + 대기/심판)
     // =========================================================================
+    function getAppliedDateLabel() {
+      const ym = state.absentPlanYm;
+      ensureMonthData(ym);
+      const dates = getMWFDatesForMonth(ym);
+      const selectedDateObj = dates.find(d => d.dateStr === state.absentPlanSelectedDate);
+      return selectedDateObj
+        ? `${parseInt(ym.slice(5), 10)}월 ${selectedDateObj.shortLabel}`
+        : state.absentPlanSelectedDate;
+    }
+
     function renderMatchScreen() {
       if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
+      const appliedDateLabel = getAppliedDateLabel();
       const rObj = state.rounds[state.currentRound - 1] || { round: state.currentRound, tables: [], waiting: [] };
       const activeMembers = state.members.filter(m => m.name);
       const fullAbsentList = activeMembers.filter(m => !m.present);
@@ -1536,7 +1547,7 @@
         <div class="flex-1 flex flex-col animate-fade-in">
           ${renderSubHeader(
             `게임배정 · ${state.currentRound}라운드`,
-            `${state.matchType === 'doubles' ? '복식 2:2' : '단식 1:1'} · ${state.tableCount}탁구대 순환`,
+            `${state.matchType === 'doubles' ? '복식 2:2' : '단식 1:1'} · ${state.tableCount}탁구대 · 📅 ${appliedDateLabel}`,
             renderShareButtonHtml('matchCaptureArea', `우일신 탁구클럽 ${state.currentRound}라운드 대진표`)
           )}
 
@@ -1564,6 +1575,10 @@
 
             <!-- 캡처 대상 영역 -->
             <div id="matchCaptureArea" class="flex flex-col gap-2.5 bg-slate-50 p-1 rounded-2xl">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px] font-black text-emerald-900">
+                <span>📅 결석예정 반영일</span>
+                <span>${escapeHtml(appliedDateLabel)}</span>
+              </div>
               ${rObj.tables.map(t => `
                 <div class="tt-table-card rounded-2xl px-3 py-2.5 text-white">
                   <div class="tt-center-line"></div>
@@ -1641,17 +1656,22 @@
     // =========================================================================
     function renderAllScheduleScreen() {
       if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
+      const appliedDateLabel = getAppliedDateLabel();
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
           ${renderSubHeader(
             '1~6라운드 전체배정표',
-            `${state.tableCount}탁구대 · 전체 라운드 한눈에 보기`,
+            `${state.tableCount}탁구대 · 📅 ${appliedDateLabel} 기준`,
             renderShareButtonHtml('allScheduleCaptureArea', '우일신 탁구클럽 1~6라운드 전체 대진표')
           )}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
             <div id="allScheduleCaptureArea" class="flex flex-col gap-2.5 bg-slate-50 p-1 rounded-2xl">
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px] font-black text-emerald-900">
+                <span>📅 결석예정 반영일</span>
+                <span>${escapeHtml(appliedDateLabel)}</span>
+              </div>
               ${state.rounds.map(rObj => `
                 <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
                   <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
