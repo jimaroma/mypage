@@ -684,7 +684,7 @@
       const w = canvas.clientWidth || 340;
       const h = canvas.clientHeight || 260;
       camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
-      camera.position.set(0, 1.4, 3.85);
+      camera.position.set(0, 2.2, 5.2);
 
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
       renderer.setSize(w, h, false);
@@ -694,8 +694,8 @@
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
       controls.minDistance = 2.6;
-      controls.maxDistance = 11;
-      controls.target.set(0, 0.15, 0.25);
+      controls.maxDistance = 12;
+      controls.target.set(0, 0.2, -0.9);
       controls.update();
 
       // 조명
@@ -842,6 +842,10 @@
       });
 
       let t = 0;
+      let turnAngle = 0;      // 선회 원 궤도 진행 각도
+      let turnMode = 0;       // -1: 왼쪽 선회, 0: 직진, +1: 오른쪽 선회
+      const turnRadius = 1.85;
+
       function animate() {
         requestAnimationFrame(animate);
         t += 0.03;
@@ -866,18 +870,19 @@
         // 1) 롤 (에일러론 70% 초과 + 추력 있으면 스틱 정도에 비례해 부드럽게 360° 롤!)
         if (airFlow > 0.15 && Math.abs(ail) > 70) {
           const spinDir = ail > 0 ? -1 : 1;
-          const stickRatio = (Math.abs(ail) - 70) / 30; // 0 ~ 1
+          const stickRatio = (Math.abs(ail) - 70) / 30;
           planeGroup.rotation.z += spinDir * (0.016 + 0.026 * stickRatio) * airFlow;
         } else {
           const baseZ = nearest2Pi(planeGroup.rotation.z);
-          const targetRoll = baseZ - (ail / 100) * 0.55 * airFlow;
+          const bankFromRud = -(rud / 100) * 0.25 * airFlow;
+          const targetRoll = baseZ - (ail / 100) * 0.55 * airFlow + bankFromRud;
           planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.10;
         }
 
         // 2) 피치 (엘리베이터 70% 초과 + 추력 있으면 스틱 정도에 비례해 묵직하게 360° 루프!)
         if (airFlow > 0.15 && Math.abs(ele) > 70) {
-          const loopDir = ele < 0 ? 1 : -1; // UP(ele<0) -> 기수 들리며 공중제비!
-          const stickRatio = (Math.abs(ele) - 70) / 30; // 0 ~ 1
+          const loopDir = ele < 0 ? 1 : -1;
+          const stickRatio = (Math.abs(ele) - 70) / 30;
           planeGroup.rotation.x += loopDir * (0.014 + 0.020 * stickRatio) * airFlow;
         } else {
           const baseX = nearest2Pi(planeGroup.rotation.x);
@@ -885,17 +890,36 @@
           planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.10;
         }
 
-        // 3) 요 (러더 좌우 선회: 50% 초과 + 추력 있으면 부드럽게 연속 360° 선회!)
-        if (airFlow > 0.15 && Math.abs(rud) > 50) {
-          const yawDir = rud > 0 ? -1 : 1; // 우(rud>0) -> -Y 시계방향 선회, 좌(rud<0) -> +Y 반시계방향 선회
-          const stickRatio = (Math.abs(rud) - 50) / 50; // 0 ~ 1
-          planeGroup.rotation.y += yawDir * (0.012 + 0.020 * stickRatio) * airFlow;
+        // 3) 선회 비행 (러더 20% 초과 + 추력 있으면 실제로 큰 원을 그리며 날아갔다 돌아옴!)
+        if (airFlow > 0.15 && Math.abs(rud) > 20) {
+          const dir = rud > 0 ? 1 : -1; // +1: 오른쪽 원, -1: 왼쪽 원
+          if (turnMode !== dir && Math.abs(planeGroup.position.x) < 0.25) {
+            turnMode = dir;
+            turnAngle = 0;
+          }
+          const stickRatio = Math.min(1, (Math.abs(rud) - 20) / 80);
+          turnAngle += (0.015 + 0.022 * stickRatio) * airFlow;
+
+          const targetX = turnMode === -1
+            ? -turnRadius + turnRadius * Math.cos(turnAngle)
+            :  turnRadius - turnRadius * Math.cos(turnAngle);
+          const targetZ = -turnRadius * Math.sin(turnAngle);
+          const targetYRot = turnMode === -1 ? turnAngle : -turnAngle;
+
+          planeGroup.position.x += (targetX - planeGroup.position.x) * 0.14;
+          planeGroup.position.z += (targetZ - planeGroup.position.z) * 0.14;
+          planeGroup.rotation.y += (targetYRot - planeGroup.rotation.y) * 0.14;
         } else {
           const baseY = nearest2Pi(planeGroup.rotation.y);
-          const targetYaw = baseY - (rud / 100) * 0.48 * airFlow;
-          planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.10;
+          planeGroup.position.x += (0 - planeGroup.position.x) * 0.08;
+          planeGroup.position.z += (0 - planeGroup.position.z) * 0.08;
+          planeGroup.rotation.y += (baseY - planeGroup.rotation.y) * 0.08;
+          if (Math.abs(planeGroup.position.x) < 0.05 && Math.abs(planeGroup.position.z) < 0.05) {
+            turnMode = 0;
+            turnAngle = 0;
+          }
         }
-        planeGroup.position.y = (Math.sin(t) * 0.06 + 0.16) * airFlow;
+        planeGroup.position.y = (Math.sin(t) * 0.06 + 0.22) * airFlow;
 
         controls.update();
         renderer.render(scene, camera);
