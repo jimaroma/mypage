@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>3D 쇼트트랙 · 코너링 크로스오버</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light only; }
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #eff6ff;
+      color: #0f172a;
+      touch-action: manipulation;
+    }
+    .font-jua { font-family: 'Jua', 'Noto Sans KR', sans-serif; }
+    .btn-3d { transition: transform 0.1s; }
+    .btn-3d:active { transform: translateY(2px); }
+    #canvas-wrap { touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-8">
+  <div class="max-w-3xl mx-auto px-3 pt-3 sm:pt-4">
+    <!-- 상단 헤더 -->
+    <header class="flex items-center justify-between gap-2 bg-[#1e3a8a] text-[#FEF9C3] rounded-2xl px-4 py-3 shadow-md mb-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="text-2xl shrink-0">⛸️</span>
+        <div class="min-w-0">
+          <h1 class="font-jua text-base sm:text-xl leading-tight truncate">3D 쇼트트랙 · 코너링 크로스오버</h1>
+          <p class="text-[11px] sm:text-xs text-[#bae6fd] truncate">오른발 넘기기 · 체중 이동 · 반발력 추진 원리</p>
+        </div>
+      </div>
+      <a href="../apps.html" class="shrink-0 bg-[#3b82f6] hover:bg-[#2563eb] text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-[#93c5fd]">목록</a>
+    </header>
+
+    <!-- 3D 시뮬레이터 메인 카드 -->
+    <section class="bg-white rounded-3xl border-2 border-[#bfdbfe] shadow-md p-2.5 sm:p-4 mb-3">
+      <!-- 시점 프리셋 버튼 -->
+      <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+        <div class="flex items-center gap-1 flex-wrap">
+          <button type="button" data-cam="front" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#1e3a8a] text-[#FEF9C3]">🎯 정면(넘기기)</button>
+          <button type="button" data-cam="back" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]">🔙 뒤(언더푸시)</button>
+          <button type="button" data-cam="side" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]">📐 옆(낮은자세)</button>
+          <button type="button" data-cam="top" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]">🦅 위(코너궤적)</button>
+        </div>
+        <span class="text-[11px] font-bold text-[#475569]">손가락으로 360° 회전·확대</span>
+      </div>
+
+      <!-- 3D 캔버스 영역 -->
+      <div id="canvas-wrap" class="relative w-full h-[300px] sm:h-[360px] rounded-2xl overflow-hidden border-2 border-[#93c5fd] bg-[#dbeafe]">
+        <canvas id="skater-canvas" class="w-full h-full block"></canvas>
+
+        <!-- 좌상단: 현재 동작 단계 배지 -->
+        <div class="absolute top-2.5 left-2.5 pointer-events-none">
+          <div id="hud-phase" class="bg-[#1e3a8a]/90 text-[#FEF9C3] px-3 py-1.5 rounded-xl text-xs font-bold shadow">
+            1단계 · 왼발 아웃에지 체중 싣기
+          </div>
+        </div>
+
+        <!-- 우상단: 범례 -->
+        <div class="absolute top-2.5 right-2.5 pointer-events-none bg-white/90 border border-[#cbd5e1] rounded-xl px-2.5 py-1.5 text-[10px] font-bold text-[#0f172a] space-y-0.5 shadow">
+          <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span> 무게중심</div>
+          <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span> 체중·반발력</div>
+          <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10b981]"></span> 추진 가속</div>
+        </div>
+
+        <!-- 하단 오버레이: 실시간 체중 이동 & 반발력 미터 -->
+        <div class="absolute bottom-2 left-2 right-2 pointer-events-none bg-white/92 border border-[#93c5fd] rounded-xl px-3 py-2 shadow">
+          <div class="grid grid-cols-2 gap-2.5 items-center text-[11px] font-bold">
+            <div>
+              <div class="flex justify-between text-[#1e3a8a] mb-1">
+                <span>🦶 왼발 체중 <b id="val-lw">85%</b></span>
+                <span>오른발 <b id="val-rw">15%</b> 🦶</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#e2e8f0] rounded-full overflow-hidden flex">
+                <div id="bar-lw" class="h-full bg-[#2563eb] transition-all duration-75" style="width:85%"></div>
+                <div id="bar-rw" class="h-full bg-[#f97316] transition-all duration-75" style="width:15%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[#065f46] mb-1">
+                <span>⚡ 반발력 → 추진력</span>
+                <b id="val-thrust">준비 중</b>
+              </div>
+              <div class="w-full h-2.5 bg-[#e2e8f0] rounded-full overflow-hidden">
+                <div id="bar-thrust" class="h-full bg-[#10b981] transition-all duration-75" style="width:20%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 재생 & 속도 & 단계 슬라이더 컨트롤 -->
+      <div class="mt-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-play" class="btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#16a34a] text-white shadow">⏸ 일시정지</button>
+            <button type="button" data-speed="0.25" class="spd-btn btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs bg-[#fef3c7] text-[#92400e] border border-[#f59e0b]">0.25x 초저속</button>
+            <button type="button" data-speed="0.5" class="spd-btn btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs bg-[#1e3a8a] text-[#FEF9C3]">0.5x 슬로우</button>
+            <button type="button" data-speed="1" class="spd-btn btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs bg-[#e2e8f0] text-[#334155]">1.0x 실제</button>
+          </div>
+        </div>
+
+        <!-- 4단계 바로가기 + 진행 슬라이더 -->
+        <div class="bg-[#f8fafc] border border-[#cbd5e1] rounded-2xl p-2.5">
+          <div class="grid grid-cols-4 gap-1 mb-2">
+            <button type="button" data-step="0.05" class="step-btn btn-3d py-1.5 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#dbeafe] text-[#1e3a8a] border border-[#93c5fd]">① 왼발 린</button>
+            <button type="button" data-step="0.33" class="step-btn btn-3d py-1.5 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#ffedd5] text-[#9a3412] border border-[#fdba74]">② 오른발 넘기기</button>
+            <button type="button" data-step="0.62" class="step-btn btn-3d py-1.5 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#d1fae5] text-[#065f46] border border-[#6ee7b7]">③ 체중·푸시!</button>
+            <button type="button" data-step="0.86" class="step-btn btn-3d py-1.5 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#e0e7ff] text-[#3730a3] border border-[#a5b4fc]">④ 회수·연결</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-[#475569] shrink-0">동작 위치</span>
+            <input id="cycle-slider" type="range" min="0" max="100" value="0" class="w-full accent-[#2563eb]" />
+            <span id="cycle-pct" class="text-[11px] font-bold text-[#1e3a8a] w-9 text-right">0%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 현재 단계 핵심 코칭 카드 -->
+    <section class="bg-white rounded-3xl border-2 border-[#fed7aa] shadow-sm p-4 mb-3">
+      <div class="flex items-center gap-2 mb-1.5">
+        <span class="text-xl">💡</span>
+        <h2 id="coach-title" class="font-jua text-base sm:text-lg text-[#9a3412]">1단계: 왼발 아웃에지에 체중을 실어 코너 안쪽으로 기울이기</h2>
+      </div>
+      <p id="coach-desc" class="text-xs sm:text-sm text-[#334155] leading-relaxed">
+        코너에 들어가면 몸을 왼쪽으로 기울이고(린) 왼발 바깥쪽 날(아웃에지)에 체중 85%를 실어요. 이때 원심력에 버티며 빙판을 누르는 힘이 생깁니다.
+      </p>
+    </section>
+
+    <!-- 크로스오버 핵심 원리 3가지 요약 -->
+    <section class="bg-[#1e293b] text-[#f8fafc] rounded-3xl p-4 shadow-sm">
+      <h3 class="font-jua text-base text-[#fef08a] mb-2.5">🔥 왜 '체중을 실어야' 반발력·추진력이 생길까?</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs leading-relaxed">
+        <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
+          <div class="font-bold text-[#93c5fd] mb-1">1. 오른발 넘기기 = 새 지점 확보</div>
+          <p class="text-[#e2e8f0]">오른발이 왼발 앞을 가로질러 코너 안쪽 빙판에 착지해야 다음 추진을 걸 발판이 생겨요.</p>
+        </div>
+        <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
+          <div class="font-bold text-[#fdba74] mb-1">2. 체중 싣기 = 빙판 누르기</div>
+          <p class="text-[#e2e8f0]">다리가 허공에서 엇갈리기만 하면 헛발질! 착지한 발 위로 무게중심을 꾹 실어야 얼음이 눌립니다.</p>
+        </div>
+        <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
+          <div class="font-bold text-[#6ee7b7] mb-1">3. 반발력 = 폭발적 가속!</div>
+          <p class="text-[#e2e8f0]">체중으로 누른 만큼 빙판이 되밀어 주는 <b>반발력</b>이 날을 통해 앞방향 추진력으로 바뀝니다.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. Three.js 3D 쇼트트랙 코너링 크로스오버 시뮬레이터
+    // ============================================================
+    const canvas = document.getElementById('skater-canvas');
+    const wrap = document.getElementById('canvas-wrap');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.Fog(0xdbeafe, 10, 26);
+
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 60);
+    camera.position.set(1.3, 1.55, 3.2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const controls = new THREE.OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 7.5;
+    controls.target.set(0, 0.72, 0);
+    controls.update();
+
+    // 조명
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+    dirLight.position.set(4, 8, 5);
+    scene.add(dirLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.4);
+    rimLight.position.set(-4, 3, -4);
+    scene.add(rimLight);
+
+    // 빙판 바닥 (유채색 아이스 블루 + 그리드)
+    const iceGeo = new THREE.PlaneGeometry(30, 30);
+    const iceMat = new THREE.MeshPhongMaterial({ color: 0xe0f2fe, shininess: 90 });
+    const ice = new THREE.Mesh(iceGeo, iceMat);
+    ice.rotation.x = -Math.PI / 2;
+    scene.add(ice);
+
+    const iceGrid = new THREE.GridHelper(24, 24, 0x93c5fd, 0xbfdbfe);
+    iceGrid.position.y = 0.002;
+    scene.add(iceGrid);
+
+    // 코너 트랙 곡선 & 코너 블록 (왼쪽으로 도는 코너: -X 쪽이 안쪽!)
+    const trackGroup = new THREE.Group();
+    const curvePts = [];
+    for (let i = -20; i <= 20; i++) {
+      const a = i * 0.05;
+      const r = 4.2;
+      curvePts.push(new THREE.Vector3(-r + r * Math.cos(a), 0.006, -r * Math.sin(a)));
+    }
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
+    const trackLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x1d4ed8, linewidth: 2 }));
+    trackGroup.add(trackLine);
+
+    // 주황색 코너 블록 5개
+    const blockGeo = new THREE.BoxGeometry(0.18, 0.05, 0.12);
+    const blockMat = new THREE.MeshPhongMaterial({ color: 0xf97316 });
+    [-0.45, -0.22, 0, 0.22, 0.45].forEach((a) => {
+      const r = 4.2;
+      const blk = new THREE.Mesh(blockGeo, blockMat);
+      blk.position.set(-r + r * Math.cos(a), 0.025, -r * Math.sin(a));
+      blk.rotation.y = a;
+      trackGroup.add(blk);
+    });
+    scene.add(trackGroup);
+
+    // ============================================================
+    // 2. 3D 스케이터 관절 모델
+    // ============================================================
+    const skater = new THREE.Group();
+    scene.add(skater);
+
+    // 재질
+    const suitNavy = new THREE.MeshPhongMaterial({ color: 0x1e3a8a, shininess: 40 });
+    const suitRed = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 50 });
+    const skinMat = new THREE.MeshPhongMaterial({ color: 0xfdba74 });
+    const helmetMat = new THREE.MeshPhongMaterial({ color: 0xe11d48, shininess: 80 });
+    const visorMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 120 });
+    const bootMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 60 });
+    const bladeMat = new THREE.MeshPhongMaterial({ color: 0x94a3b8, shininess: 140 });
+    const gloveLMat = new THREE.MeshPhongMaterial({ color: 0x2563eb });
+    const gloveRMat = new THREE.MeshPhongMaterial({ color: 0xf97316 });
+
+    // 골반(무게중심 루트)
+    const pelvis = new THREE.Group();
+    pelvis.position.set(0, 0.72, 0);
+    skater.add(pelvis);
+
+    const hipMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.18), suitNavy);
+    pelvis.add(hipMesh);
+
+    // 무게중심(CoM) 빨간 구슬 + 수직선
+    const comSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    comSphere.position.set(0, 0.08, 0);
+    pelvis.add(comSphere);
+
+    const comDropGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, -1, 0)
+    ]);
+    const comDropLine = new THREE.Line(
+      comDropGeo,
+      new THREE.LineDashedMaterial({ color: 0xef4444, dashSize: 0.05, gapSize: 0.04 })
+    );
+    scene.add(comDropLine);
+
+    const comShadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.06, 16),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.7 })
+    );
+    comShadow.rotation.x = -Math.PI / 2;
+    comShadow.position.y = 0.008;
+    scene.add(comShadow);
+
+    // 상체
+    const torsoPivot = new THREE.Group();
+    torsoPivot.position.set(0, 0.06, 0);
+    pelvis.add(torsoPivot);
+
+    const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.42, 0.20), suitNavy);
+    torsoMesh.position.set(0, 0.21, 0);
+    torsoPivot.add(torsoMesh);
+
+    const stripeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.12, 0.21), suitRed);
+    stripeMesh.position.set(0, 0.28, 0);
+    torsoPivot.add(stripeMesh);
+
+    // 머리 & 헬멧
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.48, -0.03);
+    torsoPivot.add(headGroup);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 18), helmetMat);
+    headGroup.add(helmet);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.07, 0.12), visorMat);
+    visor.position.set(0, -0.01, -0.08);
+    headGroup.add(visor);
+
+    // 팔 생성 도우미
+    function makeArm(side, gloveMat) {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.18, 0.37, 0);
+      torsoPivot.add(shoulder);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.04, 0.26, 10), suitNavy);
+      upper.position.set(0, -0.13, 0);
+      shoulder.add(upper);
+
+      const elbow = new THREE.Group();
+      elbow.position.set(0, -0.26, 0);
+      shoulder.add(elbow);
+
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.24, 10), suitRed);
+      lower.position.set(0, -0.12, 0);
+      elbow.add(lower);
+
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), gloveMat);
+      glove.position.set(0, -0.25, 0);
+      elbow.add(glove);
+
+      return { shoulder, elbow };
+    }
+    const leftArm = makeArm(-1, gloveLMat);
+    const rightArm = makeArm(1, gloveRMat);
+
+    // 다리 & 스케이트 생성 도우미
+    function makeLeg(side, thighColor) {
+      const hip = new THREE.Group();
+      hip.position.set(side * 0.10, -0.02, 0);
+      pelvis.add(hip);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.055, 0.36, 12), thighColor);
+      thigh.position.set(0, -0.18, 0);
+      hip.add(thigh);
+
+      const knee = new THREE.Group();
+      knee.position.set(0, -0.36, 0);
+      hip.add(knee);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.34, 12), suitNavy);
+      shin.position.set(0, -0.17, 0);
+      knee.add(shin);
+
+      const ankle = new THREE.Group();
+      ankle.position.set(0, -0.34, 0);
+      knee.add(ankle);
+
+      // 부츠 + 날 (앞쪽: -Z)
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.24), bootMat);
+      boot.position.set(0, -0.02, -0.04);
+      ankle.add(boot);
+
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.045, 0.34), bladeMat);
+      blade.position.set(0, -0.08, -0.05);
+      ankle.add(blade);
+
+      return { hip, knee, ankle, blade };
+    }
+    const leftLeg = makeLeg(-1, suitNavy);
+    const rightLeg = makeLeg(1, suitRed); // 오른다리(넘기는 발)는 빨간 포인트로 식별 강조!
+
+    // 발 아래 체중 하중 링 (왼발/오른발)
+    function makeWeightRing(color) {
+      const g = new THREE.RingGeometry(0.08, 0.14, 24);
+      const m = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+      const mesh = new THREE.Mesh(g, m);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.y = 0.01;
+      scene.add(mesh);
+      return mesh;
+    }
+    const leftRing = makeWeightRing(0x2563eb);
+    const rightRing = makeWeightRing(0xf97316);
+
+    // 반발력 화살표(주황) & 추진력 화살표(초록)
+    const reactionArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(-0.4, 0.9, 0).normalize(),
+      new THREE.Vector3(0, 0.02, 0),
+      0.5, 0xf59e0b, 0.14, 0.1
+    );
+    scene.add(reactionArrow);
+
+    const thrustArrow = new THREE.ArrowHelper(
+      new THREE.Vector3(0, 0, -1),
+      new THREE.Vector3(0, 0.25, 0),
+      0.6, 0x10b981, 0.16, 0.11
+    );
+    scene.add(thrustArrow);
+
+    // ============================================================
+    // 3. 크로스오버 4단계 키프레임 보간 데이터
+    // ============================================================
+    // p: 0.0 ~ 1.0 사이클
+    const keyframes = [
+      { // 0.00: ① 왼발 아웃에지 글라이딩 & 린 (체중 왼발 85%)
+        p: 0.00,
+        pelvisPos: [-0.14, 0.66, 0.0],
+        pelvisRot: [0.18, 0.12, 0.42],   // 왼쪽(코너 안쪽)으로 강하게 기울기!
+        torsoRot: [0.48, 0.05, 0.15],
+        lHip: [-0.85, 0.0, -0.22], lKnee: [1.15, 0, 0], lAnkle: [-0.25, 0, 0.18],
+        rHip: [-0.55, 0.0, 0.25],  rKnee: [0.95, 0, 0], rAnkle: [-0.2, 0, -0.15],
+        lArm: [0.35, 0, 0.55], lElbow: [-0.25, 0, 0],
+        rArm: [-0.55, 0, -0.3], rElbow: [-0.85, 0, 0],
+        lw: 85, thrust: 30
+      },
+      { // 0.30: ② 오른발 앞쪽으로 넘기기(크로스오버!) 시작 -> 착지 직전
+        p: 0.30,
+        pelvisPos: [-0.18, 0.68, -0.05],
+        pelvisRot: [0.20, 0.18, 0.46],
+        torsoRot: [0.46, 0.08, 0.12],
+        lHip: [-0.82, 0.0, -0.12], lKnee: [1.10, 0, 0], lAnkle: [-0.24, 0, 0.20],
+        rHip: [-1.15, 0.28, -0.52], rKnee: [1.22, 0, 0], rAnkle: [-0.18, 0, 0.15], // 오른다리가 왼다리 앞을 가로질러 안쪽으로!
+        lArm: [0.40, 0, 0.52], lElbow: [-0.20, 0, 0],
+        rArm: [-0.45, 0, -0.25], rElbow: [-0.75, 0, 0],
+        lw: 65, thrust: 45
+      },
+      { // 0.58: ③ 오른발 착지 & 체중 85% 실어 빙판 누르기 + 왼발 언더푸시 폭발!!
+        p: 0.58,
+        pelvisPos: [-0.26, 0.63, -0.08],
+        pelvisRot: [0.22, 0.15, 0.48],
+        torsoRot: [0.50, 0.05, 0.14],
+        lHip: [-0.42, -0.18, 0.48], lKnee: [0.38, 0, 0], lAnkle: [-0.10, 0, -0.25], // 왼발이 오른다리 뒤·바깥으로 강하게 밀어냄!
+        rHip: [-1.05, 0.12, -0.28], rKnee: [1.25, 0, 0], rAnkle: [-0.22, 0, 0.25], // 오른발이 체중 받고 깊이 눌림!
+        lArm: [0.38, 0, 0.58], lElbow: [-0.18, 0, 0],
+        rArm: [-0.65, 0, -0.35], rElbow: [-0.60, 0, 0],
+        lw: 15, thrust: 98
+      },
+      { // 0.82: ④ 왼발 회수 & 체중 다시 왼발로 이동 준비
+        p: 0.82,
+        pelvisPos: [-0.18, 0.67, -0.03],
+        pelvisRot: [0.19, 0.10, 0.42],
+        torsoRot: [0.47, 0.04, 0.14],
+        lHip: [-0.78, 0.0, -0.18], lKnee: [1.25, 0, 0], lAnkle: [-0.30, 0, 0.12], // 왼발 빠르게 당겨 회수!
+        rHip: [-0.82, 0.05, -0.08], rKnee: [1.05, 0, 0], rAnkle: [-0.22, 0, 0.15],
+        lArm: [0.36, 0, 0.55], lElbow: [-0.22, 0, 0],
+        rArm: [-0.50, 0, -0.28], rElbow: [-0.80, 0, 0],
+        lw: 55, thrust: 55
+      },
+      { // 1.00: 다시 ①로 부드럽게 루프
+        p: 1.00,
+        pelvisPos: [-0.14, 0.66, 0.0],
+        pelvisRot: [0.18, 0.12, 0.42],
+        torsoRot: [0.48, 0.05, 0.15],
+        lHip: [-0.85, 0.0, -0.22], lKnee: [1.15, 0, 0], lAnkle: [-0.25, 0, 0.18],
+        rHip: [-0.55, 0.0, 0.25],  rKnee: [0.95, 0, 0], rAnkle: [-0.2, 0, -0.15],
+        lArm: [0.35, 0, 0.55], lElbow: [-0.25, 0, 0],
+        rArm: [-0.55, 0, -0.3], rElbow: [-0.85, 0, 0],
+        lw: 85, thrust: 30
+      }
+    ];
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function lerpArr(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+
+    function applyPose(cycle) {
+      let k0 = keyframes[0], k1 = keyframes[1];
+      for (let i = 0; i < keyframes.length - 1; i++) {
+        if (cycle >= keyframes[i].p && cycle <= keyframes[i + 1].p) {
+          k0 = keyframes[i]; k1 = keyframes[i + 1]; break;
+        }
+      }
+      const span = Math.max(0.0001, k1.p - k0.p);
+      const localT = (cycle - k0.p) / span;
+      // smoothstep 보간
+      const t = localT * localT * (3 - 2 * localT);
+
+      const pPos = lerpArr(k0.pelvisPos, k1.pelvisPos, t);
+      const pRot = lerpArr(k0.pelvisRot, k1.pelvisRot, t);
+      const tRot = lerpArr(k0.torsoRot, k1.torsoRot, t);
+      pelvis.position.set(...pPos);
+      pelvis.rotation.set(...pRot);
+      torsoPivot.rotation.set(...tRot);
+
+      leftLeg.hip.rotation.set(...lerpArr(k0.lHip, k1.lHip, t));
+      leftLeg.knee.rotation.set(...lerpArr(k0.lKnee, k1.lKnee, t));
+      leftLeg.ankle.rotation.set(...lerpArr(k0.lAnkle, k1.lAnkle, t));
+
+      rightLeg.hip.rotation.set(...lerpArr(k0.rHip, k1.rHip, t));
+      rightLeg.knee.rotation.set(...lerpArr(k0.rKnee, k1.rKnee, t));
+      rightLeg.ankle.rotation.set(...lerpArr(k0.rAnkle, k1.rAnkle, t));
+
+      leftArm.shoulder.rotation.set(...lerpArr(k0.lArm, k1.lArm, t));
+      leftArm.elbow.rotation.set(...lerpArr(k0.lElbow, k1.lElbow, t));
+      rightArm.shoulder.rotation.set(...lerpArr(k0.rArm, k1.rArm, t));
+      rightArm.elbow.rotation.set(...lerpArr(k0.rElbow, k1.rElbow, t));
+
+      skater.updateMatrixWorld(true);
+
+      // 무게중심 투영선 업데이트
+      const comWorld = new THREE.Vector3();
+      comSphere.getWorldPosition(comWorld);
+      comDropLine.geometry.setFromPoints([comWorld, new THREE.Vector3(comWorld.x, 0.01, comWorld.z)]);
+      comShadow.position.set(comWorld.x, 0.008, comWorld.z);
+
+      // 왼발/오른발 체중 링 위치 & 크기
+      const lw = Math.round(lerp(k0.lw, k1.lw, t));
+      const rw = 100 - lw;
+      const thrust = Math.round(lerp(k0.thrust, k1.thrust, t));
+
+      const lBladePos = new THREE.Vector3();
+      const rBladePos = new THREE.Vector3();
+      leftLeg.blade.getWorldPosition(lBladePos);
+      rightLeg.blade.getWorldPosition(rBladePos);
+
+      leftRing.position.set(lBladePos.x, 0.01, lBladePos.z);
+      rightRing.position.set(rBladePos.x, 0.01, rBladePos.z);
+      const lScale = 0.6 + (lw / 100) * 1.1;
+      const rScale = 0.6 + (rw / 100) * 1.1;
+      leftRing.scale.set(lScale, lScale, 1);
+      rightRing.scale.set(rScale, rScale, 1);
+      leftRing.material.opacity = 0.25 + (lw / 100) * 0.7;
+      rightRing.material.opacity = 0.25 + (rw / 100) * 0.7;
+
+      // 반발력 화살표 (체중이 실린 주 지지발에서 몸쪽으로 반발력!)
+      const activePos = lw >= rw ? lBladePos : rBladePos;
+      reactionArrow.position.set(activePos.x, 0.02, activePos.z);
+      const rDir = new THREE.Vector3(comWorld.x - activePos.x, comWorld.y - activePos.y, comWorld.z - activePos.z).normalize();
+      reactionArrow.setDirection(rDir);
+      reactionArrow.setLength(0.28 + (thrust / 100) * 0.45, 0.12, 0.08);
+
+      // 추진력 화살표 (앞방향 가속!)
+      thrustArrow.position.set(comWorld.x, 0.22, comWorld.z);
+      thrustArrow.setLength(0.25 + (thrust / 100) * 0.75, 0.16, 0.10);
+
+      // HUD 업데이트
+      document.getElementById('val-lw').textContent = `${lw}%`;
+      document.getElementById('val-rw').textContent = `${rw}%`;
+      document.getElementById('bar-lw').style.width = `${lw}%`;
+      document.getElementById('bar-rw').style.width = `${rw}%`;
+      document.getElementById('bar-thrust').style.width = `${thrust}%`;
+      document.getElementById('val-thrust').textContent = thrust >= 75 ? '🔥 폭발적 추진!' : thrust >= 45 ? '⚡ 가속 중' : '⚖️ 체중 이동';
+
+      // 단계별 코칭 설명
+      const hudPhase = document.getElementById('hud-phase');
+      const cTitle = document.getElementById('coach-title');
+      const cDesc = document.getElementById('coach-desc');
+      if (cycle < 0.22) {
+        hudPhase.textContent = '1단계 · 왼발 아웃에지 체중 싣기';
+        cTitle.textContent = '1단계: 왼발 아웃에지에 체중을 실어 코너 안쪽으로 기울이기';
+        cDesc.textContent = '코너에 들어가면 몸을 왼쪽으로 기울이고(린) 왼발 바깥쪽 날에 체중 85%를 실어요. 이때 원심력을 버티며 빙판을 누르는 힘이 모입니다.';
+      } else if (cycle < 0.48) {
+        hudPhase.textContent = '2단계 · 오른발 넘기기 (크로스오버!)';
+        cTitle.textContent = '2단계: 오른발을 왼발 앞쪽으로 크게 넘겨 착지하기';
+        cDesc.textContent = '오른발(빨간 다리)이 왼다리 앞을 가로질러 코너 안쪽 빙판에 착지합니다. 단순히 다리만 꼬는 게 아니라 무게중심도 오른발 위로 따라갑니다!';
+      } else if (cycle < 0.76) {
+        hudPhase.textContent = '3단계 · 오른발 체중 + 왼발 언더푸시!';
+        cTitle.textContent = '3단계: 오른발에 체중을 꾹 실어 반발력으로 왼발 푸시!';
+        cDesc.textContent = '착지한 오른발에 체중 85%를 실어 빙판을 꾹 누르면 강한 반발력이 생겨요! 이 힘으로 왼발이 몸 아래에서 바깥을 밀어내며 폭발적으로 가속합니다.';
+      } else {
+        hudPhase.textContent = '4단계 · 왼발 회수 & 다음 크로스 연결';
+        cTitle.textContent = '4단계: 밀어낸 왼발을 몸 아래로 빠르게 회수하기';
+        cDesc.textContent = '밀어낸 왼발을 재빨리 몸 아래로 당겨 착지하면서 체중을 다시 왼발로 옮기고, 쉼 없이 다음 오른발 크로스오버로 이어갑니다.';
+      }
+    }
+
+    // ============================================================
+    // 4. 재생 루프 & UI 컨트롤
+    // ============================================================
+    let playing = true;
+    let speed = 0.5;
+    let cycle = 0.0;
+    const slider = document.getElementById('cycle-slider');
+    const pctEl = document.getElementById('cycle-pct');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (playing) {
+        cycle = (cycle + 0.008 * speed) % 1.0;
+        slider.value = Math.round(cycle * 100);
+        pctEl.textContent = `${slider.value}%`;
+      }
+      // 빙판 코너 트랙이 살짝 흐르는 속도감
+      trackGroup.rotation.y = (trackGroup.rotation.y + 0.004 * speed) % (Math.PI * 2);
+
+      applyPose(cycle);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // 재생/일시정지
+    const btnPlay = document.getElementById('btn-play');
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      btnPlay.textContent = playing ? '⏸ 일시정지' : '▶ 재생하기';
+      btnPlay.className = playing
+        ? 'btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#16a34a] text-white shadow'
+        : 'btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#2563eb] text-white shadow';
+    });
+
+    // 배속 버튼
+    document.querySelectorAll('.spd-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        speed = Number(btn.dataset.speed);
+        document.querySelectorAll('.spd-btn').forEach((b) => {
+          const active = Number(b.dataset.speed) === speed;
+          b.className = active
+            ? 'spd-btn btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs bg-[#1e3a8a] text-[#FEF9C3]'
+            : 'spd-btn btn-3d px-2.5 py-1.5 rounded-xl font-jua text-xs bg-[#e2e8f0] text-[#334155]';
+        });
+      });
+    });
+
+    // 슬라이더 & 단계 바로가기
+    slider.addEventListener('input', (e) => {
+      playing = false;
+      btnPlay.textContent = '▶ 재생하기';
+      btnPlay.className = 'btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#2563eb] text-white shadow';
+      cycle = Number(e.target.value) / 100;
+      pctEl.textContent = `${e.target.value}%`;
+    });
+
+    document.querySelectorAll('.step-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playing = false;
+        btnPlay.textContent = '▶ 재생하기';
+        btnPlay.className = 'btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#2563eb] text-white shadow';
+        cycle = Number(btn.dataset.step);
+        slider.value = Math.round(cycle * 100);
+        pctEl.textContent = `${slider.value}%`;
+      });
+    });
+
+    // 시점 프리셋
+    const camPresets = {
+      front: { pos: [0.6, 1.35, 3.1], target: [-0.1, 0.65, 0] },
+      back:  { pos: [-0.5, 1.4, -3.1], target: [-0.1, 0.65, 0] },
+      side:  { pos: [2.8, 1.15, 0.2], target: [-0.1, 0.65, 0] },
+      top:   { pos: [-0.1, 3.6, 1.4], target: [-0.1, 0.3, 0] },
+    };
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = camPresets[btn.dataset.cam];
+        camera.position.set(...p.pos);
+        controls.target.set(...p.target);
+        controls.update();
+        document.querySelectorAll('.cam-btn').forEach((b) => {
+          const active = b === btn;
+          b.className = active
+            ? 'cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#1e3a8a] text-[#FEF9C3]'
+            : 'cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]';
+        });
+      });
+    });
+
+    // 리사이즈 대응
+    window.addEventListener('resize', () => {
+      const w = wrap.clientWidth;
+      const h = wrap.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    });
+  </script>
+</body>
+</html>
