@@ -382,9 +382,9 @@
     pin.position.set(0, 0, 0);
     lvBarTiltGroup.add(pin);
 
-    // 추 (수직 유지 - 별도 그룹)
-    const wl = 0.24 + LEVER.massL * 0.045;
-    const hl = 0.34 + LEVER.massL * 0.05;
+    // 추 (수직 유지 - 별도 그룹, 무게에 비례해 크기 변화 뚜렷하게)
+    const wl = 0.18 + LEVER.massL * 0.085;
+    const hl = 0.25 + LEVER.massL * 0.095;
     lvWeightL = new THREE.Mesh(new THREE.CylinderGeometry(wl, wl, hl, 18), mat(0xf59e0b, { metalness: 0.5, roughness: 0.35 }));
     lvWeightL.castShadow = true;
     rootLever.add(lvWeightL);
@@ -392,8 +392,8 @@
     lb.position.y = hl / 2 + 0.32;
     lvWeightL.add(lb);
 
-    const wr = 0.24 + LEVER.massR * 0.045;
-    const hr = 0.34 + LEVER.massR * 0.05;
+    const wr = 0.18 + LEVER.massR * 0.085;
+    const hr = 0.25 + LEVER.massR * 0.095;
     lvWeightR = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, hr, 18), mat(0x38bdf8, { metalness: 0.5, roughness: 0.35 }));
     lvWeightR.castShadow = true;
     rootLever.add(lvWeightR);
@@ -541,15 +541,19 @@
       return g;
     }
 
+    const pScale = 0.65 + (PULLEY.mass - 1) * 0.09; // 1kg(0.65) ~ 10kg(1.46)
+    const loadW = 1.05 * pScale;
+    const loadH = 0.82 * pScale;
+
     if (!isMov) {
       plWheelFixed = makeWheel(0, 5.5, 0.55);
       rootPulley.add(plWheelFixed);
 
-      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.95, 1.2), mat(0x38bdf8, { metalness: 0.35, roughness: 0.45 }));
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(loadW, loadH, loadW), mat(0x38bdf8, { metalness: 0.35, roughness: 0.45 }));
       plLoad.castShadow = true;
       rootPulley.add(plLoad);
       const ll = label(PULLEY.mass + 'kg', '#bae6fd', 1.7);
-      ll.position.set(0, -0.82, 0);
+      ll.position.set(0, -loadH / 2 - 0.34, 0);
       plLoad.add(ll);
 
       plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
@@ -569,11 +573,11 @@
       plWheelMov = makeWheel(0, 3.4, 0.52);
       rootPulley.add(plWheelMov);
 
-      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.95, 1.25), mat(0x34d399, { metalness: 0.35, roughness: 0.45 }));
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(loadW, loadH, loadW), mat(0x34d399, { metalness: 0.35, roughness: 0.45 }));
       plLoad.castShadow = true;
       rootPulley.add(plLoad);
       const ll2 = label(PULLEY.mass + 'kg', '#a7f3d0', 1.7);
-      ll2.position.set(0, -0.82, 0);
+      ll2.position.set(0, -loadH / 2 - 0.34, 0);
       plLoad.add(ll2);
 
       plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
@@ -610,6 +614,8 @@
     if (!plLoad) return;
     const isMov = PULLEY.type === 'movable';
     const s = PULLEY.pull / 100 * 1.6; // 0 ~ 1.6 m
+    const pScale = 0.65 + (PULLEY.mass - 1) * 0.09;
+    const loadH = 0.82 * pScale;
 
     if (!isMov) {
       const loadY = 1.35 + s;
@@ -617,7 +623,7 @@
       const handY = 4.1 - s;
       plHand.position.set(0.55, handY, 0);
       const pts = [
-        new THREE.Vector3(-0.55, loadY + 0.48, 0),
+        new THREE.Vector3(-0.55, loadY + loadH / 2, 0),
         new THREE.Vector3(-0.55, 5.5, 0)
       ];
       const steps = 16;
@@ -630,7 +636,7 @@
     } else {
       const movY = 3.5 + s / 2;
       plWheelMov.position.set(0, movY, 0);
-      const loadY = movY - 0.52 - 0.48;
+      const loadY = movY - 0.52 - loadH / 2;
       plLoad.position.set(0, loadY, 0);
       const handY = 4.6 - s;
       plHand.position.set(1.52, handY, 0);
