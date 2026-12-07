@@ -62,8 +62,8 @@
 
       <!-- 피자 커팅기 상단 바 -->
       <div id="cutter-cam-bar" class="hidden flex items-center justify-between gap-1.5 mb-2 flex-wrap">
-        <span class="font-jua text-xs sm:text-sm text-[#9a3412]">🍕 커팅기를 뒤로 기울여 눌러야 앞으로 굴러간다!</span>
-        <span class="text-[11px] font-bold text-[#475569]">360° 회전 가능 · 오른쪽이 앞(전진)</span>
+        <span class="font-jua text-xs sm:text-sm text-[#9a3412]">🍕 뒤로 기울여 눌러야 반시계방향(앞)으로 구른다!</span>
+        <span class="text-[11px] font-bold text-[#475569]">360° 회전 가능 · 반시계방향 전진</span>
       </div>
 
       <!-- 3D 캔버스 영역 -->
@@ -731,25 +731,53 @@
     cutterGroup.visible = false;
     scene.add(cutterGroup);
 
-    // 도마 / 직선 트랙 바닥 (오른쪽 +X가 전진 방향!)
-    const boardGeo = new THREE.BoxGeometry(8.5, 0.12, 2.2);
-    const boardMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
-    const boardMesh = new THREE.Mesh(boardGeo, boardMat);
-    boardMesh.position.y = -0.06;
-    cutterGroup.add(boardMesh);
+    // 원형 빙판 코너 트랙 (반시계방향 주행!)
+    const trackRadius = 2.0;
+    const ccwIce = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.4, 3.4, 0.1, 48),
+      new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.35 })
+    );
+    ccwIce.position.y = -0.05;
+    cutterGroup.add(ccwIce);
 
-    // 바닥 눈금선 (움직임이 확실히 보이게!)
-    for (let gx = -3.5; gx <= 3.5; gx += 0.5) {
-      const tickGeo = new THREE.BoxGeometry(0.03, 0.01, 1.8);
-      const tickMat = new THREE.MeshBasicMaterial({ color: gx === 0 ? 0xef4444 : 0xd97706, transparent: true, opacity: gx === 0 ? 0.8 : 0.35 });
-      const tick = new THREE.Mesh(tickGeo, tickMat);
-      tick.position.set(gx, 0.005, 0);
+    // 주행 궤도 원형 링 (R = 2.0)
+    const orbitRing = new THREE.Mesh(
+      new THREE.RingGeometry(trackRadius - 0.04, trackRadius + 0.04, 64),
+      new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    );
+    orbitRing.rotation.x = -Math.PI / 2;
+    orbitRing.position.y = 0.005;
+    cutterGroup.add(orbitRing);
+
+    // 코너 안쪽 블록 7개 (반시계방향 코너 기준!)
+    const cutterBlockGeo = new THREE.BoxGeometry(0.18, 0.10, 0.24);
+    const cutterBlockMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const b = new THREE.Mesh(cutterBlockGeo, cutterBlockMat);
+      b.position.set(1.25 * Math.cos(a), 0.05, -1.25 * Math.sin(a));
+      b.rotation.y = a;
+      cutterGroup.add(b);
+    }
+
+    // 바깥 방사형 눈금 (구르는 게 잘 보이도록)
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const tick = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.008, 0.025),
+        new THREE.MeshBasicMaterial({ color: i === 14 ? 0xef4444 : 0x93c5fd, transparent: true, opacity: 0.7 })
+      );
+      tick.position.set(trackRadius * Math.cos(a), 0.004, -trackRadius * Math.sin(a));
+      tick.rotation.y = a;
       cutterGroup.add(tick);
     }
 
-    // 피자 커팅기 조립체
+    // 피자 커팅기 조립체 (트랙 반시계방향 접선을 따라 배치!)
     const cutterRig = new THREE.Group();
     cutterGroup.add(cutterRig);
+    let cutterAngle = -Math.PI / 3; // 카메라 앞쪽에서 출발해 반시계방향으로!
+    let cutterAngVel = 0;
+    let cutterWheelRot = 0;
 
     const wheelRadius = 0.36;
     const wheelPivot = new THREE.Group();
@@ -830,23 +858,26 @@
       const pressWorld = new THREE.Vector3();
       pressSphere.getWorldPosition(pressWorld);
 
-      // 가압 중이면 가압 각도에 따라 앞(+X) 또는 뒤(-X)로 가속!
+      // 가압 중이면 가압 각도에 따라 반시계방향(+각속도) 또는 시계방향(-각속도)으로 가속!
       const sinTilt = Math.sin(tiltRad);
       if (cutterPressing || cutterPressTimer > 0) {
         if (cutterPressTimer > 0) cutterPressTimer--;
-        cutterVelX += sinTilt * 0.0085;
+        cutterAngVel += sinTilt * 0.0055;
         handlePivot.position.y = wheelRadius - 0.035; // 꾹 눌리는 느낌!
       } else {
         handlePivot.position.y = wheelRadius;
       }
 
-      cutterVelX *= 0.94; // 마찰 감쇠
-      cutterPosX += cutterVelX;
-      if (cutterPosX > 2.9) { cutterPosX = 2.9; cutterVelX = 0; }
-      if (cutterPosX < -2.9) { cutterPosX = -2.9; cutterVelX = 0; }
+      cutterAngVel *= 0.94; // 빙판 마찰 감쇠
+      cutterAngle += cutterAngVel; // 반시계방향(CCW) 진행!
 
-      cutterRig.position.x = cutterPosX;
-      wheelPivot.rotation.z = -cutterPosX / wheelRadius; // 바퀴가 실제 바닥에 맞물려 굴러감!
+      const cx = trackRadius * Math.cos(cutterAngle);
+      const cz = -trackRadius * Math.sin(cutterAngle);
+      cutterRig.position.set(cx, 0, cz);
+      cutterRig.rotation.y = cutterAngle + Math.PI / 2; // 로컬 +X가 항상 반시계방향 접선(진행 방향)!
+
+      cutterWheelRot -= (cutterAngVel * trackRadius) / wheelRadius;
+      wheelPivot.rotation.z = cutterWheelRot; // 바퀴가 바닥에 맞물려 굴러감!
 
       // 화살표 업데이트
       pressArrow.position.set(pressWorld.x, pressWorld.y + 0.55, pressWorld.z);
@@ -856,11 +887,14 @@
         cutterThrustArrow.visible = false;
       } else {
         cutterThrustArrow.visible = true;
-        const dir = cutterTiltDeg > 0 ? 1 : -1;
-        cutterThrustArrow.position.set(cutterPosX, 0.36, 0.28);
-        cutterThrustArrow.setDirection(new THREE.Vector3(dir, 0, 0));
+        const dirSign = cutterTiltDeg > 0 ? 1 : -1;
+        // 반시계방향 접선 벡터: (-sin(a), 0, -cos(a))
+        const tx = -Math.sin(cutterAngle) * dirSign;
+        const tz = -Math.cos(cutterAngle) * dirSign;
+        cutterThrustArrow.position.set(cx, 0.36, cz);
+        cutterThrustArrow.setDirection(new THREE.Vector3(tx, 0, tz).normalize());
         cutterThrustArrow.setColor(cutterTiltDeg > 0 ? 0x10b981 : 0xef4444);
-        cutterThrustArrow.setLength(0.25 + (Math.abs(cutterTiltDeg) / 30) * 0.85, 0.16, 0.10);
+        cutterThrustArrow.setLength(0.35 + (Math.abs(cutterTiltDeg) / 30) * 0.85, 0.16, 0.10);
       }
 
       // HUD & 코칭 업데이트
@@ -935,8 +969,8 @@
       if (isSkater) {
         setCameraPosAndTarget([0.85, 2.55, 2.55], [-0.2, 0.55, -0.35]);
       } else {
-        cutterPosX = 0; cutterVelX = 0;
-        setCameraPosAndTarget([0, 1.35, 3.8], [0, 0.55, 0]);
+        cutterAngle = -Math.PI / 3; cutterAngVel = 0;
+        setCameraPosAndTarget([0.4, 3.6, 4.3], [0, 0.3, 0]);
       }
     }
     btnModeSkater.addEventListener('click', () => switchMode('skater'));
@@ -954,17 +988,17 @@
     document.querySelectorAll('.tilt-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         setCutterTilt(Number(btn.dataset.tilt));
-        cutterPosX = 0; cutterVelX = 0;
-        cutterPressTimer = 38; // 프리셋 누르면 바로 한번 꾹 눌러서 굴러가는 걸 보여줌!
+        cutterAngVel = 0;
+        cutterPressTimer = 42; // 프리셋 누르면 바로 한번 꾹 눌러서 반시계방향(또는 뒤)으로 굴러감!
       });
     });
 
     const btnPress = document.getElementById('btn-cutter-press');
     btnPress.addEventListener('pointerdown', () => { cutterPressing = true; });
     window.addEventListener('pointerup', () => { cutterPressing = false; });
-    btnPress.addEventListener('click', () => { cutterPressTimer = 32; });
+    btnPress.addEventListener('click', () => { cutterPressTimer = 36; });
     document.getElementById('btn-cutter-reset').addEventListener('click', () => {
-      cutterPosX = 0; cutterVelX = 0; cutterPressTimer = 0;
+      cutterAngle = -Math.PI / 3; cutterAngVel = 0; cutterPressTimer = 0;
     });
     animate();
 
