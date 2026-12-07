@@ -665,30 +665,29 @@
 
   /* ── 공중 물리 ── */
   function updateAir(dt) {
-    // 롤
-    var rollRate = st.ail * 2.35;
+    // 롤 (360° 연속 회전 허용)
+    var rollRate = st.ail * (assist ? 2.55 : 3.6);
     if (assist && Math.abs(st.ail) < 0.06) rollRate += -normAngle(st.roll) * 1.15;
     st.roll += rollRate * dt;
 
-    // 피치 (ele < 0 = 스틱 당김 = 기수 상승)
-    var pitchRate = -st.ele * 0.92 + st.trim * 0.30;
+    // 피치 (360° 루프 허용, ele < 0 = 스틱 당김 = 기수 상승)
+    var pitchRate = -st.ele * (assist ? 0.95 : 1.55) + st.trim * 0.30;
     if (assist && Math.abs(st.ele) < 0.06) {
       var cur = normAngle(st.pitch);
-      if (Math.abs(cur) < 0.9) pitchRate += -cur * 0.16;
+      if (Math.abs(cur) < 1.1) pitchRate += -cur * 0.18;
     }
     if (st.v < STALLV) pitchRate -= (STALLV - st.v) * 0.30;
-    st.pitch += pitchRate * dt;
-    st.pitch = clamp(st.pitch, -1.30, 1.30);
+    st.pitch = normAngle(st.pitch + pitchRate * dt);
 
     // 속도
     var thrust = st.thr * MAXT;
     var drag = DRAGK * st.v * st.v;
-    var dv = thrust - drag - 9.81 * Math.sin(st.pitch) * 0.42 - Math.abs(Math.sin(st.roll)) * 0.75;
+    var dv = thrust - drag - 9.81 * Math.sin(st.pitch) * 0.42 - Math.abs(Math.sin(st.roll)) * 0.65;
     st.v = clamp(st.v + dv * dt, 0, 38);
 
-    // 선회
-    var bank = clamp(st.roll, -1.2, 1.2);
-    var yawRate = 9.81 * Math.tan(bank) / Math.max(st.v, 6.5) * 0.92 + st.rud * 0.42;
+    // 선회 (배면 비행 시에도 180° 경계 튕김 없이 부드럽게 선회)
+    var bankSin = Math.sin(st.roll);
+    var yawRate = 9.81 * bankSin / Math.max(st.v, 6.5) * 1.15 + st.rud * 0.45 * Math.cos(st.roll);
     st.yaw += yawRate * dt;
 
     // 위치
@@ -817,15 +816,16 @@
     var k = 1 - Math.exp(-6.5 * dt);
     if (viewMode === 'chase') {
       camSmooth.yaw += normAngle(st.yaw - camSmooth.yaw) * k;
-      camSmooth.pitch += (st.pitch - camSmooth.pitch) * k;
-      camSmooth.roll += (normAngle(st.roll) - camSmooth.roll) * k;
+      camSmooth.pitch += normAngle(st.pitch - camSmooth.pitch) * k;
+      var targetCamRoll = Math.sin(st.roll) * 0.24;
+      camSmooth.roll += (targetCamRoll - camSmooth.roll) * k;
 
       var cy = Math.cos(camSmooth.yaw), sy = Math.sin(camSmooth.yaw);
       var sp = Math.sin(clamp(camSmooth.pitch, -1.0, 1.0)), cp = Math.cos(clamp(camSmooth.pitch, -1.0, 1.0));
       var f = v3(sy * cp, sp, -cy * cp);
       var r0 = v3(cy, 0, sy);
       var u0 = vcross(r0, f);
-      var cr = Math.cos(camSmooth.roll * 0.85), sr = Math.sin(camSmooth.roll * 0.85);
+      var cr = Math.cos(camSmooth.roll), sr = Math.sin(camSmooth.roll);
       var up = vadd(vmul(u0, cr), vmul(r0, sr));
 
       var dist = st.onGround ? 6.2 : 4.9;
@@ -834,7 +834,7 @@
       cam.pos = p;
       cam.yaw = camSmooth.yaw;
       cam.pitch = clamp(camSmooth.pitch, -0.95, 0.95);
-      cam.roll = camSmooth.roll * 0.9;
+      cam.roll = camSmooth.roll;
       cam.focal = (H / 2) / Math.tan(FOV / 2);
     } else if (viewMode === 'cockpit') {
       var b = planeBasis();
