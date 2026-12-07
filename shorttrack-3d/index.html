@@ -1035,15 +1035,34 @@
     arcGroup.visible = false;
     scene.add(arcGroup);
 
+    // 실사 느낌의 빙판 날 자국 스크래치 텍스처 생성
+    const iceTexCanvas = document.createElement('canvas');
+    iceTexCanvas.width = 512; iceTexCanvas.height = 512;
+    const itx = iceTexCanvas.getContext('2d');
+    itx.fillStyle = '#eef6ff';
+    itx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 42; i++) {
+      itx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,255,0.85)' : 'rgba(147,197,253,0.32)';
+      itx.lineWidth = (i % 4 === 0) ? 1.8 : 0.9;
+      itx.beginPath();
+      const y0 = (i * 19) % 512;
+      itx.moveTo(0, y0);
+      itx.bezierCurveTo(170, y0 - 28, 340, y0 + 24, 512, y0 - 12);
+      itx.stroke();
+    }
+    const iceScratchTex = new THREE.CanvasTexture(iceTexCanvas);
+
     const arcIce = new THREE.Mesh(
       new THREE.BoxGeometry(7.2, 0.1, 7.2),
-      new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ map: iceScratchTex, roughness: 0.18, metalness: 0.08 })
     );
     arcIce.position.y = -0.05;
     arcGroup.add(arcIce);
 
     const arcGridHelper = new THREE.GridHelper(7.0, 14, 0x93c5fd, 0xdbeafe);
     arcGridHelper.position.y = 0.004;
+    arcGridHelper.material.opacity = 0.45;
+    arcGridHelper.material.transparent = true;
     arcGroup.add(arcGridHelper);
 
     // 빙판 위 동적 호(곡선) 궤적선
@@ -1052,46 +1071,109 @@
     const arcPathLine = new THREE.Line(arcLineGeo, arcLineMat);
     arcGroup.add(arcPathLine);
 
-    // 스케이트 날 + 다리 + 엉덩이(중심축) 모델
+    // 실사형 쇼트트랙 스케이트 날 + 은색 지지대 + 카본 부츠 + 근육형 다리
     const arcSkateRig = new THREE.Group();
     arcGroup.add(arcSkateRig);
 
-    const arcBlade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.08, 0.72),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
-    );
-    arcBlade.position.y = 0.04;
-    arcSkateRig.add(arcBlade);
+    // 1) 긴 금색 메탈 튜브 & 날 (-Z가 앞방향!)
+    const bladeSteelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.15 });
+    const bladeGoldMat = new THREE.MeshStandardMaterial({ color: 0xd4a017, metalness: 0.88, roughness: 0.18 });
+    const arcBladeRunner = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.048, 0.78), bladeSteelMat);
+    arcBladeRunner.position.y = 0.024;
+    arcSkateRig.add(arcBladeRunner);
 
-    const arcBoot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.14, 0.16, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    const arcBladeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.74, 16), bladeGoldMat);
+    arcBladeTube.rotation.x = Math.PI / 2;
+    arcBladeTube.position.y = 0.058;
+    arcSkateRig.add(arcBladeTube);
+
+    // 앞/뒤 둥근 날 끝 캡
+    [-0.37, 0.37].forEach((zPos) => {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), bladeGoldMat);
+      cap.position.set(0, 0.058, zPos);
+      arcSkateRig.add(cap);
+    });
+
+    // 2) 앞뒤 은색 스탠천(부츠-날 지지대)
+    const stanchionGeo = new THREE.CylinderGeometry(0.024, 0.028, 0.085, 14);
+    [-0.14, 0.11].forEach((zPos) => {
+      const st = new THREE.Mesh(stanchionGeo, bladeGoldMat);
+      st.position.set(0, 0.10, zPos);
+      arcSkateRig.add(st);
+    });
+
+    // 3) 날렵한 카본 쇼트트랙 부츠 (앞코 + 본체 + 뒤꿈치 + 스트랩)
+    const carbonBootMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.32, metalness: 0.25 });
+    const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.44), carbonBootMat);
+    bootSole.position.set(0, 0.145, -0.02);
+    arcSkateRig.add(bootSole);
+
+    const bootToe = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), carbonBootMat);
+    bootToe.scale.set(0.95, 0.65, 1.45);
+    bootToe.position.set(0, 0.165, -0.18);
+    arcSkateRig.add(bootToe);
+
+    const bootBody = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.082, 0.16, 16), carbonBootMat);
+    bootBody.position.set(0, 0.21, 0.04);
+    bootBody.rotation.x = 0.15;
+    arcSkateRig.add(bootBody);
+
+    // 부츠 벨크로 스트랩
+    const strap = new THREE.Mesh(
+      new THREE.TorusGeometry(0.076, 0.012, 8, 20),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
     );
-    arcBoot.position.y = 0.16;
-    arcSkateRig.add(arcBoot);
+    strap.rotation.x = Math.PI / 2 - 0.25;
+    strap.position.set(0, 0.23, 0.01);
+    arcSkateRig.add(strap);
 
     const arcLeanPivot = new THREE.Group();
-    arcLeanPivot.position.y = 0.16;
+    arcLeanPivot.position.set(0, 0.22, 0.04);
     arcLeanPivot.rotation.order = 'ZXY';
     arcSkateRig.add(arcLeanPivot);
 
-    const arcLeg = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.07, 0.85, 16),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    // 4) 실사 비율 다리 (발목 살색 살짝 + 남색 슈트 종아리 + 회색 무릎 패드 포인트)
+    const ankleSkin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.056, 0.054, 0.07, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 })
     );
-    arcLeg.position.y = 0.45;
-    arcLeanPivot.add(arcLeg);
+    ankleSkin.position.y = 0.04;
+    arcLeanPivot.add(ankleSkin);
+
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.42, metalness: 0.12 });
+    const arcCalf = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.060, 0.46, 18), suitMat);
+    arcCalf.position.y = 0.29;
+    arcLeanPivot.add(arcCalf);
+
+    // 무릎 패드 회색 포인트 (사진 속 디테일!)
+    const kneeCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+    );
+    kneeCap.position.set(0, 0.52, -0.01);
+    arcLeanPivot.add(kneeCap);
+
+    const kneePatch = new THREE.Mesh(
+      new THREE.BoxGeometry(0.065, 0.07, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 })
+    );
+    kneePatch.position.set(0.04, 0.51, -0.075);
+    arcLeanPivot.add(kneePatch);
+
+    const arcThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.092, 0.36, 18), suitMat);
+    arcThigh.position.y = 0.70;
+    arcLeanPivot.add(arcThigh);
 
     // 중심축(엉덩이) 빨간 구슬 & 라벨
     const arcHipSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(0.13, 20, 20),
+      new THREE.SphereGeometry(0.125, 20, 20),
       new THREE.MeshBasicMaterial({ color: 0xef4444 })
     );
-    arcHipSphere.position.y = 0.92;
+    arcHipSphere.position.y = 0.90;
     arcLeanPivot.add(arcHipSphere);
 
     const arcHipLabel = makeHipLabelSprite('중심축 (엉덩이)', '#dc2626', '#ffffff');
-    arcHipLabel.position.set(0, 1.24, 0);
+    arcHipLabel.position.set(0, 1.20, 0);
     arcLeanPivot.add(arcHipLabel);
 
     // 힘 화살표 3종: 🔴 원심력(바깥), 🟠 구심력 반발력(안쪽), 🟢 최종 추진력(앞)
