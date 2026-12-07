@@ -37,12 +37,15 @@
       <a href="../apps.html" class="shrink-0 bg-[#3b82f6] hover:bg-[#2563eb] text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-[#93c5fd]">목록</a>
     </header>
 
-    <!-- 모드 전환 탭 (피자 커팅기 추진 원리 vs 크로스오버 3D) -->
-    <div class="grid grid-cols-2 gap-2 mb-3">
-      <button type="button" id="mode-cutter" class="mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#ea580c] text-white shadow-sm border-2 border-[#ea580c]">
-        🍕 피자 커팅기 원리
+    <!-- 모드 전환 탭 (피자 커팅기 | 호·원심력 푸시 | 크로스오버 3D) -->
+    <div class="grid grid-cols-3 gap-1.5 mb-3">
+      <button type="button" id="mode-cutter" class="mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-[#ea580c] text-white shadow-sm border-2 border-[#ea580c]">
+        🍕 피자 커팅기
       </button>
-      <button type="button" id="mode-skater" class="mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]">
+      <button type="button" id="mode-arc" class="mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]">
+        🌀 호·원심력 푸시
+      </button>
+      <button type="button" id="mode-skater" class="mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]">
         ⛸️ 크로스오버 3D
       </button>
     </div>
@@ -152,6 +155,24 @@
         </div>
       </div>
 
+      <!-- 호·원심력 상태 바 (캔버스 밖!) -->
+      <div id="arc-hud-bottom" class="hidden mt-2.5 bg-[#f0fdf4] border border-[#86efac] rounded-xl px-3 py-2 shadow-sm">
+        <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+          <div class="bg-white rounded-lg py-1 px-1.5 border border-[#fecaca]">
+            <div class="text-[#991b1b] text-[10px]">🔴 원심력</div>
+            <div id="arc-val-centrifugal" class="text-[#dc2626]">85%</div>
+          </div>
+          <div class="bg-white rounded-lg py-1 px-1.5 border border-[#fed7aa]">
+            <div class="text-[#9a3412] text-[10px]">🟠 구심력(반발력)</div>
+            <div id="arc-val-centripetal" class="text-[#ea580c]">85%</div>
+          </div>
+          <div class="bg-white rounded-lg py-1 px-1.5 border border-[#a7f3d0]">
+            <div class="text-[#065f46] text-[10px]">🟢 추진력</div>
+            <div id="arc-val-thrust" class="text-[#059669]">🚀 85%</div>
+          </div>
+        </div>
+      </div>
+
       <!-- 피자 커팅기 컨트롤 (피자 커팅기 모드용) -->
       <div id="cutter-controls" class="hidden mt-3 space-y-2.5">
         <div class="grid grid-cols-3 gap-1.5">
@@ -178,6 +199,32 @@
           </div>
         </div>
       </div>
+
+      <!-- 호·원심력 푸시 컨트롤 (arc 모드용) -->
+      <div id="arc-controls" class="hidden mt-3 space-y-2.5">
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-curve="0" data-push="60" class="arc-preset btn-3d py-2 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#f1f5f9] text-[#334155] border border-[#cbd5e1]">📏 직선 주행<br/><span class="text-[10px] font-sans font-bold">원심력 0 ❌</span></button>
+          <button type="button" data-curve="85" data-push="-70" class="arc-preset btn-3d py-2 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]">⚠️ 곡선+백푸시<br/><span class="text-[10px] font-sans font-bold">엉덩이 뒤 ❌</span></button>
+          <button type="button" data-curve="85" data-push="75" class="arc-preset btn-3d py-2 px-1 rounded-xl font-jua text-[11px] sm:text-xs bg-[#d1fae5] text-[#065f46] border-2 border-[#10b981]">🚀 곡선+앞푸시<br/><span class="text-[10px] font-sans font-bold">구심력 추진 ✅</span></button>
+        </div>
+
+        <div class="bg-[#f0fdf4] border border-[#86efac] rounded-2xl p-2.5 space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-[#166534] mb-1">
+              <span>🌀 호(곡선) 글라이딩 깊이</span>
+              <span id="arc-curve-pct">85% (곡선 푸시)</span>
+            </div>
+            <input id="arc-curve-slider" type="range" min="0" max="100" value="85" class="w-full h-2 accent-[#059669] cursor-pointer" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] font-bold text-[#9a3412] mb-1">
+              <span>🦶 푸시 발 위치 (뒤=백푸시 ❌ ↔ 앞=정상 ✅)</span>
+              <span id="arc-push-pct">+75% (엉덩이 앞 ✅)</span>
+            </div>
+            <input id="arc-push-slider" type="range" min="-100" max="100" value="75" class="w-full h-2 accent-[#ea580c] cursor-pointer" />
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 현재 단계 핵심 코칭 카드 -->
@@ -193,19 +240,19 @@
 
     <!-- 크로스오버 핵심 원리 3가지 요약 -->
     <section class="bg-[#1e293b] text-[#f8fafc] rounded-3xl p-4 shadow-sm">
-      <h3 class="font-jua text-base text-[#fef08a] mb-2.5">🔥 왜 '체중을 실어야' 반발력·추진력이 생길까?</h3>
+      <h3 class="font-jua text-base text-[#fef08a] mb-2.5">🔥 모든 푸시는 직선이 아닌 '곡선 푸시'다!</h3>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs leading-relaxed">
         <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
-          <div class="font-bold text-[#93c5fd] mb-1">1. 오른발 넘기기 = 새 지점 확보</div>
-          <p class="text-[#e2e8f0]">오른발이 왼발 앞을 가로질러 코너 안쪽 빙판에 착지해야 다음 추진을 걸 발판이 생겨요.</p>
+          <div class="font-bold text-[#93c5fd] mb-1">1. 호(곡선) 글라이딩 = 원심력</div>
+          <p class="text-[#e2e8f0]">직선에선 원심력이 0! 날이 <b>호(곡선)</b>를 그리며 달려야 바깥으로 튕기는 <b>원심력</b>이 생깁니다.</p>
         </div>
         <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
-          <div class="font-bold text-[#fdba74] mb-1">2. 체중 싣기 = 빙판 누르기</div>
-          <p class="text-[#e2e8f0]">다리가 허공에서 엇갈리기만 하면 헛발질! 착지한 발 위로 무게중심을 꾹 실어야 얼음이 눌립니다.</p>
+          <div class="font-bold text-[#fdba74] mb-1">2. 버티기(린) = 구심력 반발력</div>
+          <p class="text-[#e2e8f0]">원심력을 몸을 기울여 버티면 얼음이 되밀어 주는 <b>구심력(반발력)</b>이 생겨 앞으로 추진됩니다.</p>
         </div>
         <div class="bg-[#334155] rounded-2xl p-3 border border-[#475569]">
-          <div class="font-bold text-[#6ee7b7] mb-1">3. 반발력 = 폭발적 가속!</div>
-          <p class="text-[#e2e8f0]">체중으로 누른 만큼 빙판이 되밀어 주는 <b>반발력</b>이 날을 통해 앞방향 추진력으로 바뀝니다.</p>
+          <div class="font-bold text-[#6ee7b7] mb-1">3. 백푸시 금지 = 발이 엉덩이 앞!</div>
+          <p class="text-[#e2e8f0]">푸시 발이 <b>중심축(엉덩이) 앞쪽</b>에 있어야 뒤에서 미는 힘이 돼 백푸시 없이 가속합니다.</p>
         </div>
       </div>
     </section>
@@ -712,6 +759,8 @@
         iceGrid.position.z = (iceGrid.position.z + glideStep) % 1.0;
         trackGroup.rotation.y = (trackGroup.rotation.y - 0.0065 * speed) % (Math.PI * 2);
         applyPose(cycle);
+      } else if (simMode === 'arc') {
+        updateArcSim();
       } else {
         updateCutterSim();
       }
@@ -967,35 +1016,224 @@
       }
     }
 
+    // ============================================================
+    // 3-C. 🌀 호·원심력 곡선 푸시 시뮬레이터 (직선❌ vs 곡선✅ + 백푸시❌ vs 앞푸시✅)
+    // ============================================================
+    let arcCurvePct = 85; // 0 = 직선, 100 = 깊은 호
+    let arcPushPct = 75;  // -100 = 백푸시(엉덩이 뒤), +100 = 정상 앞푸시(엉덩이 앞)
+    let arcPhase = 0;
+
+    const arcGroup = new THREE.Group();
+    arcGroup.visible = false;
+    scene.add(arcGroup);
+
+    const arcIce = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.1, 7.2),
+      new THREE.MeshStandardMaterial({ color: 0xf0f9ff, roughness: 0.3 })
+    );
+    arcIce.position.y = -0.05;
+    arcGroup.add(arcIce);
+
+    const arcGridHelper = new THREE.GridHelper(7.0, 14, 0x93c5fd, 0xdbeafe);
+    arcGridHelper.position.y = 0.004;
+    arcGroup.add(arcGridHelper);
+
+    // 빙판 위 동적 호(곡선) 궤적선
+    const arcLineGeo = new THREE.BufferGeometry();
+    const arcLineMat = new THREE.LineBasicMaterial({ color: 0x2563eb, linewidth: 2 });
+    const arcPathLine = new THREE.Line(arcLineGeo, arcLineMat);
+    arcGroup.add(arcPathLine);
+
+    // 스케이트 날 + 다리 + 엉덩이(중심축) 모델
+    const arcSkateRig = new THREE.Group();
+    arcGroup.add(arcSkateRig);
+
+    const arcBlade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.08, 0.72),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
+    );
+    arcBlade.position.y = 0.04;
+    arcSkateRig.add(arcBlade);
+
+    const arcBoot = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.16, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    );
+    arcBoot.position.y = 0.16;
+    arcSkateRig.add(arcBoot);
+
+    const arcLeanPivot = new THREE.Group();
+    arcLeanPivot.position.y = 0.16;
+    arcSkateRig.add(arcLeanPivot);
+
+    const arcLeg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.07, 0.85, 16),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a })
+    );
+    arcLeg.position.y = 0.45;
+    arcLeanPivot.add(arcLeg);
+
+    // 중심축(엉덩이) 빨간 구슬 & 라벨
+    const arcHipSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    arcHipSphere.position.y = 0.92;
+    arcLeanPivot.add(arcHipSphere);
+
+    const arcHipLabel = makeHipLabelSprite('중심축 (엉덩이)', '#dc2626', '#ffffff');
+    arcHipLabel.position.set(0, 1.24, 0);
+    arcLeanPivot.add(arcHipLabel);
+
+    // 힘 화살표 3종: 🔴 원심력(바깥), 🟠 구심력 반발력(안쪽), 🟢 최종 추진력(앞)
+    const arcCentrifugalArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.9, 0), 0.7, 0xef4444, 0.16, 0.11);
+    const arcCentripetalArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0.2, 0), 0.7, 0xf59e0b, 0.16, 0.11);
+    const arcThrustArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 0.35, 0), 0.7, 0x10b981, 0.18, 0.12);
+    arcGroup.add(arcCentrifugalArrow);
+    arcGroup.add(arcCentripetalArrow);
+    arcGroup.add(arcThrustArrow);
+
+    function arcPointAt(s, curveAmt) {
+      // s: -1 ~ +1 진행 위치 (-Z가 앞방향, 왼쪽 -X로 휘는 반시계방향 호!)
+      const z = -s * 2.3;
+      const x = -curveAmt * 0.42 * (s * s - 0.35);
+      return new THREE.Vector3(x, 0, z);
+    }
+
+    function updateArcSim() {
+      const curveAmt = arcCurvePct / 100;
+      const pts = [];
+      for (let i = 0; i <= 40; i++) {
+        const s = -1 + (i / 40) * 2;
+        const p = arcPointAt(s, curveAmt);
+        p.y = 0.015;
+        pts.push(p);
+      }
+      arcLineGeo.setFromPoints(pts);
+
+      const pushFactor = arcPushPct > 0 ? (arcPushPct / 100) : 0;
+      const centrifugal = Math.round(arcCurvePct);
+      const centripetal = Math.round(arcCurvePct * (arcPushPct >= 0 ? 1 : 0.45));
+      const netThrust = Math.round(arcCurvePct * pushFactor);
+
+      // 날이 호를 따라 앞으로 글라이딩 (추진력 높을수록 더 빠르고 시원하게!)
+      const glideSpeed = 0.005 + (netThrust / 100) * 0.012;
+      arcPhase = (arcPhase + glideSpeed) % 1.0;
+      const sNow = -0.85 + arcPhase * 1.7;
+      const posNow = arcPointAt(sNow, curveAmt);
+      const posNext = arcPointAt(sNow + 0.02, curveAmt);
+      const tangent = new THREE.Vector3().subVectors(posNext, posNow).normalize();
+      const inward = new THREE.Vector3(tangent.z, 0, -tangent.x).normalize(); // 반시계방향 왼쪽 안쪽!
+
+      arcSkateRig.position.copy(posNow);
+      arcSkateRig.rotation.y = Math.atan2(-tangent.x, -tangent.z);
+
+      // 호 깊이에 따른 안쪽 기울기(린) + 앞/백푸시에 따른 중심축(엉덩이) 앞뒤 기울기!
+      // arcPushPct > 0 (정상 앞푸시): 발이 엉덩이 앞 -> 엉덩이가 발보다 살짝 뒤(-Z 로컬 = +Z) 쪽으로 기울어 뒤에서 미는 각도
+      const leanIn = curveAmt * 0.55;
+      const legPitch = -(arcPushPct / 100) * 0.40; // +면 날이 앞, 엉덩이가 뒤에서 밀기! -면 백푸시!
+      arcLeanPivot.rotation.set(legPitch, 0, leanIn);
+
+      const hipWorld = new THREE.Vector3();
+      arcHipSphere.getWorldPosition(hipWorld);
+
+      // 화살표 업데이트
+      if (curveAmt < 0.05) {
+        arcCentrifugalArrow.visible = false;
+        arcCentripetalArrow.visible = false;
+      } else {
+        arcCentrifugalArrow.visible = true;
+        arcCentripetalArrow.visible = true;
+        arcCentrifugalArrow.position.copy(hipWorld);
+        arcCentrifugalArrow.setDirection(inward.clone().negate());
+        arcCentrifugalArrow.setLength(0.25 + curveAmt * 0.75, 0.15, 0.10);
+
+        arcCentripetalArrow.position.set(posNow.x, 0.15, posNow.z);
+        const cDir = new THREE.Vector3().subVectors(hipWorld, posNow).normalize();
+        arcCentripetalArrow.setDirection(cDir);
+        arcCentripetalArrow.setLength(0.25 + (centripetal / 100) * 0.75, 0.15, 0.10);
+      }
+
+      if (netThrust < 5) {
+        arcThrustArrow.visible = arcPushPct < 0 && curveAmt > 0.1;
+        if (arcThrustArrow.visible) {
+          arcThrustArrow.position.set(posNow.x, 0.35, posNow.z);
+          arcThrustArrow.setDirection(tangent.clone().negate());
+          arcThrustArrow.setColor(0xef4444);
+          arcThrustArrow.setLength(0.45, 0.16, 0.11);
+        }
+      } else {
+        arcThrustArrow.visible = true;
+        arcThrustArrow.position.set(posNow.x, 0.35, posNow.z);
+        arcThrustArrow.setDirection(tangent);
+        arcThrustArrow.setColor(0x10b981);
+        arcThrustArrow.setLength(0.30 + (netThrust / 100) * 0.90, 0.18, 0.12);
+      }
+
+      // HUD & 코칭 업데이트
+      document.getElementById('arc-val-centrifugal').textContent = `${centrifugal}%`;
+      document.getElementById('arc-val-centripetal').textContent = `${centripetal}%`;
+      document.getElementById('arc-val-thrust').textContent = netThrust >= 30 ? `🚀 ${netThrust}%` : (arcPushPct < 0 ? '❌ 백푸시!' : '0% 정지');
+
+      const hudPhase = document.getElementById('hud-phase');
+      const cTitle = document.getElementById('coach-title');
+      const cDesc = document.getElementById('coach-desc');
+      if (arcCurvePct < 10) {
+        hudPhase.textContent = '📏 직선 주행 → 원심력 0 · 추진력 0!';
+        cTitle.textContent = '직선 푸시로는 원심력이 안 생겨 가속할 수 없다!';
+        cDesc.textContent = '날이 직선으로만 달리면 원심력이 0이라서 얼음을 밀어낼 반발력(구심력)도 0입니다. 따라서 스케이팅의 모든 푸시는 직선 푸시가 아닌 곡선(호) 푸시라야 합니다!';
+      } else if (arcPushPct < 0) {
+        hudPhase.textContent = '⚠️ 백푸시! 발이 엉덩이 뒤로 빠짐 ❌';
+        cTitle.textContent = '백푸시 금지! 발이 중심축(엉덩이) 뒤면 헛발질!';
+        cDesc.textContent = '호를 그리며 원심력이 생겨도, 푸시하는 발이 중심축(엉덩이)보다 뒤로 빠지면 피자 커팅기를 앞에서 누르는 것처럼 뒤로 밀릴 뿐 앞으로 추진되지 않습니다!';
+      } else {
+        hudPhase.textContent = '🚀 곡선 호 + 앞쪽 푸시 → 폭발 추진!';
+        cTitle.textContent = '완벽! 호의 원심력을 버티며 구심력 반발력으로 가속!';
+        cDesc.textContent = '곡선(호) 글라이딩에서 생긴 원심력을 안쪽 기울기(린)로 버티면 얼음이 되밀어 주는 구심력(반발력)이 발생합니다. 이때 발을 엉덩이 앞쪽에 두면 백푸시 없이 앞으로 폭발 가속해요!';
+      }
+    }
+
     // 모드 전환 버튼 이벤트
     const btnModeSkater = document.getElementById('mode-skater');
     const btnModeCutter = document.getElementById('mode-cutter');
+    const btnModeArc = document.getElementById('mode-arc');
     function switchMode(mode) {
       simMode = mode;
       const isSkater = mode === 'skater';
+      const isCutter = mode === 'cutter';
+      const isArc = mode === 'arc';
       trackGroup.visible = isSkater;
       skater.visible = isSkater;
       leftRing.visible = isSkater;
       rightRing.visible = isSkater;
       reactionArrow.visible = isSkater;
       thrustArrow.visible = isSkater;
-      cutterGroup.visible = !isSkater;
+      cutterGroup.visible = isCutter;
+      arcGroup.visible = isArc;
+
       document.getElementById('skater-cam-bar').classList.toggle('hidden', !isSkater);
       document.getElementById('cutter-cam-bar').classList.add('hidden');
       document.getElementById('skater-hud-bottom').classList.toggle('hidden', !isSkater);
-      document.getElementById('cutter-hud-bottom').classList.toggle('hidden', isSkater);
+      document.getElementById('cutter-hud-bottom').classList.toggle('hidden', !isCutter);
+      document.getElementById('arc-hud-bottom').classList.toggle('hidden', !isArc);
       document.getElementById('skater-controls').classList.toggle('hidden', !isSkater);
-      document.getElementById('cutter-controls').classList.toggle('hidden', isSkater);
+      document.getElementById('cutter-controls').classList.toggle('hidden', !isCutter);
+      document.getElementById('arc-controls').classList.toggle('hidden', !isArc);
 
+      btnModeCutter.className = isCutter
+        ? 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-[#ea580c] text-white shadow-sm border-2 border-[#ea580c]'
+        : 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
+      btnModeArc.className = isArc
+        ? 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-[#059669] text-white shadow-sm border-2 border-[#059669]'
+        : 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
       btnModeSkater.className = isSkater
-        ? 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#1e3a8a] text-[#FEF9C3] shadow-sm border-2 border-[#1e3a8a]'
-        : 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
-      btnModeCutter.className = !isSkater
-        ? 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#ea580c] text-white shadow-sm border-2 border-[#ea580c]'
-        : 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
+        ? 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-[#1e3a8a] text-[#FEF9C3] shadow-sm border-2 border-[#1e3a8a]'
+        : 'mode-tab btn-3d py-2 px-1.5 rounded-2xl font-jua text-xs sm:text-sm bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
 
       if (isSkater) {
         setCameraPosAndTarget([0.85, 2.55, 2.55], [-0.2, 0.55, -0.35]);
+      } else if (isArc) {
+        setCameraPosAndTarget([1.65, 2.55, 3.35], [-0.15, 0.45, -0.2]);
       } else {
         cutterAngle = -Math.PI / 3.2; cutterAngVel = 0;
         setCameraPosAndTarget([0.65, 2.85, 5.25], [0.15, 0.45, 0]);
@@ -1003,6 +1241,28 @@
     }
     btnModeSkater.addEventListener('click', () => switchMode('skater'));
     btnModeCutter.addEventListener('click', () => switchMode('cutter'));
+    btnModeArc.addEventListener('click', () => switchMode('arc'));
+
+    // 호·원심력 UI 이벤트
+    const arcCurveSlider = document.getElementById('arc-curve-slider');
+    const arcPushSlider = document.getElementById('arc-push-slider');
+    const arcCurvePctEl = document.getElementById('arc-curve-pct');
+    const arcPushPctEl = document.getElementById('arc-push-pct');
+    function updateArcLabels() {
+      arcCurvePctEl.textContent = arcCurvePct < 10 ? `${arcCurvePct}% (직선 ❌)` : `${arcCurvePct}% (곡선 푸시)`;
+      arcPushPctEl.textContent = arcPushPct >= 0 ? `+${arcPushPct}% (엉덩이 앞 ✅)` : `${arcPushPct}% (백푸시 ❌)`;
+    }
+    arcCurveSlider.addEventListener('input', (e) => { arcCurvePct = Number(e.target.value); updateArcLabels(); });
+    arcPushSlider.addEventListener('input', (e) => { arcPushPct = Number(e.target.value); updateArcLabels(); });
+    document.querySelectorAll('.arc-preset').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        arcCurvePct = Number(btn.dataset.curve);
+        arcPushPct = Number(btn.dataset.push);
+        arcCurveSlider.value = arcCurvePct;
+        arcPushSlider.value = arcPushPct;
+        updateArcLabels();
+      });
+    });
 
     // 피자 커팅기 UI 이벤트
     const tiltSlider = document.getElementById('cutter-tilt-slider');
