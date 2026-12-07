@@ -225,29 +225,33 @@
     iceGrid.position.y = 0.002;
     scene.add(iceGrid);
 
-    // 코너 트랙 곡선 & 코너 블록 (왼쪽으로 도는 코너: -X 쪽이 안쪽!)
+    // 코너 트랙 곡선 & 코너 블록 (왼쪽 -X가 코너 안쪽, 피벗 중심은 (-4.2, 0, 0)!)
+    const trackPivot = new THREE.Group();
+    trackPivot.position.set(-4.2, 0, 0);
+    scene.add(trackPivot);
+
     const trackGroup = new THREE.Group();
     const curvePts = [];
-    for (let i = -20; i <= 20; i++) {
-      const a = i * 0.05;
-      const r = 4.2;
-      curvePts.push(new THREE.Vector3(-r + r * Math.cos(a), 0.006, -r * Math.sin(a)));
+    const rCorner = 4.2;
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      curvePts.push(new THREE.Vector3(rCorner * Math.cos(a), 0.006, -rCorner * Math.sin(a)));
     }
     const lineGeo = new THREE.BufferGeometry().setFromPoints(curvePts);
     const trackLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x1d4ed8, linewidth: 2 }));
     trackGroup.add(trackLine);
 
-    // 주황색 코너 블록 5개
+    // 주황색 코너 블록 16개 (코너 원 둘레를 따라 빙판 글라이딩 속도감!)
     const blockGeo = new THREE.BoxGeometry(0.18, 0.05, 0.12);
     const blockMat = new THREE.MeshPhongMaterial({ color: 0xf97316 });
-    [-0.45, -0.22, 0, 0.22, 0.45].forEach((a) => {
-      const r = 4.2;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
       const blk = new THREE.Mesh(blockGeo, blockMat);
-      blk.position.set(-r + r * Math.cos(a), 0.025, -r * Math.sin(a));
+      blk.position.set(rCorner * Math.cos(a), 0.025, -rCorner * Math.sin(a));
       blk.rotation.y = a;
       trackGroup.add(blk);
-    });
-    scene.add(trackGroup);
+    }
+    trackPivot.add(trackGroup);
 
     // ============================================================
     // 2. 3D 스케이터 관절 모델
@@ -422,27 +426,38 @@
       { // 0.00: ① 왼발 아웃에지 글라이딩 & 린 (체중 왼발 85%, 중심축 엉덩이 앞쪽!)
         p: 0.00,
         pelvisPos: [-0.14, 0.62, 0.02],
-        pelvisRot: [-0.18, 0.12, 0.42],  // 골반 전경(-X)으로 중심이 엉덩이 뒤로 절대 안 빠짐!
-        torsoRot: [-0.52, 0.05, 0.14],   // 상체를 앞(-Z)으로 낮게 숙여 무게중심 앞쪽 유지!
-        lHip: [-1.05, 0.0, -0.22], lKnee: [1.32, 0, 0], lAnkle: [-0.42, 0, 0.18], // 무릎·정강이 전경으로 왼발 앞쪽 버팀!
+        pelvisRot: [-0.18, 0.12, 0.42],
+        torsoRot: [-0.52, 0.05, 0.14],
+        lHip: [-1.05, 0.0, -0.22], lKnee: [1.32, 0, 0], lAnkle: [-0.42, 0, 0.18],
         rHip: [-0.75, 0.0, 0.25],  rKnee: [1.15, 0, 0], rAnkle: [-0.30, 0, -0.15],
         lArm: [0.35, 0, 0.55], lElbow: [-0.25, 0, 0],
         rArm: [-0.55, 0, -0.3], rElbow: [-0.85, 0, 0],
         lw: 85, thrust: 30
       },
-      { // 0.30: ② 오른발 앞쪽으로 넘기기(크로스오버!) 시작 -> 착지 직전
-        p: 0.30,
-        pelvisPos: [-0.18, 0.64, -0.02],
+      { // 0.18: ②-A 오른발 들어 올리며 앞쪽으로 넘기기 시작! (글라이딩 유지)
+        p: 0.18,
+        pelvisPos: [-0.16, 0.63, 0.0],
+        pelvisRot: [-0.18, 0.15, 0.44],
+        torsoRot: [-0.51, 0.07, 0.13],
+        lHip: [-1.04, 0.0, -0.18], lKnee: [1.30, 0, 0], lAnkle: [-0.41, 0, 0.19],
+        rHip: [-1.18, 0.18, -0.18], rKnee: [1.35, 0, 0], rAnkle: [-0.25, 0, 0.05],
+        lArm: [0.38, 0, 0.54], lElbow: [-0.22, 0, 0],
+        rArm: [-0.50, 0, -0.28], rElbow: [-0.80, 0, 0],
+        lw: 80, thrust: 36
+      },
+      { // 0.44: ②-B 오른발이 왼발 앞을 천천히 크게 가로질러 코너 안쪽 착지 직전!
+        p: 0.44,
+        pelvisPos: [-0.19, 0.64, -0.02],
         pelvisRot: [-0.18, 0.18, 0.46],
         torsoRot: [-0.50, 0.08, 0.12],
         lHip: [-1.02, 0.0, -0.12], lKnee: [1.28, 0, 0], lAnkle: [-0.40, 0, 0.20],
         rHip: [-1.25, 0.28, -0.52], rKnee: [1.30, 0, 0], rAnkle: [-0.28, 0, 0.15],
         lArm: [0.40, 0, 0.52], lElbow: [-0.20, 0, 0],
         rArm: [-0.45, 0, -0.25], rElbow: [-0.75, 0, 0],
-        lw: 65, thrust: 45
+        lw: 65, thrust: 48
       },
-      { // 0.58: ③ 오른발 착지 & 체중 85% 실어 빙판 누르기 + 왼발 언더푸시 폭발!!
-        p: 0.58,
+      { // 0.66: ③ 오른발 착지 & 체중 85% 실어 빙판 누르기 + 왼발 언더푸시 폭발!!
+        p: 0.66,
         pelvisPos: [-0.26, 0.59, -0.05],
         pelvisRot: [-0.20, 0.15, 0.48],
         torsoRot: [-0.54, 0.05, 0.14],
@@ -452,8 +467,8 @@
         rArm: [-0.65, 0, -0.35], rElbow: [-0.60, 0, 0],
         lw: 15, thrust: 98
       },
-      { // 0.82: ④ 왼발 회수 & 체중 다시 왼발로 이동 준비
-        p: 0.82,
+      { // 0.86: ④ 왼발 회수 & 체중 다시 왼발로 이동 준비
+        p: 0.86,
         pelvisPos: [-0.18, 0.63, -0.01],
         pelvisRot: [-0.18, 0.10, 0.42],
         torsoRot: [-0.50, 0.04, 0.14],
@@ -592,12 +607,14 @@
     function animate() {
       requestAnimationFrame(animate);
       if (playing) {
-        cycle = (cycle + 0.008 * speed) % 1.0;
+        cycle = (cycle + 0.005 * speed) % 1.0; // 오른발 넘기기·체중 이동이 잘 보이도록 여유 있는 템포!
         slider.value = Math.round(cycle * 100);
         pctEl.textContent = `${slider.value}%`;
       }
-      // 빙판 코너 트랙이 시계 반대방향 코너를 앞으로 도는 속도감
-      trackGroup.rotation.y = (trackGroup.rotation.y - 0.006 * speed) % (Math.PI * 2);
+      // 빙판 격자와 코너 블록이 시계 반대방향 코너를 앞으로 글라이딩하며 뒤로 흐르게!
+      const glideStep = 0.028 * speed;
+      iceGrid.position.z = (iceGrid.position.z + glideStep) % 1.0;
+      trackGroup.rotation.y = (trackGroup.rotation.y - 0.0065 * speed) % (Math.PI * 2);
 
       applyPose(cycle);
       controls.update();
