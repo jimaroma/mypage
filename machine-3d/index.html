@@ -259,9 +259,9 @@
     syncFallback();
   }
 
-  scene.add(new THREE.HemisphereLight(0xa9d8ff, 0x16222f, 0.9));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.26));
-  const key = new THREE.DirectionalLight(0xffffff, 1.15);
+  scene.add(new THREE.HemisphereLight(0xa9d8ff, 0x101820, 0.5));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+  const key = new THREE.DirectionalLight(0xffffff, 0.95);
   key.position.set(9, 17, 12);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -270,19 +270,19 @@
   key.shadow.camera.near = 1; key.shadow.camera.far = 50;
   key.shadow.bias = -0.0016;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x35c9e8, 0.55);
+  const rim = new THREE.DirectionalLight(0x35c9e8, 0.28);
   rim.position.set(-10, 5, -8);
   scene.add(rim);
 
   // 공통 바닥
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(20, 48),
-    new THREE.MeshStandardMaterial({ color: 0x0a1725, roughness: 0.95, metalness: 0.05 })
+    new THREE.MeshStandardMaterial({ color: 0x070e18, roughness: 1, metalness: 0 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
-  const grid = new THREE.GridHelper(28, 28, 0x1b3952, 0x122637);
+  const grid = new THREE.GridHelper(28, 28, 0x16324a, 0x0e2130);
   grid.position.y = 0.004;
   grid.material.transparent = true;
   grid.material.opacity = 0.55;
@@ -342,7 +342,7 @@
     const px = leverPivotX();
 
     // 받침대(테이블)
-    const table = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 2.6), mat(0x1b2a3c, { metalness: 0.2 }));
+    const table = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 2.6), mat(0x101a27, { metalness: 0.15 }));
     table.position.y = -0.2;
     table.receiveShadow = true;
     rootLever.add(table);
@@ -753,30 +753,31 @@
     const rB = GEAR.b * 0.085;
     const gap = rA + rB;
     const xA = -gap / 2, xB = gap / 2;
+    const lift = rB + 0.55;
 
     // 축 기둥
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 2.2), mat(0x334155, { metalness: 0.4 }));
-    post.position.set(xA, 0, -0.6);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, lift, 0.28), mat(0x243244, { metalness: 0.4 }));
+    post.position.set(xA, lift / 2, -0.75);
     rootGear.add(post);
     const post2 = post.clone();
     post2.position.x = xB;
     rootGear.add(post2);
 
     gearA = gearMesh(GEAR.a, rA, 0x38bdf8);
-    gearA.position.set(xA, 0, 0);
+    gearA.position.set(xA, lift, 0);
     rootGear.add(gearA);
 
     gearB = gearMesh(GEAR.b, rB, 0xfbbf24);
-    gearB.position.set(xB, 0, 0);
+    gearB.position.set(xB, lift, 0);
     gearPhase = Math.PI / GEAR.b;
     gearB.rotation.z = gearPhase;
     rootGear.add(gearB);
 
     const la = label(GEAR.a + '톱니', '#7dd3fc', 2.1);
-    la.position.set(xA, -rA - 0.65, 0);
+    la.position.set(xA, lift - rA - 0.6, 0);
     rootGear.add(la);
     const lb = label(GEAR.b + '톱니', '#fcd34d', 2.1);
-    lb.position.set(xB, -rB - 0.65, 0);
+    lb.position.set(xB, lift - rB - 0.6, 0);
     rootGear.add(lb);
 
     gearSpin = 0;
@@ -827,9 +828,14 @@
 
   function setCam(kind) {
     let pos, tgt;
-    if (kind === 'lever') { pos = new THREE.Vector3(0, 7.5, 19.5); tgt = new THREE.Vector3(0, 2.4, 0); }
-    else if (kind === 'pulley') { pos = new THREE.Vector3(0.6, 5.6, 15.5); tgt = new THREE.Vector3(0.2, 3.6, 0); }
-    else { pos = new THREE.Vector3(0, 4.6, 12.6); tgt = new THREE.Vector3(0, -0.4, 0); }
+    if (kind === 'lever') { pos = new THREE.Vector3(0, 5.8, 15.4); tgt = new THREE.Vector3(0, 2.2, 0); }
+    else if (kind === 'pulley') { pos = new THREE.Vector3(0.6, 5.2, 13.2); tgt = new THREE.Vector3(0.2, 3.5, 0); }
+    else {
+      const rB = GEAR.b * 0.085;
+      const lift = rB + 0.55;
+      pos = new THREE.Vector3(0, lift + 2.6, 10.8 + rB * 0.7);
+      tgt = new THREE.Vector3(0, lift - 0.4, 0);
+    }
 
     camera.position.copy(pos);
     if (controls) {

@@ -231,9 +231,9 @@
     syncFallback();
   }
 
-  scene.add(new THREE.HemisphereLight(0xb9ccff, 0x141a2a, 0.9));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
-  const key = new THREE.DirectionalLight(0xffffff, 1.05);
+  scene.add(new THREE.HemisphereLight(0xb9ccff, 0x101828, 0.5));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+  const key = new THREE.DirectionalLight(0xffffff, 0.95);
   key.position.set(8, 15, 10);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -242,7 +242,7 @@
   key.shadow.camera.near = 1; key.shadow.camera.far = 50;
   key.shadow.bias = -0.0016;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x7c8cff, 0.5);
+  const rim = new THREE.DirectionalLight(0x7c8cff, 0.3);
   rim.position.set(-9, 6, -8);
   scene.add(rim);
 
@@ -325,7 +325,7 @@
   function table(width, depth) {
     const t = new THREE.Mesh(
       new THREE.BoxGeometry(width, 0.3, depth),
-      new THREE.MeshStandardMaterial({ color: 0x0d1626, roughness: 0.85, metalness: 0.25 })
+      new THREE.MeshStandardMaterial({ color: 0x0b1420, roughness: 0.9, metalness: 0.15 })
     );
     t.position.y = -0.16;
     t.receiveShadow = true;
@@ -358,7 +358,7 @@
 
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(6.2, 3.8),
-      new THREE.MeshStandardMaterial({ color: 0xa9c8db, roughness: 0.06, metalness: 0.98 })
+      new THREE.MeshStandardMaterial({ color: 0xdbe9f3, roughness: 0.12, metalness: 0.72 })
     );
     glass.position.set(0, 2.1, 0);
     rootMirror.add(glass);
@@ -453,11 +453,11 @@
 
     const h = 2.8;
     // 매질 블록
-    const blockColor = REFRACT.name === '물' ? 0x1d6fa5 : (REFRACT.name === '유리' ? 0x7fb6c9 : 0xbfe7ff);
+    const blockColor = REFRACT.name === '물' ? 0x1a6ea8 : (REFRACT.name === '유리' ? 0x5f9fb8 : 0xbfe7ff);
     const block = new THREE.Mesh(
       new THREE.BoxGeometry(10, h, 5.2),
       new THREE.MeshStandardMaterial({
-        color: blockColor, transparent: true, opacity: 0.32,
+        color: blockColor, transparent: true, opacity: 0.3, depthWrite: false,
         roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide
       })
     );
@@ -604,16 +604,16 @@
 
     // 렌즈
     const lensMat = new THREE.MeshStandardMaterial({
-      color: 0x9fd8ff, transparent: true, opacity: 0.34,
-      roughness: 0.08, metalness: 0.05, side: THREE.DoubleSide
+      color: 0xb6e6ff, transparent: true, opacity: 0.45,
+      roughness: 0.08, metalness: 0.05, side: THREE.DoubleSide, depthWrite: false
     });
     const lens = new THREE.Mesh(lensGeometry(LENS.type), lensMat);
     lens.castShadow = true;
     rootLens.add(lens);
 
     const lensEdge = new THREE.Mesh(
-      new THREE.TorusGeometry(1.35, 0.035, 8, 48),
-      new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.2, metalness: 0.4 })
+      new THREE.TorusGeometry(1.35, 0.05, 10, 48),
+      new THREE.MeshStandardMaterial({ color: 0xd8f0ff, roughness: 0.18, metalness: 0.35 })
     );
     lensEdge.rotation.y = Math.PI / 2;
     rootLens.add(lensEdge);
@@ -723,9 +723,9 @@
 
   function setCam(kind) {
     let pos, tgt;
-    if (kind === 'mirror') { pos = new THREE.Vector3(0, 5.4, 11.2); tgt = new THREE.Vector3(0, 1.8, 0.4); }
-    else if (kind === 'refract') { pos = new THREE.Vector3(0, 4.2, 11.4); tgt = new THREE.Vector3(0, -0.3, 0); }
-    else { pos = new THREE.Vector3(0.8, 4.4, 14.6); tgt = new THREE.Vector3(1.6, 0, 0); }
+    if (kind === 'mirror') { pos = new THREE.Vector3(0, 4.7, 9.8); tgt = new THREE.Vector3(0, 1.85, 0.3); }
+    else if (kind === 'refract') { pos = new THREE.Vector3(0, 3.9, 10.2); tgt = new THREE.Vector3(0, -0.3, 0); }
+    else { pos = new THREE.Vector3(0.6, 3.7, 13.6); tgt = new THREE.Vector3(1.2, 0, 0); }
     camera.position.copy(pos);
     if (controls) {
       controls.target.copy(tgt);
@@ -820,9 +820,9 @@
   buildMirror();
   buildRefract();
   buildLens();
-  mirrorReport();
   refractReport();
   lensReport();
+  mirrorReport();
   rootRefract.visible = false;
   rootLens.visible = false;
   resize();

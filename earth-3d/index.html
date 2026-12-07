@@ -213,9 +213,9 @@
     syncFallback();
   }
 
-  scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x1a2228, 0.95));
-  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
-  const key = new THREE.DirectionalLight(0xfff2de, 1.2);
+  scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x101820, 0.45));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.1));
+  const key = new THREE.DirectionalLight(0xfff2de, 1.0);
   key.position.set(9, 16, 11);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -224,13 +224,13 @@
   key.shadow.camera.near = 1; key.shadow.camera.far = 50;
   key.shadow.bias = -0.0016;
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0x7fb4d8, 0.45);
+  const rim = new THREE.DirectionalLight(0x7fb4d8, 0.3);
   rim.position.set(-10, 6, -9);
   scene.add(rim);
 
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(22, 48),
-    new THREE.MeshStandardMaterial({ color: 0x111a20, roughness: 0.98 })
+    new THREE.MeshStandardMaterial({ color: 0x0a1014, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -267,7 +267,7 @@
   // 1. 지층 습곡 · 단층
   // =========================================================
   const STA = { mode: 'fold', strength: 60 };
-  const TOP_Y = 3.6;
+  const TOP_Y = 3.5;
   const T = 0.46;
   const LAYERS = [
     { name: '사암', color: 0xe8c98a },
@@ -293,12 +293,12 @@
     if (STA.mode === 'fold') {
       for (let i = 0; i <= n; i++) {
         const x = xmin + (xmax - xmin) * i / n;
-        pts.push({ x: x, y: yBase + amp * 1.05 * Math.cos(x * 0.72) });
+        pts.push({ x: x, y: yBase + amp * 0.95 * Math.cos(x * 0.72) });
       }
       return pts;
     }
     const dir = STA.mode === 'normal' ? -1 : 1;
-    const off = amp * 1.15 * dir;
+    const off = amp * 1.0 * dir;
     const xF = faultX(yBase);
     for (let i = 0; i <= n; i++) {
       const x = xmin + (xmax - xmin) * i / n;
@@ -403,7 +403,8 @@
 
   let volLava = null, volChamber = null, volChamberGlow = null;
   let ashPoints = null, ashData = [];
-  let sectionMesh = null, sectionTex = null;
+  let sectionMesh = null;
+  let volLabels = [];
   let eruptT = 0;
   let volOpen = 0;
 
@@ -412,6 +413,84 @@
     m.clippingPlanes = clipArr;
     m.clipShadows = true;
     return m;
+  }
+
+  // ---- 단면(지층) 도형 ----
+  function surfTop(xabs) {
+    if (xabs <= 0.8) {
+      const segs = [[0, 2.35], [0.45, 2.42], [0.62, 2.95], [0.8, 3.5]];
+      for (let i = 0; i < 3; i++) {
+        if (xabs <= segs[i + 1][0]) {
+          const t = (xabs - segs[i][0]) / (segs[i + 1][0] - segs[i][0]);
+          return segs[i][1] + (segs[i + 1][1] - segs[i][1]) * t;
+        }
+      }
+    }
+    const out = [[0.8, 3.5], [1.05, 3.32], [1.55, 2.72], [2.2, 1.95], [2.95, 1.15], [3.7, 0.45], [4.3, 0]];
+    for (let i = 0; i < out.length - 1; i++) {
+      if (xabs >= out[i][0] && xabs <= out[i + 1][0]) {
+        const t = (xabs - out[i][0]) / (out[i + 1][0] - out[i][0]);
+        return out[i][1] + (out[i + 1][1] - out[i][1]) * t;
+      }
+    }
+    return 0;
+  }
+
+  function bandShape(yLow, yHigh) {
+    const R = 4.3, N = 150;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const x = -R + 2 * R * i / N;
+      const top = surfTop(Math.abs(x));
+      if (top > yLow + 0.002) pts.push([x, Math.min(top, yHigh)]);
+    }
+    if (pts.length < 2) return null;
+    const s = new THREE.Shape();
+    s.moveTo(pts[0][0], yLow);
+    for (let i = 0; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+    s.lineTo(pts[pts.length - 1][0], yLow);
+    s.closePath();
+    return s;
+  }
+
+  function buildSectionFace() {
+    const g = new THREE.Group();
+    const R = 4.3, N = 150;
+
+    const shape = new THREE.Shape();
+    shape.moveTo(-R, 0);
+    for (let i = 0; i <= N; i++) {
+      const x = -R + 2 * R * i / N;
+      shape.lineTo(x, surfTop(Math.abs(x)));
+    }
+    shape.lineTo(R, 0);
+    shape.closePath();
+    g.add(new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: 0x3c3027 })));
+
+    const bands = [
+      [2.72, 3.25, 0x5d4a39],
+      [2.26, 2.72, 0x6f5744],
+      [1.80, 2.26, 0x4b3c2f],
+      [1.32, 1.80, 0x675141],
+      [0.84, 1.32, 0x493a2e],
+      [0.36, 0.84, 0x5c4837],
+      [0.0, 0.36, 0x3a2f27]
+    ];
+    bands.forEach(function (b, idx) {
+      const s = bandShape(b[0], b[1]);
+      if (!s) return;
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: b[2] }));
+      m.position.z = 0.005 + idx * 0.0008;
+      g.add(m);
+    });
+
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const x = -R + 2 * R * i / N;
+      pts.push(new THREE.Vector3(x, surfTop(Math.abs(x)), 0.03));
+    }
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a110b })));
+    return g;
   }
 
   function buildVolcano() {
@@ -438,7 +517,7 @@
     // 마그마방
     volChamber = new THREE.Mesh(
       new THREE.SphereGeometry(0.95, 28, 20),
-      volcanoMaterial({ color: 0xff6b1a, emissive: 0xff3d00, emissiveIntensity: 1.6, roughness: 0.4 })
+      new THREE.MeshStandardMaterial({ color: 0xff6b1a, emissive: 0xff3d00, emissiveIntensity: 1.4, roughness: 0.4 })
     );
     volChamber.scale.set(1, 0.78, 1);
     volChamber.position.set(0, 0.9, 0);
@@ -446,7 +525,7 @@
 
     volChamberGlow = new THREE.Mesh(
       new THREE.SphereGeometry(1.25, 24, 18),
-      volcanoMaterial({ color: 0xff8a3d, emissive: 0xff5500, emissiveIntensity: 0.8, transparent: true, opacity: 0.28, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.18, depthWrite: false })
     );
     volChamberGlow.scale.set(1, 0.8, 1);
     volChamberGlow.position.copy(volChamber.position);
@@ -455,7 +534,7 @@
     // 화도
     const conduit = new THREE.Mesh(
       new THREE.CylinderGeometry(0.2, 0.3, 1.75, 16),
-      volcanoMaterial({ color: 0xff7a1a, emissive: 0xff4400, emissiveIntensity: 1.2, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xff4400, emissiveIntensity: 1.1, roughness: 0.5 })
     );
     conduit.position.set(0, 1.72, 0);
     rootVolcano.add(conduit);
@@ -463,7 +542,7 @@
     // 분화구 용암
     volLava = new THREE.Mesh(
       new THREE.CylinderGeometry(0.55, 0.5, 0.16, 24),
-      volcanoMaterial({ color: 0xffb020, emissive: 0xff5500, emissiveIntensity: 1.8, roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff5500, emissiveIntensity: 1.7, roughness: 0.3 })
     );
     volLava.position.set(0, 2.38, 0);
     rootVolcano.add(volLava);
@@ -478,19 +557,13 @@
     ]);
     const lavaFlow = new THREE.Mesh(
       new THREE.TubeGeometry(lavaCurve, 40, 0.11, 8, false),
-      volcanoMaterial({ color: 0xff5a00, emissive: 0xff2200, emissiveIntensity: 1.3, roughness: 0.35 })
+      new THREE.MeshStandardMaterial({ color: 0xff5a00, emissive: 0xff2200, emissiveIntensity: 1.2, roughness: 0.35 })
     );
     rootVolcano.add(lavaFlow);
 
     // 단면 그림
-    sectionTex = new THREE.CanvasTexture(drawSectionCanvas());
-    sectionTex.encoding = THREE.sRGBEncoding;
-    sectionMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.8, 3.62),
-      new THREE.MeshBasicMaterial({ map: sectionTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
-    );
-    sectionMesh.position.set(0, 1.81, 4.4);
-    sectionMesh.renderOrder = 3;
+    sectionMesh = buildSectionFace();
+    sectionMesh.position.set(0, 0, 4.4);
     sectionMesh.visible = false;
     rootVolcano.add(sectionMesh);
 
@@ -500,7 +573,7 @@
     ashData = [];
     for (let i = 0; i < N; i++) {
       const a = Math.random() * Math.PI * 2;
-      const r = Math.random() * 0.62;
+      const r = Math.random() * 0.5;
       pos[i * 3] = Math.cos(a) * r;
       pos[i * 3 + 1] = 2.5 + Math.random() * 2.4;
       pos[i * 3 + 2] = Math.sin(a) * r;
@@ -524,7 +597,7 @@
     for (let i = 0; i < 9; i++) {
       const b = new THREE.Mesh(
         new THREE.SphereGeometry(0.055 + Math.random() * 0.05, 8, 8),
-        volcanoMaterial({ color: 0xffc14d, emissive: 0xff6a00, emissiveIntensity: 1.4 })
+        new THREE.MeshBasicMaterial({ color: 0xffc14d })
       );
       b.userData.t = Math.random();
       b.userData.x = (Math.random() - 0.5) * 0.24;
@@ -533,164 +606,41 @@
     }
 
     // 라벨
-    const l1 = label('마그마방', '#fdba74', 2.0);
-    l1.position.set(-1.9, 0.95, 0);
+    const l1 = label('마그마방', '#fdba74', 2.1);
+    l1.position.set(-2.0, 2.75, 0.2);
     rootVolcano.add(l1);
-    const l2 = label('화도', '#fdba74', 1.5);
-    l2.position.set(1.35, 1.85, 0);
+    const l2 = label('화도', '#fdba74', 1.6);
+    l2.position.set(1.45, 1.95, 0.2);
     rootVolcano.add(l2);
-    const l3 = label('분화구', '#fdba74', 1.7);
-    l3.position.set(-1.5, 3.15, 0);
+    const l3 = label('분화구', '#fdba74', 1.8);
+    l3.position.set(-1.5, 3.2, 0.2);
     rootVolcano.add(l3);
-    const l4 = label('용암', '#fdba74', 1.4);
-    l4.position.set(2.85, 1.55, 1.3);
+    const l4 = label('용암', '#fdba74', 1.5);
+    l4.position.set(2.95, 1.6, 1.35);
     rootVolcano.add(l4);
+    volLabels = [l1, l2, l3, l4];
+    volLabels.forEach(function (s) {
+      s.material.depthTest = false;
+      s.visible = false;
+      s.renderOrder = 20;
+    });
 
     updateVolcanoOpen();
   }
 
   let volBubbles = [];
 
-  function drawSectionCanvas() {
-    const W = 704, H = 290;
-    const c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    const xMin = -4.4, xMax = 4.4;
-    const yMin = 0, yMax = 3.62;
-    function px(x) { return (x - xMin) / (xMax - xMin) * W; }
-    function py(y) { return H - (y - yMin) / (yMax - yMin) * H; }
-
-    // 표면 높이 함수 - PROFILE 을 |x| 로 보간
-    function topY(xabs) {
-      for (let i = 0; i < PROFILE.length - 1; i++) {
-        const a = PROFILE[i], b = PROFILE[i + 1];
-        const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]);
-        if (xabs >= lo && xabs <= hi) {
-          // 오른쪽 절반(내리막)만 사용: index >= 3
-          if (i >= 3 || xabs <= 0.8) {
-            const t = (xabs - a[0]) / (b[0] - a[0]);
-            return a[1] + (b[1] - a[1]) * t;
-          }
-        }
-      }
-      if (xabs <= 0.8) {
-        // 분화구 내부: 0 -> 0.8
-        const segs = [[0, 2.35], [0.45, 2.42], [0.62, 2.95], [0.8, 3.5]];
-        for (let i = 0; i < segs.length - 1; i++) {
-          if (xabs >= segs[i][0] && xabs <= segs[i + 1][0]) {
-            const t = (xabs - segs[i][0]) / (segs[i + 1][0] - segs[i][0]);
-            return segs[i][1] + (segs[i + 1][1] - segs[i][1]) * t;
-          }
-        }
-      }
-      return 0;
-    }
-
-    // 실루엣 경로
-    g.beginPath();
-    g.moveTo(px(xMin), py(0));
-    for (let i = 0; i <= 220; i++) {
-      const x = xMin + (xMax - xMin) * i / 220;
-      g.lineTo(px(x), py(topY(Math.abs(x))));
-    }
-    g.lineTo(px(xMax), py(0));
-    g.closePath();
-    g.save();
-    g.clip();
-
-    // 암석 바탕
-    const rockGrad = g.createLinearGradient(0, 0, 0, H);
-    rockGrad.addColorStop(0, '#6f5a47');
-    rockGrad.addColorStop(0.5, '#57453a');
-    rockGrad.addColorStop(1, '#3b3029');
-    g.fillStyle = rockGrad;
-    g.fillRect(0, 0, W, H);
-
-    // 지층 띠
-    const bands = [
-      { y: 2.95, h: 0.30, c: 'rgba(120,96,70,0.55)' },
-      { y: 2.35, h: 0.35, c: 'rgba(92,72,54,0.55)' },
-      { y: 1.70, h: 0.32, c: 'rgba(126,102,76,0.45)' },
-      { y: 1.05, h: 0.30, c: 'rgba(84,66,50,0.55)' },
-      { y: 0.42, h: 0.28, c: 'rgba(112,90,68,0.45)' }
-    ];
-    bands.forEach(function (b) {
-      g.fillStyle = b.c;
-      g.beginPath();
-      g.moveTo(0, py(b.y));
-      for (let i = 0; i <= 80; i++) {
-        const x = xMin + (xMax - xMin) * i / 80;
-        g.lineTo(px(x), py(b.y + Math.sin(x * 1.3) * 0.05));
-      }
-      for (let i = 80; i >= 0; i--) {
-        const x = xMin + (xMax - xMin) * i / 80;
-        g.lineTo(px(x), py(b.y - b.h + Math.sin(x * 1.3) * 0.05));
-      }
-      g.closePath();
-      g.fill();
-    });
-
-    // 마그마방
-    const cxm = px(0), cym = py(0.9);
-    const rg = g.createRadialGradient(cxm, cym, 6, cxm, cym, W * 0.155);
-    rg.addColorStop(0, 'rgba(255,214,120,1)');
-    rg.addColorStop(0.35, 'rgba(255,120,20,0.95)');
-    rg.addColorStop(0.75, 'rgba(200,45,0,0.65)');
-    rg.addColorStop(1, 'rgba(120,25,0,0)');
-    g.fillStyle = rg;
-    g.beginPath();
-    g.ellipse(cxm, cym, W * 0.145, H * 0.235, 0, 0, Math.PI * 2);
-    g.fill();
-
-    // 화도
-    const cg = g.createLinearGradient(px(-0.22), 0, px(0.22), 0);
-    cg.addColorStop(0, 'rgba(160,40,0,0.6)');
-    cg.addColorStop(0.5, 'rgba(255,170,60,1)');
-    cg.addColorStop(1, 'rgba(160,40,0,0.6)');
-    g.fillStyle = cg;
-    g.beginPath();
-    g.moveTo(px(-0.30), py(1.45));
-    g.lineTo(px(-0.20), py(2.38));
-    g.lineTo(px(0.20), py(2.38));
-    g.lineTo(px(0.30), py(1.45));
-    g.closePath();
-    g.fill();
-
-    // 분화구 용암
-    const lg = g.createRadialGradient(px(0), py(2.40), 2, px(0), py(2.40), W * 0.06);
-    lg.addColorStop(0, 'rgba(255,240,180,1)');
-    lg.addColorStop(0.5, 'rgba(255,140,20,0.95)');
-    lg.addColorStop(1, 'rgba(180,40,0,0)');
-    g.fillStyle = lg;
-    g.beginPath();
-    g.ellipse(px(0), py(2.40), W * 0.062, H * 0.045, 0, 0, Math.PI * 2);
-    g.fill();
-
-    g.restore();
-
-    // 실루엣 테두리
-    g.beginPath();
-    g.moveTo(px(xMin), py(0));
-    for (let i = 0; i <= 220; i++) {
-      const x = xMin + (xMax - xMin) * i / 220;
-      g.lineTo(px(x), py(topY(Math.abs(x))));
-    }
-    g.lineTo(px(xMax), py(0));
-    g.strokeStyle = 'rgba(20,12,8,0.85)';
-    g.lineWidth = 3;
-    g.stroke();
-
-    return c;
-  }
 
   function updateVolcanoOpen() {
     const t = volOpen / 100;
     const c = 4.4 - t * 4.4;          // 4.4(닫힘) → 0(반쯤 열림)
     clipPlane.constant = c;
     if (sectionMesh) {
-      sectionMesh.position.z = c - 0.015;
+      sectionMesh.position.z = c - 0.012;
       sectionMesh.visible = t > 0.015;
+    }
+    if (volLabels.length) {
+      volLabels.forEach(function (s) { s.visible = t > 0.06; });
     }
     document.getElementById('volOpenTxt').textContent = Math.round(t * 100) + '%';
     const st = document.getElementById('volState');
@@ -712,8 +662,8 @@
 
   function setCam(kind) {
     let pos, tgt;
-    if (kind === 'strata') { pos = new THREE.Vector3(7.6, 6.2, 12.6); tgt = new THREE.Vector3(0, 2.3, 0); }
-    else { pos = new THREE.Vector3(0.4, 4.4, 13.2); tgt = new THREE.Vector3(0, 1.9, 0); }
+    if (kind === 'strata') { pos = new THREE.Vector3(7.2, 5.2, 11.6); tgt = new THREE.Vector3(0, 1.7, 0); }
+    else { pos = new THREE.Vector3(0.4, 4.0, 12.6); tgt = new THREE.Vector3(0, 1.8, 0); }
     camera.position.copy(pos);
     if (controls) {
       controls.target.copy(tgt);
