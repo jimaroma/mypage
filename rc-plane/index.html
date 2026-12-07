@@ -863,24 +863,26 @@
         const airFlow = thr <= 10 ? 0 : (thr - 10) / 90;
         const nearest2Pi = (rad) => Math.round(rad / (Math.PI * 2)) * Math.PI * 2;
 
-        // 1) 롤 (에일러론 70% 초과 + 추력 있으면 360° 연속 롤 회전!)
+        // 1) 롤 (에일러론 70% 초과 + 추력 있으면 스틱 정도에 비례해 부드럽게 360° 롤!)
         if (airFlow > 0.15 && Math.abs(ail) > 70) {
           const spinDir = ail > 0 ? -1 : 1;
-          planeGroup.rotation.z += spinDir * 0.085 * airFlow;
+          const stickRatio = (Math.abs(ail) - 70) / 30; // 0 ~ 1
+          planeGroup.rotation.z += spinDir * (0.016 + 0.026 * stickRatio) * airFlow;
         } else {
           const baseZ = nearest2Pi(planeGroup.rotation.z);
           const targetRoll = baseZ - (ail / 100) * 0.55 * airFlow;
-          planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.12;
+          planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.10;
         }
 
-        // 2) 피치 (엘리베이터 70% 초과 + 추력 있으면 360° 연속 공중제비 루프!)
+        // 2) 피치 (엘리베이터 70% 초과 + 추력 있으면 스틱 정도에 비례해 묵직하게 360° 루프!)
         if (airFlow > 0.15 && Math.abs(ele) > 70) {
           const loopDir = ele < 0 ? 1 : -1; // UP(ele<0) -> 기수 들리며 공중제비!
-          planeGroup.rotation.x += loopDir * 0.075 * airFlow;
+          const stickRatio = (Math.abs(ele) - 70) / 30; // 0 ~ 1
+          planeGroup.rotation.x += loopDir * (0.014 + 0.020 * stickRatio) * airFlow;
         } else {
           const baseX = nearest2Pi(planeGroup.rotation.x);
           const targetPitch = baseX + (-ele / 100) * 0.42 * airFlow;
-          planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.12;
+          planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.10;
         }
 
         // 3) 요 (러더 좌우 선회)
