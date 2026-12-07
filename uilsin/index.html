@@ -20,6 +20,15 @@
       color: #0f172a;
       overflow-x: hidden;
     }
+    /* 어르신용 글자 크기 조절 (보통 / 크게 / 아주 크게) */
+    html[data-font-scale="lg"] { font-size: 18px; }
+    html[data-font-scale="xl"] { font-size: 20px; }
+    html[data-font-scale="lg"] .text-\[9px\] { font-size: 11px !important; }
+    html[data-font-scale="lg"] .text-\[10px\] { font-size: 12px !important; }
+    html[data-font-scale="lg"] .text-\[11px\] { font-size: 13px !important; }
+    html[data-font-scale="xl"] .text-\[9px\] { font-size: 12px !important; }
+    html[data-font-scale="xl"] .text-\[10px\] { font-size: 13.5px !important; }
+    html[data-font-scale="xl"] .text-\[11px\] { font-size: 14.5px !important; }
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -194,6 +203,30 @@
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
     const RANKS_PASSCODE = '9022';
+    const FONT_SCALE_STORAGE_KEY = 'wooilsin_font_scale';
+    function getSavedFontScale() {
+      try {
+        const v = localStorage.getItem(FONT_SCALE_STORAGE_KEY);
+        return (v === 'lg' || v === 'xl') ? v : 'md';
+      } catch (e) {
+        return 'md';
+      }
+    }
+    function applyFontScale(scale) {
+      const s = (scale === 'lg' || scale === 'xl') ? scale : 'md';
+      if (s === 'md') document.documentElement.removeAttribute('data-font-scale');
+      else document.documentElement.setAttribute('data-font-scale', s);
+      try {
+        localStorage.setItem(FONT_SCALE_STORAGE_KEY, s);
+      } catch (e) {}
+    }
+    function setFontScale(scale) {
+      applyFontScale(scale);
+      render();
+      const labelMap = { md: '보통', lg: '크게', xl: '아주 크게' };
+      showToast(`🔎 글자 크기: ${labelMap[scale] || '보통'}`);
+    }
+    applyFontScale(getSavedFontScale());
 
     function getConfiguredSheetUrl() {
       return DEFAULT_SHEET_WEBAPP_URL;
@@ -1406,9 +1439,29 @@
               ${renderCloudStatusBadge()}
             </div>
 
-            <div class="relative z-10 mb-4">
-              <h1 class="text-2xl font-black tracking-tight text-white">우일신 탁구클럽</h1>
-              <p class="text-xs font-bold text-blue-200 mt-0.5">부수별 밸런스 매칭 · ${state.tableCount}탁구대 복식 자동 순환</p>
+            <div class="relative z-10 mb-3 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h1 class="text-2xl font-black tracking-tight text-white">우일신 탁구클럽</h1>
+                <p class="text-xs font-bold text-blue-200 mt-0.5">부수별 밸런스 매칭 · ${state.tableCount}탁구대 복식 자동 순환</p>
+              </div>
+            </div>
+
+            <!-- 어르신용 글자 크기 조절 바 -->
+            <div class="relative z-10 mb-3 flex items-center justify-between bg-slate-950/50 border border-white/15 rounded-2xl px-3 py-1.5">
+              <span class="text-[11px] font-black text-blue-100">🔎 글자 크기</span>
+              <div class="inline-flex items-center gap-1">
+                ${[
+                  { id: 'md', label: '보통' },
+                  { id: 'lg', label: '크게' },
+                  { id: 'xl', label: '아주 크게' }
+                ].map(opt => {
+                  const cur = getSavedFontScale();
+                  const active = cur === opt.id;
+                  return `<button type="button" onclick="setFontScale('${opt.id}')" class="px-2 py-0.5 rounded-lg text-[11px] font-black transition ${
+                    active ? 'bg-amber-400 text-slate-950 shadow-xs' : 'bg-white/10 text-blue-100 hover:bg-white/20'
+                  }">${opt.label}</button>`;
+                }).join('')}
+              </div>
             </div>
 
             <div class="grid grid-cols-12 gap-3 items-center relative z-10">
