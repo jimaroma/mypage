@@ -605,7 +605,7 @@
      3. 비행 상태 · 물리
      ========================================================= */
   var MAXT = 6.4, DRAGK = 0.0126, STALLV = 8.6, VLIFT = 10.2;
-  var RWY = { halfW: 14, halfL: 210 };
+  var RWY = { halfW: 14, halfL: 260 };
 
   var st = {
     pos: v3(0, 0, 180), yaw: 0, pitch: 0, roll: 0, v: 0,
@@ -621,7 +621,7 @@
     left:    { roll: -0.50, pitch: 0.03, thr: 0.62 },
     right:   { roll: 0.50, pitch: 0.03, thr: 0.62 },
     climb:   { roll: 0,    pitch: 0.26, thr: 0.95 },
-    descend: { roll: 0,    pitch: -0.15, thr: 0.32 },
+    descend: { roll: 0,    pitch: -0.13, thr: 0.32 },
     level:   { roll: 0,    pitch: 0,    thr: null }
   };
 
@@ -637,7 +637,7 @@
     ap.on = false; ap.id = null; setPresetActive(null);
     $('result').classList.add('hidden');
     if (mode === 'ground') {
-      st.pos = v3(0, 0, 180); st.v = 0; st.thr = 0; st.onGround = true;
+      st.pos = v3(0, 0, 225); st.v = 0; st.thr = 0; st.onGround = true;
       toast('🛫 활주로 이륙 대기 — 스로틀을 올려 보세요');
     } else {
       st.pos = v3(0, 150, 120); st.v = 16; st.thr = 0.55; st.onGround = false;
@@ -723,12 +723,12 @@
 
     // 기수 들기 (속도가 붙어야 엘리베이터가 듣는다)
     var eleAuth = clamp(st.v / 9, 0, 1);
-    st.pitch += (-st.ele * 0.34 * eleAuth + st.trim * 0.10) * dt;
+    st.pitch += (-st.ele * 0.45 * eleAuth + st.trim * 0.10) * dt;
     st.pitch = clamp(st.pitch, 0, 0.26);
     st.roll *= (1 - Math.min(1, 8 * dt));
 
     // 이륙
-    if (st.v > VLIFT && st.pitch > 0.07) {
+    if (st.v > VLIFT && st.pitch > 0.055) {
       st.onGround = false;
       st.pos.y = 0.25;
       st.vy = st.v * Math.sin(st.pitch);
