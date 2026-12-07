@@ -328,7 +328,7 @@
     <div class="sticks">
       <div class="stickcol">
         <div class="stick-label">왼쪽 스틱 · <em>스로틀 ↑↓</em> / 러더 ↔</div>
-        <div class="stickpad" id="stick-left">
+        <div class="stickpad" id="stick-left" role="group" aria-label="왼쪽 스틱: 스로틀과 러더">
           <div class="ring"></div>
           <div class="thrbar"><i id="thr-fill"></i></div>
           <div class="knob" id="knob-left"></div>
@@ -337,7 +337,7 @@
       </div>
       <div class="stickcol">
         <div class="stick-label">오른쪽 스틱 · <em>당기면 상승</em> / 좌우 기울기</div>
-        <div class="stickpad" id="stick-right">
+        <div class="stickpad" id="stick-right" role="group" aria-label="오른쪽 스틱: 엘리베이터와 에일러론">
           <div class="ring"></div>
           <div class="knob" id="knob-right"></div>
         </div>
@@ -752,6 +752,7 @@
     st.onGround = true;
     st.roll = 0;
     st.pitch = clamp(st.pitch, 0, 0.10);
+    ap.on = false; ap.id = null; setPresetActive(null);
 
     st.lastTouch = { x: st.pos.x, z: st.pos.z, sink: sink, hdg: hdgErr, bank: bank, onRwy: onRwy, v: st.v };
     var ok = onRwy && sink < 3.3 && bank < 0.26 && hdgErr < 0.42 && st.v > 5;
@@ -791,6 +792,7 @@
     if (ap.on) autopilot(dt);
     if (st.onGround) updateGround(dt); else updateAir(dt);
     if (st.v > 1) st.airTime += dt;
+    if (st.maxAlt > 60) coachDismissed = true;
     if (st.pos.y > st.maxAlt) st.maxAlt = st.pos.y;
     if (st.v * 3.6 > st.maxSpd) st.maxSpd = st.v * 3.6;
   }
