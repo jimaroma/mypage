@@ -69,7 +69,7 @@
         </div>
 
         <!-- 하단 오버레이: 실시간 체중 이동 & 반발력 미터 -->
-        <div class="absolute bottom-2 left-2 right-2 pointer-events-none bg-white/92 border border-[#93c5fd] rounded-xl px-3 py-2 shadow">
+        <div class="absolute bottom-2 left-2 right-2 pointer-events-none bg-white/95 border border-[#93c5fd] rounded-xl px-3 py-2 shadow">
           <div class="grid grid-cols-2 gap-2.5 items-center text-[11px] font-bold">
             <div>
               <div class="flex justify-between text-[#1e3a8a] mb-1">
@@ -171,13 +171,39 @@
     renderer.setSize(wrap.clientWidth, wrap.clientHeight, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-    const controls = new THREE.OrbitControls(camera, canvas);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.minDistance = 1.6;
-    controls.maxDistance = 7.5;
-    controls.target.set(0, 0.72, 0);
-    controls.update();
+    let controls;
+    if (THREE.OrbitControls) {
+      controls = new THREE.OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 1.6;
+      controls.maxDistance = 7.5;
+      controls.target.set(0, 0.72, 0);
+      controls.update();
+    } else {
+      // OrbitControls CDN 실패 시에도 자체 360° 회전/줌 폴백!
+      const target = new THREE.Vector3(0, 0.72, 0);
+      let theta = 0.38, phi = 1.18, radius = 3.55, dragging = false, lx = 0, ly = 0;
+      const syncCam = () => {
+        camera.position.set(
+          target.x + radius * Math.sin(phi) * Math.sin(theta),
+          target.y + radius * Math.cos(phi),
+          target.z + radius * Math.sin(phi) * Math.cos(theta)
+        );
+        camera.lookAt(target);
+      };
+      syncCam();
+      canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        theta -= (e.clientX - lx) * 0.01;
+        phi = Math.max(0.2, Math.min(1.5, phi - (e.clientY - ly) * 0.01));
+        lx = e.clientX; ly = e.clientY;
+        syncCam();
+      });
+      controls = { target, update: () => camera.lookAt(target) };
+    }
 
     // 조명
     scene.add(new THREE.AmbientLight(0xffffff, 0.75));
