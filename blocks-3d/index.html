@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>🧱 쌓기나무 & 위·앞·옆 모양 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: #04060c; color: #e9eefb;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 448px; margin: 0 auto; min-height: 100vh;
+    background: #070c17; border-left: 1px solid #16233a; border-right: 1px solid #16233a;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 11px 14px; background: linear-gradient(90deg, #0c1421, #2a1c0d, #0c1421);
+    border-bottom: 1px solid #4a3212;
+  }
+  header h1 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
+  header p { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: #f0b978; }
+  .count-badge {
+    flex-shrink: 0; display: flex; align-items: baseline; gap: 2px;
+    background: #f59e0b; color: #1a1206; border-radius: 12px; padding: 5px 10px;
+    font-weight: 900; font-size: 11px;
+  }
+  .count-badge b { font-size: 18px; line-height: 1; }
+
+  .stage { position: relative; width: 100%; height: 300px; background: radial-gradient(ellipse at 50% 92%, #10203a 0%, #05080f 72%); border-bottom: 1px solid #1b2a42; overflow: hidden; }
+  #canvasWrap { width: 100%; height: 100%; cursor: grab; }
+  #canvasWrap:active { cursor: grabbing; }
+  .cam-row { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+  .cam-row button {
+    border: 1px solid #3d5578; background: rgba(10,18,32,0.88); color: #c8d6ea;
+    font-size: 10px; font-weight: 900; padding: 6px 7px; border-radius: 9px;
+    font-family: inherit; cursor: pointer; backdrop-filter: blur(4px);
+  }
+  .cam-row button.on { background: #f59e0b; border-color: #fbbf24; color: #1a1206; box-shadow: 0 0 12px rgba(245,158,11,0.45); }
+  .stage-hint {
+    position: absolute; left: 8px; bottom: 7px; right: 8px; pointer-events: none;
+    font-size: 9.5px; font-weight: 700; color: #9fb2cc;
+    background: rgba(4,8,18,0.72); border: 1px solid #1e2f49;
+    padding: 3px 8px; border-radius: 7px; display: inline-block; width: fit-content;
+  }
+  #modeTip {
+    position: absolute; top: 8px; left: 8px; font-size: 9.5px; font-weight: 900;
+    padding: 4px 9px; border-radius: 999px; background: rgba(16,185,129,0.22);
+    border: 1px solid rgba(52,211,153,0.6); color: #6ee7b7; pointer-events: none;
+  }
+  #modeTip.del { background: rgba(244,63,94,0.2); border-color: rgba(251,113,133,0.65); color: #fda4af; }
+
+  .mode-row { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid #131f31; background: #080e1a; }
+  .mode-row .spacer { flex: 1; }
+  .mode {
+    flex: 1; max-width: 104px; border: 1px solid #26364f; background: #0e1726; color: #a9bad2;
+    font-family: inherit; font-size: 12px; font-weight: 900; padding: 8px 4px; border-radius: 10px; cursor: pointer;
+  }
+  .mode.on { background: #10b981; border-color: #34d399; color: #04140d; box-shadow: 0 3px 10px rgba(16,185,129,0.3); }
+  .mode.on.del { background: #f43f5e; border-color: #fb7185; color: #1a0308; box-shadow: 0 3px 10px rgba(244,63,94,0.3); }
+  .mini {
+    border: 1px solid #26364f; background: #0e1726; color: #c1cfe4;
+    font-family: inherit; font-size: 11px; font-weight: 800; padding: 8px 9px; border-radius: 10px; cursor: pointer;
+  }
+  .mini:active, .mode:active { transform: scale(0.96); }
+
+  .panel { padding: 11px 12px; border-bottom: 1px solid #131f31; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .panel-head h2 { margin: 0; font-size: 12px; font-weight: 900; color: #f1f5f9; }
+  .panel-head span { font-size: 10px; font-weight: 700; color: #7d92ad; }
+
+  .views { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .view-card {
+    background: #0a1220; border: 1px solid #22324a; border-radius: 12px;
+    padding: 6px 6px 7px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .view-card .vlabel { font-size: 10px; font-weight: 900; color: #93c5fd; }
+  .view-card canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
+  .view-card small { font-size: 9px; font-weight: 700; color: #6d829c; }
+
+  .mission-box {
+    background: linear-gradient(160deg, #0d1a2b, #0a1424); border: 1px solid #2a4467;
+    border-radius: 14px; padding: 11px; margin-top: 2px;
+  }
+  .mission-box h3 { margin: 0 0 6px; font-size: 12px; font-weight: 900; color: #fbbf24; }
+  .mission-box p { margin: 0; font-size: 10.5px; font-weight: 600; color: #a7b8ce; line-height: 1.5; }
+  .mission-goal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 9px 0; }
+  .mission-goal .view-card { border-color: #2f6b52; background: #08170f; }
+  .mission-goal .view-card .vlabel { color: #6ee7b7; }
+  .btn-row { display: flex; gap: 7px; margin-top: 9px; }
+  .btn {
+    flex: 1; border: 0; font-family: inherit; font-size: 12px; font-weight: 900;
+    padding: 10px 8px; border-radius: 11px; cursor: pointer;
+  }
+  .btn-main { background: #f59e0b; color: #1a1206; box-shadow: 0 4px 14px rgba(245,158,11,0.3); }
+  .btn-sub { background: #16233a; color: #c8d6ea; border: 1px solid #2b3f5c; }
+  .btn:active { transform: scale(0.97); }
+  #missionResult { margin-top: 9px; font-size: 11px; font-weight: 800; line-height: 1.45; }
+  #missionResult.ok { color: #4ade80; }
+  #missionResult.no { color: #fda4af; }
+  .hidden { display: none !important; }
+  footer { padding: 10px 14px 18px; font-size: 9.5px; color: #5b6e88; text-align: center; font-weight: 600; }
+  .win-flash { animation: winflash 0.9s ease; }
+  @keyframes winflash { 0%,100% { box-shadow: none; } 40% { box-shadow: inset 0 0 40px rgba(74,222,128,0.5); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>🧱 쌓기나무 3D</h1>
+      <p>터치로 쌓고, 위·앞·옆 모양을 바로 확인!</p>
+    </div>
+    <div class="count-badge"><b id="blockCount">0</b>개</div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div id="canvasWrap"></div>
+    <div id="modeTip">➕ 쌓기 모드</div>
+    <div class="cam-row">
+      <button type="button" data-cam="top">위에서</button>
+      <button type="button" data-cam="front">앞에서</button>
+      <button type="button" data-cam="side">옆에서</button>
+      <button type="button" data-cam="iso" class="on">입체</button>
+    </div>
+    <div class="stage-hint" id="stageHint">👆 블록을 터치해 쌓아요 · 드래그하면 360° 회전</div>
+  </div>
+
+  <div class="mode-row">
+    <button type="button" id="modeAdd" class="mode on">➕ 쌓기</button>
+    <button type="button" id="modeDel" class="mode">➖ 지우기</button>
+    <span class="spacer"></span>
+    <button type="button" id="btnSize" class="mini">3×3</button>
+    <button type="button" id="btnClear" class="mini">전체 지우기</button>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h2>👀 지금 내가 만든 모양</h2>
+      <span id="hiddenCount">보이는 면 0칸</span>
+    </div>
+    <div class="views">
+      <div class="view-card">
+        <div class="vlabel">위에서</div>
+        <canvas id="cvTop" width="220" height="220"></canvas>
+        <small>높이 숫자</small>
+      </div>
+      <div class="view-card">
+        <div class="vlabel">앞에서</div>
+        <canvas id="cvFront" width="220" height="220"></canvas>
+        <small>정면</small>
+      </div>
+      <div class="view-card">
+        <div class="vlabel">옆에서</div>
+        <canvas id="cvSide" width="220" height="220"></canvas>
+        <small>오른쪽</small>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="border-bottom:0;">
+    <div class="mission-box">
+      <h3 id="missionTitle">🎯 미션 도전</h3>
+      <p id="missionDesc">버튼을 누르면 <b>목표 3면도</b>가 나와요. 똑같이 블록을 쌓아 보세요!</p>
+      <div id="missionGoalWrap" class="mission-goal hidden">
+        <div class="view-card">
+          <div class="vlabel">위에서</div>
+          <canvas id="mTop" width="220" height="220"></canvas>
+          <small>목표</small>
+        </div>
+        <div class="view-card">
+          <div class="vlabel">앞에서</div>
+          <canvas id="mFront" width="220" height="220"></canvas>
+          <small>목표</small>
+        </div>
+        <div class="view-card">
+          <div class="vlabel">옆에서</div>
+          <canvas id="mSide" width="220" height="220"></canvas>
+          <small>목표</small>
+        </div>
+      </div>
+      <div id="missionResult"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-main" id="btnMission">🎯 미션 시작</button>
+        <button type="button" class="btn btn-sub hidden" id="btnCheck">정답 확인</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>정암 서병태 · 쌓기나무 3면도 · 초등 수학</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============ 상태 ============
+  const MAXH = 4;
+  let N = 3;
+  let heights = [];
+  let mode = 'add';
+  let mission = null;          // {top, front, side}
+  let solvedCount = 0;
+  let camGoal = null, lookGoal = null;
+
+  // ============ Three.js 기본 세팅 ============
+  const wrap = document.getElementById('canvasWrap');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x05080f, 22, 46);
+
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  camera.position.set(8.4, 8.4, 10.2);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x05080f, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  wrap.appendChild(renderer.domElement);
+
+  // OrbitControls + 자체 폴백 (CDN 실패 대비)
+  let controls = null;
+  const sph = { theta: Math.PI * 0.28, phi: Math.PI * 0.33, radius: 17 };
+  function syncFallbackCam() {
+    const r = sph.radius;
+    const sp = Math.sin(sph.phi);
+    camera.position.set(r * sp * Math.sin(sph.theta), r * Math.cos(sph.phi), r * sp * Math.cos(sph.theta));
+    camera.lookAt(0, 0.9, 0);
+  }
+  function absorbCameraIntoFallback() {
+    const r = camera.position.length();
+    sph.radius = r;
+    sph.phi = Math.acos(Math.max(-0.999, Math.min(0.999, camera.position.y / r)));
+    sph.theta = Math.atan2(camera.position.x, camera.position.z);
+  }
+  if (typeof THREE.OrbitControls === 'function') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 6;
+    controls.maxDistance = 32;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.target.set(0, 0.9, 0);
+  } else {
+    let dragging = false, lx = 0, ly = 0;
+    const el = renderer.domElement;
+    el.addEventListener('pointerdown', function (e) { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointerup', function () { dragging = false; });
+    el.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      sph.theta -= (e.clientX - lx) * 0.008;
+      sph.phi = Math.max(0.12, Math.min(Math.PI * 0.49, sph.phi - (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+      syncFallbackCam();
+    });
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      sph.radius = Math.max(6, Math.min(32, sph.radius + e.deltaY * 0.012));
+      syncFallbackCam();
+    }, { passive: false });
+    syncFallbackCam();
+  }
+
+  // 조명
+  scene.add(new THREE.HemisphereLight(0x9fc4ff, 0x1b2537, 0.85));
+  const amb = new THREE.AmbientLight(0xffffff, 0.28);
+  scene.add(amb);
+  const key = new THREE.DirectionalLight(0xfff1d6, 1.25);
+  key.position.set(7, 14, 9);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -12; key.shadow.camera.right = 12;
+  key.shadow.camera.top = 12; key.shadow.camera.bottom = -12;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 40;
+  key.shadow.bias = -0.0016;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x8ab6ff, 0.5);
+  fill.position.set(-9, 6, -7);
+  scene.add(fill);
+
+  // ============ 나무 텍스처 ============
+  function woodTexture() {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#cf9a58';
+    g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 46; i++) {
+      g.strokeStyle = 'rgba(112,70,28,' + (0.05 + Math.random() * 0.12).toFixed(2) + ')';
+      g.lineWidth = 0.8 + Math.random() * 2.4;
+      const y = Math.random() * 128;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(38, y + 8 - Math.random() * 16, 86, y - 8 + Math.random() * 16, 128, y + 4 - Math.random() * 8);
+      g.stroke();
+    }
+    g.strokeStyle = 'rgba(255,232,190,0.16)';
+    g.lineWidth = 2;
+    g.strokeRect(2, 2, 124, 124);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  const woodMap = woodTexture();
+  const blockMats = [
+    new THREE.MeshStandardMaterial({ map: woodMap, color: 0xffe0b0, roughness: 0.82, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ map: woodMap, color: 0xf6c992, roughness: 0.82, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ map: woodMap, color: 0xe9b47c, roughness: 0.82, metalness: 0.03 }),
+    new THREE.MeshStandardMaterial({ map: woodMap, color: 0xdba368, roughness: 0.82, metalness: 0.03 })
+  ];
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x6b4318, transparent: true, opacity: 0.75 });
+
+  // ============ 바닥 / 격자 ============
+  const boardGroup = new THREE.Group();
+  scene.add(boardGroup);
+  let boardMesh = null, gridLines = null;
+
+  function buildBoard() {
+    while (boardGroup.children.length) boardGroup.remove(boardGroup.children[0]);
+    const bx = N * 1.06;
+    const thickness = 0.36;
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(bx + 0.5, thickness, bx + 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x142033, roughness: 0.9, metalness: 0.1 })
+    );
+    board.position.y = -thickness / 2;
+    board.receiveShadow = true;
+    boardGroup.add(board);
+
+    // 셀 격자선
+    const pts = [];
+    const half = N / 2;
+    for (let i = 0; i <= N; i++) {
+      const p = -half + i;
+      pts.push(new THREE.Vector3(p, 0.006, -half), new THREE.Vector3(p, 0.006, half));
+      pts.push(new THREE.Vector3(-half, 0.006, p), new THREE.Vector3(half, 0.006, p));
+    }
+    gridLines = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: 0x3d5f8c, transparent: true, opacity: 0.85 })
+    );
+    boardGroup.add(gridLines);
+
+    // 중앙 십자 강조
+    const cross = new THREE.LineSegments(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-half, 0.008, 0), new THREE.Vector3(half, 0.008, 0),
+        new THREE.Vector3(0, 0.008, -half), new THREE.Vector3(0, 0.008, half)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35 })
+    );
+    boardGroup.add(cross);
+
+    // 클릭용 투명 판
+    boardMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(N, N),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    boardMesh.rotation.x = -Math.PI / 2;
+    boardMesh.position.y = 0.004;
+    boardGroup.add(boardMesh);
+  }
+
+  // ============ 블록 ============
+  const blockGroup = new THREE.Group();
+  scene.add(blockGroup);
+  let pickables = [];
+
+  function rebuildBlocks() {
+    while (blockGroup.children.length) {
+      const ch = blockGroup.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.isLineSegments && ch.material) ch.material.dispose();
+    }
+    pickables = [];
+    const geo = new THREE.BoxGeometry(0.94, 0.94, 0.94);
+    for (let z = 0; z < N; z++) {
+      for (let x = 0; x < N; x++) {
+        const h = heights[z][x];
+        for (let y = 0; y < h; y++) {
+          const m = new THREE.Mesh(geo, blockMats[Math.min(y, blockMats.length - 1)]);
+          m.position.set(x - (N - 1) / 2, y + 0.5, z - (N - 1) / 2);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          m.userData.x = x; m.userData.z = z; m.userData.y = y;
+          blockGroup.add(m);
+          pickables.push(m);
+
+          const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+          edge.position.copy(m.position);
+          blockGroup.add(edge);
+        }
+      }
+    }
+    updateHud();
+    drawViews();
+  }
+
+  function totalBlocks() {
+    let s = 0;
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) s += heights[z][x];
+    return s;
+  }
+
+  function updateHud() {
+    document.getElementById('blockCount').textContent = totalBlocks();
+    const views = currentViews();
+    let filled = 0;
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) filled += views.top[z][x];
+    document.getElementById('hiddenCount').textContent = '보이는 면 ' + filled + '칸';
+  }
+
+  // ============ 3면도 계산 ============
+  function currentViews() {
+    const top = [];
+    for (let z = 0; z < N; z++) {
+      top.push([]);
+      for (let x = 0; x < N; x++) top[z].push(heights[z][x] > 0 ? 1 : 0);
+    }
+    const front = [];
+    for (let x = 0; x < N; x++) {
+      let m = 0;
+      for (let z = 0; z < N; z++) m = Math.max(m, heights[z][x]);
+      front.push(m);
+    }
+    // 오른쪽에서 봄: 앞줄(z=N-1)이 화면 왼쪽
+    const side = [];
+    for (let k = 0; k < N; k++) {
+      const z = N - 1 - k;
+      let m = 0;
+      for (let x = 0; x < N; x++) m = Math.max(m, heights[z][x]);
+      side.push(m);
+    }
+    return { top: top, front: front, side: side };
+  }
+
+  function pxCanvas(w) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(w * dpr);
+    return c;
+  }
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.lineTo(x + w - r, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + r);
+    g.lineTo(x + w, y + h - r);
+    g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    g.lineTo(x + r, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - r);
+    g.lineTo(x, y + r);
+    g.quadraticCurveTo(x, y, x + r, y);
+    g.closePath();
+  }
+
+  function drawTop(cv, grid, color, withNums) {
+    const g = cv.getContext('2d');
+    const W = cv.width;
+    g.clearRect(0, 0, W, W);
+    g.fillStyle = '#060d18';
+    g.fillRect(0, 0, W, W);
+    const pad = W * 0.08;
+    const cell = (W - pad * 2) / N;
+    for (let z = 0; z < N; z++) {
+      for (let x = 0; x < N; x++) {
+        const px = pad + x * cell, py = pad + z * cell;
+        g.fillStyle = '#0d1a2b';
+        roundRect(g, px + 1, py + 1, cell - 2, cell - 2, cell * 0.14);
+        g.fill();
+        if (grid[z][x]) {
+          g.fillStyle = color;
+          roundRect(g, px + 1.5, py + 1.5, cell - 3, cell - 3, cell * 0.14);
+          g.fill();
+          if (withNums) {
+            g.fillStyle = 'rgba(6,13,24,0.85)';
+            g.font = '900 ' + Math.round(cell * 0.46) + 'px "Noto Sans KR", sans-serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(String(heights[z][x]), px + cell / 2, py + cell / 2 + 1);
+          }
+        }
+      }
+    }
+    g.strokeStyle = 'rgba(120,170,220,0.35)';
+    g.lineWidth = Math.max(1, W * 0.008);
+    g.strokeRect(pad, pad, cell * N, cell * N);
+  }
+
+  function drawElev(cv, cols, color, isSide) {
+    const g = cv.getContext('2d');
+    const W = cv.width;
+    g.clearRect(0, 0, W, W);
+    g.fillStyle = '#060d18';
+    g.fillRect(0, 0, W, W);
+    const pad = W * 0.08;
+    const cell = (W - pad * 2) / N;
+    const maxView = Math.min(MAXH, Math.max(1, N));
+    const rows = Math.min(maxView, Math.max.apply(null, cols.concat([1])));
+    const bottom = W - pad;
+
+    // 바닥선
+    g.strokeStyle = 'rgba(125,211,252,0.55)';
+    g.lineWidth = Math.max(1.6, W * 0.012);
+    g.beginPath();
+    g.moveTo(pad, bottom);
+    g.lineTo(W - pad, bottom);
+    g.stroke();
+
+    for (let c = 0; c < N; c++) {
+      const h = cols[c];
+      for (let r = 0; r < h; r++) {
+        const px = pad + c * cell;
+        const py = bottom - (r + 1) * cell;
+        const grad = g.createLinearGradient(px, py, px, py + cell);
+        grad.addColorStop(0, color);
+        grad.addColorStop(1, isSide ? '#3f8ec9' : (color === '#34d399' ? '#0e9f6e' : '#b45309'));
+        g.fillStyle = grad;
+        roundRect(g, px + 1.5, py + 1.5, cell - 3, cell - 3, cell * 0.13);
+        g.fill();
+      }
+      // 빈 칸 안내
+      if (h === 0) {
+        g.fillStyle = 'rgba(30,48,72,0.55)';
+        roundRect(g, pad + c * cell + 1.5, bottom - cell + 1.5, cell - 3, cell - 3, cell * 0.13);
+        g.fill();
+      }
+    }
+    void rows;
+  }
+
+  const cvTop = document.getElementById('cvTop');
+  const cvFront = document.getElementById('cvFront');
+  const cvSide = document.getElementById('cvSide');
+
+  function drawViews() {
+    const v = currentViews();
+    drawTop(cvTop, v.top, '#7dd3fc', true);
+    drawElev(cvFront, v.front, '#fbbf24', false);
+    drawElev(cvSide, v.side, '#38bdf8', true);
+  }
+
+  // ============ 인터랙션 ============
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let downX = 0, downY = 0, moved = 0;
+
+  function pickCell(clientX, clientY) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.x = ((clientX - r.left) / r.width) * 2 - 1;
+    ndc.y = -((clientY - r.top) / r.height) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(pickables, false);
+    if (hits.length) {
+      const u = hits[0].object.userData;
+      return { x: u.x, z: u.z };
+    }
+    const fh = raycaster.intersectObject(boardMesh, false);
+    if (fh.length) {
+      const p = fh[0].point;
+      const x = Math.floor(p.x + N / 2);
+      const z = Math.floor(p.z + N / 2);
+      if (x >= 0 && x < N && z >= 0 && z < N) return { x: x, z: z };
+    }
+    return null;
+  }
+
+  function changeCell(cell, forceRemove) {
+    if (!cell) return;
+    const remove = forceRemove || mode === 'del';
+    const h = heights[cell.z][cell.x];
+    if (remove) {
+      if (h > 0) heights[cell.z][cell.x] = h - 1;
+    } else if (h < MAXH) {
+      heights[cell.z][cell.x] = h + 1;
+    } else {
+      flashHint('여기는 ' + MAXH + '층까지예요!');
+    }
+    rebuildBlocks();
+    if (mission) document.getElementById('missionResult').textContent = '';
+  }
+
+  renderer.domElement.addEventListener('pointerdown', function (e) {
+    downX = e.clientX; downY = e.clientY; moved = 0;
+    camGoal = null; lookGoal = null;
+  });
+  renderer.domElement.addEventListener('pointermove', function (e) {
+    if (e.buttons) moved = Math.max(moved, Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY));
+  });
+  renderer.domElement.addEventListener('pointerup', function (e) {
+    if (moved > 9) return;
+    if (e.pointerType === 'mouse' && e.button === 2) return;
+    changeCell(pickCell(e.clientX, e.clientY), false);
+  });
+  renderer.domElement.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    changeCell(pickCell(e.clientX, e.clientY), true);
+  });
+
+  function flashHint(msg) {
+    const el = document.getElementById('stageHint');
+    el.textContent = '⚠️ ' + msg;
+    clearTimeout(flashHint.t);
+    flashHint.t = setTimeout(function () {
+      el.textContent = '👆 블록을 터치해 쌓아요 · 드래그하면 360° 회전';
+    }, 1600);
+  }
+
+  // 모드 버튼
+  const modeAdd = document.getElementById('modeAdd');
+  const modeDel = document.getElementById('modeDel');
+  const modeTip = document.getElementById('modeTip');
+  function setMode(m) {
+    mode = m;
+    modeAdd.classList.toggle('on', m === 'add');
+    modeDel.classList.toggle('on', m === 'del');
+    modeDel.classList.toggle('del', m === 'del');
+    modeTip.textContent = m === 'add' ? '➕ 쌓기 모드' : '➖ 지우기 모드';
+    modeTip.classList.toggle('del', m === 'del');
+  }
+  modeAdd.addEventListener('click', function () { setMode('add'); });
+  modeDel.addEventListener('click', function () { setMode('del'); });
+
+  // 크기 / 초기화
+  document.getElementById('btnSize').addEventListener('click', function () {
+    N = N === 3 ? 4 : 3;
+    this.textContent = N + '×' + N;
+    resetBoard(true);
+    setCam('iso');
+    document.querySelectorAll('.cam-row button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.cam === 'iso');
+    });
+  });
+  document.getElementById('btnClear').addEventListener('click', function () {
+    resetBoard(false);
+    const el = document.getElementById('missionResult');
+    el.textContent = '';
+    el.className = '';
+  });
+
+  function resetBoard(withExample) {
+    heights = [];
+    for (let z = 0; z < N; z++) heights.push(new Array(N).fill(0));
+    if (withExample) {
+      if (N === 3) {
+        heights[0][0] = 1; heights[0][1] = 1;
+        heights[1][1] = 2; heights[1][2] = 1;
+        heights[2][2] = 1;
+      } else {
+        heights[0][0] = 1; heights[0][1] = 1; heights[1][1] = 2;
+        heights[1][2] = 1; heights[2][2] = 1; heights[3][3] = 1;
+        heights[3][2] = 1;
+      }
+    }
+    buildBoard();
+    rebuildBlocks();
+  }
+
+  // ============ 카메라 프리셋 ============
+  function setCam(preset) {
+    const d = N * 3.35 + 2.4;
+    let p;
+    if (preset === 'top') p = new THREE.Vector3(0.001, d * 1.42, d * 0.04);
+    else if (preset === 'front') p = new THREE.Vector3(0, 3.4, d * 1.24);
+    else if (preset === 'side') p = new THREE.Vector3(d * 1.24, 3.4, 0);
+    else p = new THREE.Vector3(d * 0.78, d * 0.86, d * 0.95);
+    camGoal = p;
+    lookGoal = new THREE.Vector3(0, preset === 'top' ? 0.4 : 1.05, 0);
+  }
+  document.querySelectorAll('.cam-row button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.cam-row button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      setCam(b.dataset.cam);
+    });
+  });
+
+  // ============ 미션 ============
+  const mTop = document.getElementById('mTop');
+  const mFront = document.getElementById('mFront');
+  const mSide = document.getElementById('mSide');
+  const btnMission = document.getElementById('btnMission');
+  const btnCheck = document.getElementById('btnCheck');
+  const missionGoalWrap = document.getElementById('missionGoalWrap');
+  const missionResult = document.getElementById('missionResult');
+  const missionDesc = document.getElementById('missionDesc');
+  const missionTitle = document.getElementById('missionTitle');
+
+  function viewsOf(h) {
+    const top = [];
+    for (let z = 0; z < N; z++) {
+      top.push([]);
+      for (let x = 0; x < N; x++) top[z].push(h[z][x] > 0 ? 1 : 0);
+    }
+    const front = [], side = [];
+    for (let x = 0; x < N; x++) {
+      let m = 0;
+      for (let z = 0; z < N; z++) m = Math.max(m, h[z][x]);
+      front.push(m);
+    }
+    for (let k = 0; k < N; k++) {
+      const z = N - 1 - k;
+      let m = 0;
+      for (let x = 0; x < N; x++) m = Math.max(m, h[z][x]);
+      side.push(m);
+    }
+    return { top: top, front: front, side: side };
+  }
+
+  function newMission() {
+    const total = N * N;
+    const h = [];
+    for (let z = 0; z < N; z++) h.push(new Array(N).fill(0));
+    const idx = [];
+    for (let i = 0; i < total; i++) idx.push(i);
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = idx[i]; idx[i] = idx[j]; idx[j] = t;
+    }
+    const occ = (N === 3 ? 3 : 5) + Math.floor(Math.random() * 3);
+    for (let k = 0; k < occ && k < total; k++) {
+      const i = idx[k];
+      const z = Math.floor(i / N), x = i % N;
+      let v = 1;
+      if (Math.random() < 0.45) v++;
+      if (Math.random() < 0.14) v++;
+      h[z][x] = Math.min(MAXH, v);
+    }
+
+    const v = viewsOf(h);
+    mission = v;
+    drawTop(mTop, v.top, '#34d399', false);
+    drawElev(mFront, v.front, '#34d399', false);
+    drawElev(mSide, v.side, '#34d399', true);
+    missionGoalWrap.classList.remove('hidden');
+    btnCheck.classList.remove('hidden');
+    btnMission.textContent = '🔄 다른 미션';
+    missionTitle.textContent = '🎯 미션: 목표 3면도와 똑같이!';
+    missionDesc.textContent = '아래 목표 3면도를 보고 블록을 쌓은 뒤 [정답 확인]을 눌러요. (목표 블록 수는 숨겨져 있어요)';
+    missionResult.textContent = '';
+    missionResult.className = '';
+    setCam('iso');
+    document.querySelectorAll('.cam-row button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.cam === 'iso');
+    });
+  }
+
+  function sameShape(a, b) {
+    if (!a || !b) return false;
+    if (JSON.stringify(a) !== JSON.stringify(b)) return false;
+    return true;
+  }
+
+  btnMission.addEventListener('click', function () {
+    newMission();
+  });
+
+  btnCheck.addEventListener('click', function () {
+    if (!mission) return;
+    const now = currentViews();
+    const okTop = sameShape(now.top, mission.top);
+    const okFront = sameShape(now.front, mission.front);
+    const okSide = sameShape(now.side, mission.side);
+    if (okTop && okFront && okSide) {
+      solvedCount++;
+      missionResult.className = 'ok';
+      missionResult.textContent = '🎉 정답! 세 가지 모양이 모두 똑같아요. (미션 성공 ' + solvedCount + '번째)';
+      document.getElementById('stage').classList.add('win-flash');
+      setTimeout(function () { document.getElementById('stage').classList.remove('win-flash'); }, 950);
+      setCam('iso');
+    } else {
+      const bad = [];
+      if (!okTop) bad.push('위에서 본 모양');
+      if (!okFront) bad.push('앞에서 본 모양');
+      if (!okSide) bad.push('옆에서 본 모양');
+      missionResult.className = 'no';
+      missionResult.textContent = '🤔 ' + bad.join(', ') + '이(가) 달라요. 카메라 버튼으로 확인해 보세요!';
+    }
+  });
+
+  // ============ 렌더 루프 ============
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (camGoal && lookGoal) {
+      camera.position.lerp(camGoal, 0.14);
+      const tgt = (controls ? controls.target : new THREE.Vector3(0, 1, 0));
+      tgt.lerp(lookGoal, 0.14);
+      if (controls) controls.target.copy(tgt);
+      if (!controls) camera.lookAt(tgt);
+      if (camera.position.distanceTo(camGoal) < 0.06) {
+        camera.position.copy(camGoal);
+        camGoal = null;
+        if (controls) { controls.target.copy(lookGoal); controls.update(); }
+        else { absorbCameraIntoFallback(); camera.lookAt(lookGoal); }
+        lookGoal = null;
+      }
+    } else if (controls) {
+      controls.update();
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', resize);
+
+  // 시작
+  resetBoard(true);
+  resize();
+  animate();
+})();
+</script>
+</body>
+</html>

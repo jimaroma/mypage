@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>⚙️ 지레·도르래·기어 원리 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: #04070d; color: #e8f1fb;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    overflow-x: hidden;
+  }
+  .app { max-width: 448px; margin: 0 auto; min-height: 100vh; background: #070c16; border-left: 1px solid #152437; border-right: 1px solid #152437; }
+  header { padding: 10px 14px; background: linear-gradient(90deg, #07131f, #0c2c40, #07131f); border-bottom: 1px solid #17415a; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
+  header p { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: #67d3f0; }
+
+  .tabs { display: flex; gap: 5px; padding: 8px 10px; background: #08101c; border-bottom: 1px solid #14212f; }
+  .tab {
+    flex: 1; border: 1px solid #22384f; background: #0c1726; color: #9db4cc;
+    font-family: inherit; font-size: 12px; font-weight: 900; padding: 9px 2px; border-radius: 11px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab.on { background: linear-gradient(160deg, #0891b2, #0e7490); border-color: #22d3ee; color: #031318; box-shadow: 0 4px 14px rgba(34,211,238,0.25); }
+
+  .stage { position: relative; width: 100%; height: 290px; background: radial-gradient(ellipse at 50% 88%, #0b2233 0%, #04070d 72%); border-bottom: 1px solid #172738; overflow: hidden; }
+  #canvasWrap { width: 100%; height: 100%; cursor: grab; }
+  #canvasWrap:active { cursor: grabbing; }
+  .cam-btn {
+    position: absolute; top: 8px; right: 8px; border: 1px solid #2f5570; background: rgba(8,16,28,0.85);
+    color: #bfe4f5; font-family: inherit; font-size: 10px; font-weight: 900; padding: 6px 9px; border-radius: 9px; cursor: pointer;
+  }
+  .stage-tip {
+    position: absolute; left: 8px; bottom: 7px; font-size: 9.5px; font-weight: 700; color: #9db9d0;
+    background: rgba(4,8,16,0.72); border: 1px solid #1c2e42; padding: 3px 8px; border-radius: 7px; pointer-events: none;
+  }
+
+  .panel { padding: 11px 12px; border-bottom: 1px solid #11202f; }
+  .panel h2 { margin: 0 0 8px; font-size: 12px; font-weight: 900; color: #e8f1fb; display: flex; justify-content: space-between; align-items: center; }
+  .panel h2 small { font-size: 9.5px; font-weight: 700; color: #7e95ab; }
+
+  .ctrl { margin-bottom: 10px; }
+  .ctrl:last-child { margin-bottom: 0; }
+  .ctrl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .ctrl-top span { font-size: 11px; font-weight: 800; color: #c4d6e6; }
+  .ctrl-top b { font-size: 11.5px; font-weight: 900; color: #22d3ee; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; margin: 0;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px; background: linear-gradient(90deg, #123047, #0e7490 60%, #22d3ee);
+    border: 1px solid #1e3f57;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
+    border-radius: 999px; background: #e6fbff; border: 3px solid #0891b2; box-shadow: 0 0 10px rgba(34,211,238,0.7);
+  }
+  input[type="range"]::-moz-range-track { height: 8px; border-radius: 999px; background: #0e7490; }
+  input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: #e6fbff; border: 3px solid #0891b2; }
+
+  .seg { display: flex; gap: 6px; margin-bottom: 4px; }
+  .seg button {
+    flex: 1; font-family: inherit; font-size: 11px; font-weight: 900; padding: 9px 3px; border-radius: 10px;
+    border: 1px solid #22384f; background: #0c1726; color: #9db4cc; cursor: pointer;
+  }
+  .seg button.on { background: #0e7490; border-color: #22d3ee; color: #eafcff; }
+
+  .report { background: linear-gradient(160deg, #08141f, #0a1b28); border: 1px solid #1d3a4f; border-radius: 14px; padding: 10px 11px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed rgba(120,170,200,0.16); }
+  .row:last-child { border-bottom: 0; }
+  .row span { font-size: 11px; font-weight: 700; color: #9db4cc; }
+  .row b { font-size: 12.5px; font-weight: 900; color: #eafcff; }
+  .row b.amber { color: #fbbf24; }
+  .row b.cyan { color: #22d3ee; }
+  .row b.green { color: #4ade80; }
+  .row b.rose { color: #fb7185; }
+  .balance { margin-top: 8px; padding: 8px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 900; text-align: center; }
+  .balance.ok { background: rgba(34,197,94,0.16); border: 1px solid rgba(74,222,128,0.5); color: #86efac; }
+  .balance.tilt { background: rgba(251,191,36,0.13); border: 1px solid rgba(251,191,36,0.4); color: #fcd34d; }
+  .note { margin-top: 8px; font-size: 10.5px; font-weight: 600; line-height: 1.5; color: #93a9bd; }
+  .hidden { display: none !important; }
+  footer { padding: 10px 14px 18px; text-align: center; font-size: 9.5px; color: #5b7186; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>⚙️ 지레 · 도르래 · 기어 3D</h1>
+    <p>힘은 언제 작아지고, 거리는 언제 길어질까?</p>
+  </header>
+
+  <div class="tabs">
+    <button type="button" class="tab on" data-tab="lever">⚖️ 지레</button>
+    <button type="button" class="tab" data-tab="pulley">🏗️ 도르래</button>
+    <button type="button" class="tab" data-tab="gear">⚙️ 기어</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="canvasWrap"></div>
+    <button type="button" class="cam-btn" id="btnCamReset">시점 초기화</button>
+    <div class="stage-tip">👆 드래그해 360° 회전 · 두 손가락/휠로 확대</div>
+  </div>
+
+  <!-- 지레 -->
+  <div id="panelLever">
+    <div class="panel">
+      <h2>🎛️ 지레 조작 <small>받침점에서 먼 곳을 누르면 힘이 작아져요</small></h2>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>⚓ 받침점 위치</span><b id="lvPivotTxt">가운데 (0칸)</b></div>
+        <input type="range" id="lvPivot" min="30" max="70" step="1" value="50" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🟠 왼쪽 짐 무게</span><b id="lvMassLTxt">3 kg</b></div>
+        <input type="range" id="lvMassL" min="1" max="5" step="1" value="3" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🟠 왼쪽 짐 거리 (받침점에서)</span><b id="lvDistLTxt">3 칸</b></div>
+        <input type="range" id="lvDistL" min="1" max="3" step="1" value="3" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🔵 오른쪽 힘 무게</span><b id="lvMassRTxt">2 kg</b></div>
+        <input type="range" id="lvMassR" min="1" max="5" step="1" value="2" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🔵 오른쪽 힘 거리 (받침점에서)</span><b id="lvDistRTxt">3 칸</b></div>
+        <input type="range" id="lvDistR" min="1" max="3" step="1" value="3" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>🟠 왼쪽 돌림힘 (무게 × 거리)</span><b class="amber" id="lvTorqueL">9 kg·칸</b></div>
+        <div class="row"><span>🔵 오른쪽 돌림힘 (무게 × 거리)</span><b class="cyan" id="lvTorqueR">6 kg·칸</b></div>
+        <div class="row"><span>⚖️ 막대 상태</span><b id="lvState">왼쪽이 아래로</b></div>
+        <div class="row"><span>💪 힘의 이득</span><b class="green" id="lvGain">2배 가볍게</b></div>
+      </div>
+      <div class="balance tilt" id="lvBalance">균형을 맞추려면 오른쪽을 조절해 보세요</div>
+      <div class="note">💡 <b>돌림힘 = 무게 × 받침점까지의 거리</b>. 양쪽 돌림힘이 같으면 막대가 수평이 돼요. 받침점에서 멀수록 작은 힘으로 들 수 있어요!</div>
+    </div>
+  </div>
+
+  <!-- 도르래 -->
+  <div id="panelPulley" class="hidden">
+    <div class="panel">
+      <h2>🎛️ 도르래 조작 <small>움직도르래는 힘이 절반!</small></h2>
+      <div class="seg" id="pulleyType">
+        <button type="button" class="on" data-type="fixed">🔩 고정도르래</button>
+        <button type="button" data-type="movable">🎡 움직도르래</button>
+      </div>
+      <div class="ctrl" style="margin-top:10px;">
+        <div class="ctrl-top"><span>📦 추의 무게</span><b id="plMassTxt">4 kg</b></div>
+        <input type="range" id="plMass" min="1" max="10" step="1" value="4" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🪢 줄 당기기</span><b id="plPullTxt">0.0 m</b></div>
+        <input type="range" id="plPull" min="0" max="160" step="1" value="0" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>방식</span><b id="plMode">고정도르래 (방향만 바꿈)</b></div>
+        <div class="row"><span>🙋 필요한 힘</span><b class="green" id="plForce">4.0 kg</b></div>
+        <div class="row"><span>🪢 줄 당긴 거리</span><b class="cyan" id="plRope">0.0 m</b></div>
+        <div class="row"><span>📦 추가 올라간 높이</span><b class="amber" id="plLift">0.0 m</b></div>
+        <div class="row"><span>📐 힘 : 거리</span><b id="plRatio">1 : 1</b></div>
+      </div>
+      <div class="balance ok" id="plBalance">고정도르래: 힘은 그대로, 방향만 바뀌어요</div>
+      <div class="note">💡 <b>고정도르래</b>는 줄을 당긴 만큼 추가 올라가요(1:1). <b>움직도르래</b>는 줄 2가닥이 무게를 나눠 들어 힘이 절반이 되지만, 줄은 2배로 당겨야 해요!</div>
+    </div>
+  </div>
+
+  <!-- 기어 -->
+  <div id="panelGear" class="hidden">
+    <div class="panel">
+      <h2>🎛️ 기어 조작 <small>톱니 수가 많을수록 천천히 돌아요</small></h2>
+      <div class="seg" id="gearRatio">
+        <button type="button" class="on" data-a="12" data-b="24">12 ↔ 24</button>
+        <button type="button" data-a="12" data-b="36">12 ↔ 36</button>
+        <button type="button" data-a="24" data-b="24">24 ↔ 24</button>
+      </div>
+      <div class="ctrl" style="margin-top:10px;">
+        <div class="ctrl-top"><span>🔄 왼쪽 기어 회전 속도</span><b id="grSpeedTxt">60 rpm</b></div>
+        <input type="range" id="grSpeed" min="0" max="120" step="5" value="60" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>⚙️ 왼쪽 기어 (운전)</span><b class="cyan" id="grA">12톱니 · 60 rpm</b></div>
+        <div class="row"><span>⚙️ 오른쪽 기어 (종동)</span><b class="amber" id="grB">24톱니 · 30 rpm</b></div>
+        <div class="row"><span>🔁 회전 방향</span><b class="rose" id="grDir">서로 반대 방향</b></div>
+        <div class="row"><span>📊 기어비 / 속도비</span><b id="grRatio">1 : 2 (속도 절반)</b></div>
+        <div class="row"><span>💪 힘(돌림힘)의 변화</span><b class="green" id="grTorque">2배로 커짐</b></div>
+      </div>
+      <div class="balance ok" id="grBalance">톱니 2배 → 회전수 1/2, 힘은 2배</div>
+      <div class="note">💡 맞물린 두 기어는 <b>항상 반대 방향</b>으로 돌아요. 톱니 수가 많은 기어는 천천히 돌지만 더 큰 힘을 낼 수 있어요(자전거 기어와 같아요).</div>
+    </div>
+  </div>
+
+  <footer>정암 서병태 · 지레·도르래·기어 원리 · 초등 과학·실과</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ================= 공통 3D =================
+  const wrap = document.getElementById('canvasWrap');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x04070d, 26, 52);
+
+  const camera = new THREE.PerspectiveCamera(44, 1.5, 0.1, 300);
+  camera.position.set(0, 7, 19);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x04070d, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  wrap.appendChild(renderer.domElement);
+
+  let controls = null;
+  const sph = { theta: 0, phi: 1.2, radius: 20 };
+  function syncFallback() {
+    camera.position.set(
+      sph.radius * Math.sin(sph.phi) * Math.sin(sph.theta),
+      sph.radius * Math.cos(sph.phi),
+      sph.radius * Math.sin(sph.phi) * Math.cos(sph.theta)
+    );
+    camera.lookAt(0, 3, 0);
+  }
+  if (typeof THREE.OrbitControls === 'function') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 8;
+    controls.maxDistance = 42;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.target.set(0, 3, 0);
+  } else {
+    let drag = false, lx = 0, ly = 0;
+    const el = renderer.domElement;
+    el.addEventListener('pointerdown', function (e) { drag = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointerup', function () { drag = false; });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      sph.theta -= (e.clientX - lx) * 0.008;
+      sph.phi = Math.max(0.15, Math.min(Math.PI * 0.49, sph.phi - (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+      syncFallback();
+    });
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      sph.radius = Math.max(8, Math.min(42, sph.radius + e.deltaY * 0.014));
+      syncFallback();
+    }, { passive: false });
+    syncFallback();
+  }
+
+  scene.add(new THREE.HemisphereLight(0xa9d8ff, 0x16222f, 0.9));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.26));
+  const key = new THREE.DirectionalLight(0xffffff, 1.15);
+  key.position.set(9, 17, 12);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+  key.shadow.camera.top = 14; key.shadow.camera.bottom = -14;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 50;
+  key.shadow.bias = -0.0016;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x35c9e8, 0.55);
+  rim.position.set(-10, 5, -8);
+  scene.add(rim);
+
+  // 공통 바닥
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(20, 48),
+    new THREE.MeshStandardMaterial({ color: 0x0a1725, roughness: 0.95, metalness: 0.05 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const grid = new THREE.GridHelper(28, 28, 0x1b3952, 0x122637);
+  grid.position.y = 0.004;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.55;
+  scene.add(grid);
+
+  function clearGroup(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+  }
+
+  function mat(color, opts) {
+    return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.5, metalness: 0.35 }, opts || {}));
+  }
+
+  function label(text, color, w) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 512, 128);
+    g.font = '900 66px "Noto Sans KR", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(3,8,14,0.9)';
+    g.strokeText(text, 256, 68);
+    g.fillStyle = color || '#e8f1fb';
+    g.fillText(text, 256, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const scale = w || 2.6;
+    sp.scale.set(scale, scale * 0.25, 1);
+    return sp;
+  }
+
+  const rootLever = new THREE.Group();
+  const rootPulley = new THREE.Group();
+  const rootGear = new THREE.Group();
+  scene.add(rootLever, rootPulley, rootGear);
+
+  // ================= 1. 지레 =================
+  const LEVER = { pivot: 50, massL: 3, distL: 3, massR: 2, distR: 3 };
+  const BAR_LEN = 12;
+  const BAR_Y = 2.35;
+  let leverTilt = 0;
+  let leverTiltGoal = 0;
+  let lvBarTiltGroup = null;
+  let lvWeightL = null, lvWeightR = null, lvStrL = null, lvStrR = null;
+  let lvAnchorL = new THREE.Vector3(), lvAnchorR = new THREE.Vector3();
+
+  function leverPivotX() { return (LEVER.pivot / 100 - 0.5) * BAR_LEN; }
+
+  function buildLever() {
+    clearGroup(rootLever);
+    const px = leverPivotX();
+
+    // 받침대(테이블)
+    const table = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 2.6), mat(0x1b2a3c, { metalness: 0.2 }));
+    table.position.y = -0.2;
+    table.receiveShadow = true;
+    rootLever.add(table);
+
+    // 받침점 삼각대
+    const tri = new THREE.Shape();
+    tri.moveTo(-0.62, 0);
+    tri.lineTo(0.62, 0);
+    tri.lineTo(0.09, BAR_Y - 0.14);
+    tri.lineTo(-0.09, BAR_Y - 0.14);
+    tri.closePath();
+    const triGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.85, bevelEnabled: false });
+    triGeo.translate(0, 0, -0.425);
+    const fulcrum = new THREE.Mesh(triGeo, mat(0x94a3b8, { metalness: 0.55, roughness: 0.35 }));
+    fulcrum.position.set(px, 0, 0);
+    fulcrum.castShadow = true;
+    rootLever.add(fulcrum);
+
+    // 막대 (받침점 기준 회전 그룹)
+    lvBarTiltGroup = new THREE.Group();
+    lvBarTiltGroup.position.set(px, BAR_Y, 0);
+    rootLever.add(lvBarTiltGroup);
+
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(BAR_LEN, 0.3, 0.95), mat(0xd9a066, { metalness: 0.15, roughness: 0.6 }));
+    bar.position.set(-px, 0, 0);
+    bar.castShadow = true;
+    lvBarTiltGroup.add(bar);
+
+    // 눈금
+    for (let i = -5; i <= 5; i++) {
+      if (i === 0) continue;
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), mat(0x7a4a1e, { metalness: 0 }));
+      tick.position.set(i - px, 0.18, 0);
+      lvBarTiltGroup.add(tick);
+    }
+    // 받침점 표시
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 12), mat(0xf8fafc, { metalness: 0.7, roughness: 0.25 }));
+    pin.rotation.x = Math.PI / 2;
+    pin.position.set(0, 0, 0);
+    lvBarTiltGroup.add(pin);
+
+    // 추 (수직 유지 - 별도 그룹)
+    const wl = 0.24 + LEVER.massL * 0.045;
+    const hl = 0.34 + LEVER.massL * 0.05;
+    lvWeightL = new THREE.Mesh(new THREE.CylinderGeometry(wl, wl, hl, 18), mat(0xf59e0b, { metalness: 0.5, roughness: 0.35 }));
+    lvWeightL.castShadow = true;
+    rootLever.add(lvWeightL);
+    const lb = label(LEVER.massL + 'kg', '#fbbf24', 1.5);
+    lb.position.y = hl / 2 + 0.32;
+    lvWeightL.add(lb);
+
+    const wr = 0.24 + LEVER.massR * 0.045;
+    const hr = 0.34 + LEVER.massR * 0.05;
+    lvWeightR = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, hr, 18), mat(0x38bdf8, { metalness: 0.5, roughness: 0.35 }));
+    lvWeightR.castShadow = true;
+    rootLever.add(lvWeightR);
+    const rb = label(LEVER.massR + 'kg', '#7dd3fc', 1.5);
+    rb.position.y = hr / 2 + 0.32;
+    lvWeightR.add(rb);
+
+    // 줄
+    const sgeo = new THREE.CylinderGeometry(0.022, 0.022, 1, 6);
+    lvStrL = new THREE.Mesh(sgeo, mat(0xe2e8f0, { metalness: 0 }));
+    lvStrR = new THREE.Mesh(sgeo, mat(0xe2e8f0, { metalness: 0 }));
+    rootLever.add(lvStrL, lvStrR);
+
+    // 받침점 라벨
+    const fl = label('받침점', '#cbd5e1', 1.9);
+    fl.position.set(px, -0.35, 1.1);
+    rootLever.add(fl);
+
+    leverTilt = 0;
+    updateLever(0);
+  }
+
+  function updateLever(dt) {
+    const tl = LEVER.massL * LEVER.distL;
+    const tr = LEVER.massR * LEVER.distR;
+    const net = tr - tl;
+    leverTiltGoal = -Math.max(-1, Math.min(1, net / 12)) * 0.19;
+    leverTilt += (leverTiltGoal - leverTilt) * Math.min(1, dt * 8);
+
+    if (lvBarTiltGroup) lvBarTiltGroup.rotation.z = leverTilt;
+
+    const px = leverPivotX();
+    const cos = Math.cos(leverTilt), sin = Math.sin(leverTilt);
+
+    const dxL = -LEVER.distL;
+    const dxR = LEVER.distR;
+    const axL = px + dxL * cos, ayL = BAR_Y + dxL * sin;
+    const axR = px + dxR * cos, ayR = BAR_Y + dxR * sin;
+
+    if (lvStrL) {
+      const len = 0.55;
+      lvStrL.scale.y = len;
+      lvStrL.position.set(axL, ayL - len / 2, 0);
+      lvStrR.scale.y = len;
+      lvStrR.position.set(axR, ayR - len / 2, 0);
+    }
+    if (lvWeightL) {
+      const hl = lvWeightL.geometry.parameters.height;
+      lvWeightL.position.set(axL, ayL - 0.55 - hl / 2, 0);
+      const hr = lvWeightR.geometry.parameters.height;
+      lvWeightR.position.set(axR, ayR - 0.55 - hr / 2, 0);
+    }
+  }
+
+  function leverReport() {
+    const tl = LEVER.massL * LEVER.distL;
+    const tr = LEVER.massR * LEVER.distR;
+    document.getElementById('lvTorqueL').textContent = tl + ' kg·칸';
+    document.getElementById('lvTorqueR').textContent = tr + ' kg·칸';
+    const diff = tr - tl;
+    const stateEl = document.getElementById('lvState');
+    const balEl = document.getElementById('lvBalance');
+    if (Math.abs(diff) < 0.01) {
+      stateEl.textContent = '수평 균형!';
+      stateEl.className = 'green';
+      balEl.className = 'balance ok';
+      balEl.textContent = '⚖️ 양쪽 돌림힘이 같아서 막대가 수평이에요!';
+    } else if (diff > 0) {
+      stateEl.textContent = '오른쪽이 아래로';
+      stateEl.className = 'cyan';
+      balEl.className = 'balance tilt';
+      balEl.textContent = '오른쪽이 더 무거워요. 왼쪽 거리를 늘리거나 오른쪽 무게를 줄여 보세요.';
+    } else {
+      stateEl.textContent = '왼쪽이 아래로';
+      stateEl.className = 'amber';
+      balEl.className = 'balance tilt';
+      balEl.textContent = '왼쪽이 더 무거워요. 오른쪽 거리를 늘리거나 오른쪽 무게를 늘려 보세요.';
+    }
+    const need = (LEVER.massL * LEVER.distL) / LEVER.distR;
+    const gain = LEVER.massL / need;
+    const gainEl = document.getElementById('lvGain');
+    gainEl.textContent = gain >= 1.05 ? gain.toFixed(1) + '배 가볍게' : (gain < 0.95 ? (1 / gain).toFixed(1) + '배 무겁게' : '그대로');
+    gainEl.className = gain >= 1.05 ? 'green' : (gain < 0.95 ? 'rose' : '');
+
+    const pivotOff = Math.abs(LEVER.pivot - 50) / 100 * 12;
+    document.getElementById('lvPivotTxt').textContent = pivotOff < 0.01 ? '가운데 (0칸)' : (LEVER.pivot > 50 ? '오른쪽 ' : '왼쪽 ') + pivotOff.toFixed(1) + '칸';
+    document.getElementById('lvMassLTxt').textContent = LEVER.massL + ' kg';
+    document.getElementById('lvMassRTxt').textContent = LEVER.massR + ' kg';
+    document.getElementById('lvDistLTxt').textContent = LEVER.distL + ' 칸';
+    document.getElementById('lvDistRTxt').textContent = LEVER.distR + ' 칸';
+  }
+
+  function bindLever() {
+    const ids = [
+      ['lvPivot', 'pivot'], ['lvMassL', 'massL'], ['lvDistL', 'distL'],
+      ['lvMassR', 'massR'], ['lvDistR', 'distR']
+    ];
+    ids.forEach(function (pair) {
+      const el = document.getElementById(pair[0]);
+      el.addEventListener('input', function () {
+        LEVER[pair[1]] = Number(el.value);
+        buildLever();
+        leverReport();
+      });
+    });
+  }
+
+  // ================= 2. 도르래 =================
+  const PULLEY = { type: 'fixed', mass: 4, pull: 0 };
+  let plDirty = false;
+  let plWheelFixed = null, plWheelMov = null, plLoad = null, plHand = null;
+  let plRope = null, plFixedBeam = null, plAnchor = null, plPost = null;
+
+  function buildPulley() {
+    clearGroup(rootPulley);
+    const isMov = PULLEY.type === 'movable';
+
+    // 천장 들보
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(isMov ? 9 : 7, 0.34, 1.2), mat(0x64748b, { metalness: 0.5 }));
+    beam.position.set(isMov ? -0.4 : 0, 6.4, 0);
+    beam.castShadow = true;
+    rootPulley.add(beam);
+
+    // 지지 기둥
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 6.4, 0.32), mat(0x475569, { metalness: 0.4 }));
+    post.position.set(isMov ? -4.6 : -3.4, 3.2, -0.5);
+    rootPulley.add(post);
+
+    const wheelMat = mat(0xfacc15, { metalness: 0.65, roughness: 0.3 });
+    const hubMat = mat(0x1e293b, { metalness: 0.7 });
+
+    function makeWheel(x, y, r) {
+      const g = new THREE.Group();
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.22, 28), wheelMat);
+      wheel.rotation.x = Math.PI / 2;
+      wheel.castShadow = true;
+      g.add(wheel);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.24, r * 0.24, 0.3, 14), hubMat);
+      hub.rotation.x = Math.PI / 2;
+      g.add(hub);
+      // 홈 표시
+      const groove = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.035, 8, 32), mat(0xb45309, { metalness: 0.3 }));
+      g.add(groove);
+      g.position.set(x, y, 0);
+      return g;
+    }
+
+    if (!isMov) {
+      plWheelFixed = makeWheel(0, 5.5, 0.55);
+      rootPulley.add(plWheelFixed);
+
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.95, 1.2), mat(0x38bdf8, { metalness: 0.35, roughness: 0.45 }));
+      plLoad.castShadow = true;
+      rootPulley.add(plLoad);
+      const ll = label(PULLEY.mass + 'kg', '#bae6fd', 1.7);
+      ll.position.set(0, -0.82, 0);
+      plLoad.add(ll);
+
+      plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
+      plHand.rotation.y = Math.PI / 2;
+      rootPulley.add(plHand);
+      const hl = label('당기기', '#fca5a5', 1.7);
+      hl.position.set(0, 0.55, 0);
+      plHand.add(hl);
+    } else {
+      plWheelFixed = makeWheel(2.35, 5.5, 0.5);
+      rootPulley.add(plWheelFixed);
+
+      plAnchor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), mat(0x94a3b8, { metalness: 0.6 }));
+      plAnchor.position.set(-1.5, 6.2, 0);
+      rootPulley.add(plAnchor);
+
+      plWheelMov = makeWheel(0, 3.4, 0.52);
+      rootPulley.add(plWheelMov);
+
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.95, 1.25), mat(0x34d399, { metalness: 0.35, roughness: 0.45 }));
+      plLoad.castShadow = true;
+      rootPulley.add(plLoad);
+      const ll2 = label(PULLEY.mass + 'kg', '#a7f3d0', 1.7);
+      ll2.position.set(0, -0.82, 0);
+      plLoad.add(ll2);
+
+      plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
+      plHand.rotation.y = Math.PI / 2;
+      rootPulley.add(plHand);
+      const hl2 = label('당기기', '#fca5a5', 1.7);
+      hl2.position.set(0, 0.55, 0);
+      plHand.add(hl2);
+
+      plPost = label('천장 고정', '#cbd5e1', 2.0);
+      plPost.position.set(-1.5, 6.7, 0);
+      rootPulley.add(plPost);
+    }
+
+    const initCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 1, 0)]);
+    plRope = new THREE.Mesh(
+      new THREE.TubeGeometry(initCurve, 8, 0.035, 6, false),
+      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6, metalness: 0.1 })
+    );
+    rootPulley.add(plRope);
+    plFixedBeam = beam;
+
+    updatePulley(0, true);
+  }
+
+  function setRope(pts) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.0);
+    const g = new THREE.TubeGeometry(curve, Math.max(24, pts.length * 2), 0.035, 6, false);
+    if (plRope.geometry) plRope.geometry.dispose();
+    plRope.geometry = g;
+  }
+
+  function updatePulley(dt, rebuildRope) {
+    if (!plLoad) return;
+    const isMov = PULLEY.type === 'movable';
+    const s = PULLEY.pull / 100 * 1.6; // 0 ~ 1.6 m
+
+    if (!isMov) {
+      const loadY = 1.35 + s;
+      plLoad.position.set(-0.55, loadY, 0);
+      const handY = 4.1 - s;
+      plHand.position.set(0.55, handY, 0);
+      const pts = [
+        new THREE.Vector3(-0.55, loadY + 0.48, 0),
+        new THREE.Vector3(-0.55, 5.5, 0)
+      ];
+      const steps = 16;
+      for (let i = 1; i < steps; i++) {
+        const a = Math.PI - (i / steps) * Math.PI;
+        pts.push(new THREE.Vector3(Math.cos(a) * 0.55, 5.5 + Math.sin(a) * 0.55, 0));
+      }
+      pts.push(new THREE.Vector3(0.55, 5.5, 0), new THREE.Vector3(0.55, handY + 0.26, 0));
+      setRope(pts);
+    } else {
+      const movY = 3.5 + s / 2;
+      plWheelMov.position.set(0, movY, 0);
+      const loadY = movY - 0.52 - 0.48;
+      plLoad.position.set(0, loadY, 0);
+      const handY = 4.6 - s;
+      plHand.position.set(2.9, handY, 0);
+
+      const pts = [
+        new THREE.Vector3(-1.5, 6.2, 0),
+        new THREE.Vector3(-0.52, movY, 0)
+      ];
+      const steps = 12;
+      for (let i = 1; i < steps; i++) {
+        const a = Math.PI + (i / steps) * Math.PI;
+        pts.push(new THREE.Vector3(Math.cos(a) * 0.52, movY + Math.sin(a) * 0.52, 0));
+      }
+      pts.push(new THREE.Vector3(0.52, movY, 0));
+      pts.push(new THREE.Vector3(1.85, 5.5, 0));
+      for (let i = 1; i < 12; i++) {
+        const a = Math.PI - (i / 12) * Math.PI;
+        pts.push(new THREE.Vector3(2.35 + Math.cos(a) * 0.5, 5.5 + Math.sin(a) * 0.5, 0));
+      }
+      pts.push(new THREE.Vector3(2.85, 5.5, 0), new THREE.Vector3(2.9, handY + 0.26, 0));
+      setRope(pts);
+    }
+    void dt; void rebuildRope;
+  }
+
+  function pulleyReport() {
+    const isMov = PULLEY.type === 'movable';
+    const s = PULLEY.pull / 100 * 1.6;
+    const force = isMov ? PULLEY.mass / 2 : PULLEY.mass;
+    const lift = isMov ? s / 2 : s;
+    document.getElementById('plMode').textContent = isMov ? '움직도르래 (힘 절반)' : '고정도르래 (방향만 바꿈)';
+    document.getElementById('plForce').textContent = force.toFixed(1) + ' kg';
+    document.getElementById('plRope').textContent = s.toFixed(1) + ' m';
+    document.getElementById('plLift').textContent = lift.toFixed(1) + ' m';
+    document.getElementById('plRatio').textContent = isMov ? '1 : 2' : '1 : 1';
+    document.getElementById('plMassTxt').textContent = PULLEY.mass + ' kg';
+    document.getElementById('plPullTxt').textContent = s.toFixed(1) + ' m';
+    const bal = document.getElementById('plBalance');
+    bal.textContent = isMov
+      ? '움직도르래: 힘은 1/2, 줄은 2배! (' + PULLEY.mass + 'kg → ' + (PULLEY.mass / 2).toFixed(1) + 'kg)'
+      : '고정도르래: 힘은 그대로(' + PULLEY.mass + 'kg), 방향만 바뀌어요';
+  }
+
+  function bindPulley() {
+    document.querySelectorAll('#pulleyType button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#pulleyType button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        PULLEY.type = b.dataset.type;
+        buildPulley();
+        pulleyReport();
+        setCam('pulley');
+      });
+    });
+    document.getElementById('plMass').addEventListener('input', function () {
+      PULLEY.mass = Number(this.value);
+      buildPulley();
+      pulleyReport();
+    });
+    document.getElementById('plPull').addEventListener('input', function () {
+      PULLEY.pull = Number(this.value);
+      plDirty = true;
+      pulleyReport();
+    });
+  }
+
+  // ================= 3. 기어 =================
+  const GEAR = { a: 12, b: 24, rpm: 60 };
+  let gearA = null, gearB = null, gearSpin = 0, gearPhase = 0;
+
+  function gearMesh(teeth, rPitch, color) {
+    const shape = new THREE.Shape();
+    const rO = rPitch * 1.13, rR = rPitch * 0.88;
+    const step = Math.PI * 2 / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a = i * step;
+      const p1 = [Math.cos(a) * rO, Math.sin(a) * rO];
+      const p2 = [Math.cos(a + step * 0.40) * rO, Math.sin(a + step * 0.40) * rO];
+      const p3 = [Math.cos(a + step * 0.53) * rR, Math.sin(a + step * 0.53) * rR];
+      const p4 = [Math.cos(a + step * 0.95) * rR, Math.sin(a + step * 0.95) * rR];
+      if (i === 0) shape.moveTo(p1[0], p1[1]);
+      else shape.lineTo(p1[0], p1[1]);
+      shape.lineTo(p2[0], p2[1]);
+      shape.lineTo(p3[0], p3[1]);
+      shape.lineTo(p4[0], p4[1]);
+    }
+    shape.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, rPitch * 0.26, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+
+    const depth = 0.42;
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025,
+      bevelSegments: 2, curveSegments: 8
+    });
+    geo.translate(0, 0, -depth / 2);
+
+    const g = new THREE.Group();
+    const m1 = new THREE.Mesh(geo, mat(color, { metalness: 0.55, roughness: 0.3 }));
+    m1.castShadow = true;
+    g.add(m1);
+
+    // 축 구멍 링
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rPitch * 0.26, 0.06, 8, 26), mat(0x0f172a, { metalness: 0.6 }));
+    g.add(ring);
+
+    // 회전 확인용 표시 (한 톱니에 빨간 점)
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(rPitch * 0.10, 12, 12), mat(0xef4444, { metalness: 0.2 }));
+    mark.position.set(rO * 0.86, 0, depth / 2 + 0.02);
+    g.add(mark);
+    return g;
+  }
+
+  function buildGear() {
+    clearGroup(rootGear);
+    const rA = GEAR.a * 0.085;
+    const rB = GEAR.b * 0.085;
+    const gap = rA + rB;
+    const xA = -gap / 2, xB = gap / 2;
+
+    // 축 기둥
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 2.2), mat(0x334155, { metalness: 0.4 }));
+    post.position.set(xA, 0, -0.6);
+    rootGear.add(post);
+    const post2 = post.clone();
+    post2.position.x = xB;
+    rootGear.add(post2);
+
+    gearA = gearMesh(GEAR.a, rA, 0x38bdf8);
+    gearA.position.set(xA, 0, 0);
+    rootGear.add(gearA);
+
+    gearB = gearMesh(GEAR.b, rB, 0xfbbf24);
+    gearB.position.set(xB, 0, 0);
+    gearPhase = Math.PI / GEAR.b;
+    gearB.rotation.z = gearPhase;
+    rootGear.add(gearB);
+
+    const la = label(GEAR.a + '톱니', '#7dd3fc', 2.1);
+    la.position.set(xA, -rA - 0.65, 0);
+    rootGear.add(la);
+    const lb = label(GEAR.b + '톱니', '#fcd34d', 2.1);
+    lb.position.set(xB, -rB - 0.65, 0);
+    rootGear.add(lb);
+
+    gearSpin = 0;
+    gearReport();
+  }
+
+  function gearReport() {
+    const rpmA = GEAR.rpm;
+    const rpmB = rpmA * GEAR.a / GEAR.b;
+    const ratio = GEAR.b / GEAR.a;
+    document.getElementById('grA').textContent = GEAR.a + '톱니 · ' + rpmA + ' rpm';
+    document.getElementById('grB').textContent = GEAR.b + '톱니 · ' + rpmB.toFixed(0) + ' rpm';
+    document.getElementById('grSpeedTxt').textContent = rpmA + ' rpm';
+    if (ratio > 1.01) {
+      document.getElementById('grRatio').textContent = '1 : ' + ratio.toFixed(ratio % 1 === 0 ? 0 : 1) + ' (속도 ' + (1 / ratio).toFixed(2) + '배)';
+      document.getElementById('grTorque').textContent = ratio.toFixed(ratio % 1 === 0 ? 0 : 1) + '배로 커짐';
+      document.getElementById('grBalance').textContent = '톱니 ' + ratio.toFixed(ratio % 1 === 0 ? 0 : 1) + '배 → 회전수 1/' + ratio.toFixed(ratio % 1 === 0 ? 0 : 1) + ', 힘은 ' + ratio.toFixed(ratio % 1 === 0 ? 0 : 1) + '배';
+    } else if (ratio < 0.99) {
+      document.getElementById('grRatio').textContent = '1 : ' + ratio.toFixed(2) + ' (속도 ' + (1 / ratio).toFixed(2) + '배 빨라짐)';
+      document.getElementById('grTorque').textContent = (1 / ratio).toFixed(1) + '배로 작아짐';
+      document.getElementById('grBalance').textContent = '작은 기어가 더 빨리 돌아요 (힘은 작아짐)';
+    } else {
+      document.getElementById('grRatio').textContent = '1 : 1 (속도 같음)';
+      document.getElementById('grTorque').textContent = '그대로';
+      document.getElementById('grBalance').textContent = '톱니 수가 같으면 속도도 힘도 그대로예요';
+    }
+  }
+
+  function bindGear() {
+    document.querySelectorAll('#gearRatio button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#gearRatio button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        GEAR.a = Number(b.dataset.a);
+        GEAR.b = Number(b.dataset.b);
+        buildGear();
+        setCam('gear');
+      });
+    });
+    document.getElementById('grSpeed').addEventListener('input', function () {
+      GEAR.rpm = Number(this.value);
+      gearReport();
+    });
+  }
+
+  // ================= 탭 / 카메라 =================
+  let tab = 'lever';
+
+  function setCam(kind) {
+    let pos, tgt;
+    if (kind === 'lever') { pos = new THREE.Vector3(0, 7.5, 19.5); tgt = new THREE.Vector3(0, 2.4, 0); }
+    else if (kind === 'pulley') { pos = new THREE.Vector3(0.6, 5.6, 15.5); tgt = new THREE.Vector3(0.2, 3.6, 0); }
+    else { pos = new THREE.Vector3(0, 4.6, 12.6); tgt = new THREE.Vector3(0, -0.4, 0); }
+
+    camera.position.copy(pos);
+    if (controls) {
+      controls.target.copy(tgt);
+      controls.update();
+    } else {
+      sph.radius = pos.length();
+      sph.phi = Math.acos(Math.max(-0.999, Math.min(0.999, pos.y / sph.radius)));
+      sph.theta = Math.atan2(pos.x, pos.z);
+      syncFallback();
+    }
+  }
+
+  function switchTab(next) {
+    tab = next;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === next);
+    });
+    document.getElementById('panelLever').classList.toggle('hidden', next !== 'lever');
+    document.getElementById('panelPulley').classList.toggle('hidden', next !== 'pulley');
+    document.getElementById('panelGear').classList.toggle('hidden', next !== 'gear');
+    rootLever.visible = next === 'lever';
+    rootPulley.visible = next === 'pulley';
+    rootGear.visible = next === 'gear';
+    setCam(next);
+    if (next === 'lever') leverReport();
+    if (next === 'pulley') pulleyReport();
+    if (next === 'gear') gearReport();
+  }
+
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+  document.getElementById('btnCamReset').addEventListener('click', function () { setCam(tab); });
+
+  // ================= 렌더 =================
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+
+  let last = performance.now();
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+
+    if (tab === 'lever') {
+      updateLever(dt);
+    } else if (tab === 'gear' && gearA && gearB) {
+      const w = GEAR.rpm / 60 * Math.PI * 2;
+      gearSpin += w * dt;
+      gearA.rotation.z = gearSpin;
+      gearB.rotation.z = gearPhase - gearSpin * (GEAR.a / GEAR.b);
+    } else if (tab === 'pulley') {
+      if (plDirty) { updatePulley(dt, true); plDirty = false; }
+    }
+
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', resize);
+
+  // ================= 시작 =================
+  bindLever();
+  bindPulley();
+  bindGear();
+  buildLever();
+  buildPulley();
+  buildGear();
+  leverReport();
+  pulleyReport();
+  gearReport();
+  rootPulley.visible = false;
+  rootGear.visible = false;
+  resize();
+  setCam('lever');
+  animate();
+})();
+</script>
+</body>
+</html>

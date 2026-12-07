@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>🌋 지층 습곡·단층 & 화산 단면 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: #04070b; color: #f0ece4;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    overflow-x: hidden;
+  }
+  .app { max-width: 448px; margin: 0 auto; min-height: 100vh; background: #080d12; border-left: 1px solid #1b2a33; border-right: 1px solid #1b2a33; }
+  header { padding: 10px 14px; background: linear-gradient(90deg, #0c1418, #3a1f10, #0c1418); border-bottom: 1px solid #4a2a14; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
+  header p { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: #f0a868; }
+
+  .tabs { display: flex; gap: 6px; padding: 8px 10px; background: #0a1218; border-bottom: 1px solid #17232c; }
+  .tab {
+    flex: 1; border: 1px solid #2a3d49; background: #0d1a22; color: #9db4bd;
+    font-family: inherit; font-size: 12px; font-weight: 900; padding: 9px 2px; border-radius: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .tab.on { background: linear-gradient(160deg, #c2410c, #9a3412); border-color: #fb923c; color: #fff; box-shadow: 0 4px 14px rgba(251,146,60,0.25); }
+
+  .stage { position: relative; width: 100%; height: 292px; background: radial-gradient(ellipse at 50% 86%, #1b2b36 0%, #05090d 72%); border-bottom: 1px solid #1a2830; overflow: hidden; }
+  #canvasWrap { width: 100%; height: 100%; cursor: grab; }
+  #canvasWrap:active { cursor: grabbing; }
+  .cam-btn {
+    position: absolute; top: 8px; right: 8px; border: 1px solid #4b5f6b; background: rgba(8,14,18,0.85);
+    color: #d5e3ea; font-family: inherit; font-size: 10px; font-weight: 900; padding: 6px 9px; border-radius: 9px; cursor: pointer;
+  }
+  .stage-tip {
+    position: absolute; left: 8px; bottom: 7px; font-size: 9.5px; font-weight: 700; color: #a9bcc6;
+    background: rgba(4,8,11,0.72); border: 1px solid #22333d; padding: 3px 8px; border-radius: 7px; pointer-events: none;
+  }
+  #eruptBadge {
+    position: absolute; top: 10px; left: 8px; font-size: 10px; font-weight: 900; color: #fecaca;
+    background: rgba(185,28,28,0.75); border: 1px solid #f87171; padding: 4px 9px; border-radius: 999px;
+    opacity: 0; transition: opacity 0.25s;
+  }
+  #eruptBadge.on { opacity: 1; }
+
+  .panel { padding: 11px 12px; border-bottom: 1px solid #141f26; }
+  .panel h2 { margin: 0 0 8px; font-size: 12px; font-weight: 900; display: flex; justify-content: space-between; align-items: baseline; }
+  .panel h2 small { font-size: 9.5px; font-weight: 700; color: #8fa3ad; }
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; font-family: inherit; font-size: 11px; font-weight: 900; padding: 9px 2px; border-radius: 10px;
+    border: 1px solid #2a3d49; background: #0d1a22; color: #9db4bd; cursor: pointer;
+  }
+  .seg button.on { background: #c2410c; border-color: #fb923c; color: #fff; }
+  .ctrl { margin-top: 11px; }
+  .ctrl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+  .ctrl-top span { font-size: 11px; font-weight: 800; color: #cfdae0; }
+  .ctrl-top b { font-size: 11.5px; font-weight: 900; color: #fb923c; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; margin: 0; }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px; background: linear-gradient(90deg, #26333c, #7c2d12 55%, #fb923c); border: 1px solid #3a4a54;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
+    border-radius: 999px; background: #fff7ed; border: 3px solid #ea580c; box-shadow: 0 0 10px rgba(251,146,60,0.65);
+  }
+  input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: #fff7ed; border: 3px solid #ea580c; }
+
+  .report { background: linear-gradient(160deg, #0c161b, #101c22); border: 1px solid #24343d; border-radius: 14px; padding: 10px 11px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed rgba(160,180,190,0.15); }
+  .row:last-child { border-bottom: 0; }
+  .row span { font-size: 11px; font-weight: 700; color: #9db0ba; }
+  .row b { font-size: 12.5px; font-weight: 900; color: #f7f2ea; }
+  .row b.orange { color: #fb923c; }
+  .desc { margin-top: 8px; padding: 9px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.55; color: #d6e2e8; background: rgba(251,146,60,0.1); border: 1px solid rgba(251,146,60,0.32); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .chip { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: #cfdae0; background: #0e1a20; border: 1px solid #263740; padding: 4px 8px; border-radius: 999px; }
+  .dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+  .btn { width: 100%; margin-top: 9px; border: 0; font-family: inherit; font-size: 12px; font-weight: 900; padding: 11px; border-radius: 11px; cursor: pointer; background: linear-gradient(90deg, #dc2626, #f97316); color: #fff; box-shadow: 0 4px 14px rgba(220,38,38,0.3); }
+  .btn:active { transform: scale(0.98); }
+  .hidden { display: none !important; }
+  footer { padding: 10px 14px 18px; text-align: center; font-size: 9.5px; color: #62757f; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🌋 지층 습곡·단층 &amp; 화산 단면 3D</h1>
+    <p>땅속 힘이 만든 지층의 변화를 3D로 관찰해요</p>
+  </header>
+
+  <div class="tabs">
+    <button type="button" class="tab on" data-tab="strata">⛰️ 지층 습곡·단층</button>
+    <button type="button" class="tab" data-tab="volcano">🌋 화산 단면</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="canvasWrap"></div>
+    <div id="eruptBadge">🔥 분출 중!</div>
+    <button type="button" class="cam-btn" id="btnCamReset">시점 초기화</button>
+    <div class="stage-tip" id="stageTip">👆 드래그해 360° 회전 · 지층 단면을 관찰해요</div>
+  </div>
+
+  <!-- 지층 -->
+  <div id="panelStrata">
+    <div class="panel">
+      <h2>🎛️ 힘을 가해 보세요 <small>층이 휘거나 끊어져요</small></h2>
+      <div class="seg" id="strataMode">
+        <button type="button" class="on" data-mode="fold">〰️ 습곡</button>
+        <button type="button" data-mode="normal">⬇️ 정단층</button>
+        <button type="button" data-mode="reverse">⬆️ 역단층</button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>💪 힘의 세기</span><b id="strStrengthTxt">60%</b></div>
+        <input type="range" id="strStrength" min="10" max="100" step="1" value="60" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>현재 모드</span><b class="orange" id="strModeName">습곡 (휘어짐)</b></div>
+        <div class="row"><span>🎯 힘의 방향</span><b id="strForce">양쪽에서 안쪽으로 압축</b></div>
+        <div class="row"><span>📐 지층면의 변화</span><b id="strChange">물결처럼 휘어짐</b></div>
+      </div>
+      <div class="desc" id="strDesc">양쪽에서 힘이 가해지면 단단한 지층도 물결처럼 휘어요. 위로 볼록한 부분은 <b>배사</b>, 아래로 오목한 부분은 <b>향사</b>라고 해요.</div>
+      <div class="legend">
+        <span class="chip"><i class="dot" style="background:#e8c98a"></i>사암</span>
+        <span class="chip"><i class="dot" style="background:#b7714a"></i>셰일</span>
+        <span class="chip"><i class="dot" style="background:#d9d2c1"></i>석회암</span>
+        <span class="chip"><i class="dot" style="background:#8a9a7b"></i>응회암</span>
+        <span class="chip"><i class="dot" style="background:#4b5563"></i>기반암</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 화산 -->
+  <div id="panelVolcano" class="hidden">
+    <div class="panel">
+      <h2>🎛️ 화산을 잘라 보세요 <small>단면을 열면 내부가 보여요</small></h2>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🔪 단면 열기</span><b id="volOpenTxt">0%</b></div>
+        <input type="range" id="volOpen" min="0" max="100" step="1" value="0" />
+      </div>
+      <button type="button" class="btn" id="btnErupt">🔥 분출 시뮬레이션</button>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>단면 상태</span><b class="orange" id="volState">닫힘 (겉모습)</b></div>
+        <div class="row"><span>🌡️ 마그마방</span><b id="volMagma">땅속 0.9 km</b></div>
+        <div class="row"><span>🕳️ 분화구</span><b id="volCrater">정상부 화구</b></div>
+      </div>
+      <div class="desc" id="volDesc">단면을 열면 <b>마그마방 → 화도 → 분화구</b>로 이어지는 화산의 속이 보여요. 마그마는 가스와 함께 화도를 타고 올라와 용암·화산재로 뿜어져 나와요.</div>
+    </div>
+  </div>
+
+  <footer>정암 서병태 · 지층과 화산 3D · 초등 과학</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const wrap = document.getElementById('canvasWrap');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x05090d, 28, 60);
+
+  const camera = new THREE.PerspectiveCamera(44, 1.5, 0.1, 300);
+  camera.position.set(7.5, 6, 12.5);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x05090d, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.localClippingEnabled = true;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  wrap.appendChild(renderer.domElement);
+
+  let controls = null;
+  const sph = { theta: 0.5, phi: 1.15, radius: 16 };
+  function syncFallback() {
+    camera.position.set(
+      sph.radius * Math.sin(sph.phi) * Math.sin(sph.theta),
+      sph.radius * Math.cos(sph.phi),
+      sph.radius * Math.sin(sph.phi) * Math.cos(sph.theta)
+    );
+    camera.lookAt(0, 2.2, 0);
+  }
+  if (typeof THREE.OrbitControls === 'function') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 9;
+    controls.maxDistance = 40;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.target.set(0, 2.2, 0);
+  } else {
+    let drag = false, lx = 0, ly = 0;
+    const el = renderer.domElement;
+    el.addEventListener('pointerdown', function (e) { drag = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointerup', function () { drag = false; });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      sph.theta -= (e.clientX - lx) * 0.008;
+      sph.phi = Math.max(0.15, Math.min(Math.PI * 0.49, sph.phi - (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+      syncFallback();
+    });
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      sph.radius = Math.max(9, Math.min(40, sph.radius + e.deltaY * 0.014));
+      syncFallback();
+    }, { passive: false });
+    syncFallback();
+  }
+
+  scene.add(new THREE.HemisphereLight(0xcfe4f5, 0x1a2228, 0.95));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+  const key = new THREE.DirectionalLight(0xfff2de, 1.2);
+  key.position.set(9, 16, 11);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+  key.shadow.camera.top = 14; key.shadow.camera.bottom = -14;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 50;
+  key.shadow.bias = -0.0016;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7fb4d8, 0.45);
+  rim.position.set(-10, 6, -9);
+  scene.add(rim);
+
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(22, 48),
+    new THREE.MeshStandardMaterial({ color: 0x111a20, roughness: 0.98 })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  function clearGroup(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+  }
+
+  function label(text, color, w) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.font = '900 62px "Noto Sans KR", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(3,6,9,0.9)';
+    g.strokeText(text, 256, 68);
+    g.fillStyle = color || '#f0ece4';
+    g.fillText(text, 256, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const s = w || 2.4;
+    sp.scale.set(s, s * 0.25, 1);
+    return sp;
+  }
+
+  // =========================================================
+  // 1. 지층 습곡 · 단층
+  // =========================================================
+  const STA = { mode: 'fold', strength: 60 };
+  const TOP_Y = 3.6;
+  const T = 0.46;
+  const LAYERS = [
+    { name: '사암', color: 0xe8c98a },
+    { name: '셰일', color: 0xb7714a },
+    { name: '석회암', color: 0xd9d2c1 },
+    { name: '응회암', color: 0x8a9a7b },
+    { name: '기반암', color: 0x4b5563 }
+  ];
+  const rootStrata = new THREE.Group();
+  scene.add(rootStrata);
+
+  function ampOf() { return STA.strength / 100; }
+
+  function faultX(yBase) {
+    return 0.55 - 0.7 * (yBase - 1.6);
+  }
+
+  function boundaryPoints(j) {
+    const yBase = TOP_Y - j * T;
+    const pts = [];
+    const xmin = -6, xmax = 6, n = 96;
+    const amp = ampOf();
+    if (STA.mode === 'fold') {
+      for (let i = 0; i <= n; i++) {
+        const x = xmin + (xmax - xmin) * i / n;
+        pts.push({ x: x, y: yBase + amp * 1.05 * Math.cos(x * 0.72) });
+      }
+      return pts;
+    }
+    const dir = STA.mode === 'normal' ? -1 : 1;
+    const off = amp * 1.15 * dir;
+    const xF = faultX(yBase);
+    for (let i = 0; i <= n; i++) {
+      const x = xmin + (xmax - xmin) * i / n;
+      if (x < xF) pts.push({ x: x, y: yBase });
+    }
+    pts.push({ x: xF - 0.0005, y: yBase });
+    pts.push({ x: xF + 0.0005, y: yBase + off });
+    for (let i = 0; i <= n; i++) {
+      const x = xmin + (xmax - xmin) * i / n;
+      if (x > xF) pts.push({ x: x, y: yBase + off });
+    }
+    return pts;
+  }
+
+  function buildStrata() {
+    clearGroup(rootStrata);
+
+    for (let i = 0; i < LAYERS.length; i++) {
+      const topPts = boundaryPoints(i);
+      const botPts = boundaryPoints(i + 1);
+      const shape = new THREE.Shape();
+      shape.moveTo(topPts[0].x, topPts[0].y);
+      for (let k = 1; k < topPts.length; k++) shape.lineTo(topPts[k].x, topPts[k].y);
+      for (let k = botPts.length - 1; k >= 0; k--) shape.lineTo(botPts[k].x, botPts[k].y);
+      shape.closePath();
+
+      const depth = 5;
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: false, curveSegments: 1 });
+      geo.translate(0, 0, -depth / 2);
+
+      const isBed = i === LAYERS.length - 1;
+      const m = new THREE.Mesh(
+        geo,
+        new THREE.MeshStandardMaterial({
+          color: LAYERS[i].color,
+          roughness: isBed ? 0.98 : 0.92,
+          metalness: 0.02,
+          flatShading: false
+        })
+      );
+      m.castShadow = true;
+      m.receiveShadow = true;
+      rootStrata.add(m);
+    }
+
+    // 힘 화살표
+    const amp = ampOf();
+    const y = 1.9;
+    const color = 0xef4444;
+    const len = 1.0 + amp * 0.9;
+    if (STA.mode === 'fold') {
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-7.6, y, 0), len, color, 0.42, 0.24));
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(7.6, y, 0), len, color, 0.42, 0.24));
+    } else if (STA.mode === 'normal') {
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-7.6, y, 0), len, color, 0.42, 0.24));
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(7.6, y, 0), len, color, 0.42, 0.24));
+    } else {
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-7.6, y, 0), len, color, 0.42, 0.24));
+      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(7.6, y, 0), len, color, 0.42, 0.24));
+    }
+
+    // 힘 라벨
+    const fl = label(STA.mode === 'fold' ? '압축' : (STA.mode === 'normal' ? '당김' : '압축'), '#fca5a5', 1.6);
+    fl.position.set(0, 0.55, 0);
+    rootStrata.add(fl);
+  }
+
+  function strataReport() {
+    const names = { fold: '습곡 (휘어짐)', normal: '정단층 (당김)', reverse: '역단층 (미는 힘)' };
+    const forces = { fold: '양쪽에서 안쪽으로 압축', normal: '양쪽에서 바깥으로 당김', reverse: '양쪽에서 안쪽으로 강하게 압축' };
+    const changes = {
+      fold: '층이 물결처럼 휘어짐 (배사·향사)',
+      normal: '오른쪽 지층이 아래로 미끄러짐',
+      reverse: '오른쪽 지층이 위로 밀려 올라감'
+    };
+    const descs = {
+      fold: '양쪽에서 힘이 가해지면 단단한 지층도 물결처럼 휘어요. 위로 볼록한 부분은 <b>배사</b>, 아래로 오목한 부분은 <b>향사</b>라고 해요.',
+      normal: '지층을 양쪽으로 잡아당기면 <b>정단층</b>이 생겨요. 단층면을 따라 한쪽 지층이 아래로 미끄러져 내려가요. (장력)',
+      reverse: '지층을 양쪽에서 밀어 붙이면 <b>역단층</b>이 생겨요. 한쪽 지층이 다른 쪽 위로 밀려 올라가요. (압력)'
+    };
+    document.getElementById('strModeName').textContent = names[STA.mode];
+    document.getElementById('strForce').textContent = forces[STA.mode];
+    document.getElementById('strChange').textContent = changes[STA.mode];
+    document.getElementById('strDesc').innerHTML = descs[STA.mode];
+    document.getElementById('strStrengthTxt').textContent = STA.strength + '%';
+  }
+
+  // =========================================================
+  // 2. 화산 단면
+  // =========================================================
+  const rootVolcano = new THREE.Group();
+  scene.add(rootVolcano);
+
+  const clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 4.4);
+  const clipArr = [clipPlane];
+
+  const PROFILE = [
+    [0.00, 2.35], [0.45, 2.42], [0.62, 2.95], [0.80, 3.50],
+    [1.05, 3.32], [1.55, 2.72], [2.20, 1.95], [2.95, 1.15],
+    [3.70, 0.45], [4.30, 0.00]
+  ];
+
+  let volLava = null, volChamber = null, volChamberGlow = null;
+  let ashPoints = null, ashData = [];
+  let sectionMesh = null, sectionTex = null;
+  let eruptT = 0;
+  let volOpen = 0;
+
+  function volcanoMaterial(params) {
+    const m = new THREE.MeshStandardMaterial(params);
+    m.clippingPlanes = clipArr;
+    m.clipShadows = true;
+    return m;
+  }
+
+  function buildVolcano() {
+    clearGroup(rootVolcano);
+
+    // 화산 원뿔 (라테 → 단면이 열리면 안쪽이 보이는 양면 재질)
+    const pts = PROFILE.map(function (p) { return new THREE.Vector2(p[0], p[1]); });
+    const lathe = new THREE.LatheGeometry(pts, 72);
+    const cone = new THREE.Mesh(lathe, volcanoMaterial({
+      color: 0x6b5442, roughness: 0.97, metalness: 0.02, side: THREE.DoubleSide
+    }));
+    cone.castShadow = true;
+    cone.receiveShadow = true;
+    rootVolcano.add(cone);
+
+    // 지표 식생 띠 (아래쪽)
+    const baseRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.32, 4.34, 0.12, 72, 1, true),
+      volcanoMaterial({ color: 0x3f5a3a, roughness: 1, side: THREE.DoubleSide })
+    );
+    baseRing.position.y = 0.06;
+    rootVolcano.add(baseRing);
+
+    // 마그마방
+    volChamber = new THREE.Mesh(
+      new THREE.SphereGeometry(0.95, 28, 20),
+      volcanoMaterial({ color: 0xff6b1a, emissive: 0xff3d00, emissiveIntensity: 1.6, roughness: 0.4 })
+    );
+    volChamber.scale.set(1, 0.78, 1);
+    volChamber.position.set(0, 0.9, 0);
+    rootVolcano.add(volChamber);
+
+    volChamberGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.25, 24, 18),
+      volcanoMaterial({ color: 0xff8a3d, emissive: 0xff5500, emissiveIntensity: 0.8, transparent: true, opacity: 0.28, depthWrite: false })
+    );
+    volChamberGlow.scale.set(1, 0.8, 1);
+    volChamberGlow.position.copy(volChamber.position);
+    rootVolcano.add(volChamberGlow);
+
+    // 화도
+    const conduit = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.2, 0.3, 1.75, 16),
+      volcanoMaterial({ color: 0xff7a1a, emissive: 0xff4400, emissiveIntensity: 1.2, roughness: 0.5 })
+    );
+    conduit.position.set(0, 1.72, 0);
+    rootVolcano.add(conduit);
+
+    // 분화구 용암
+    volLava = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.5, 0.16, 24),
+      volcanoMaterial({ color: 0xffb020, emissive: 0xff5500, emissiveIntensity: 1.8, roughness: 0.3 })
+    );
+    volLava.position.set(0, 2.38, 0);
+    rootVolcano.add(volLava);
+
+    // 흘러내리는 용암 줄기
+    const lavaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.72, 3.30, 0.30),
+      new THREE.Vector3(1.05, 2.95, 0.52),
+      new THREE.Vector3(1.55, 2.38, 0.82),
+      new THREE.Vector3(2.10, 1.78, 1.18),
+      new THREE.Vector3(2.55, 1.28, 1.45)
+    ]);
+    const lavaFlow = new THREE.Mesh(
+      new THREE.TubeGeometry(lavaCurve, 40, 0.11, 8, false),
+      volcanoMaterial({ color: 0xff5a00, emissive: 0xff2200, emissiveIntensity: 1.3, roughness: 0.35 })
+    );
+    rootVolcano.add(lavaFlow);
+
+    // 단면 그림
+    sectionTex = new THREE.CanvasTexture(drawSectionCanvas());
+    sectionTex.encoding = THREE.sRGBEncoding;
+    sectionMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.8, 3.62),
+      new THREE.MeshBasicMaterial({ map: sectionTex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+    );
+    sectionMesh.position.set(0, 1.81, 4.4);
+    sectionMesh.renderOrder = 3;
+    sectionMesh.visible = false;
+    rootVolcano.add(sectionMesh);
+
+    // 화산재 입자
+    const N = 300;
+    const pos = new Float32Array(N * 3);
+    ashData = [];
+    for (let i = 0; i < N; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.62;
+      pos[i * 3] = Math.cos(a) * r;
+      pos[i * 3 + 1] = 2.5 + Math.random() * 2.4;
+      pos[i * 3 + 2] = Math.sin(a) * r;
+      ashData.push({
+        a: a, r: r, y: pos[i * 3 + 1],
+        v: 0.45 + Math.random() * 0.75,
+        spin: 0.2 + Math.random() * 0.6,
+        life: Math.random()
+      });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    ashPoints = new THREE.Points(geo, new THREE.PointsMaterial({
+      color: 0xb9b2a8, size: 0.13, transparent: true, opacity: 0.82,
+      depthWrite: false, sizeAttenuation: true
+    }));
+    rootVolcano.add(ashPoints);
+
+    // 마그마 기포 (단면 앞쪽에서 올라옴)
+    volBubbles = [];
+    for (let i = 0; i < 9; i++) {
+      const b = new THREE.Mesh(
+        new THREE.SphereGeometry(0.055 + Math.random() * 0.05, 8, 8),
+        volcanoMaterial({ color: 0xffc14d, emissive: 0xff6a00, emissiveIntensity: 1.4 })
+      );
+      b.userData.t = Math.random();
+      b.userData.x = (Math.random() - 0.5) * 0.24;
+      rootVolcano.add(b);
+      volBubbles.push(b);
+    }
+
+    // 라벨
+    const l1 = label('마그마방', '#fdba74', 2.0);
+    l1.position.set(-1.9, 0.95, 0);
+    rootVolcano.add(l1);
+    const l2 = label('화도', '#fdba74', 1.5);
+    l2.position.set(1.35, 1.85, 0);
+    rootVolcano.add(l2);
+    const l3 = label('분화구', '#fdba74', 1.7);
+    l3.position.set(-1.5, 3.15, 0);
+    rootVolcano.add(l3);
+    const l4 = label('용암', '#fdba74', 1.4);
+    l4.position.set(2.85, 1.55, 1.3);
+    rootVolcano.add(l4);
+
+    updateVolcanoOpen();
+  }
+
+  let volBubbles = [];
+
+  function drawSectionCanvas() {
+    const W = 704, H = 290;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const xMin = -4.4, xMax = 4.4;
+    const yMin = 0, yMax = 3.62;
+    function px(x) { return (x - xMin) / (xMax - xMin) * W; }
+    function py(y) { return H - (y - yMin) / (yMax - yMin) * H; }
+
+    // 표면 높이 함수 - PROFILE 을 |x| 로 보간
+    function topY(xabs) {
+      for (let i = 0; i < PROFILE.length - 1; i++) {
+        const a = PROFILE[i], b = PROFILE[i + 1];
+        const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]);
+        if (xabs >= lo && xabs <= hi) {
+          // 오른쪽 절반(내리막)만 사용: index >= 3
+          if (i >= 3 || xabs <= 0.8) {
+            const t = (xabs - a[0]) / (b[0] - a[0]);
+            return a[1] + (b[1] - a[1]) * t;
+          }
+        }
+      }
+      if (xabs <= 0.8) {
+        // 분화구 내부: 0 -> 0.8
+        const segs = [[0, 2.35], [0.45, 2.42], [0.62, 2.95], [0.8, 3.5]];
+        for (let i = 0; i < segs.length - 1; i++) {
+          if (xabs >= segs[i][0] && xabs <= segs[i + 1][0]) {
+            const t = (xabs - segs[i][0]) / (segs[i + 1][0] - segs[i][0]);
+            return segs[i][1] + (segs[i + 1][1] - segs[i][1]) * t;
+          }
+        }
+      }
+      return 0;
+    }
+
+    // 실루엣 경로
+    g.beginPath();
+    g.moveTo(px(xMin), py(0));
+    for (let i = 0; i <= 220; i++) {
+      const x = xMin + (xMax - xMin) * i / 220;
+      g.lineTo(px(x), py(topY(Math.abs(x))));
+    }
+    g.lineTo(px(xMax), py(0));
+    g.closePath();
+    g.save();
+    g.clip();
+
+    // 암석 바탕
+    const rockGrad = g.createLinearGradient(0, 0, 0, H);
+    rockGrad.addColorStop(0, '#6f5a47');
+    rockGrad.addColorStop(0.5, '#57453a');
+    rockGrad.addColorStop(1, '#3b3029');
+    g.fillStyle = rockGrad;
+    g.fillRect(0, 0, W, H);
+
+    // 지층 띠
+    const bands = [
+      { y: 2.95, h: 0.30, c: 'rgba(120,96,70,0.55)' },
+      { y: 2.35, h: 0.35, c: 'rgba(92,72,54,0.55)' },
+      { y: 1.70, h: 0.32, c: 'rgba(126,102,76,0.45)' },
+      { y: 1.05, h: 0.30, c: 'rgba(84,66,50,0.55)' },
+      { y: 0.42, h: 0.28, c: 'rgba(112,90,68,0.45)' }
+    ];
+    bands.forEach(function (b) {
+      g.fillStyle = b.c;
+      g.beginPath();
+      g.moveTo(0, py(b.y));
+      for (let i = 0; i <= 80; i++) {
+        const x = xMin + (xMax - xMin) * i / 80;
+        g.lineTo(px(x), py(b.y + Math.sin(x * 1.3) * 0.05));
+      }
+      for (let i = 80; i >= 0; i--) {
+        const x = xMin + (xMax - xMin) * i / 80;
+        g.lineTo(px(x), py(b.y - b.h + Math.sin(x * 1.3) * 0.05));
+      }
+      g.closePath();
+      g.fill();
+    });
+
+    // 마그마방
+    const cxm = px(0), cym = py(0.9);
+    const rg = g.createRadialGradient(cxm, cym, 6, cxm, cym, W * 0.155);
+    rg.addColorStop(0, 'rgba(255,214,120,1)');
+    rg.addColorStop(0.35, 'rgba(255,120,20,0.95)');
+    rg.addColorStop(0.75, 'rgba(200,45,0,0.65)');
+    rg.addColorStop(1, 'rgba(120,25,0,0)');
+    g.fillStyle = rg;
+    g.beginPath();
+    g.ellipse(cxm, cym, W * 0.145, H * 0.235, 0, 0, Math.PI * 2);
+    g.fill();
+
+    // 화도
+    const cg = g.createLinearGradient(px(-0.22), 0, px(0.22), 0);
+    cg.addColorStop(0, 'rgba(160,40,0,0.6)');
+    cg.addColorStop(0.5, 'rgba(255,170,60,1)');
+    cg.addColorStop(1, 'rgba(160,40,0,0.6)');
+    g.fillStyle = cg;
+    g.beginPath();
+    g.moveTo(px(-0.30), py(1.45));
+    g.lineTo(px(-0.20), py(2.38));
+    g.lineTo(px(0.20), py(2.38));
+    g.lineTo(px(0.30), py(1.45));
+    g.closePath();
+    g.fill();
+
+    // 분화구 용암
+    const lg = g.createRadialGradient(px(0), py(2.40), 2, px(0), py(2.40), W * 0.06);
+    lg.addColorStop(0, 'rgba(255,240,180,1)');
+    lg.addColorStop(0.5, 'rgba(255,140,20,0.95)');
+    lg.addColorStop(1, 'rgba(180,40,0,0)');
+    g.fillStyle = lg;
+    g.beginPath();
+    g.ellipse(px(0), py(2.40), W * 0.062, H * 0.045, 0, 0, Math.PI * 2);
+    g.fill();
+
+    g.restore();
+
+    // 실루엣 테두리
+    g.beginPath();
+    g.moveTo(px(xMin), py(0));
+    for (let i = 0; i <= 220; i++) {
+      const x = xMin + (xMax - xMin) * i / 220;
+      g.lineTo(px(x), py(topY(Math.abs(x))));
+    }
+    g.lineTo(px(xMax), py(0));
+    g.strokeStyle = 'rgba(20,12,8,0.85)';
+    g.lineWidth = 3;
+    g.stroke();
+
+    return c;
+  }
+
+  function updateVolcanoOpen() {
+    const t = volOpen / 100;
+    const c = 4.4 - t * 4.4;          // 4.4(닫힘) → 0(반쯤 열림)
+    clipPlane.constant = c;
+    if (sectionMesh) {
+      sectionMesh.position.z = c - 0.015;
+      sectionMesh.visible = t > 0.015;
+    }
+    document.getElementById('volOpenTxt').textContent = Math.round(t * 100) + '%';
+    const st = document.getElementById('volState');
+    if (t < 0.02) st.textContent = '닫힘 (겉모습)';
+    else if (t < 0.55) st.textContent = '조금 열림 (' + Math.round(t * 100) + '%)';
+    else if (t < 0.95) st.textContent = '속이 보이는 단면';
+    else st.textContent = '반으로 자른 단면';
+  }
+
+  function volcanoReport() {
+    document.getElementById('volMagma').textContent = '땅속 0.9 km';
+    document.getElementById('volCrater').textContent = '정상부 화구';
+  }
+
+  // =========================================================
+  // 탭 · 카메라
+  // =========================================================
+  let tab = 'strata';
+
+  function setCam(kind) {
+    let pos, tgt;
+    if (kind === 'strata') { pos = new THREE.Vector3(7.6, 6.2, 12.6); tgt = new THREE.Vector3(0, 2.3, 0); }
+    else { pos = new THREE.Vector3(0.4, 4.4, 13.2); tgt = new THREE.Vector3(0, 1.9, 0); }
+    camera.position.copy(pos);
+    if (controls) {
+      controls.target.copy(tgt);
+      controls.update();
+    } else {
+      sph.radius = pos.length();
+      sph.phi = Math.acos(Math.max(-0.999, Math.min(0.999, pos.y / sph.radius)));
+      sph.theta = Math.atan2(pos.x, pos.z);
+      syncFallback();
+    }
+  }
+
+  function switchTab(next) {
+    tab = next;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === next);
+    });
+    document.getElementById('panelStrata').classList.toggle('hidden', next !== 'strata');
+    document.getElementById('panelVolcano').classList.toggle('hidden', next !== 'volcano');
+    document.getElementById('eruptBadge').classList.toggle('on', next === 'volcano' && eruptT > 0);
+    rootStrata.visible = next === 'strata';
+    rootVolcano.visible = next === 'volcano';
+    document.getElementById('stageTip').textContent = next === 'strata'
+      ? '👆 드래그해 360° 회전 · 지층 단면을 관찰해요'
+      : '👆 드래그해 돌려 보세요 · 단면 열기로 속을 확인!';
+    setCam(next);
+  }
+
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+  document.getElementById('btnCamReset').addEventListener('click', function () { setCam(tab); });
+
+  // =========================================================
+  // 이벤트
+  // =========================================================
+  document.querySelectorAll('#strataMode button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#strataMode button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      STA.mode = b.dataset.mode;
+      buildStrata();
+      strataReport();
+    });
+  });
+  document.getElementById('strStrength').addEventListener('input', function () {
+    STA.strength = Number(this.value);
+    buildStrata();
+    strataReport();
+  });
+  document.getElementById('volOpen').addEventListener('input', function () {
+    volOpen = Number(this.value);
+    updateVolcanoOpen();
+  });
+  document.getElementById('btnErupt').addEventListener('click', function () {
+    eruptT = 3.2;
+    document.getElementById('eruptBadge').classList.add('on');
+    if (volOpen < 40) {
+      volOpen = 40;
+      document.getElementById('volOpen').value = 40;
+      updateVolcanoOpen();
+    }
+  });
+
+  // =========================================================
+  // 렌더 루프
+  // =========================================================
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+
+  let last = performance.now();
+  let clock = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const dt = Math.min(0.06, (now - last) / 1000);
+    last = now;
+    clock += dt;
+
+    if (tab === 'volcano') {
+      const boost = eruptT > 0 ? 1 : 0;
+      if (eruptT > 0) {
+        eruptT -= dt;
+        if (eruptT <= 0) document.getElementById('eruptBadge').classList.remove('on');
+      }
+      // 화산재
+      if (ashPoints) {
+        const arr = ashPoints.geometry.attributes.position.array;
+        for (let i = 0; i < ashData.length; i++) {
+          const d = ashData[i];
+          d.y += dt * d.v * (1 + boost * 2.2);
+          d.a += dt * d.spin * 0.4;
+          const r = d.r + (d.y - 2.5) * 0.16;
+          arr[i * 3] = Math.cos(d.a) * r;
+          arr[i * 3 + 1] = d.y;
+          arr[i * 3 + 2] = Math.sin(d.a) * r;
+          if (d.y > 6.2) {
+            d.y = 2.45 + Math.random() * 0.15;
+            d.r = Math.random() * 0.55;
+            d.a = Math.random() * Math.PI * 2;
+          }
+        }
+        ashPoints.geometry.attributes.position.needsUpdate = true;
+        ashPoints.material.size = 0.11 + boost * 0.07;
+      }
+      // 마그마 기포
+      if (volBubbles.length) {
+        const zf = volOpen > 2 ? (4.4 - volOpen / 100 * 4.4) + 0.06 : 0;
+        for (let i = 0; i < volBubbles.length; i++) {
+          const b = volBubbles[i];
+          b.userData.t += dt * (0.28 + boost * 0.5);
+          if (b.userData.t > 1) {
+            b.userData.t = 0;
+            b.userData.x = (Math.random() - 0.5) * 0.26;
+          }
+          const t = b.userData.t;
+          b.position.set(b.userData.x, 1.3 + t * 1.15, zf);
+          const s = 0.6 + Math.sin(t * Math.PI) * 0.9;
+          b.scale.setScalar(s);
+          b.visible = volOpen > 3;
+        }
+      }
+      if (volLava) {
+        const pulse = 1 + Math.sin(clock * 5) * 0.06 + boost * 0.25;
+        volLava.scale.set(pulse, 1, pulse);
+        volLava.material.emissiveIntensity = 1.6 + boost * 1.2;
+      }
+      if (volChamber) {
+        volChamber.material.emissiveIntensity = 1.35 + Math.sin(clock * 2.2) * 0.25 + boost * 0.8;
+      }
+    }
+
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', resize);
+
+  buildStrata();
+  buildVolcano();
+  strataReport();
+  volcanoReport();
+  rootVolcano.visible = false;
+  resize();
+  setCam('strata');
+  animate();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>🔦 빛의 반사·굴절 & 렌즈 3D</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: #04060d; color: #e8f0ff;
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    overflow-x: hidden;
+  }
+  .app { max-width: 448px; margin: 0 auto; min-height: 100vh; background: #070b16; border-left: 1px solid #182038; border-right: 1px solid #182038; }
+  header { padding: 10px 14px; background: linear-gradient(90deg, #0a1024, #1e1b4b, #0a1024); border-bottom: 1px solid #2b2a63; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -0.02em; color: #fff; }
+  header p { margin: 2px 0 0; font-size: 10.5px; font-weight: 700; color: #a5b4fc; }
+
+  .tabs { display: flex; gap: 5px; padding: 8px 10px; background: #080d1a; border-bottom: 1px solid #151f33; }
+  .tab {
+    flex: 1; border: 1px solid #24304d; background: #0c1424; color: #9aa9c6;
+    font-family: inherit; font-size: 11.5px; font-weight: 900; padding: 9px 1px; border-radius: 11px; cursor: pointer; transition: all 0.15s;
+  }
+  .tab.on { background: linear-gradient(160deg, #6d28d9, #4f46e5); border-color: #a78bfa; color: #fff; box-shadow: 0 4px 14px rgba(139,92,246,0.3); }
+
+  .stage { position: relative; width: 100%; height: 300px; background: radial-gradient(ellipse at 50% 80%, #131c33 0%, #04060d 72%); border-bottom: 1px solid #182238; overflow: hidden; }
+  #canvasWrap { width: 100%; height: 100%; cursor: grab; }
+  #canvasWrap:active { cursor: grabbing; }
+  .cam-btn {
+    position: absolute; top: 8px; right: 8px; border: 1px solid #3b4a72; background: rgba(8,12,24,0.85);
+    color: #c7d2fe; font-family: inherit; font-size: 10px; font-weight: 900; padding: 6px 9px; border-radius: 9px; cursor: pointer;
+  }
+  .stage-tip {
+    position: absolute; left: 8px; bottom: 7px; font-size: 9.5px; font-weight: 700; color: #a8b6d2;
+    background: rgba(4,7,16,0.72); border: 1px solid #1e2a44; padding: 3px 8px; border-radius: 7px; pointer-events: none;
+  }
+  .badge-angle {
+    position: absolute; top: 9px; left: 8px; font-size: 10px; font-weight: 900; color: #e0d9ff;
+    background: rgba(79,70,229,0.45); border: 1px solid #818cf8; padding: 4px 9px; border-radius: 999px; pointer-events: none;
+  }
+
+  .panel { padding: 11px 12px; border-bottom: 1px solid #131c2e; }
+  .panel h2 { margin: 0 0 8px; font-size: 12px; font-weight: 900; display: flex; justify-content: space-between; align-items: baseline; }
+  .panel h2 small { font-size: 9.5px; font-weight: 700; color: #8a9ab8; }
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; font-family: inherit; font-size: 11px; font-weight: 900; padding: 9px 2px; border-radius: 10px;
+    border: 1px solid #24304d; background: #0c1424; color: #9aa9c6; cursor: pointer;
+  }
+  .seg button.on { background: #4f46e5; border-color: #a78bfa; color: #fff; }
+  .ctrl { margin-top: 11px; }
+  .ctrl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 3px; }
+  .ctrl-top span { font-size: 11px; font-weight: 800; color: #cbd5e7; }
+  .ctrl-top b { font-size: 11.5px; font-weight: 900; color: #a78bfa; }
+  input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; margin: 0; }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 8px; border-radius: 999px; background: linear-gradient(90deg, #1e2a45, #4f46e5 55%, #a78bfa); border: 1px solid #2c3a5c;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
+    border-radius: 999px; background: #f5f3ff; border: 3px solid #7c3aed; box-shadow: 0 0 10px rgba(167,139,250,0.7);
+  }
+  input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 999px; background: #f5f3ff; border: 3px solid #7c3aed; }
+
+  .report { background: linear-gradient(160deg, #0b1224, #101a2f); border: 1px solid #24304d; border-radius: 14px; padding: 10px 11px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed rgba(150,170,220,0.15); }
+  .row:last-child { border-bottom: 0; }
+  .row span { font-size: 11px; font-weight: 700; color: #94a6c4; }
+  .row b { font-size: 12.5px; font-weight: 900; color: #f2f5ff; }
+  .row b.violet { color: #c4b5fd; }
+  .row b.amber { color: #fcd34d; }
+  .row b.cyan { color: #67e8f9; }
+  .row b.green { color: #86efac; }
+  .law { margin-top: 8px; padding: 9px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; line-height: 1.55; color: #e0e7ff; background: rgba(99,102,241,0.14); border: 1px solid rgba(129,140,248,0.4); text-align: center; }
+  .desc { margin-top: 8px; font-size: 10.5px; font-weight: 600; line-height: 1.55; color: #98a9c6; }
+  .hidden { display: none !important; }
+  footer { padding: 10px 14px 18px; text-align: center; font-size: 9.5px; color: #5d6d88; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🔦 빛의 반사 · 굴절 &amp; 렌즈 3D</h1>
+    <p>빛이 거울과 물, 렌즈를 만나면 어떻게 될까?</p>
+  </header>
+
+  <div class="tabs">
+    <button type="button" class="tab on" data-tab="mirror">🪞 거울 반사</button>
+    <button type="button" class="tab" data-tab="refract">💧 물·유리 굴절</button>
+    <button type="button" class="tab" data-tab="lens">🔍 볼록·오목 렌즈</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <div id="canvasWrap"></div>
+    <div class="badge-angle" id="stageAngle">입사각 45°</div>
+    <button type="button" class="cam-btn" id="btnCamReset">시점 초기화</button>
+    <div class="stage-tip">👆 드래그해 360° 회전 · 광선의 각도를 확인해요</div>
+  </div>
+
+  <!-- 거울 -->
+  <div id="panelMirror">
+    <div class="panel">
+      <h2>🎛️ 거울에 쏘는 각도 <small>법선과 이루는 각 = 입사각</small></h2>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🔦 입사각 (법선 기준)</span><b id="mrAngleTxt">45°</b></div>
+        <input type="range" id="mrAngle" min="10" max="80" step="1" value="45" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>🔦 입사각</span><b class="violet" id="mrIn">45°</b></div>
+        <div class="row"><span>🪞 반사각</span><b class="cyan" id="mrOut">45°</b></div>
+        <div class="row"><span>📏 입사각 + 반사각</span><b id="mrSum">90°</b></div>
+        <div class="row"><span>↔️ 빛이 꺾인 정도</span><b class="amber" id="mrBend">90°</b></div>
+      </div>
+      <div class="law">🪞 빛의 반사 법칙 : 입사각 = 반사각</div>
+      <div class="desc">법선(거울에 수직인 선)을 기준으로 들어온 각과 나간 각이 항상 같아요. 거울에 비스듬히 들수록 빛도 비스듬히 반사돼요.</div>
+    </div>
+  </div>
+
+  <!-- 굴절 -->
+  <div id="panelRefract" class="hidden">
+    <div class="panel">
+      <h2>🎛️ 매질과 각도 <small>물속에서 빛이 꺾여요</small></h2>
+      <div class="seg" id="rfMedium">
+        <button type="button" class="on" data-n="1.33" data-name="물">💧 물 1.33</button>
+        <button type="button" data-n="1.50" data-name="유리">🔷 유리 1.50</button>
+        <button type="button" data-n="2.42" data-name="다이아몬드">💎 다이아 2.42</button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>🔦 입사각 (공기 → 매질)</span><b id="rfAngleTxt">45°</b></div>
+        <input type="range" id="rfAngle" min="5" max="80" step="1" value="45" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>🧪 매질 / 굴절률</span><b class="cyan" id="rfMediumTxt">물 · 1.33</b></div>
+        <div class="row"><span>🔦 입사각 (공기)</span><b class="violet" id="rfIn">45°</b></div>
+        <div class="row"><span>💧 굴절각 (매질 속)</span><b class="amber" id="rfOut">32.1°</b></div>
+        <div class="row"><span>📐 꺾인 방향</span><b id="rfBend">법선 쪽으로 꺾임</b></div>
+      </div>
+      <div class="law" id="rfLaw">sin 45° ÷ sin 32.1° = 1.33</div>
+      <div class="desc">빛이 공기에서 물로 들어갈 때는 <b>법선 쪽으로</b> 꺾여요. 굴절률이 클수록(다이아몬드) 더 많이 꺾여서 반짝반짝 빛나요.</div>
+    </div>
+  </div>
+
+  <!-- 렌즈 -->
+  <div id="panelLens" class="hidden">
+    <div class="panel">
+      <h2>🎛️ 렌즈의 종류와 초점 <small>볼록은 모으고, 오목은 퍼뜨려요</small></h2>
+      <div class="seg" id="lnType">
+        <button type="button" class="on" data-type="convex">🔍 볼록렌즈</button>
+        <button type="button" data-type="concave">🕳️ 오목렌즈</button>
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-top"><span>📏 초점거리</span><b id="lnFocTxt">3.0</b></div>
+        <input type="range" id="lnFoc" min="22" max="50" step="1" value="30" />
+      </div>
+    </div>
+    <div class="panel" style="border-bottom:0;">
+      <div class="report">
+        <div class="row"><span>🔍 렌즈 종류</span><b class="violet" id="lnTypeTxt">볼록렌즈 (가운데가 두꺼움)</b></div>
+        <div class="row"><span>📏 초점거리</span><b class="amber" id="lnFoc">3.0</b></div>
+        <div class="row"><span>💡 평행한 빛은?</span><b class="cyan" id="lnBehavior">한 점에 모임</b></div>
+        <div class="row"><span>📍 초점의 위치</span><b id="lnFocusPos">렌즈에서 3.0 앞</b></div>
+      </div>
+      <div class="law" id="lnLaw">볼록렌즈 : 평행한 빛 → 한 점(초점)에 모임</div>
+      <div class="desc">볼록렌즈는 가운데가 두껍고 빛을 <b>모아요</b>. 초점거리가 짧을수록 더 강하게 꺾어요. 오목렌즈는 가운데가 얇고 빛을 <b>퍼뜨려요</b>.</div>
+    </div>
+  </div>
+
+  <footer>정암 서병태 · 빛의 반사·굴절·렌즈 3D · 초등 과학</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const wrap = document.getElementById('canvasWrap');
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(0x04060d, 26, 54);
+
+  const camera = new THREE.PerspectiveCamera(44, 1.5, 0.1, 300);
+  camera.position.set(0, 5.6, 11);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x04060d, 1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  wrap.appendChild(renderer.domElement);
+
+  let controls = null;
+  const sph = { theta: 0, phi: 1.16, radius: 13 };
+  function syncFallback() {
+    camera.position.set(
+      sph.radius * Math.sin(sph.phi) * Math.sin(sph.theta),
+      sph.radius * Math.cos(sph.phi),
+      sph.radius * Math.sin(sph.phi) * Math.cos(sph.theta)
+    );
+    camera.lookAt(0, 1.4, 0);
+  }
+  if (typeof THREE.OrbitControls === 'function') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 6;
+    controls.maxDistance = 34;
+    controls.maxPolarAngle = Math.PI * 0.495;
+    controls.target.set(0, 1.4, 0);
+  } else {
+    let drag = false, lx = 0, ly = 0;
+    const el = renderer.domElement;
+    el.addEventListener('pointerdown', function (e) { drag = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('pointerup', function () { drag = false; });
+    el.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      sph.theta -= (e.clientX - lx) * 0.008;
+      sph.phi = Math.max(0.15, Math.min(Math.PI * 0.495, sph.phi - (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+      syncFallback();
+    });
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      sph.radius = Math.max(6, Math.min(34, sph.radius + e.deltaY * 0.012));
+      syncFallback();
+    }, { passive: false });
+    syncFallback();
+  }
+
+  scene.add(new THREE.HemisphereLight(0xb9ccff, 0x141a2a, 0.9));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+  const key = new THREE.DirectionalLight(0xffffff, 1.05);
+  key.position.set(8, 15, 10);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -14; key.shadow.camera.right = 14;
+  key.shadow.camera.top = 14; key.shadow.camera.bottom = -14;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 50;
+  key.shadow.bias = -0.0016;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7c8cff, 0.5);
+  rim.position.set(-9, 6, -8);
+  scene.add(rim);
+
+  function clearGroup(g) {
+    while (g.children.length) {
+      const c = g.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+  }
+
+  function label(text, color, w) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.font = '900 62px "Noto Sans KR", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 10;
+    g.strokeStyle = 'rgba(3,5,12,0.92)';
+    g.strokeText(text, 256, 68);
+    g.fillStyle = color || '#e8f0ff';
+    g.fillText(text, 256, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    const s = w || 2.2;
+    sp.scale.set(s, s * 0.25, 1);
+    return sp;
+  }
+
+  const A_OUT = new THREE.Vector3(0, 1, 0);
+
+  function beam(a, b, radius, color, opacity) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 0.0001) return null;
+    const geo = new THREE.CylinderGeometry(radius, radius, len, 10, 1, false);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: color, transparent: opacity !== undefined, opacity: opacity !== undefined ? opacity : 1
+    }));
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(A_OUT, dir.clone().normalize());
+    return m;
+  }
+
+  function beamGlow(a, b, radius, color) {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 0.0001) return null;
+    const geo = new THREE.CylinderGeometry(radius, radius, len, 10, 1, false);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      color: color, transparent: true, opacity: 0.16, depthWrite: false
+    }));
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(A_OUT, dir.clone().normalize());
+    return m;
+  }
+
+  function dashedLine(a, b, color) {
+    const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+    const m = new THREE.Line(geo, new THREE.LineDashedMaterial({ color: color, dashSize: 0.18, gapSize: 0.13 }));
+    m.computeLineDistances();
+    return m;
+  }
+
+  function arcLine(center, radius, a0, a1, dirFn, color) {
+    const pts = [];
+    const n = 28;
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + (a1 - a0) * i / n;
+      const d = dirFn(t);
+      pts.push(d.multiplyScalar(radius).add(center));
+    }
+    return new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
+    );
+  }
+
+  function table(width, depth) {
+    const t = new THREE.Mesh(
+      new THREE.BoxGeometry(width, 0.3, depth),
+      new THREE.MeshStandardMaterial({ color: 0x0d1626, roughness: 0.85, metalness: 0.25 })
+    );
+    t.position.y = -0.16;
+    t.receiveShadow = true;
+    return t;
+  }
+
+  const rootMirror = new THREE.Group();
+  const rootRefract = new THREE.Group();
+  const rootLens = new THREE.Group();
+  scene.add(rootMirror, rootRefract, rootLens);
+
+  // =========================================================
+  // 1. 거울 반사
+  // =========================================================
+  const MIRROR = { angle: 45 };
+  const BEAM_Y = 1.9;
+
+  function buildMirror() {
+    clearGroup(rootMirror);
+    rootMirror.add(table(16, 11));
+
+    // 거울
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(6.6, 4.2, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.7 })
+    );
+    frame.position.set(0, 2.1, -0.13);
+    frame.castShadow = true;
+    rootMirror.add(frame);
+
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.2, 3.8),
+      new THREE.MeshStandardMaterial({ color: 0xa9c8db, roughness: 0.06, metalness: 0.98 })
+    );
+    glass.position.set(0, 2.1, 0);
+    rootMirror.add(glass);
+
+    // 거울 반짝임
+    const shine = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.2, 3.8),
+      new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.1, depthWrite: false })
+    );
+    shine.position.set(0, 2.1, 0.005);
+    rootMirror.add(shine);
+
+    const O = new THREE.Vector3(0, BEAM_Y, 0);
+    const rad = MIRROR.angle * Math.PI / 180;
+    const sinA = Math.sin(rad), cosA = Math.cos(rad);
+    const L = 5.2;
+    const P = new THREE.Vector3(-sinA * L, BEAM_Y, cosA * L);
+    const R = new THREE.Vector3(sinA * L, BEAM_Y, cosA * L);
+
+    // 법선
+    const nEnd = new THREE.Vector3(0, BEAM_Y, 3.5);
+    rootMirror.add(dashedLine(O, nEnd, 0x93c5fd));
+    const nLab = label('법선', '#93c5fd', 1.5);
+    nLab.position.set(0, BEAM_Y + 0.35, 3.5);
+    rootMirror.add(nLab);
+
+    // 광선
+    rootMirror.add(beam(P, O, 0.055, 0xff4d4d));
+    rootMirror.add(beamGlow(P, O, 0.16, 0xff4d4d));
+    rootMirror.add(beam(O, R, 0.055, 0xff8a3d));
+    rootMirror.add(beamGlow(O, R, 0.16, 0xff8a3d));
+
+    // 레이저 발광기
+    const dirP = new THREE.Vector3().subVectors(O, P).normalize();
+    const dev = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.22, 1.1, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.75 })
+    );
+    dev.position.copy(P).addScaledVector(dirP, -0.55);
+    dev.quaternion.setFromUnitVectors(A_OUT, dirP);
+    dev.castShadow = true;
+    rootMirror.add(dev);
+    const tip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.15, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xff5a5a })
+    );
+    tip.position.copy(P).addScaledVector(dirP, -0.02);
+    rootMirror.add(tip);
+
+    // 각도 호
+    const arcIn = arcLine(O, 1.65, 0, rad, function (t) {
+      return new THREE.Vector3(-Math.sin(t), 0, Math.cos(t));
+    }, 0x818cf8);
+    const arcOut = arcLine(O, 1.65, 0, rad, function (t) {
+      return new THREE.Vector3(Math.sin(t), 0, Math.cos(t));
+    }, 0x22d3ee);
+    rootMirror.add(arcIn, arcOut);
+
+    const midIn = new THREE.Vector3(-Math.sin(rad / 2) * 2.35, BEAM_Y + 0.16, Math.cos(rad / 2) * 2.35);
+    const labIn = label(MIRROR.angle + '°', '#a5b4fc', 1.3);
+    labIn.position.copy(midIn);
+    rootMirror.add(labIn);
+
+    const midOut = new THREE.Vector3(Math.sin(rad / 2) * 2.35, BEAM_Y + 0.16, Math.cos(rad / 2) * 2.35);
+    const labOut = label(MIRROR.angle + '°', '#67e8f9', 1.3);
+    labOut.position.copy(midOut);
+    rootMirror.add(labOut);
+
+    const labHit = label('반사점', '#fca5a5', 1.6);
+    labHit.position.set(0, BEAM_Y + 0.42, 0);
+    rootMirror.add(labHit);
+  }
+
+  function mirrorReport() {
+    const a = MIRROR.angle;
+    document.getElementById('mrAngleTxt').textContent = a + '°';
+    document.getElementById('mrIn').textContent = a + '°';
+    document.getElementById('mrOut').textContent = a + '°';
+    document.getElementById('mrSum').textContent = (a * 2) + '°';
+    document.getElementById('mrBend').textContent = (180 - a * 2) + '°';
+    document.getElementById('stageAngle').textContent = '🪞 입사각 ' + a + '°';
+  }
+
+  // =========================================================
+  // 2. 굴절
+  // =========================================================
+  const REFRACT = { angle: 45, n: 1.33, name: '물' };
+
+  function buildRefract() {
+    clearGroup(rootRefract);
+    rootRefract.add(table(16, 11));
+
+    const h = 2.8;
+    // 매질 블록
+    const blockColor = REFRACT.name === '물' ? 0x1d6fa5 : (REFRACT.name === '유리' ? 0x7fb6c9 : 0xbfe7ff);
+    const block = new THREE.Mesh(
+      new THREE.BoxGeometry(10, h, 5.2),
+      new THREE.MeshStandardMaterial({
+        color: blockColor, transparent: true, opacity: 0.32,
+        roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide
+      })
+    );
+    block.position.set(0, -h / 2, 0);
+    rootRefract.add(block);
+
+    // 수면 강조
+    const surface = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 5.2),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+    );
+    surface.rotation.x = -Math.PI / 2;
+    surface.position.y = 0.002;
+    rootRefract.add(surface);
+
+    const O = new THREE.Vector3(0, 0, 0);
+    const rad = REFRACT.angle * Math.PI / 180;
+    const sinI = Math.sin(rad);
+    const sinR = Math.min(1, sinI / REFRACT.n);
+    const rAng = Math.asin(sinR);
+
+    const d = new THREE.Vector3(sinI, -Math.cos(rad), 0);
+    const P = O.clone().addScaledVector(d, -5.6);
+
+    // 법선
+    rootRefract.add(dashedLine(new THREE.Vector3(0, 2.4, 0), new THREE.Vector3(0, -2.3, 0), 0x93c5fd));
+    const nLab = label('법선', '#93c5fd', 1.5);
+    nLab.position.set(0, 2.7, 0);
+    rootRefract.add(nLab);
+
+    // 입사 광선 (공기)
+    rootRefract.add(beam(P, O, 0.055, 0xff4d4d));
+    rootRefract.add(beamGlow(P, O, 0.16, 0xff4d4d));
+
+    // 굴절 광선
+    const maxLen = Math.min(4.4, (h - 0.15) / Math.cos(rAng));
+    const d2 = new THREE.Vector3(Math.sin(rAng), -Math.cos(rAng), 0);
+    const Rf = O.clone().addScaledVector(d2, maxLen);
+    rootRefract.add(beam(O, Rf, 0.055, 0xffc247));
+    rootRefract.add(beamGlow(O, Rf, 0.17, 0xffc247));
+
+    // 약한 반사 광선
+    const Refl = O.clone().add(new THREE.Vector3(sinI, Math.cos(rad), 0).multiplyScalar(2.6));
+    rootRefract.add(beam(O, Refl, 0.03, 0xff8a3d, 0.5));
+
+    // 진공/공기 표시
+    const airLab = label('공기 (n = 1.00)', '#bfdbfe', 2.4);
+    airLab.position.set(-3.6, 1.8, 0);
+    rootRefract.add(airLab);
+    const medLab = label(REFRACT.name + ' (n = ' + REFRACT.n.toFixed(2) + ')', '#a7f3d0', 2.6);
+    medLab.position.set(-3.6, -0.85, 0);
+    rootRefract.add(medLab);
+
+    // 레이저 발광기
+    const dirP = new THREE.Vector3(0, 0, 0).sub(P).normalize();
+    const dev = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.22, 1.1, 16),
+      new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.75 })
+    );
+    dev.position.copy(P).addScaledVector(dirP, -0.55);
+    dev.quaternion.setFromUnitVectors(A_OUT, dirP);
+    rootRefract.add(dev);
+
+    // 각도 호
+    rootRefract.add(arcLine(O, 1.5, 0, rad, function (t) {
+      return new THREE.Vector3(-Math.sin(t), Math.cos(t), 0);
+    }, 0x818cf8));
+    rootRefract.add(arcLine(O, 1.35, 0, rAng, function (t) {
+      return new THREE.Vector3(Math.sin(t), -Math.cos(t), 0);
+    }, 0xfcd34d));
+
+    const labI = label(MIRROR_LABEL(REFRACT.angle), '#a5b4fc', 1.2);
+    labI.position.set(-Math.sin(rad / 2) * 2.05, Math.cos(rad / 2) * 2.05, 0);
+    rootRefract.add(labI);
+    const labR = label(MIRROR_LABEL(Math.round(rAng * 180 / Math.PI * 10) / 10), '#fde68a', 1.2);
+    labR.position.set(Math.sin(rAng / 2) * 1.85, -Math.cos(rAng / 2) * 1.85, 0);
+    rootRefract.add(labR);
+
+    const labHit = label('굴절점', '#fca5a5', 1.7);
+    labHit.position.set(0, 0.55, 0.4);
+    rootRefract.add(labHit);
+
+    return rAng;
+  }
+
+  function MIRROR_LABEL(v) { return v + '°'; }
+
+  function refractReport() {
+    const rad = REFRACT.angle * Math.PI / 180;
+    const sinR = Math.min(1, Math.sin(rad) / REFRACT.n);
+    const rDeg = Math.asin(sinR) * 180 / Math.PI;
+    document.getElementById('rfAngleTxt').textContent = REFRACT.angle + '°';
+    document.getElementById('rfMediumTxt').textContent = REFRACT.name + ' · ' + REFRACT.n.toFixed(2);
+    document.getElementById('rfIn').textContent = REFRACT.angle + '°';
+    document.getElementById('rfOut').textContent = rDeg.toFixed(1) + '°';
+    document.getElementById('rfBend').textContent = '법선 쪽으로 꺾임';
+    document.getElementById('rfLaw').textContent = 'sin ' + REFRACT.angle + '° ÷ sin ' + rDeg.toFixed(1) + '° = ' + REFRACT.n.toFixed(2);
+    document.getElementById('stageAngle').textContent = '💧 입사 ' + REFRACT.angle + '° → 굴절 ' + rDeg.toFixed(0) + '°';
+  }
+
+  // =========================================================
+  // 3. 렌즈
+  // =========================================================
+  const LENS = { type: 'convex', f: 3.0 };
+
+  function lensGeometry(type) {
+    const pts = [];
+    const R = 1.35;
+    const N = 16;
+    if (type === 'convex') {
+      for (let i = 0; i <= N; i++) {
+        const th = (i / N) * Math.PI / 2;
+        pts.push(new THREE.Vector2(R * Math.sin(th), -0.34 * Math.cos(th)));
+      }
+      for (let i = N; i >= 0; i--) {
+        const th = (i / N) * Math.PI / 2;
+        pts.push(new THREE.Vector2(R * Math.sin(th), 0.34 * Math.cos(th)));
+      }
+    } else {
+      for (let i = 0; i <= N; i++) {
+        const th = (i / N) * Math.PI / 2;
+        pts.push(new THREE.Vector2(R * Math.sin(th), -0.34 + 0.24 * Math.cos(th)));
+      }
+      for (let i = N; i >= 0; i--) {
+        const th = (i / N) * Math.PI / 2;
+        pts.push(new THREE.Vector2(R * Math.sin(th), 0.34 - 0.24 * Math.cos(th)));
+      }
+    }
+    const geo = new THREE.LatheGeometry(pts, 48);
+    geo.rotateZ(Math.PI / 2);
+    return geo;
+  }
+
+  function buildLens() {
+    clearGroup(rootLens);
+    rootLens.add(table(18, 9));
+
+    // 광축
+    const axis = dashedLine(new THREE.Vector3(-8, 0, 0), new THREE.Vector3(8.4, 0, 0), 0x64748b);
+    rootLens.add(axis);
+    const axLab = label('광축', '#94a3b8', 1.5);
+    axLab.position.set(7.2, 0.5, 0);
+    rootLens.add(axLab);
+
+    // 렌즈
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: 0x9fd8ff, transparent: true, opacity: 0.34,
+      roughness: 0.08, metalness: 0.05, side: THREE.DoubleSide
+    });
+    const lens = new THREE.Mesh(lensGeometry(LENS.type), lensMat);
+    lens.castShadow = true;
+    rootLens.add(lens);
+
+    const lensEdge = new THREE.Mesh(
+      new THREE.TorusGeometry(1.35, 0.035, 8, 48),
+      new THREE.MeshStandardMaterial({ color: 0xbfe6ff, roughness: 0.2, metalness: 0.4 })
+    );
+    lensEdge.rotation.y = Math.PI / 2;
+    rootLens.add(lensEdge);
+
+    // 렌즈 받침
+    const stand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.36, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 })
+    );
+    stand.position.set(0, -1.5, 0);
+    rootLens.add(stand);
+    const standLeg = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.07, 1.3, 8),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+    );
+    standLeg.position.set(0, -0.85, 0);
+    rootLens.add(standLeg);
+
+    const ys = [-1.15, -0.58, 0, 0.58, 1.15];
+    const f = LENS.f;
+    const X_START = -7.4;
+
+    // 초점 표시
+    if (LENS.type === 'convex') {
+      const fp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffb020 })
+      );
+      fp.position.set(f, 0, 0);
+      rootLens.add(fp);
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.3, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      glow.position.copy(fp.position);
+      rootLens.add(glow);
+      const fl = label('초점 F', '#fcd34d', 1.7);
+      fl.position.set(f, 0.62, 0);
+      rootLens.add(fl);
+    } else {
+      const vp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.8 })
+      );
+      vp.position.set(-f, 0, 0);
+      rootLens.add(vp);
+      const fl2 = label('가상초점 F', '#fcd34d', 2.1);
+      fl2.position.set(-f, 0.62, 0);
+      rootLens.add(fl2);
+    }
+
+    ys.forEach(function (y) {
+      const A = new THREE.Vector3(X_START, y, 0);
+      const B = new THREE.Vector3(0, y, 0);
+      rootLens.add(beam(A, B, 0.045, 0xff4d4d));
+      rootLens.add(beamGlow(A, B, 0.13, 0xff4d4d));
+
+      if (LENS.type === 'convex') {
+        const dir = new THREE.Vector3(f - 0, 0 - y, 0).normalize();
+        const end = new THREE.Vector3(0, y, 0).addScaledVector(dir, 6.4);
+        if (end.x > 8.2) {
+          const t = (8.2 - 0) / dir.x;
+          end.set(8.2, y + dir.y * t, 0);
+        }
+        rootLens.add(beam(B, end, 0.045, 0xff8a3d));
+        rootLens.add(beamGlow(B, end, 0.13, 0xff8a3d));
+      } else {
+        const dir = new THREE.Vector3(f, y, 0).normalize();
+        const end = new THREE.Vector3(0, y, 0).addScaledVector(dir, 6.4);
+        if (end.x > 8.2) {
+          const t = (8.2 - 0) / dir.x;
+          end.set(8.2, y + dir.y * t, 0);
+        }
+        rootLens.add(beam(B, end, 0.045, 0xff8a3d));
+        rootLens.add(beamGlow(B, end, 0.13, 0xff8a3d));
+        // 가상 초점 방향 점선
+        rootLens.add(dashedLine(new THREE.Vector3(-f, 0, 0), B, 0xfcd34d));
+      }
+    });
+
+    const labIn = label('평행한 빛', '#fca5a5', 1.9);
+    labIn.position.set(-6.2, 1.62, 0);
+    rootLens.add(labIn);
+    const labLens = label(LENS.type === 'convex' ? '볼록렌즈' : '오목렌즈', '#a5f3fc', 1.9);
+    labLens.position.set(0, 1.78, 0);
+    rootLens.add(labLens);
+  }
+
+  function lensReport() {
+    document.getElementById('lnFocTxt').textContent = LENS.f.toFixed(1);
+    document.getElementById('lnFoc').textContent = LENS.f.toFixed(1);
+    document.getElementById('lnTypeTxt').textContent = LENS.type === 'convex' ? '볼록렌즈 (가운데가 두꺼움)' : '오목렌즈 (가운데가 얇음)';
+    document.getElementById('lnBehavior').textContent = LENS.type === 'convex' ? '한 점에 모임 (수렴)' : '넓게 퍼짐 (발산)';
+    document.getElementById('lnFocusPos').textContent = LENS.type === 'convex'
+      ? '렌즈에서 ' + LENS.f.toFixed(1) + ' 앞'
+      : '렌즈 앞 ' + LENS.f.toFixed(1) + ' (가상)';
+    document.getElementById('lnLaw').textContent = LENS.type === 'convex'
+      ? '볼록렌즈 : 평행한 빛 → 한 점(초점)에 모임'
+      : '오목렌즈 : 평행한 빛 → 초점에서 나온 것처럼 퍼짐';
+    document.getElementById('stageAngle').textContent = (LENS.type === 'convex' ? '🔍 볼록렌즈' : '🕳️ 오목렌즈') + ' · 초점거리 ' + LENS.f.toFixed(1);
+  }
+
+  // =========================================================
+  // 탭 · 카메라
+  // =========================================================
+  let tab = 'mirror';
+
+  function setCam(kind) {
+    let pos, tgt;
+    if (kind === 'mirror') { pos = new THREE.Vector3(0, 5.4, 11.2); tgt = new THREE.Vector3(0, 1.8, 0.4); }
+    else if (kind === 'refract') { pos = new THREE.Vector3(0, 4.2, 11.4); tgt = new THREE.Vector3(0, -0.3, 0); }
+    else { pos = new THREE.Vector3(0.8, 4.4, 14.6); tgt = new THREE.Vector3(1.6, 0, 0); }
+    camera.position.copy(pos);
+    if (controls) {
+      controls.target.copy(tgt);
+      controls.update();
+    } else {
+      sph.radius = pos.length();
+      sph.phi = Math.acos(Math.max(-0.999, Math.min(0.999, pos.y / sph.radius)));
+      sph.theta = Math.atan2(pos.x, pos.z);
+      syncFallback();
+    }
+  }
+
+  function switchTab(next) {
+    tab = next;
+    document.querySelectorAll('.tab').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.tab === next);
+    });
+    document.getElementById('panelMirror').classList.toggle('hidden', next !== 'mirror');
+    document.getElementById('panelRefract').classList.toggle('hidden', next !== 'refract');
+    document.getElementById('panelLens').classList.toggle('hidden', next !== 'lens');
+    rootMirror.visible = next === 'mirror';
+    rootRefract.visible = next === 'refract';
+    rootLens.visible = next === 'lens';
+    setCam(next);
+    if (next === 'mirror') mirrorReport();
+    if (next === 'refract') refractReport();
+    if (next === 'lens') lensReport();
+  }
+
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+  document.getElementById('btnCamReset').addEventListener('click', function () { setCam(tab); });
+
+  // =========================================================
+  // 이벤트
+  // =========================================================
+  document.getElementById('mrAngle').addEventListener('input', function () {
+    MIRROR.angle = Number(this.value);
+    buildMirror();
+    mirrorReport();
+  });
+  document.getElementById('rfAngle').addEventListener('input', function () {
+    REFRACT.angle = Number(this.value);
+    buildRefract();
+    refractReport();
+  });
+  document.querySelectorAll('#rfMedium button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#rfMedium button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      REFRACT.n = Number(b.dataset.n);
+      REFRACT.name = b.dataset.name;
+      buildRefract();
+      refractReport();
+    });
+  });
+  document.querySelectorAll('#lnType button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('#lnType button').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      LENS.type = b.dataset.type;
+      buildLens();
+      lensReport();
+    });
+  });
+  document.getElementById('lnFoc').addEventListener('input', function () {
+    LENS.f = Number(this.value) / 10;
+    buildLens();
+    lensReport();
+  });
+
+  // =========================================================
+  // 렌더
+  // =========================================================
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  window.addEventListener('resize', resize);
+
+  buildMirror();
+  buildRefract();
+  buildLens();
+  mirrorReport();
+  refractReport();
+  lensReport();
+  rootRefract.visible = false;
+  rootLens.visible = false;
+  resize();
+  setCam('mirror');
+  animate();
+})();
+</script>
+</body>
+</html>
