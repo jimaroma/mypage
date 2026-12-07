@@ -885,9 +885,16 @@
           planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.10;
         }
 
-        // 3) 요 (러더 좌우 선회)
-        const targetYaw = -(rud / 100) * 0.42 * airFlow;
-        planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.12;
+        // 3) 요 (러더 좌우 선회: 50% 초과 + 추력 있으면 부드럽게 연속 360° 선회!)
+        if (airFlow > 0.15 && Math.abs(rud) > 50) {
+          const yawDir = rud > 0 ? -1 : 1; // 우(rud>0) -> -Y 시계방향 선회, 좌(rud<0) -> +Y 반시계방향 선회
+          const stickRatio = (Math.abs(rud) - 50) / 50; // 0 ~ 1
+          planeGroup.rotation.y += yawDir * (0.012 + 0.020 * stickRatio) * airFlow;
+        } else {
+          const baseY = nearest2Pi(planeGroup.rotation.y);
+          const targetYaw = baseY - (rud / 100) * 0.48 * airFlow;
+          planeGroup.rotation.y += (targetYaw - planeGroup.rotation.y) * 0.10;
+        }
         planeGroup.position.y = (Math.sin(t) * 0.06 + 0.16) * airFlow;
 
         controls.update();
