@@ -163,6 +163,27 @@
     </div>
   </div>
 
+  <!-- 순위조정 접근 비밀번호 모달 -->
+  <div id="ranksPinModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-slate-900">🔒 순위조정 비밀번호</h3>
+        <button type="button" onclick="closeRanksPinModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <p class="text-xs font-bold text-slate-600 leading-relaxed">
+        순위조정 메뉴는 관리자 전용입니다.<br/>비밀번호 4자리를 입력해 주세요.
+      </p>
+      <input id="ranksPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"
+        onkeydown="if(event.key==='Enter'){ event.preventDefault(); submitRanksPin(); }"
+        class="w-full text-center text-xl font-black tracking-[0.5em] py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white" />
+      <div id="ranksPinError" class="hidden text-xs font-black text-rose-600 text-center">비밀번호가 일치하지 않습니다.</div>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="closeRanksPinModal()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">취소</button>
+        <button type="button" onclick="submitRanksPin()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow">확인</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
@@ -172,6 +193,23 @@
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
+    const RANKS_PASSCODE = '9022';
+    const RANKS_UNLOCK_COOKIE = 'wooilsin_ranks_unlocked';
+    function isRanksUnlocked() {
+      if (document.cookie.split(';').some(c => c.trim() === `${RANKS_UNLOCK_COOKIE}=1`)) return true;
+      try {
+        return localStorage.getItem(RANKS_UNLOCK_COOKIE) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+    function setRanksUnlockedCookie() {
+      document.cookie = `${RANKS_UNLOCK_COOKIE}=1; max-age=31536000; path=/; SameSite=Lax`;
+      try {
+        localStorage.setItem(RANKS_UNLOCK_COOKIE, '1');
+      } catch (e) {}
+    }
+    let __ranksUnlocked = isRanksUnlocked();
 
     function getConfiguredSheetUrl() {
       return DEFAULT_SHEET_WEBAPP_URL;
@@ -649,12 +687,49 @@
     // 구글 시트 실시간 동기화 & 모달/내비게이션/화면 렌더링 핵심 함수 복원
     // =========================================================================
     function navigate(screenId) {
+      if (screenId === 'ranks' && !__ranksUnlocked) {
+        openRanksPinModal();
+        return;
+      }
       state.screen = screenId;
       if (screenId === 'match' || screenId === 'all') {
         if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
       }
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openRanksPinModal() {
+      const modal = document.getElementById('ranksPinModal');
+      const input = document.getElementById('ranksPinInput');
+      const err = document.getElementById('ranksPinError');
+      if (err) err.classList.add('hidden');
+      if (input) input.value = '';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => input?.focus(), 50);
+    }
+
+    function closeRanksPinModal() {
+      document.getElementById('ranksPinModal')?.classList.add('hidden');
+    }
+
+    function submitRanksPin() {
+      const input = document.getElementById('ranksPinInput');
+      const err = document.getElementById('ranksPinError');
+      const val = (input?.value || '').trim();
+      if (val === RANKS_PASSCODE) {
+        __ranksUnlocked = true;
+        setRanksUnlockedCookie();
+        closeRanksPinModal();
+        navigate('ranks');
+        showToast('🔓 순위조정 메뉴 잠금이 해제되었습니다.');
+      } else {
+        if (err) err.classList.remove('hidden');
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+      }
     }
 
     function openCloudModal() {
