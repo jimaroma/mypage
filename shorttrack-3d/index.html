@@ -37,10 +37,20 @@
       <a href="../apps.html" class="shrink-0 bg-[#3b82f6] hover:bg-[#2563eb] text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-[#93c5fd]">목록</a>
     </header>
 
+    <!-- 모드 전환 탭 (스케이터 3D vs 피자 커팅기 추진 원리) -->
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button type="button" id="mode-skater" class="mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#1e3a8a] text-[#FEF9C3] shadow-sm border-2 border-[#1e3a8a]">
+        ⛸️ 크로스오버 3D
+      </button>
+      <button type="button" id="mode-cutter" class="mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]">
+        🍕 피자 커팅기 원리
+      </button>
+    </div>
+
     <!-- 3D 시뮬레이터 메인 카드 -->
     <section class="bg-white rounded-3xl border-2 border-[#bfdbfe] shadow-md p-2.5 sm:p-4 mb-3">
-      <!-- 시점 프리셋 버튼 -->
-      <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+      <!-- 시점 프리셋 버튼 (스케이터용) -->
+      <div id="skater-cam-bar" class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
         <div class="flex items-center gap-1 flex-wrap">
           <button type="button" data-cam="default" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#1e3a8a] text-[#FEF9C3]">🎥 기본(코너)</button>
           <button type="button" data-cam="front" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]">🎯 정면(넘기기)</button>
@@ -48,6 +58,12 @@
           <button type="button" data-cam="top" class="cam-btn btn-3d px-2.5 py-1 rounded-xl font-jua text-xs bg-[#e0f2fe] text-[#1e3a8a] border border-[#7dd3fc]">🦅 위(코너궤적)</button>
         </div>
         <span class="text-[11px] font-bold text-[#475569]">손가락으로 360° 회전·확대</span>
+      </div>
+
+      <!-- 피자 커팅기 상단 바 -->
+      <div id="cutter-cam-bar" class="hidden flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+        <span class="font-jua text-xs sm:text-sm text-[#9a3412]">🍕 커팅기를 뒤로 기울여 눌러야 앞으로 굴러간다!</span>
+        <span class="text-[11px] font-bold text-[#475569]">360° 회전 가능 · 오른쪽이 앞(전진)</span>
       </div>
 
       <!-- 3D 캔버스 영역 -->
@@ -68,8 +84,8 @@
           <div class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-full bg-[#10b981]"></span> 추진 가속</div>
         </div>
 
-        <!-- 하단 오버레이: 실시간 체중 이동 & 반발력 미터 -->
-        <div class="absolute bottom-2 left-2 right-2 pointer-events-none bg-white/95 border border-[#93c5fd] rounded-xl px-3 py-2 shadow">
+        <!-- 하단 오버레이: 실시간 체중 이동 & 반발력 미터 (스케이터용) -->
+        <div id="skater-hud-bottom" class="absolute bottom-2 left-2 right-2 pointer-events-none bg-white/95 border border-[#93c5fd] rounded-xl px-3 py-2 shadow">
           <div class="grid grid-cols-2 gap-2.5 items-center text-[11px] font-bold">
             <div>
               <div class="flex justify-between text-[#1e3a8a] mb-1">
@@ -92,10 +108,26 @@
             </div>
           </div>
         </div>
+
+        <!-- 하단 오버레이: 피자 커팅기 추진력 미터 -->
+        <div id="cutter-hud-bottom" class="hidden absolute bottom-2 left-2 right-2 pointer-events-none bg-white/95 border border-[#fdba74] rounded-xl px-3 py-2 shadow">
+          <div class="flex items-center justify-between gap-3 text-[11px] font-bold">
+            <div class="flex-1">
+              <div class="flex justify-between text-[#9a3412] mb-1">
+                <span>📐 중심축 위치 <b id="cutter-angle-val">+22° (뒤로 기울임)</b></span>
+                <span id="cutter-dir-val" class="text-[#059669]">🚀 앞으로 전진!</span>
+              </div>
+              <div class="w-full h-2.5 bg-[#e2e8f0] rounded-full overflow-hidden relative">
+                <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-[#64748b] z-10"></div>
+                <div id="cutter-force-bar" class="h-full bg-[#10b981] transition-all duration-75" style="width:75%; margin-left:50%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- 재생 & 속도 & 단계 슬라이더 컨트롤 -->
-      <div class="mt-3 space-y-2.5">
+      <!-- 재생 & 속도 & 단계 슬라이더 컨트롤 (스케이터용) -->
+      <div id="skater-controls" class="mt-3 space-y-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-1.5">
             <button type="button" id="btn-play" class="btn-3d px-3.5 py-1.5 rounded-xl font-jua text-sm bg-[#16a34a] text-white shadow">⏸ 일시정지</button>
@@ -117,6 +149,31 @@
             <span class="text-[11px] font-bold text-[#475569] shrink-0">동작 위치</span>
             <input id="cycle-slider" type="range" min="0" max="100" value="0" class="w-full accent-[#2563eb]" />
             <span id="cycle-pct" class="text-[11px] font-bold text-[#1e3a8a] w-9 text-right">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 피자 커팅기 컨트롤 (피자 커팅기 모드용) -->
+      <div id="cutter-controls" class="hidden mt-3 space-y-2.5">
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-tilt="-22" class="tilt-btn btn-3d py-2 px-1.5 rounded-xl font-jua text-xs bg-[#fee2e2] text-[#991b1b] border border-[#fca5a5]">⚠️ 앞 기울임 (-22°)<br/><span class="text-[10px] font-sans font-bold">뒤로 밀림 ❌</span></button>
+          <button type="button" data-tilt="0" class="tilt-btn btn-3d py-2 px-1.5 rounded-xl font-jua text-xs bg-[#f1f5f9] text-[#334155] border border-[#cbd5e1]">⏸️ 수직 정중앙 (0°)<br/><span class="text-[10px] font-sans font-bold">제자리 0</span></button>
+          <button type="button" data-tilt="22" class="tilt-btn btn-3d py-2 px-1.5 rounded-xl font-jua text-xs bg-[#d1fae5] text-[#065f46] border-2 border-[#10b981]">🚀 뒤 기울임 (+22°)<br/><span class="text-[10px] font-sans font-bold">앞으로 전진! ✅</span></button>
+        </div>
+
+        <div class="bg-[#fff7ed] border border-[#fdba74] rounded-2xl p-2.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-[#9a3412] shrink-0">중심축 각도</span>
+            <input id="cutter-tilt-slider" type="range" min="-30" max="30" value="22" class="w-full accent-[#ea580c]" />
+            <span id="cutter-tilt-pct" class="text-[11px] font-bold text-[#9a3412] w-10 text-right">+22°</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="btn-cutter-press" class="col-span-2 btn-3d py-2.5 rounded-xl font-jua text-sm sm:text-base bg-[#ea580c] hover:bg-[#c2410c] text-white shadow">
+              👇 위에서 꾹 가압하기!
+            </button>
+            <button type="button" id="btn-cutter-reset" class="btn-3d py-2.5 rounded-xl font-jua text-sm bg-[#e2e8f0] text-[#334155]">
+              ↺ 원위치
+            </button>
           </div>
         </div>
       </div>
@@ -648,14 +705,262 @@
         pctEl.textContent = `${slider.value}%`;
       }
       // 빙판 격자와 코너 블록이 시계 반대방향 코너를 앞으로 글라이딩하며 뒤로 흐르게!
-      const glideStep = 0.028 * speed;
-      iceGrid.position.z = (iceGrid.position.z + glideStep) % 1.0;
-      trackGroup.rotation.y = (trackGroup.rotation.y - 0.0065 * speed) % (Math.PI * 2);
-
-      applyPose(cycle);
+      if (simMode === 'skater') {
+        const glideStep = 0.028 * speed;
+        iceGrid.position.z = (iceGrid.position.z + glideStep) % 1.0;
+        trackGroup.rotation.y = (trackGroup.rotation.y - 0.0065 * speed) % (Math.PI * 2);
+        applyPose(cycle);
+      } else {
+        updateCutterSim();
+      }
       controls.update();
       renderer.render(scene, camera);
     }
+
+    // ============================================================
+    // 3-B. 🍕 피자 커팅기 물리 시뮬레이터 (가압 각도 vs 추진력!)
+    // ============================================================
+    let simMode = 'skater';
+    let cutterTiltDeg = 22; // 양수(+) = 손잡이/중심축이 바퀴보다 뒤(-X)로 기울어짐 -> 앞(+X)으로 추진!
+    let cutterPosX = 0;
+    let cutterVelX = 0;
+    let cutterPressing = false;
+    let cutterPressTimer = 0;
+
+    const cutterGroup = new THREE.Group();
+    cutterGroup.visible = false;
+    scene.add(cutterGroup);
+
+    // 도마 / 직선 트랙 바닥 (오른쪽 +X가 전진 방향!)
+    const boardGeo = new THREE.BoxGeometry(8.5, 0.12, 2.2);
+    const boardMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 });
+    const boardMesh = new THREE.Mesh(boardGeo, boardMat);
+    boardMesh.position.y = -0.06;
+    cutterGroup.add(boardMesh);
+
+    // 바닥 눈금선 (움직임이 확실히 보이게!)
+    for (let gx = -3.5; gx <= 3.5; gx += 0.5) {
+      const tickGeo = new THREE.BoxGeometry(0.03, 0.01, 1.8);
+      const tickMat = new THREE.MeshBasicMaterial({ color: gx === 0 ? 0xef4444 : 0xd97706, transparent: true, opacity: gx === 0 ? 0.8 : 0.35 });
+      const tick = new THREE.Mesh(tickGeo, tickMat);
+      tick.position.set(gx, 0.005, 0);
+      cutterGroup.add(tick);
+    }
+
+    // 피자 커팅기 조립체
+    const cutterRig = new THREE.Group();
+    cutterGroup.add(cutterRig);
+
+    const wheelRadius = 0.36;
+    const wheelPivot = new THREE.Group();
+    wheelPivot.position.y = wheelRadius;
+    cutterRig.add(wheelPivot);
+
+    // 원형 칼날 바퀴 (은색 날 + 회전 무늬 스포크!)
+    const bladeWheel = new THREE.Mesh(
+      new THREE.CylinderGeometry(wheelRadius, wheelRadius, 0.035, 36),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.2 })
+    );
+    bladeWheel.rotation.x = Math.PI / 2;
+    wheelPivot.add(bladeWheel);
+
+    // 바퀴 테두리 날 강조
+    const bladeRim = new THREE.Mesh(
+      new THREE.TorusGeometry(wheelRadius - 0.01, 0.016, 10, 36),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.15 })
+    );
+    wheelPivot.add(bladeRim);
+
+    // 회전 확인용 십자 스포크
+    for (let s = 0; s < 2; s++) {
+      const spoke = new THREE.Mesh(
+        new THREE.BoxGeometry(wheelRadius * 1.75, 0.035, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      spoke.rotation.z = (s * Math.PI) / 2;
+      wheelPivot.add(spoke);
+    }
+    const hubMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 0.06, 20),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    hubMesh.rotation.x = Math.PI / 2;
+    wheelPivot.add(hubMesh);
+
+    // 기울어지는 손잡이 (축: 바퀴 중심!)
+    const handlePivot = new THREE.Group();
+    handlePivot.position.y = wheelRadius;
+    cutterRig.add(handlePivot);
+
+    const armStem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, 0.55, 16),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 })
+    );
+    armStem.position.y = 0.275;
+    handlePivot.add(armStem);
+
+    const gripMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.06, 0.65, 20),
+      new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 })
+    );
+    gripMesh.position.y = 0.82;
+    handlePivot.add(gripMesh);
+
+    // 손잡이 끝 무게중심/가압점 빨간 구슬!
+    const pressSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.10, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xef4444 })
+    );
+    pressSphere.position.y = 1.16;
+    handlePivot.add(pressSphere);
+
+    // 수직 가압 화살표 (위에서 아래로 누르는 힘 F)
+    const pressArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 1.5, 0), 0.7, 0xf59e0b, 0.16, 0.12);
+    cutterGroup.add(pressArrow);
+
+    // 수평 추진력 화살표 (앞 +X 초록 / 뒤 -X 빨강)
+    const cutterThrustArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0.2, 0), 0.6, 0x10b981, 0.16, 0.12);
+    cutterGroup.add(cutterThrustArrow);
+
+    function updateCutterSim() {
+      const tiltRad = (cutterTiltDeg * Math.PI) / 180;
+      // +tiltDeg (뒤로 기울임) -> 손잡이가 -X(뒤쪽)으로 기울어짐 -> rotation.z = +tiltRad!
+      handlePivot.rotation.z = tiltRad;
+
+      const pressWorld = new THREE.Vector3();
+      pressSphere.getWorldPosition(pressWorld);
+
+      // 가압 중이면 가압 각도에 따라 앞(+X) 또는 뒤(-X)로 가속!
+      const sinTilt = Math.sin(tiltRad);
+      if (cutterPressing || cutterPressTimer > 0) {
+        if (cutterPressTimer > 0) cutterPressTimer--;
+        cutterVelX += sinTilt * 0.0085;
+        handlePivot.position.y = wheelRadius - 0.035; // 꾹 눌리는 느낌!
+      } else {
+        handlePivot.position.y = wheelRadius;
+      }
+
+      cutterVelX *= 0.94; // 마찰 감쇠
+      cutterPosX += cutterVelX;
+      if (cutterPosX > 2.9) { cutterPosX = 2.9; cutterVelX = 0; }
+      if (cutterPosX < -2.9) { cutterPosX = -2.9; cutterVelX = 0; }
+
+      cutterRig.position.x = cutterPosX;
+      wheelPivot.rotation.z = -cutterPosX / wheelRadius; // 바퀴가 실제 바닥에 맞물려 굴러감!
+
+      // 화살표 업데이트
+      pressArrow.position.set(pressWorld.x, pressWorld.y + 0.55, pressWorld.z);
+      pressArrow.setLength((cutterPressing || cutterPressTimer > 0) ? 0.65 : 0.40, 0.15, 0.10);
+
+      if (Math.abs(cutterTiltDeg) < 2) {
+        cutterThrustArrow.visible = false;
+      } else {
+        cutterThrustArrow.visible = true;
+        const dir = cutterTiltDeg > 0 ? 1 : -1;
+        cutterThrustArrow.position.set(cutterPosX, 0.36, 0.28);
+        cutterThrustArrow.setDirection(new THREE.Vector3(dir, 0, 0));
+        cutterThrustArrow.setColor(cutterTiltDeg > 0 ? 0x10b981 : 0xef4444);
+        cutterThrustArrow.setLength(0.25 + (Math.abs(cutterTiltDeg) / 30) * 0.85, 0.16, 0.10);
+      }
+
+      // HUD & 코칭 업데이트
+      const hudPhase = document.getElementById('hud-phase');
+      const angleVal = document.getElementById('cutter-angle-val');
+      const dirVal = document.getElementById('cutter-dir-val');
+      const forceBar = document.getElementById('cutter-force-bar');
+      const cTitle = document.getElementById('coach-title');
+      const cDesc = document.getElementById('coach-desc');
+
+      const pct = Math.round((Math.abs(cutterTiltDeg) / 30) * 50);
+      if (cutterTiltDeg > 1) {
+        angleVal.textContent = `+${cutterTiltDeg}° (뒤쪽에서 가압)`;
+        dirVal.textContent = '🚀 앞으로 전진!';
+        dirVal.className = 'text-[#059669]';
+        forceBar.style.marginLeft = '50%';
+        forceBar.style.width = `${pct}%`;
+        forceBar.className = 'h-full bg-[#10b981] transition-all duration-75';
+        hudPhase.textContent = '🚀 뒤에서 앞으로 가압 → 전진!';
+        cTitle.textContent = '성공! 커팅기 바퀴보다 뒤쪽에서 눌러야 앞으로 구른다!';
+        cDesc.textContent = '가압점(빨간 점)이 바퀴보다 뒤쪽에 있으면, 위에서 내리누르는 힘의 일부가 앞(+X) 방향으로 전달돼 커팅기가 앞으로 쓕 구릅니다. 쇼트트랙에서도 푸시 발을 엉덩이보다 앞쪽에 놓아야 뒤에서 앞으로 미는 추진력이 나옵니다!';
+      } else if (cutterTiltDeg < -1) {
+        angleVal.textContent = `${cutterTiltDeg}° (앞쪽에서 가압)`;
+        dirVal.textContent = '⚠️ 뒤로 밀림 ❌';
+        dirVal.className = 'text-[#dc2626]';
+        forceBar.style.marginLeft = `${50 - pct}%`;
+        forceBar.style.width = `${pct}%`;
+        forceBar.className = 'h-full bg-[#ef4444] transition-all duration-75';
+        hudPhase.textContent = '⚠️ 앞에서 뒤로 가압 → 뒤로 밀림!';
+        cTitle.textContent = '실패! 바퀴보다 앞에서 누르면 뒤로 밀려 버린다!';
+        cDesc.textContent = '가압점이 바퀴보다 앞쪽으로 나가면 앞에서 뒤로 미는 꼴이 되어 추진력이 생기지 않고 오히려 뒤로 밀립니다. 스케이트에서 발이 엉덩이(중심축)보다 뒤로 빠진 채 밀면 헛발질이 되는 것과 똑같아요!';
+      } else {
+        angleVal.textContent = '0° (수직 정중앙)';
+        dirVal.textContent = '⏸️ 제자리 정지';
+        dirVal.className = 'text-[#475569]';
+        forceBar.style.marginLeft = '50%';
+        forceBar.style.width = '2%';
+        forceBar.className = 'h-full bg-[#64748b] transition-all duration-75';
+        hudPhase.textContent = '⏸️ 수직 정중앙 → 제자리!';
+        cTitle.textContent = '수직(0°)으로 누르면 아무리 세게 눌러도 제자리!';
+        cDesc.textContent = '바퀴 바로 위에서 수직으로 내리누르면 앞뒤 방향 성분이 0이라서 굴러가지 않습니다. 살짝 뒤로 기울여야 앞으로 미는 힘이 생겨요!';
+      }
+    }
+
+    // 모드 전환 버튼 이벤트
+    const btnModeSkater = document.getElementById('mode-skater');
+    const btnModeCutter = document.getElementById('mode-cutter');
+    function switchMode(mode) {
+      simMode = mode;
+      const isSkater = mode === 'skater';
+      trackGroup.visible = isSkater;
+      cutterGroup.visible = !isSkater;
+      document.getElementById('skater-cam-bar').classList.toggle('hidden', !isSkater);
+      document.getElementById('cutter-cam-bar').classList.toggle('hidden', isSkater);
+      document.getElementById('skater-hud-bottom').classList.toggle('hidden', !isSkater);
+      document.getElementById('cutter-hud-bottom').classList.toggle('hidden', isSkater);
+      document.getElementById('skater-controls').classList.toggle('hidden', !isSkater);
+      document.getElementById('cutter-controls').classList.toggle('hidden', isSkater);
+
+      btnModeSkater.className = isSkater
+        ? 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#1e3a8a] text-[#FEF9C3] shadow-sm border-2 border-[#1e3a8a]'
+        : 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
+      btnModeCutter.className = !isSkater
+        ? 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-[#ea580c] text-white shadow-sm border-2 border-[#ea580c]'
+        : 'mode-tab btn-3d py-2.5 px-3 rounded-2xl font-jua text-sm sm:text-base bg-white text-[#1e3a8a] shadow-sm border-2 border-[#bfdbfe]';
+
+      if (isSkater) {
+        setCameraPosAndTarget([0.85, 2.55, 2.55], [-0.2, 0.55, -0.35]);
+      } else {
+        cutterPosX = 0; cutterVelX = 0;
+        setCameraPosAndTarget([0, 1.35, 3.8], [0, 0.55, 0]);
+      }
+    }
+    btnModeSkater.addEventListener('click', () => switchMode('skater'));
+    btnModeCutter.addEventListener('click', () => switchMode('cutter'));
+
+    // 피자 커팅기 UI 이벤트
+    const tiltSlider = document.getElementById('cutter-tilt-slider');
+    const tiltPct = document.getElementById('cutter-tilt-pct');
+    function setCutterTilt(deg) {
+      cutterTiltDeg = deg;
+      tiltSlider.value = deg;
+      tiltPct.textContent = deg > 0 ? `+${deg}°` : `${deg}°`;
+    }
+    tiltSlider.addEventListener('input', (e) => setCutterTilt(Number(e.target.value)));
+    document.querySelectorAll('.tilt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setCutterTilt(Number(btn.dataset.tilt));
+        cutterPosX = 0; cutterVelX = 0;
+        cutterPressTimer = 38; // 프리셋 누르면 바로 한번 꾹 눌러서 굴러가는 걸 보여줌!
+      });
+    });
+
+    const btnPress = document.getElementById('btn-cutter-press');
+    btnPress.addEventListener('pointerdown', () => { cutterPressing = true; });
+    window.addEventListener('pointerup', () => { cutterPressing = false; });
+    btnPress.addEventListener('click', () => { cutterPressTimer = 32; });
+    document.getElementById('btn-cutter-reset').addEventListener('click', () => {
+      cutterPosX = 0; cutterVelX = 0; cutterPressTimer = 0;
+    });
     animate();
 
     // 재생/일시정지
