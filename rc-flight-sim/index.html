@@ -621,7 +621,7 @@
     left:    { roll: -0.50, pitch: 0.03, thr: 0.62 },
     right:   { roll: 0.50, pitch: 0.03, thr: 0.62 },
     climb:   { roll: 0,    pitch: 0.26, thr: 0.95 },
-    descend: { roll: 0,    pitch: -0.19, thr: 0.30 },
+    descend: { roll: 0,    pitch: -0.15, thr: 0.32 },
     level:   { roll: 0,    pitch: 0,    thr: null }
   };
 
@@ -749,6 +749,7 @@
     st.roll = 0;
     st.pitch = clamp(st.pitch, 0, 0.10);
 
+    st.lastTouch = { x: st.pos.x, z: st.pos.z, sink: sink, hdg: hdgErr, bank: bank, onRwy: onRwy, v: st.v };
     var ok = onRwy && sink < 3.3 && bank < 0.26 && hdgErr < 0.42 && st.v > 5;
     var bad = sink > 5.2 || bank > 0.55 || (!onRwy && sink > 3.0);
 
@@ -834,10 +835,10 @@
       cam.yaw = st.yaw; cam.pitch = st.pitch; cam.roll = normAngle(st.roll);
       cam.focal = (H / 2) / Math.tan((74 * Math.PI / 180) / 2);
     } else if (viewMode === 'ground') {
-      var g = v3(24, 3.4, 250);
+      var g = v3(46, 4.5, 30);
       var dist2 = Math.hypot(st.pos.x - g.x, st.pos.y - g.y, st.pos.z - g.z);
       aim(g, st.pos, 0);
-      cam.focal = (H / 2) / Math.tan(FOV / 2) * clamp(34 / Math.max(dist2, 12), 0.7, 4.5);
+      cam.focal = (H / 2) / Math.tan(FOV / 2) * clamp(dist2 / 13, 1.3, 9);
     } else {
       orbitAngle += dt * 0.42;
       var op = v3(st.pos.x + Math.sin(orbitAngle) * 5.6, st.pos.y + 1.9, st.pos.z + Math.cos(orbitAngle) * 5.6);
@@ -894,12 +895,12 @@
 
   var MOUNTAINS = [];
   (function () {
-    for (var i = 0; i < 16; i++) {
-      var a = (i / 16) * TAU + hash(i) * 0.2;
-      var r = 1350 + hash(i * 3.7) * 260;
+    for (var i = 0; i < 26; i++) {
+      var a = (i / 26) * TAU + hash(i) * 0.16;
+      var r = 1420 + hash(i * 3.7) * 320;
       MOUNTAINS.push({
         x: Math.sin(a) * r, z: Math.cos(a) * r,
-        h: 110 + hash(i * 6.1) * 190, w: 620 + hash(i * 2.9) * 420
+        h: 80 + hash(i * 6.1) * 150, w: 210 + hash(i * 2.9) * 230
       });
     }
   })();
@@ -1133,8 +1134,16 @@
     }
 
     var camPos = cam.pos;
+    var cockpitCull = (viewMode === 'cockpit');
     for (var i = 0; i < faces.length; i++) {
       var f = faces[i];
+      if (cockpitCull) {
+        // 조종석 시점에서는 눈 바로 앞의 동체·기수·캐노피를 그리지 않음
+        var lx = 0, ly = 0, lz = 0;
+        for (var t = 0; t < f.v.length; t++) { lx += f.v[t][0]; ly += f.v[t][1]; lz += f.v[t][2]; }
+        lx /= f.v.length; ly /= f.v.length; lz /= f.v.length;
+        if (Math.abs(lx) < 0.34 && ly < 0.165 && lz > -0.35) continue;
+      }
       var w = f.v.map(function (l) { return localToWorld(l, b); });
       var cp = w.map(toCam);
       var behind = true;
@@ -1205,8 +1214,8 @@
       var x = cx + ((deg - (hdg - base)) / 60) * (rw / 2 - 8);
       if (Math.abs(x - cx) > rw / 2 - 4) continue;
       ctx.beginPath(); ctx.moveTo(x, top + hh - 5); ctx.lineTo(x, top + hh - 1); ctx.stroke();
-      var lab = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : String(Math.round(val / 10));
-      ctx.fillText(lab, x, top + 6);
+      var lab = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : (val % 30 === 0 ? String(Math.floor(val / 10)) : '');
+      if (lab) ctx.fillText(lab, x, top + 6);
     }
     ctx.restore();
     ctx.fillStyle = '#FBBF24';
@@ -1214,8 +1223,10 @@
     ctx.moveTo(cx, top + hh + 1); ctx.lineTo(cx - 4, top + hh + 7); ctx.lineTo(cx + 4, top + hh + 7);
     ctx.closePath(); ctx.fill();
 
-    // 자세계
-    var r = Math.min(25, H * 0.11), ax = 8 + r, ay = H - 8 - r;
+    // 자세계 (안내 바를 피해 위로)
+    var r = Math.min(25, H * 0.11), ax = 8 + r;
+    var coachOn = elCoach && !elCoach.classList.contains('hidden');
+    var ay = H - 8 - r - (coachOn ? 34 : 0);
     ctx.save();
     ctx.beginPath(); ctx.arc(ax, ay, r, 0, TAU); ctx.clip();
     ctx.translate(ax, ay);
@@ -1610,6 +1621,8 @@
     }
     render();
   }
+
+  window.__rc = st; // 상태 점검용 참조
 
   /* 시작: 활주로 이륙 대기 상태 */
   resize();
