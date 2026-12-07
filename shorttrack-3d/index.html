@@ -172,18 +172,24 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
     let controls;
+    let setCameraPosAndTarget;
     if (THREE.OrbitControls) {
       controls = new THREE.OrbitControls(camera, canvas);
       controls.enableDamping = true;
       controls.dampingFactor = 0.08;
       controls.minDistance = 1.6;
       controls.maxDistance = 7.5;
-      controls.target.set(0, 0.72, 0);
+      controls.target.set(-0.1, 0.62, 0);
       controls.update();
+      setCameraPosAndTarget = (pos, tgt) => {
+        camera.position.set(...pos);
+        controls.target.set(...tgt);
+        controls.update();
+      };
     } else {
       // OrbitControls CDN 실패 시에도 자체 360° 회전/줌 폴백!
-      const target = new THREE.Vector3(0, 0.72, 0);
-      let theta = 0.38, phi = 1.18, radius = 3.55, dragging = false, lx = 0, ly = 0;
+      const target = new THREE.Vector3(-0.1, 0.62, 0);
+      let theta = Math.PI + 0.40, phi = 1.25, radius = 3.45, dragging = false, lx = 0, ly = 0;
       const syncCam = () => {
         camera.position.set(
           target.x + radius * Math.sin(phi) * Math.sin(theta),
@@ -193,6 +199,14 @@
         camera.lookAt(target);
       };
       syncCam();
+      setCameraPosAndTarget = (pos, tgt) => {
+        target.set(...tgt);
+        const dx = pos[0] - tgt[0], dy = pos[1] - tgt[1], dz = pos[2] - tgt[2];
+        radius = Math.sqrt(dx * dx + dy * dy + dz * dz) || 3.45;
+        phi = Math.acos(Math.max(-0.99, Math.min(0.99, dy / radius)));
+        theta = Math.atan2(dx, dz);
+        syncCam();
+      };
       canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
       window.addEventListener('pointerup', () => { dragging = false; });
       window.addEventListener('pointermove', (e) => {
@@ -675,9 +689,7 @@
     document.querySelectorAll('.cam-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const p = camPresets[btn.dataset.cam];
-        camera.position.set(...p.pos);
-        controls.target.set(...p.target);
-        controls.update();
+        setCameraPosAndTarget(p.pos, p.target);
         document.querySelectorAll('.cam-btn').forEach((b) => {
           const active = b === btn;
           b.className = active
