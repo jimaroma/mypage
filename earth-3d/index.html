@@ -311,6 +311,20 @@
     return pts;
   }
 
+  function forceArrow(dir, origin, length, color) {
+    const g = new THREE.Group();
+    const shaftLen = length * 0.62, headLen = length * 0.38;
+    const m = new THREE.MeshBasicMaterial({ color: color });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, shaftLen, 10), m);
+    shaft.position.y = shaftLen / 2;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.2, headLen, 14), m);
+    head.position.y = shaftLen + headLen / 2;
+    g.add(shaft, head);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    g.position.copy(origin);
+    return g;
+  }
+
   function buildStrata() {
     clearGroup(rootStrata);
 
@@ -342,25 +356,25 @@
       rootStrata.add(m);
     }
 
-    // 힘 화살표
+    // 힘 화살표 (굵은 3D 화살표)
     const amp = ampOf();
     const y = 1.7;
-    const color = 0xff3b3b;
-    const len = 1.2 + amp * 0.8;
+    const len = 1.5 + amp * 0.7;
+    const cL = new THREE.Vector3(-1, 0, 0), cR = new THREE.Vector3(1, 0, 0);
     if (STA.mode === 'fold') {
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-6.6, y, 3.05), len, color, 0.5, 0.3));
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(6.6, y, 3.05), len, color, 0.5, 0.3));
+      rootStrata.add(forceArrow(cR, new THREE.Vector3(-6.9, y, 3.05), len, 0xff3b3b));
+      rootStrata.add(forceArrow(cL, new THREE.Vector3(6.9, y, 3.05), len, 0xff3b3b));
     } else if (STA.mode === 'normal') {
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(-6.6, y, 3.05), len, color, 0.5, 0.3));
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(6.6, y, 3.05), len, color, 0.5, 0.3));
+      rootStrata.add(forceArrow(cL, new THREE.Vector3(-6.9, y, 3.05), len, 0xff3b3b));
+      rootStrata.add(forceArrow(cR, new THREE.Vector3(6.9, y, 3.05), len, 0xff3b3b));
     } else {
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-6.6, y, 3.05), len, color, 0.5, 0.3));
-      rootStrata.add(new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(6.6, y, 3.05), len, color, 0.5, 0.3));
+      rootStrata.add(forceArrow(cR, new THREE.Vector3(-6.9, y, 3.05), len, 0xff3b3b));
+      rootStrata.add(forceArrow(cL, new THREE.Vector3(6.9, y, 3.05), len, 0xff3b3b));
     }
 
     // 힘 라벨
-    const fl = label(STA.mode === 'fold' ? '⥯ 압축' : (STA.mode === 'normal' ? '⤢ 당김' : '⥯ 압축'), '#fecaca', 2.6);
-    fl.position.set(0, 4.35, 1.2);
+    const fl = label(STA.mode === 'normal' ? '당김 (장력)' : '압축 (압력)', '#fecaca', 2.9);
+    fl.position.set(0, 4.45, 0.8);
     rootStrata.add(fl);
   }
 
