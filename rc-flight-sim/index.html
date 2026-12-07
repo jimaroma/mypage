@@ -877,6 +877,22 @@
     TILES.push({ x0: -200, x1: 200, z0: -420, z1: 420, color: '#9ED27F' });
   })();
 
+  // 잔디밭 이랑 패치 (고도에서 봐도 지형이 보이도록)
+  var PATCHES = [];
+  (function () {
+    var S = 110;
+    for (var i = -5; i < 5; i++) {
+      for (var j = -5; j < 5; j++) {
+        var h = hash(i * 13.9 + j * 4.7 + 0.5);
+        PATCHES.push({
+          x0: i * S, x1: (i + 1) * S, z0: j * S, z1: (j + 1) * S,
+          color: h < 0.25 ? '#7FBE63' : (h < 0.5 ? '#A9CE74' : (h < 0.75 ? '#8FC96C' : '#B7D67E')),
+          a: 0.55
+        });
+      }
+    }
+  })();
+
   var TREES = [];
   (function () {
     for (var i = 0; i < 110; i++) {
@@ -961,23 +977,34 @@
         (function (rgb2, fg2) { return function () { return faceColor(rgb2, 1, fg2); }; })(rgb, fg), 1, 0);
     }
 
-    // ── 활주로 본체 (지면 타일 뒤에 그려지도록 레이어 1) ──
-    flatQuad(-RWY.halfW, RWY.halfL + 0.6, RWY.halfW, -RWY.halfL - 0.6, 0.05, C_ASPHALT, 1, 1);
+    // ── 밭이랑 패치 (레이어 1) ──
+    for (i = 0; i < PATCHES.length; i++) {
+      var pt = PATCHES[i];
+      var pfar = Math.hypot((pt.x0 + pt.x1) / 2 - p.x, (pt.z0 + pt.z1) / 2 - p.z);
+      if (pfar > 700) continue;
+      var prgb = hexRgb(pt.color);
+      var pfg = fogAt(pfar);
+      pushQuad([v3(pt.x0, 0.02, pt.z0), v3(pt.x1, 0.02, pt.z0), v3(pt.x1, 0.02, pt.z1), v3(pt.x0, 0.02, pt.z1)],
+        (function (c, f) { return function () { return faceColor(c, 1, f); }; })(prgb, pfg), pt.a, 1);
+    }
+
+    // ── 활주로 본체 (지면 타일·밭 패치 뒤) ──
+    flatQuad(-RWY.halfW, RWY.halfL + 0.6, RWY.halfW, -RWY.halfL - 0.6, 0.05, C_ASPHALT, 1, 2);
     // ── 활주로 표시 (레이어 2) ──
     // 가장자리선
-    flatQuad(-13.1, RWY.halfL, -12.2, -RWY.halfL, 0.08, C_WHITE, 0.75, 2);
-    flatQuad(12.2, RWY.halfL, 13.1, -RWY.halfL, 0.08, C_WHITE, 0.75, 2);
+    flatQuad(-13.1, RWY.halfL, -12.2, -RWY.halfL, 0.08, C_WHITE, 0.75, 3);
+    flatQuad(12.2, RWY.halfL, 13.1, -RWY.halfL, 0.08, C_WHITE, 0.75, 3);
     // 중앙 파선 (30m 선 / 20m 간격)
     for (var z = RWY.halfL - 20; z > -RWY.halfL + 20; z -= 50) {
-      flatQuad(-0.55, z, 0.55, z - 30, 0.09, C_WHITE, 0.95, 2);
+      flatQuad(-0.55, z, 0.55, z - 30, 0.09, C_WHITE, 0.95, 3);
     }
     // 양 끝 임계 표시 (피아노 건반)
     for (var e = 0; e < 2; e++) {
       var sign = e === 0 ? 1 : -1;
       var zA = sign * (RWY.halfL - 4);
       for (var b = 0; b < 5; b++) {
-        flatQuad(-2.0 - b * 2.9 - 1.7, zA, -2.0 - b * 2.9, zA - sign * 22, 0.1, C_WHITE, 0.92, 2);
-        flatQuad(2.0 + b * 2.9, zA, 2.0 + b * 2.9 + 1.7, zA - sign * 22, 0.1, C_WHITE, 0.92, 2);
+        flatQuad(-2.0 - b * 2.9 - 1.7, zA, -2.0 - b * 2.9, zA - sign * 22, 0.1, C_WHITE, 0.92, 3);
+        flatQuad(2.0 + b * 2.9, zA, 2.0 + b * 2.9 + 1.7, zA - sign * 22, 0.1, C_WHITE, 0.92, 3);
       }
     }
     // 착지 목표점(굵은 두 줄) + 접지 구역 막대 (기수 방향 -Z)
@@ -985,26 +1012,26 @@
     for (var m = 0; m < 3; m++) {
       var zc = tz[m];
       var len = m === 0 ? 12 : 7;
-      flatQuad(-9.5, zc, -3.4, zc - len, 0.1, C_WHITE, 0.85, 2);
-      flatQuad(3.4, zc, 9.5, zc - len, 0.1, C_WHITE, 0.85, 2);
+      flatQuad(-9.5, zc, -3.4, zc - len, 0.1, C_WHITE, 0.85, 3);
+      flatQuad(3.4, zc, 9.5, zc - len, 0.1, C_WHITE, 0.85, 3);
     }
     for (var m2 = 0; m2 < 3; m2++) {
       var zc2 = -RWY.halfL + 60 + m2 * 50;
-      flatQuad(-9.5, zc2, -3.4, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 2);
-      flatQuad(3.4, zc2, 9.5, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 2);
+      flatQuad(-9.5, zc2, -3.4, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 3);
+      flatQuad(3.4, zc2, 9.5, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 3);
     }
     // 접근 유도등 (활주로 연장선)
     for (var ac = 0; ac < 6; ac++) {
-      flatQuad(-1.0, RWY.halfL + 12 + ac * 16, 1.0, RWY.halfL + 12 + ac * 16 - 7, 0.12, C_AMBER, 0.85, 2);
+      flatQuad(-1.0, RWY.halfL + 12 + ac * 16, 1.0, RWY.halfL + 12 + ac * 16 - 7, 0.12, C_AMBER, 0.85, 3);
     }
     // 격자 (속도감)
     var gc = hexRgb('#2E7D46');
     var span = 720, step = 120;
     for (var gx = -span; gx <= span; gx += step) {
-      flatQuad(gx - 1.2, -span + p.z, gx + 1.2, span + p.z, 0.04, gc, 0.18, 0);
+      flatQuad(gx - 1.2, -span + p.z, gx + 1.2, span + p.z, 0.04, gc, 0.24, 0);
     }
     for (var gz = -span; gz <= span; gz += step) {
-      flatQuad(-span + p.x, gz - 1.2, span + p.x, gz + 1.2, 0.04, gc, 0.18, 0);
+      flatQuad(-span + p.x, gz - 1.2, span + p.x, gz + 1.2, 0.04, gc, 0.24, 0);
     }
   }
 
@@ -1038,7 +1065,7 @@
       if (wpx < 1) continue;
       var fog = fogAt(Math.hypot(m.x - st.pos.x, m.z - st.pos.z));
       items.push({
-        d: cb.z, L: 3, type: 'mount', pb: pb, pa: pa, w: wpx,
+        d: cb.z, L: 4, type: 'mount', pb: pb, pa: pa, w: wpx,
         fill: faceColor(hexRgb('#7FA7C4'), 1, Math.max(fog, 0.72))
       });
     }
@@ -1056,7 +1083,7 @@
       if (pb.x < -40 || pb.x > W + 40) continue;
       var fog = fogAt(cb.z);
       items.push({
-        d: cb.z, L: 3, type: 'tree', pb: pb, pa: pa, w: hh * 0.42,
+        d: cb.z, L: 4, type: 'tree', pb: pb, pa: pa, w: hh * 0.42,
         fill: faceColor(hexRgb('#2F7A3E'), 1, fog), trunk: faceColor(hexRgb('#6B4A2A'), 1, fog)
       });
     }
@@ -1070,7 +1097,7 @@
       var p = project(cc);
       var s = (cam.focal / cc.z) * c.s;
       if (s < 3 || p.x < -200 || p.x > W + 200) continue;
-      items.push({ d: cc.z, L: 3, type: 'cloud', x: p.x, y: p.y, s: s, n: c.n, a: clamp(1 - fogAt(cc.z) * 0.35, 0.35, 0.92) });
+      items.push({ d: cc.z, L: 4, type: 'cloud', x: p.x, y: p.y, s: s, n: c.n, a: clamp(1 - fogAt(cc.z) * 0.35, 0.35, 0.92) });
     }
   }
 
@@ -1086,7 +1113,7 @@
       var s = project(cp);
       var above = angle > 3.6 + (i - 1.5) * 0.5;
       items.push({
-        d: cp.z, L: 3, type: 'papi', x: s.x, y: s.y, r: Math.max(1.6, (cam.focal / cp.z) * 0.55),
+        d: cp.z, L: 4, type: 'papi', x: s.x, y: s.y, r: Math.max(1.6, (cam.focal / cp.z) * 0.55),
         on: above ? '#FFFBEA' : '#EF4444'
       });
     }
@@ -1172,14 +1199,14 @@
       for (var j = 0; j < cl.length; j++) depth += cl[j].z;
       depth /= cl.length;
 
-      items.push({ d: depth, L: 3, type: 'poly', p: cl.map(project), fill: faceColor(rgb, shade, fog) });
+      items.push({ d: depth, L: 4, type: 'poly', p: cl.map(project), fill: faceColor(rgb, shade, fog) });
     }
 
     if (st.pos.y > 0.6) {
       var sh = toCam(v3(st.pos.x, 0.13, st.pos.z));
       if (sh.z > NEAR) {
         var sp2 = project(sh);
-        items.push({ d: sh.z, L: 3, type: 'shadow', x: sp2.x, y: sp2.y, s: (cam.focal / sh.z) * 1.05, a: clamp(1 - st.pos.y / 260, 0.12, 0.5) });
+        items.push({ d: sh.z, L: 4, type: 'shadow', x: sp2.x, y: sp2.y, s: (cam.focal / sh.z) * 1.05, a: clamp(1 - st.pos.y / 260, 0.12, 0.5) });
       }
     }
   }
