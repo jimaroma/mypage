@@ -116,10 +116,31 @@
       color: #fff;
       border-color: #1e293b;
     }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
     .search-wrap {
       position: relative;
+      flex: 1;
       display: flex;
       align-items: center;
+    }
+    .search-submit-btn {
+      flex-shrink: 0;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .search-submit-btn:hover {
+      background: var(--primary-hover);
     }
     .search-icon {
       position: absolute;
@@ -315,11 +336,14 @@
     </div>
 
     <div class="controls-bar">
-      <div class="search-wrap">
-        <span class="search-icon">🔍</span>
-        <input type="search" id="search-input" class="search-input" placeholder="웹앱 이름이나 키워드 검색 (예: 분수, 3D, 영어, 탁구...)" aria-label="웹앱 검색" />
-        <button type="button" id="search-clear" class="search-clear" aria-label="검색어 지우기">✕</button>
-      </div>
+      <form id="search-form" class="search-row" role="search">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="search" id="search-input" class="search-input" placeholder="웹앱 이름이나 키워드 검색 (예: 분수, 3D, 영어, 탁구...)" aria-label="웹앱 검색" />
+          <button type="button" id="search-clear" class="search-clear" aria-label="검색어 지우기">✕</button>
+        </div>
+        <button type="submit" class="search-submit-btn">검색</button>
+      </form>
       <div class="filters" role="tablist" aria-label="카테고리 필터">
         <button type="button" class="filter-btn active" data-filter="all">전체 (28)</button>
         <button type="button" class="filter-btn" data-filter="edu">교육용 (24)</button>
@@ -784,6 +808,7 @@
     const sortBtns = document.querySelectorAll('.sort-btn');
     const groups = Array.from(document.querySelectorAll('.group-block'));
     const flatGrid = document.getElementById('flat-grid');
+    const searchForm = document.getElementById('search-form');
     const searchInput = document.getElementById('search-input');
     const searchClear = document.getElementById('search-clear');
     const emptyMsg = document.getElementById('empty-msg');
@@ -871,6 +896,14 @@
 
       emptyMsg.style.display = visibleTotal === 0 ? 'block' : 'none';
     }
+
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      currentQuery = searchInput.value;
+      searchClear.classList.toggle('show', currentQuery.length > 0);
+      renderCatalog();
+      searchInput.blur();
+    });
 
     searchInput.addEventListener('input', () => {
       currentQuery = searchInput.value;
