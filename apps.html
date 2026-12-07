@@ -77,11 +77,44 @@
       font-size: 14px;
       color: rgba(255,255,255,0.9);
     }
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
     .filters {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+    }
+    .sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sort-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .sort-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sort-btn.active {
+      background: #1e293b;
+      color: #fff;
+      border-color: #1e293b;
     }
     .filter-btn {
       border: 1px solid var(--border);
@@ -224,13 +257,22 @@
       <span>모든 웹앱은 <strong>Chrome 브라우저</strong>에 최적화되어 있어요. 화면이 어둡거나 음성이 안 나오면 오른쪽 위 <strong>⋮ → Chrome으로 열기</strong>를 눌러 보세요!</span>
     </div>
 
-    <div class="filters" role="tablist" aria-label="카테고리 필터">
-      <button type="button" class="filter-btn active" data-filter="all">전체 (28)</button>
-      <button type="button" class="filter-btn" data-filter="edu">교육용 (24)</button>
-      <button type="button" class="filter-btn" data-filter="life">생활·모임 (4)</button>
+    <div class="controls-bar">
+      <div class="filters" role="tablist" aria-label="카테고리 필터">
+        <button type="button" class="filter-btn active" data-filter="all">전체 (28)</button>
+        <button type="button" class="filter-btn" data-filter="edu">교육용 (24)</button>
+        <button type="button" class="filter-btn" data-filter="life">생활·모임 (4)</button>
+      </div>
+      <div class="sort-bar" role="group" aria-label="정렬 옵션">
+        <span class="sort-label">정렬</span>
+        <button type="button" class="sort-btn active" data-sort="group">📂 교과·성격별</button>
+        <button type="button" class="sort-btn" data-sort="newest">🆕 최신 개발순</button>
+        <button type="button" class="sort-btn" data-sort="name">🔤 가나다순</button>
+      </div>
     </div>
 
     <main id="app-grid">
+      <div id="flat-grid" class="grid" style="display:none;"></div>
       <!-- 1. 수학 -->
       <section class="group-block" data-cat="edu">
         <h2 class="group-title"><span>📐 수학</span><span class="group-count">5종</span></h2>
@@ -675,16 +717,83 @@
   </div>
 
   <script>
-    const btns = document.querySelectorAll('.filter-btn');
-    const groups = document.querySelectorAll('.group-block');
-    btns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        btns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const filter = btn.dataset.filter;
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const sortBtns = document.querySelectorAll('.sort-btn');
+    const groups = Array.from(document.querySelectorAll('.group-block'));
+    const flatGrid = document.getElementById('flat-grid');
+
+    const devOrderMap = {
+      'cube': 1, 'object': 2, 'hangeul': 3, 'english': 4, 'personality': 5,
+      'shorttrack': 6, 'game': 7, 'work': 8, 'uilsin': 9, 'pickleball': 10,
+      'constellation': 11, 'solar': 12, 'scoreboard': 13, 'recorder': 14,
+      'clock': 15, 'korea-map': 16, 'fraction-rhythm': 17, 'melody-maker': 18,
+      'circuit-lab': 19, 'magnet-lab': 20, 'fraction-scale': 21, 'rc-plane': 22,
+      'shorttrack-3d': 23, 'moon-3d': 24, 'optics-3d': 25, 'earth-3d': 26,
+      'machine-3d': 27, 'blocks-3d': 28
+    };
+
+    const allCards = Array.from(document.querySelectorAll('.group-block .card')).map((card, idx) => {
+      const link = card.querySelector('a.run-btn');
+      let slug = '';
+      if (link) {
+        const m = link.getAttribute('href').match(/mypage\/([^/]+)\//);
+        if (m) slug = m[1];
+      } else {
+        const title = card.querySelector('h2')?.textContent || '';
+        if (title.includes('우일신')) slug = 'uilsin';
+        else if (title.includes('피클볼')) slug = 'pickleball';
+      }
+      const order = devOrderMap[slug] || (100 - idx);
+      card.dataset.order = String(order);
+      card.dataset.title = (card.querySelector('h2')?.textContent || '').trim();
+      return card;
+    });
+
+    let currentFilter = 'all';
+    let currentSort = 'group';
+
+    function renderCatalog() {
+      const matchesFilter = (card) => currentFilter === 'all' || card.dataset.cat === currentFilter;
+
+      if (currentSort === 'group') {
+        flatGrid.style.display = 'none';
+        flatGrid.innerHTML = '';
         groups.forEach(group => {
-          group.style.display = (filter === 'all' || group.dataset.cat === filter) ? 'block' : 'none';
+          const visible = currentFilter === 'all' || group.dataset.cat === currentFilter;
+          group.style.display = visible ? 'block' : 'none';
         });
+      } else {
+        groups.forEach(group => { group.style.display = 'none'; });
+        const filtered = allCards.filter(matchesFilter);
+        filtered.sort((a, b) => {
+          if (currentSort === 'newest') {
+            return Number(b.dataset.order) - Number(a.dataset.order);
+          }
+          return a.dataset.title.localeCompare(b.dataset.title, 'ko');
+        });
+        flatGrid.innerHTML = '';
+        filtered.forEach(card => {
+          flatGrid.appendChild(card.cloneNode(true));
+        });
+        flatGrid.style.display = 'grid';
+      }
+    }
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderCatalog();
+      });
+    });
+
+    sortBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        sortBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSort = btn.dataset.sort;
+        renderCatalog();
       });
     });
   </script>
