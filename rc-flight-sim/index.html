@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#0B1524" />
+<title>RC비행기 조종 체험 시뮬레이터 · 스카이 서퍼 1480mm</title>
+<meta name="description" content="스카이 서퍼 1480mm 푸셔 고익기를 Mode 2 듀얼 스틱으로 직접 조종하는 3D 비행 시뮬레이터. 활주로 이륙·착륙, 고도·속도·자세 HUD, 시점 전환, 비행 모드 프리셋." />
+<style>
+  :root {
+    color-scheme: light only;
+    --navy: #0B1524;
+    --line: #2C4670;
+    --amber: #FBBF24;
+    --amber-soft: #FDE68A;
+    --white: #F7FBFF;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    overflow: hidden; overscroll-behavior: none;
+    background: #0B1524;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+    color: var(--white);
+    user-select: none; -webkit-user-select: none;
+  }
+  #app {
+    height: 100dvh; height: 100svh;
+    display: flex; flex-direction: column;
+    background: radial-gradient(120% 60% at 50% 0%, #16294A 0%, #0B1524 62%);
+  }
+
+  /* ───────── 상단 바 ───────── */
+  .topbar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+    padding: 6px 9px 5px; min-height: 40px;
+    background: linear-gradient(180deg, #172A49 0%, #0E1B31 100%);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; color: #FFFFFF; }
+  .brand u { text-decoration: none; color: #8FB4DC; font-weight: 700; font-size: 9.5px; display: block; margin-top: -1px; letter-spacing: 0; }
+  .mode-switch { margin-left: auto; display: flex; gap: 3px; background: #0A1424; border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .modebtn {
+    border: none; background: transparent; color: #A9C6E6; font-size: 10px; font-weight: 800;
+    padding: 4px 6px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+  }
+  .modebtn.on { background: #FBBF24; color: #20160A; }
+  .modebtn:active { transform: scale(0.96); }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 9px; border: 1px solid var(--line);
+    background: #14243E; color: var(--amber-soft); font-size: 13px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; flex: 0 0 auto;
+  }
+  .icon-btn:active { transform: scale(0.94); background: #1D3352; }
+
+  /* ───────── 3D 무대 ───────── */
+  .stage {
+    flex: 1 1 auto; min-height: 96px; position: relative;
+    margin: 5px 7px 0; border-radius: 14px; overflow: hidden;
+    border: 2px solid #35507E; background: #7DD3FC;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255,255,255,0.25);
+  }
+  #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .stage-top {
+    position: absolute; top: 6px; left: 6px; right: 6px;
+    display: flex; align-items: flex-start; gap: 6px; pointer-events: none;
+  }
+  .status {
+    pointer-events: none;
+    background: rgba(9, 22, 40, 0.62); border: 1px solid rgba(147, 197, 253, 0.45);
+    color: #EAF4FF; font-size: 10px; font-weight: 800; letter-spacing: -0.2px;
+    padding: 4px 8px; border-radius: 999px; max-width: 46%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    backdrop-filter: blur(3px);
+  }
+  .views { margin-left: auto; display: flex; gap: 3px; pointer-events: auto; }
+  .view-btn {
+    border: 1px solid rgba(147, 197, 253, 0.5); background: rgba(9, 22, 40, 0.62);
+    color: #D6E8FF; font-size: 9.5px; font-weight: 800; padding: 4px 6px; border-radius: 8px;
+    cursor: pointer; line-height: 1.1; backdrop-filter: blur(3px);
+  }
+  .view-btn.on { background: #FBBF24; border-color: #FFF3C4; color: #20160A; }
+  .view-btn:active { transform: scale(0.95); }
+
+  .coach {
+    position: absolute; left: 6px; right: 6px; bottom: 7px;
+    background: rgba(9, 22, 40, 0.86); border: 1px solid #FBBF24;
+    color: #FFF7DC; font-size: 10.5px; font-weight: 800; line-height: 1.35;
+    padding: 6px 26px 6px 10px; border-radius: 11px; letter-spacing: -0.2px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35); pointer-events: auto;
+  }
+  .coach.hidden { display: none; }
+  .coach .x {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(255,255,255,0.14);
+    color: #FFF7DC; font-size: 11px; font-weight: 800; cursor: pointer; line-height: 1; padding: 0;
+  }
+  .toast {
+    position: absolute; left: 50%; bottom: 10px; transform: translate(-50%, 8px);
+    background: rgba(9, 22, 40, 0.88); border: 1px solid #FBBF24;
+    color: #FFF7DC; font-size: 11px; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; white-space: nowrap;
+    max-width: 92%; overflow: hidden; text-overflow: ellipsis; z-index: 3;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ───────── 착륙 결과 카드 ───────── */
+  .result {
+    position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center;
+    background: rgba(5, 12, 22, 0.45); padding: 10px;
+  }
+  .result.hidden { display: none; }
+  .result-card {
+    width: 100%; max-width: 300px; background: linear-gradient(180deg, #17301F 0%, #0E1B31 100%);
+    border: 2px solid #22C55E; border-radius: 15px; padding: 11px 11px 10px; text-align: center;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.5);
+  }
+  .result.bad .result-card { background: linear-gradient(180deg, #3A1414 0%, #1A0E0E 100%); border-color: #EF4444; }
+  .result-card h3 { margin: 0 0 3px; font-size: 16px; letter-spacing: -0.6px; color: #FFFFFF; }
+  .result-card p { margin: 0 0 8px; font-size: 10.5px; color: #CFE1F5; font-weight: 700; line-height: 1.45; }
+  .result-card .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .result-card button {
+    border: 1px solid #3E5F92; background: #16263F; color: #DCEAFB; font-size: 10.5px; font-weight: 800;
+    padding: 7px 4px; border-radius: 9px; cursor: pointer;
+  }
+  .result-card button.primary { background: #FBBF24; border-color: #FFF3C4; color: #20160A; }
+  .result-card button.wide { grid-column: 1 / -1; }
+  .result-card button:active { transform: scale(0.97); }
+
+  /* ───────── 계기판 읽기값 ───────── */
+  .readouts {
+    flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    padding: 5px 7px 4px;
+  }
+  .chip {
+    background: linear-gradient(180deg, #142441 0%, #0E1B31 100%);
+    border: 1px solid #2C4670; border-radius: 10px; padding: 3px 2px 4px; text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .chip span { display: block; font-size: 8.5px; color: #8FB4DC; font-weight: 700; letter-spacing: 0.2px; }
+  .chip b {
+    display: block; font-size: 15px; line-height: 1.15; color: var(--amber-soft);
+    font-variant-numeric: tabular-nums; letter-spacing: -0.5px;
+  }
+  .chip b small { font-size: 8.5px; color: #9FC0E0; font-weight: 700; margin-left: 1px; }
+  .chip.warn b { color: #FF8A8A; }
+
+  /* ───────── 프리셋 ───────── */
+  .presets {
+    flex: 0 0 auto; display: flex; gap: 5px; padding: 0 7px 5px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .presets::-webkit-scrollbar { display: none; }
+  .preset {
+    flex: 0 0 auto; border: 1px solid #33507F; background: #14243E; color: #D8E8FA;
+    font-size: 10.5px; font-weight: 800; padding: 5px 8px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .preset.on { background: #FBBF24; border-color: #FFF3C4; color: #20160A; box-shadow: 0 0 0 2px rgba(251,191,36,0.22); }
+  .preset:active { transform: scale(0.96); }
+
+  /* ───────── 조종기 본체 ───────── */
+  .deck {
+    flex: 0 0 auto; padding: 6px 9px calc(7px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #1E3153 0%, #101D33 55%, #0C1626 100%);
+    border-top: 1px solid #33507F;
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .sticks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .stickcol { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+  .stick-label { font-size: 9px; font-weight: 800; color: #A9C6E6; text-align: center; line-height: 1.25; }
+  .stick-label em { font-style: normal; color: #FDE68A; }
+
+  .stickpad {
+    --pad: clamp(94px, 16vh, 126px);
+    position: relative; width: var(--pad); height: var(--pad);
+    border-radius: 50%; touch-action: none; cursor: grab;
+    background: radial-gradient(circle at 50% 42%, #F8FBFF 0%, #DCE7F3 46%, #B6C7DC 100%);
+    border: 3px solid #3E5F92;
+    box-shadow: inset 0 3px 10px rgba(11, 21, 36, 0.28), 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .stickpad::before, .stickpad::after {
+    content: ""; position: absolute; background: rgba(30, 58, 100, 0.28);
+  }
+  .stickpad::before { left: 12%; right: 12%; top: 50%; height: 1.5px; transform: translateY(-50%); }
+  .stickpad::after { top: 12%; bottom: 12%; left: 50%; width: 1.5px; transform: translateX(-50%); }
+  .ring {
+    position: absolute; inset: 12%; border-radius: 50%;
+    border: 1.5px dashed rgba(30, 58, 100, 0.35); pointer-events: none;
+  }
+  .knob {
+    position: absolute; left: 50%; top: 50%;
+    width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 30%, #7CC4FF 0%, #2C74D8 48%, #1B4FA8 100%);
+    border: 3px solid #FDE68A;
+    box-shadow: 0 5px 12px rgba(4, 12, 24, 0.55), inset 0 -3px 6px rgba(0,0,0,0.28);
+    touch-action: none; will-change: transform;
+  }
+  .knob::after {
+    content: ""; position: absolute; inset: 34%; border-radius: 50%;
+    background: rgba(255, 244, 196, 0.9); box-shadow: 0 0 6px rgba(253, 230, 138, 0.9);
+  }
+  .stick-hint { font-size: 8.5px; color: #8FB4DC; font-weight: 700; }
+
+  .thrbar {
+    position: absolute; right: 4px; top: 14%; bottom: 14%; width: 5px;
+    border-radius: 4px; background: rgba(30, 58, 100, 0.18); overflow: hidden;
+  }
+  .thrbar i {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+    background: linear-gradient(0deg, #22C55E, #FBBF24 62%, #EF4444);
+    border-radius: 4px; transition: height .08s linear;
+  }
+
+  .deck-foot {
+    display: grid; grid-template-columns: 1.25fr .9fr .9fr 1.1fr; gap: 5px; margin-top: 7px;
+  }
+  .footbtn {
+    border: 1px solid #33507F; background: #16263F; color: #D8E8FA;
+    font-size: 10px; font-weight: 800; padding: 7px 2px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .footbtn:active { transform: scale(0.97); background: #1D3352; }
+  .footbtn.on { background: #14532D; border-color: #22C55E; color: #DCFCE7; }
+
+  /* ───────── 도움말 ───────── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(6, 14, 26, 0.94);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+    backdrop-filter: blur(4px);
+  }
+  .overlay.hidden { display: none; }
+  .sheet {
+    width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto;
+    background: linear-gradient(180deg, #16294A 0%, #0D1A2E 100%);
+    border: 1px solid #3E5F92; border-radius: 18px; padding: 16px 15px 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6);
+  }
+  .sheet h1 { margin: 4px 0 2px; font-size: 19px; letter-spacing: -0.6px; color: #FFFFFF; text-align: center; }
+  .sheet h1 span { color: #FBBF24; }
+  .sheet .sub { margin: 0 0 10px; text-align: center; font-size: 11px; color: #9FC0E0; font-weight: 700; }
+  .sheet h2 { margin: 13px 0 5px; font-size: 12px; color: #FBBF24; letter-spacing: -0.2px; }
+  .sheet p, .sheet li { font-size: 11.5px; line-height: 1.6; color: #D9E7F7; }
+  .sheet ul { margin: 4px 0; padding-left: 16px; }
+  .sheet li { margin-bottom: 3px; }
+  .sheet li b { color: #FDE68A; }
+  .big-btn {
+    display: block; width: 100%; border: none; border-radius: 13px; padding: 12px 10px;
+    font-size: 13.5px; font-weight: 900; cursor: pointer; margin-top: 8px; letter-spacing: -0.3px;
+    background: linear-gradient(180deg, #FCD34D, #F59E0B); color: #20160A;
+    box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+  }
+  .big-btn.ghost { background: #14243E; color: #D8E8FA; border: 1px solid #3E5F92; box-shadow: none; }
+  .big-btn:active { transform: scale(0.985); }
+  .note {
+    margin-top: 10px; font-size: 10px; color: #8FAFD0; line-height: 1.5;
+    border-top: 1px dashed #2C4670; padding-top: 8px;
+  }
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .stat { background: #0E1B31; border: 1px solid #2C4670; border-radius: 10px; padding: 6px 4px; text-align: center; }
+  .stat span { display: block; font-size: 9px; color: #8FB4DC; font-weight: 700; }
+  .stat b { display: block; font-size: 14px; color: #FDE68A; font-variant-numeric: tabular-nums; }
+  .kbd { display: inline-block; background: #1E3153; border: 1px solid #3E5F92; border-radius: 5px; padding: 0 4px; font-size: 10px; color: #FDE68A; font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">🛩️ RC비행기 조종 시뮬레이터<u>스카이 서퍼 1480mm · 3D 비행 체험</u></div>
+    <div class="mode-switch">
+      <button type="button" class="modebtn on" id="mode-ground">🛫 활주로</button>
+      <button type="button" class="modebtn" id="mode-air">✈️ 공중</button>
+    </div>
+    <button type="button" class="icon-btn" id="btn-help" aria-label="도움말">?</button>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="view" aria-label="3D 비행 뷰"></canvas>
+    <div class="stage-top">
+      <div class="status" id="status">🛬 활주로 대기</div>
+      <div class="views">
+        <button type="button" class="view-btn on" data-view="chase">추적</button>
+        <button type="button" class="view-btn" data-view="cockpit">조종석</button>
+        <button type="button" class="view-btn" data-view="ground">지상</button>
+        <button type="button" class="view-btn" data-view="orbit">궤도</button>
+      </div>
+    </div>
+
+    <div class="coach" id="coach">
+      <span id="coach-text">① 왼쪽 스틱을 위로 올려 스로틀을 100%까지</span>
+      <button type="button" class="x" id="coach-x" aria-label="안내 닫기">✕</button>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <div class="result hidden" id="result">
+      <div class="result-card">
+        <h3 id="r-title">✅ 착륙 성공!</h3>
+        <p id="r-sub">접지 38 km/h · 침하 0.9 m/s</p>
+        <div class="btns">
+          <button type="button" class="primary" id="r-again">🛫 다시 이륙</button>
+          <button type="button" id="r-air">✈️ 공중 비행</button>
+          <button type="button" class="wide" id="r-close">계속 활주하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="readouts">
+    <div class="chip" id="chip-alt"><span>고도</span><b id="val-alt">0<small>m</small></b></div>
+    <div class="chip" id="chip-spd"><span>속도</span><b id="val-spd">0<small>km/h</small></b></div>
+    <div class="chip" id="chip-thr"><span>스로틀</span><b id="val-thr">0<small>%</small></b></div>
+    <div class="chip" id="chip-att"><span>자세 롤/피치</span><b id="val-att">0° / 0°</b></div>
+  </div>
+
+  <div class="presets" id="presets">
+    <button type="button" class="preset" data-preset="cruise">➡️ 수평 순항</button>
+    <button type="button" class="preset" data-preset="left">↰ 좌선회</button>
+    <button type="button" class="preset" data-preset="right">↱ 우선회</button>
+    <button type="button" class="preset" data-preset="climb">⬆️ 상승</button>
+    <button type="button" class="preset" data-preset="descend">⬇️ 하강</button>
+    <button type="button" class="preset" data-preset="level">🎯 수평 복귀</button>
+  </div>
+
+  <div class="deck">
+    <div class="sticks">
+      <div class="stickcol">
+        <div class="stick-label">왼쪽 스틱 · <em>스로틀 ↑↓</em> / 러더 ↔</div>
+        <div class="stickpad" id="stick-left">
+          <div class="ring"></div>
+          <div class="thrbar"><i id="thr-fill"></i></div>
+          <div class="knob" id="knob-left"></div>
+        </div>
+        <div class="stick-hint">← 지상 조향 · 우 →</div>
+      </div>
+      <div class="stickcol">
+        <div class="stick-label">오른쪽 스틱 · <em>당기면 상승</em> / 좌우 기울기</div>
+        <div class="stickpad" id="stick-right">
+          <div class="ring"></div>
+          <div class="knob" id="knob-right"></div>
+        </div>
+        <div class="stick-hint">↑ 밀면 하강 · ↓ 당기면 상승</div>
+      </div>
+    </div>
+    <div class="deck-foot">
+      <button type="button" class="footbtn" id="btn-level">🎯 수평 복귀</button>
+      <button type="button" class="footbtn" id="btn-trim-up">트림 ▲</button>
+      <button type="button" class="footbtn" id="btn-trim-dn">트림 ▼</button>
+      <button type="button" class="footbtn on" id="btn-assist">🧭 안정 ON</button>
+    </div>
+  </div>
+</div>
+
+<!-- 도움말 -->
+<div class="overlay hidden" id="help">
+  <div class="sheet">
+    <h1>조종 <span>도움말</span></h1>
+    <p class="sub">스카이 서퍼 1480mm · 활주로 이륙 &amp; 착륙</p>
+
+    <h2>🛫 이륙 순서</h2>
+    <ul>
+      <li>활주로 시작 지점에서 스로틀 0%로 대기합니다.</li>
+      <li>왼쪽 스틱을 <b>위로 끝까지</b> — 바퀴로 활주로를 따라 가속합니다.</li>
+      <li>지상에서는 <b>왼쪽 스틱 좌우</b>로 앞바퀴 조향(러더)을 합니다.</li>
+      <li><b>36 km/h</b>를 넘으면 오른쪽 스틱을 <b>아래로 당겨</b> 기수를 들면 부드럽게 떠오릅니다.</li>
+    </ul>
+
+    <h2>🛬 착륙 순서</h2>
+    <ul>
+      <li>활주로와 <b>같은 방향</b>으로 접근하며 스로틀을 20~30%로 줄입니다.</li>
+      <li>기수를 살짝 숙여(오른쪽 스틱 ↑) <b>1~2 m/s</b>씩 천천히 내려옵니다.</li>
+      <li>지면 3~4 m에서 살짝 당겨 <b>플레어</b>(기수 들기)하고, 바퀴가 닿으면 스로틀 0%로 감속합니다.</li>
+      <li>활주로 안에서 수평·완만한 접지면 <b>착륙 성공</b>, 너무 가파르거나 기울어 닿으면 <b>경착륙</b>입니다.</li>
+    </ul>
+
+    <h2>🎮 스틱 (Mode 2)</h2>
+    <ul>
+      <li><b>왼쪽 ↑↓</b> 스로틀(추력) · 손을 떼도 그 자리에 머뭅니다.</li>
+      <li><b>왼쪽 ↔</b> 러더 · 지상 조향과 방향 미세 조정.</li>
+      <li><b>오른쪽 ↓</b> 당기면 기수 상승 · <b>↑</b> 밀면 하강.</li>
+      <li><b>오른쪽 ↔</b> 에일러론 · 오른쪽으로 밀면 오른쪽으로 기울며 선회.</li>
+      <li>스틱을 놓으면 중립으로 돌아오고, 안정 모드가 은행을 서서히 풀어 줍니다.</li>
+    </ul>
+
+    <h2>✈️ 비행 모드 프리셋</h2>
+    <ul>
+      <li><b>수평 순항</b> — 수평을 잡고 순항 속도(60%)로 비행.</li>
+      <li><b>좌선회 / 우선회</b> — 약 28° 기울어 실제로 큰 원을 그리며 돕니다(원궤도 선회).</li>
+      <li><b>상승 / 하강</b> — 기수 각도와 스로틀을 함께 맞춥니다.</li>
+      <li><b>수평 복귀</b> — 자세를 즉시 수평으로. 스틱을 잡으면 프리셋은 해제됩니다.</li>
+    </ul>
+
+    <h2>👁 시점</h2>
+    <ul>
+      <li><b>추적</b> 기체 뒤에서 따라가기 · <b>조종석</b> 1인칭 · <b>지상</b> 활주로 옆 관찰자(자동 줌) · <b>궤도</b> 기체 주위 전시.</li>
+    </ul>
+
+    <h2>💡 활주로 표시 읽기</h2>
+    <ul>
+      <li>활주로 양 끝의 <b>흰 줄무늬(피아노 건반)</b>는 임계 표시, 중앙 파선은 중심선입니다.</li>
+      <li>중심선 앞쪽 <b>굵은 두 줄</b>은 착지 목표점, 그 뒤 짧은 막대는 접지 구역입니다.</li>
+      <li>활주로 옆 <b>빨강·흰색 4개 등(PAPI)</b>은 접근 각도 안내입니다. 흰색이 많으면 높고, 빨강이 많으면 낮습니다.</li>
+    </ul>
+
+    <h2>⌨️ 키보드 (PC)</h2>
+    <p><span class="kbd">←</span><span class="kbd">→</span> 에일러론 · <span class="kbd">↑</span><span class="kbd">↓</span> 엘리베이터 · <span class="kbd">W</span><span class="kbd">S</span> 스로틀 · <span class="kbd">A</span><span class="kbd">D</span> 러더 · <span class="kbd">1</span>~<span class="kbd">4</span> 시점 · <span class="kbd">Space</span> 수평 복귀 · <span class="kbd">R</span> 재시작</p>
+
+    <h2>📊 이번 비행 기록</h2>
+    <div class="stat-row">
+      <div class="stat"><span>비행 시간</span><b id="stat-time">0:00</b></div>
+      <div class="stat"><span>최고 고도</span><b id="stat-alt">0 m</b></div>
+      <div class="stat"><span>최고 속도</span><b id="stat-spd">0 km/h</b></div>
+    </div>
+
+    <button type="button" class="big-btn" id="btn-help-close">닫고 계속 조종하기</button>
+    <button type="button" class="big-btn ghost" id="btn-restart">🛫 활주로에서 처음부터</button>
+    <div class="note">안드로이드 인앱 브라우저에서 화면 색이 반전돼 보이면 오른쪽 위 ⋮ → <b>Chrome으로 열기</b>를 눌러 주세요. 양력·추력·항력·중력을 단순화한 체험용 모델입니다.</div>
+  </div>
+</div>
+
+<div id="errlog" style="display:none"></div>
+<script>
+  window.addEventListener('error', function (e) {
+    var d = document.getElementById('errlog');
+    if (d) d.textContent += '[ERR] ' + (e.message || e.type) + ' @' + (e.lineno || '?') + '\n';
+  });
+</script>
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     0. 기초 도구
+     ========================================================= */
+  var $ = function (id) { return document.getElementById(id); };
+  var clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
+  var TAU = Math.PI * 2;
+  var DEG = 180 / Math.PI;
+
+  function normAngle(a) { a = a % TAU; if (a > Math.PI) a -= TAU; if (a < -Math.PI) a += TAU; return a; }
+  function v3(x, y, z) { return { x: x || 0, y: y || 0, z: z || 0 }; }
+  function vadd(a, b) { return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }; }
+  function vsub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+  function vmul(a, s) { return { x: a.x * s, y: a.y * s, z: a.z * s }; }
+  function vdot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+  function vcross(a, b) {
+    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+  }
+  function vnorm(a) { var l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; }
+
+  var rgbCache = {};
+  function hexRgb(hex) {
+    if (rgbCache[hex]) return rgbCache[hex];
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var v = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    rgbCache[hex] = v; return v;
+  }
+  function faceColor(rgb, shade, fog) {
+    var f = clamp(fog || 0, 0, 1);
+    var r = rgb[0] * shade, g = rgb[1] * shade, b = rgb[2] * shade;
+    r = r + (208 - r) * f; g = g + (234 - g) * f; b = b + (250 - b) * f;
+    return 'rgb(' + Math.round(clamp(r, 0, 255)) + ',' + Math.round(clamp(g, 0, 255)) + ',' + Math.round(clamp(b, 0, 255)) + ')';
+  }
+
+  /* =========================================================
+     1. 캔버스 · 카메라
+     ========================================================= */
+  var stage = $('stage');
+  var canvas = $('view');
+  var ctx = canvas.getContext('2d');
+  var W = 320, H = 240, DPR = 1;
+  var NEAR = 0.22;
+  var FOV = 62 * Math.PI / 180;
+
+  var cam = {
+    pos: v3(0, 152, 8), yaw: 0, pitch: -0.06, roll: 0,
+    focal: 300, r: v3(1, 0, 0), u: v3(0, 1, 0), f: v3(0, 0, -1)
+  };
+
+  function resize() {
+    var rect = stage.getBoundingClientRect();
+    var w = Math.max(1, rect.width), h = Math.max(1, rect.height);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * DPR);
+    canvas.height = Math.round(h * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    W = w; H = h;
+    cam.focal = (H / 2) / Math.tan(FOV / 2);
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(stage);
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 220); });
+
+  function camBasis() {
+    var cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    var cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    var cr = Math.cos(cam.roll), sr = Math.sin(cam.roll);
+    var f = v3(sy * cp, sp, -cy * cp);
+    var r0 = v3(cy, 0, sy);
+    var u0 = vcross(r0, f);
+    cam.f = f;
+    cam.r = vsub(vmul(r0, cr), vmul(u0, sr));
+    cam.u = vadd(vmul(u0, cr), vmul(r0, sr));
+  }
+
+  function toCam(p) {
+    var d = vsub(p, cam.pos);
+    return { x: vdot(d, cam.r), y: vdot(d, cam.u), z: vdot(d, cam.f) };
+  }
+  function project(c) {
+    var s = cam.focal / c.z;
+    return { x: W * 0.5 + c.x * s, y: H * 0.5 - c.y * s };
+  }
+  function clipNear(pts) {
+    var out = [], i, n = pts.length;
+    for (i = 0; i < n; i++) {
+      var a = pts[i], b = pts[(i + 1) % n];
+      var ain = a.z >= NEAR, bin = b.z >= NEAR;
+      if (ain) out.push(a);
+      if (ain !== bin) {
+        var t = (NEAR - a.z) / (b.z - a.z);
+        out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR });
+      }
+    }
+    return out;
+  }
+
+  /* =========================================================
+     2. 기체 모델 (로컬 좌표: +x 오른날개, +y 위, +z 기수)
+     ========================================================= */
+  var COL = {
+    body: '#EDF2F9', wing: '#F6FAFF', red: '#E03B3B', blue: '#2C63D6',
+    canopy: '#132132', gear: '#1B2430', spinner: '#F59E0B',
+    ail: '#FB8C3B', ele: '#3B82F6', rud: '#22C55E', prop: '#243044'
+  };
+  var GROUND_Y = 0.10; // 바퀴가 땅에 닿는 모델 중심 높이
+
+  function rotEuler(p, r) {
+    var x = p[0], y = p[1], z = p[2], c, s, t;
+    if (r.x) { c = Math.cos(r.x); s = Math.sin(r.x); t = y * c - z * s; z = y * s + z * c; y = t; }
+    if (r.y) { c = Math.cos(r.y); s = Math.sin(r.y); t = x * c + z * s; z = -x * s + z * c; x = t; }
+    if (r.z) { c = Math.cos(r.z); s = Math.sin(r.z); t = x * c - y * s; y = x * s + y * c; x = t; }
+    return [x, y, z];
+  }
+
+  var staticFaces = [];
+  function addBox(list, cx, cy, cz, sx, sy, sz, color, rot) {
+    var hx = sx / 2, hy = sy / 2, hz = sz / 2;
+    var base = [
+      [-hx, -hy, -hz], [hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz],
+      [-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]
+    ];
+    var p = base.map(function (q) {
+      var t = rot ? rotEuler(q, rot) : q;
+      return [t[0] + cx, t[1] + cy, t[2] + cz];
+    });
+    list.push({ v: [p[4], p[5], p[6], p[7]], color: color });
+    list.push({ v: [p[1], p[0], p[3], p[2]], color: color });
+    list.push({ v: [p[5], p[1], p[2], p[6]], color: color });
+    list.push({ v: [p[0], p[4], p[7], p[3]], color: color });
+    list.push({ v: [p[7], p[6], p[2], p[3]], color: color });
+    list.push({ v: [p[0], p[1], p[5], p[4]], color: color });
+  }
+
+  (function buildPlane() {
+    var F = staticFaces;
+    addBox(F, 0, 0, 0.02, 0.105, 0.115, 0.72, COL.body);
+    addBox(F, 0, 0.005, 0.41, 0.086, 0.092, 0.15, COL.body);
+    addBox(F, 0, 0.02, 0.485, 0.055, 0.055, 0.035, COL.spinner);
+    addBox(F, 0, 0.078, 0.10, 0.092, 0.062, 0.34, COL.canopy);
+    addBox(F, 0, 0.02, -0.52, 0.05, 0.058, 0.36, COL.body);
+    addBox(F, 0, 0.20, -0.02, 0.92, 0.032, 0.30, COL.wing);
+    addBox(F, -0.60, 0.222, -0.01, 0.32, 0.028, 0.27, COL.red, { z: -0.16 });
+    addBox(F, 0.60, 0.222, -0.01, 0.32, 0.028, 0.27, COL.blue, { z: 0.16 });
+    addBox(F, 0, 0.243, -0.17, 0.058, 0.10, 0.13, COL.body);
+    addBox(F, 0, 0.298, -0.235, 0.05, 0.05, 0.075, COL.gear);
+    addBox(F, 0, 0.058, -0.73, 0.44, 0.021, 0.15, COL.wing);
+    addBox(F, 0, 0.158, -0.735, 0.022, 0.20, 0.15, COL.wing);
+    addBox(F, -0.072, -0.082, 0.06, 0.034, 0.034, 0.034, COL.gear);
+    addBox(F, 0.072, -0.082, 0.06, 0.034, 0.034, 0.034, COL.gear);
+    addBox(F, 0, -0.012, -0.80, 0.022, 0.022, 0.022, COL.gear);
+  })();
+
+  function aileronQuad(side, angle) {
+    var y = 0.198, zH = -0.165, c = 0.075;
+    var x1 = side * 0.23, x2 = side * 0.655;
+    var dy = c * Math.sin(angle), dz = -c * Math.cos(angle);
+    return [[x1, y, zH], [x2, y, zH], [x2, y + dy, zH + dz], [x1, y + dy, zH + dz]];
+  }
+  function elevatorQuad(angle) {
+    var y = 0.058, zH = -0.80, c = 0.085;
+    var dy = c * Math.sin(angle), dz = -c * Math.cos(angle);
+    return [[-0.205, y, zH], [0.205, y, zH], [0.205, y + dy, zH + dz], [-0.205, y + dy, zH + dz]];
+  }
+  function rudderQuad(angle) {
+    var x = 0, zH = -0.80, c = 0.085, y1 = 0.06, y2 = 0.252;
+    var dx = -c * Math.sin(angle), dz = -c * Math.cos(angle);
+    return [[x, y1, zH], [x, y2, zH], [x + dx, y2, zH + dz], [x + dx, y1, zH + dz]];
+  }
+
+  /* =========================================================
+     3. 비행 상태 · 물리
+     ========================================================= */
+  var MAXT = 6.4, DRAGK = 0.0126, STALLV = 8.6, VLIFT = 10.2;
+  var RWY = { halfW: 14, halfL: 210 };
+
+  var st = {
+    pos: v3(0, 0, 180), yaw: 0, pitch: 0, roll: 0, v: 0,
+    thr: 0, ail: 0, ele: 0, rud: 0, trim: 0,
+    onGround: true, vy: 0, airTime: 0, maxAlt: 0, maxSpd: 0
+  };
+  var assist = true;
+  var propAngle = 0;
+  var ap = { on: false, id: null };
+
+  var PRESETS = {
+    cruise:  { roll: 0,    pitch: 0.02, thr: 0.60 },
+    left:    { roll: -0.50, pitch: 0.03, thr: 0.62 },
+    right:   { roll: 0.50, pitch: 0.03, thr: 0.62 },
+    climb:   { roll: 0,    pitch: 0.26, thr: 0.95 },
+    descend: { roll: 0,    pitch: -0.19, thr: 0.30 },
+    level:   { roll: 0,    pitch: 0,    thr: null }
+  };
+
+  var started = false;
+  var startMode = 'ground';
+
+  /* ── 모드 시작 / 리셋 ── */
+  function resetFlight(mode) {
+    startMode = mode;
+    st.yaw = 0; st.pitch = 0; st.roll = 0;
+    st.ail = 0; st.ele = 0; st.rud = 0; st.trim = 0;
+    st.vy = 0; st.airTime = 0;
+    ap.on = false; ap.id = null; setPresetActive(null);
+    $('result').classList.add('hidden');
+    if (mode === 'ground') {
+      st.pos = v3(0, 0, 180); st.v = 0; st.thr = 0; st.onGround = true;
+      toast('🛫 활주로 이륙 대기 — 스로틀을 올려 보세요');
+    } else {
+      st.pos = v3(0, 150, 120); st.v = 16; st.thr = 0.55; st.onGround = false;
+      toast('✈️ 공중 비행 — 오른쪽 스틱으로 자세를 잡아 보세요');
+    }
+    st.maxAlt = st.pos.y; st.maxSpd = st.v * 3.6;
+    $('mode-ground').classList.toggle('on', mode === 'ground');
+    $('mode-air').classList.toggle('on', mode === 'air');
+    updateStickVisual(true);
+    updateReadouts(true);
+  }
+
+  /* ── 오토파일럿 ── */
+  function autopilot(dt) {
+    var tgt = PRESETS[ap.id];
+    st.ail = clamp((tgt.roll - normAngle(st.roll)) * 2.0, -1, 1);
+    st.ele = clamp(-(tgt.pitch - st.pitch) * 2.4, -1, 1);
+    if (tgt.thr === null) {
+      if (st.thr < 0.35) st.thr = Math.min(0.35, st.thr + 0.8 * dt);
+    } else {
+      st.thr += clamp(tgt.thr - st.thr, -0.85 * dt, 0.85 * dt);
+    }
+    updateStickVisual();
+  }
+
+  /* ── 공중 물리 ── */
+  function updateAir(dt) {
+    // 롤
+    var rollRate = st.ail * 2.35;
+    if (assist && Math.abs(st.ail) < 0.06) rollRate += -normAngle(st.roll) * 1.15;
+    st.roll += rollRate * dt;
+
+    // 피치 (ele < 0 = 스틱 당김 = 기수 상승)
+    var pitchRate = -st.ele * 0.92 + st.trim * 0.30;
+    if (assist && Math.abs(st.ele) < 0.06) {
+      var cur = normAngle(st.pitch);
+      if (Math.abs(cur) < 0.9) pitchRate += -cur * 0.16;
+    }
+    if (st.v < STALLV) pitchRate -= (STALLV - st.v) * 0.30;
+    st.pitch += pitchRate * dt;
+    st.pitch = clamp(st.pitch, -1.30, 1.30);
+
+    // 속도
+    var thrust = st.thr * MAXT;
+    var drag = DRAGK * st.v * st.v;
+    var dv = thrust - drag - 9.81 * Math.sin(st.pitch) * 0.42 - Math.abs(Math.sin(st.roll)) * 0.75;
+    st.v = clamp(st.v + dv * dt, 0, 38);
+
+    // 선회
+    var bank = clamp(st.roll, -1.2, 1.2);
+    var yawRate = 9.81 * Math.tan(bank) / Math.max(st.v, 6.5) * 0.92 + st.rud * 0.42;
+    st.yaw += yawRate * dt;
+
+    // 위치
+    var cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    var fwd = v3(Math.sin(st.yaw) * cp, sp, -Math.cos(st.yaw) * cp);
+    var vy = st.v * sp;
+    if (st.v < STALLV) vy -= (STALLV - st.v) * 1.1;
+    st.vy = vy;
+
+    st.pos = v3(st.pos.x + fwd.x * st.v * dt, st.pos.y + vy * dt, st.pos.z + fwd.z * st.v * dt);
+
+    if (st.pos.y <= 0) {
+      st.pos.y = 0;
+      handleTouchdown(-vy);
+    }
+    propAngle += (0.6 + st.thr * 52) * dt;
+  }
+
+  /* ── 지상 물리 (활주·조향) ── */
+  function updateGround(dt) {
+    st.pos.y = 0;
+    var thrust = st.thr * MAXT * 0.94;
+    var drag = DRAGK * st.v * st.v;
+    var rolling = 0.55 + 0.012 * st.v * st.v;
+    var brake = st.thr < 0.04 ? 1.7 + 0.02 * st.v * st.v : 0;
+    st.v = clamp(st.v + (thrust - drag - rolling - brake) * dt, 0, 40);
+    if (st.v < 0.04 && st.thr < 0.04) st.v = 0;
+
+    // 지상 조향 (러더 = 앞바퀴)
+    var steerAuth = clamp(1.2 - st.v / 32, 0.32, 1.2);
+    st.yaw += st.rud * steerAuth * Math.min(1, st.v / 4) * 1.05 * dt;
+
+    // 기수 들기 (속도가 붙어야 엘리베이터가 듣는다)
+    var eleAuth = clamp(st.v / 9, 0, 1);
+    st.pitch += (-st.ele * 0.34 * eleAuth + st.trim * 0.10) * dt;
+    st.pitch = clamp(st.pitch, 0, 0.26);
+    st.roll *= (1 - Math.min(1, 8 * dt));
+
+    // 이륙
+    if (st.v > VLIFT && st.pitch > 0.07) {
+      st.onGround = false;
+      st.pos.y = 0.25;
+      st.vy = st.v * Math.sin(st.pitch);
+      toast('🛫 이륙 성공! 고도를 올려 보세요');
+      if (navigator.vibrate) navigator.vibrate([15, 40, 20]);
+    }
+    propAngle += (0.6 + st.thr * 52) * dt;
+  }
+
+  /* ── 접지 판정 ── */
+  function handleTouchdown(sink) {
+    var onRwy = Math.abs(st.pos.x) < RWY.halfW && Math.abs(st.pos.z) < RWY.halfL;
+    var hdgErr = Math.min(Math.abs(normAngle(st.yaw)), Math.abs(normAngle(st.yaw - Math.PI)));
+    var bank = Math.abs(normAngle(st.roll));
+    var spd = st.v * 3.6;
+
+    st.onGround = true;
+    st.roll = 0;
+    st.pitch = clamp(st.pitch, 0, 0.10);
+
+    var ok = onRwy && sink < 3.3 && bank < 0.26 && hdgErr < 0.42 && st.v > 5;
+    var bad = sink > 5.2 || bank > 0.55 || (!onRwy && sink > 3.0);
+
+    if (ok) {
+      showResult('ok', spd, sink, hdgErr);
+      toast('✅ 착륙 성공!');
+      if (navigator.vibrate) navigator.vibrate(30);
+    } else if (bad) {
+      st.v *= 0.25;
+      showResult('bad', spd, sink, hdgErr);
+      toast('💥 경착륙! 다시 도전해 보세요');
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    } else if (onRwy) {
+      toast('🛬 접지 — 스로틀을 줄여 감속하세요');
+    } else {
+      toast('🌾 들판 착륙 — 활주로로 돌아가 볼까요?');
+    }
+  }
+
+  function showResult(kind, spd, sink, hdgErr) {
+    var panel = $('result');
+    panel.classList.remove('hidden');
+    panel.classList.toggle('bad', kind === 'bad');
+    if (kind === 'ok') {
+      $('r-title').textContent = '✅ 착륙 성공!';
+      $('r-sub').innerHTML = '접지 ' + Math.round(spd) + ' km/h · 침하 ' + sink.toFixed(1) + ' m/s<br>활주로 정렬 ' + Math.round(hdgErr * DEG) + '° · 아주 좋아요!';
+    } else {
+      $('r-title').textContent = '💥 경착륙!';
+      $('r-sub').innerHTML = '접지 ' + Math.round(spd) + ' km/h · 침하 ' + sink.toFixed(1) + ' m/s<br>침하는 3 m/s 이하, 수평을 유지해 보세요.';
+    }
+  }
+
+  /* ── 프레임 갱신 ── */
+  function updateFlight(dt) {
+    if (ap.on) autopilot(dt);
+    if (st.onGround) updateGround(dt); else updateAir(dt);
+    if (st.v > 1) st.airTime += dt;
+    if (st.pos.y > st.maxAlt) st.maxAlt = st.pos.y;
+    if (st.v * 3.6 > st.maxSpd) st.maxSpd = st.v * 3.6;
+  }
+
+  /* =========================================================
+     4. 카메라
+     ========================================================= */
+  var camSmooth = { yaw: 0, pitch: 0, roll: 0 };
+  var viewMode = 'chase';
+  var orbitAngle = 0;
+
+  function aim(from, target, roll) {
+    var d = vsub(target, from);
+    cam.pos = from;
+    cam.yaw = Math.atan2(d.x, -d.z);
+    cam.pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    cam.roll = roll || 0;
+  }
+
+  function updateCamera(dt) {
+    var k = 1 - Math.exp(-6.5 * dt);
+    if (viewMode === 'chase') {
+      camSmooth.yaw += normAngle(st.yaw - camSmooth.yaw) * k;
+      camSmooth.pitch += (st.pitch - camSmooth.pitch) * k;
+      camSmooth.roll += (normAngle(st.roll) - camSmooth.roll) * k;
+
+      var cy = Math.cos(camSmooth.yaw), sy = Math.sin(camSmooth.yaw);
+      var sp = Math.sin(clamp(camSmooth.pitch, -1.0, 1.0)), cp = Math.cos(clamp(camSmooth.pitch, -1.0, 1.0));
+      var f = v3(sy * cp, sp, -cy * cp);
+      var r0 = v3(cy, 0, sy);
+      var u0 = vcross(r0, f);
+      var cr = Math.cos(camSmooth.roll * 0.85), sr = Math.sin(camSmooth.roll * 0.85);
+      var up = vadd(vmul(u0, cr), vmul(r0, sr));
+
+      var dist = st.onGround ? 6.2 : 4.9;
+      var p = vadd(vadd(st.pos, vmul(f, -dist)), vmul(up, dist * (st.onGround ? 0.35 : 0.27)));
+      if (p.y < 0.75) p.y = 0.75;
+      cam.pos = p;
+      cam.yaw = camSmooth.yaw;
+      cam.pitch = clamp(camSmooth.pitch, -0.95, 0.95);
+      cam.roll = camSmooth.roll * 0.9;
+      cam.focal = (H / 2) / Math.tan(FOV / 2);
+    } else if (viewMode === 'cockpit') {
+      var b = planeBasis();
+      cam.pos = vadd(vadd(st.pos, v3(0, GROUND_Y, 0)), vadd(vmul(b.Y, 0.135), vmul(b.Z, 0.20)));
+      cam.yaw = st.yaw; cam.pitch = st.pitch; cam.roll = normAngle(st.roll);
+      cam.focal = (H / 2) / Math.tan((74 * Math.PI / 180) / 2);
+    } else if (viewMode === 'ground') {
+      var g = v3(24, 3.4, 250);
+      var dist2 = Math.hypot(st.pos.x - g.x, st.pos.y - g.y, st.pos.z - g.z);
+      aim(g, st.pos, 0);
+      cam.focal = (H / 2) / Math.tan(FOV / 2) * clamp(34 / Math.max(dist2, 12), 0.7, 4.5);
+    } else {
+      orbitAngle += dt * 0.42;
+      var op = v3(st.pos.x + Math.sin(orbitAngle) * 5.6, st.pos.y + 1.9, st.pos.z + Math.cos(orbitAngle) * 5.6);
+      if (op.y < 0.9) op.y = 0.9;
+      aim(op, st.pos, 0);
+      cam.focal = (H / 2) / Math.tan(FOV / 2);
+    }
+    camBasis();
+  }
+
+  /* =========================================================
+     5. 월드 (들판·활주로·나무·구름·산)
+     ========================================================= */
+  function hash(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
+
+  var TILES = [];
+  (function () {
+    var S = 420;
+    for (var i = -3; i < 3; i++) {
+      for (var j = -3; j < 3; j++) {
+        var h = hash(i * 31.7 + j * 7.3);
+        TILES.push({
+          x0: i * S, x1: (i + 1) * S, z0: j * S, z1: (j + 1) * S,
+          color: h < 0.27 ? '#8CC96F' : (h < 0.55 ? '#7CBB62' : (h < 0.78 ? '#A6CE72' : '#93C77A'))
+        });
+      }
+    }
+    // 활주로가 놓이는 띠는 잔디를 조금 밝게
+    TILES.push({ x0: -200, x1: 200, z0: -420, z1: 420, color: '#9ED27F' });
+  })();
+
+  var TREES = [];
+  (function () {
+    for (var i = 0; i < 110; i++) {
+      var a = hash(i * 3.13) * TAU;
+      var r = 70 + hash(i * 7.71) * 560;
+      var x = Math.sin(a) * r, z = Math.cos(a) * r;
+      if (Math.abs(x) < 52 && Math.abs(z) < 320) continue;
+      TREES.push({ x: x, z: z, h: 7 + hash(i * 1.71) * 7 });
+    }
+  })();
+
+  var CLOUDS = [];
+  (function () {
+    for (var i = 0; i < 18; i++) {
+      var a = hash(i * 5.3) * TAU;
+      var r = 90 + hash(i * 9.1) * 900;
+      CLOUDS.push({
+        x: Math.sin(a) * r, y: 175 + hash(i * 4.7) * 150, z: Math.cos(a) * r,
+        s: 16 + hash(i * 8.9) * 26, n: 3 + (i % 2)
+      });
+    }
+  })();
+
+  var MOUNTAINS = [];
+  (function () {
+    for (var i = 0; i < 16; i++) {
+      var a = (i / 16) * TAU + hash(i) * 0.2;
+      var r = 1350 + hash(i * 3.7) * 260;
+      MOUNTAINS.push({
+        x: Math.sin(a) * r, z: Math.cos(a) * r,
+        h: 110 + hash(i * 6.1) * 190, w: 620 + hash(i * 2.9) * 420
+      });
+    }
+  })();
+
+  var items = [];
+  var LIGHT = vnorm(v3(0.42, 0.86, 0.30));
+
+  function pushQuad(pts3, colorFn, alpha, layer) {
+    var cp = pts3.map(toCam);
+    if (cp[0].z < NEAR && cp[1].z < NEAR && cp[2].z < NEAR && cp[3].z < NEAR) return;
+    var cl = clipNear(cp);
+    if (cl.length < 3) return;
+    var depth = 0, i;
+    for (i = 0; i < cl.length; i++) depth += cl[i].z;
+    depth /= cl.length;
+    var sp = cl.map(project);
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (i = 0; i < sp.length; i++) {
+      if (sp[i].x < minX) minX = sp[i].x;
+      if (sp[i].x > maxX) maxX = sp[i].x;
+      if (sp[i].y < minY) minY = sp[i].y;
+      if (sp[i].y > maxY) maxY = sp[i].y;
+    }
+    if (maxX < -20 || minX > W + 20 || maxY < -20 || minY > H + 20) return;
+    items.push({ d: depth, L: layer || 0, type: 'poly', p: sp, a: alpha === undefined ? 1 : alpha, fill: colorFn(depth) });
+  }
+  function fogAt(dist) { return clamp((dist - 170) / 1500, 0, 0.94); }
+
+  var C_ASPHALT = hexRgb('#6E7787');
+  var C_WHITE = hexRgb('#F8FAFC');
+  var C_AMBER = hexRgb('#FBBF24');
+
+  function flatQuad(x1, z1, x2, z2, y, rgb, alpha, layer) {
+    pushQuad(
+      [v3(x1, y, z1), v3(x2, y, z1), v3(x2, y, z2), v3(x1, y, z2)],
+      function (d) { return faceColor(rgb, 1, fogAt(d)); },
+      alpha, layer
+    );
+  }
+
+  function drawGround() {
+    var p = st.pos, i;
+    for (i = 0; i < TILES.length; i++) {
+      var t = TILES[i];
+      var cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2;
+      var far = Math.hypot(cx - p.x, cz - p.z);
+      if (far > 2100) continue;
+      var fg = fogAt(far);
+      var rgb = hexRgb(t.color);
+      pushQuad([v3(t.x0, 0, t.z0), v3(t.x1, 0, t.z0), v3(t.x1, 0, t.z1), v3(t.x0, 0, t.z1)],
+        (function (rgb2, fg2) { return function () { return faceColor(rgb2, 1, fg2); }; })(rgb, fg), 1, 0);
+    }
+
+    // ── 활주로 본체 (지면 타일 뒤에 그려지도록 레이어 1) ──
+    flatQuad(-RWY.halfW, RWY.halfL + 0.6, RWY.halfW, -RWY.halfL - 0.6, 0.05, C_ASPHALT, 1, 1);
+    // ── 활주로 표시 (레이어 2) ──
+    // 가장자리선
+    flatQuad(-13.1, RWY.halfL, -12.2, -RWY.halfL, 0.08, C_WHITE, 0.75, 2);
+    flatQuad(12.2, RWY.halfL, 13.1, -RWY.halfL, 0.08, C_WHITE, 0.75, 2);
+    // 중앙 파선 (30m 선 / 20m 간격)
+    for (var z = RWY.halfL - 20; z > -RWY.halfL + 20; z -= 50) {
+      flatQuad(-0.55, z, 0.55, z - 30, 0.09, C_WHITE, 0.95, 2);
+    }
+    // 양 끝 임계 표시 (피아노 건반)
+    for (var e = 0; e < 2; e++) {
+      var sign = e === 0 ? 1 : -1;
+      var zA = sign * (RWY.halfL - 4);
+      for (var b = 0; b < 5; b++) {
+        flatQuad(-2.0 - b * 2.9 - 1.7, zA, -2.0 - b * 2.9, zA - sign * 22, 0.1, C_WHITE, 0.92, 2);
+        flatQuad(2.0 + b * 2.9, zA, 2.0 + b * 2.9 + 1.7, zA - sign * 22, 0.1, C_WHITE, 0.92, 2);
+      }
+    }
+    // 착지 목표점(굵은 두 줄) + 접지 구역 막대 (기수 방향 -Z)
+    var tz = [RWY.halfL - 60, RWY.halfL - 110, RWY.halfL - 160];
+    for (var m = 0; m < 3; m++) {
+      var zc = tz[m];
+      var len = m === 0 ? 12 : 7;
+      flatQuad(-9.5, zc, -3.4, zc - len, 0.1, C_WHITE, 0.85, 2);
+      flatQuad(3.4, zc, 9.5, zc - len, 0.1, C_WHITE, 0.85, 2);
+    }
+    for (var m2 = 0; m2 < 3; m2++) {
+      var zc2 = -RWY.halfL + 60 + m2 * 50;
+      flatQuad(-9.5, zc2, -3.4, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 2);
+      flatQuad(3.4, zc2, 9.5, zc2 + (m2 === 0 ? 12 : 7), 0.1, C_WHITE, 0.85, 2);
+    }
+    // 접근 유도등 (활주로 연장선)
+    for (var ac = 0; ac < 6; ac++) {
+      flatQuad(-1.0, RWY.halfL + 12 + ac * 16, 1.0, RWY.halfL + 12 + ac * 16 - 7, 0.12, C_AMBER, 0.85, 2);
+    }
+    // 격자 (속도감)
+    var gc = hexRgb('#2E7D46');
+    var span = 720, step = 120;
+    for (var gx = -span; gx <= span; gx += step) {
+      flatQuad(gx - 1.2, -span + p.z, gx + 1.2, span + p.z, 0.04, gc, 0.18, 0);
+    }
+    for (var gz = -span; gz <= span; gz += step) {
+      flatQuad(-span + p.x, gz - 1.2, span + p.x, gz + 1.2, 0.04, gc, 0.18, 0);
+    }
+  }
+
+  function drawSky() {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#1E78C4');
+    g.addColorStop(0.45, '#5BAEE0');
+    g.addColorStop(1, '#CFE9FA');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    var sunDir = vnorm(v3(0.55, 0.62, -0.55));
+    var sc = toCam(vadd(cam.pos, vmul(sunDir, 900)));
+    if (sc.z > 1) {
+      var s = project(sc);
+      var rg = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, Math.min(W, H) * 0.6);
+      rg.addColorStop(0, 'rgba(255,252,225,0.95)');
+      rg.addColorStop(0.12, 'rgba(255,246,200,0.45)');
+      rg.addColorStop(1, 'rgba(255,246,200,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function addMountains() {
+    for (var i = 0; i < MOUNTAINS.length; i++) {
+      var m = MOUNTAINS[i];
+      var cb = toCam(v3(m.x, 0, m.z)), ca = toCam(v3(m.x, m.h, m.z));
+      if (cb.z < 30 || ca.z < 30) continue;
+      var pb = project(cb), pa = project(ca);
+      var wpx = Math.abs(pa.y - pb.y) * (m.w / Math.max(m.h, 1)) * 0.5;
+      if (wpx < 1) continue;
+      var fog = fogAt(Math.hypot(m.x - st.pos.x, m.z - st.pos.z));
+      items.push({
+        d: cb.z, L: 3, type: 'mount', pb: pb, pa: pa, w: wpx,
+        fill: faceColor(hexRgb('#7FA7C4'), 1, Math.max(fog, 0.72))
+      });
+    }
+  }
+
+  function addTrees() {
+    for (var i = 0; i < TREES.length; i++) {
+      var t = TREES[i];
+      var cb = toCam(v3(t.x, 0, t.z));
+      var ca = toCam(v3(t.x, t.h, t.z));
+      if (cb.z < NEAR + 2 || cb.z > 1300) continue;
+      var pb = project(cb), pa = project(ca);
+      var hh = Math.abs(pb.y - pa.y);
+      if (hh < 0.6) continue;
+      if (pb.x < -40 || pb.x > W + 40) continue;
+      var fog = fogAt(cb.z);
+      items.push({
+        d: cb.z, L: 3, type: 'tree', pb: pb, pa: pa, w: hh * 0.42,
+        fill: faceColor(hexRgb('#2F7A3E'), 1, fog), trunk: faceColor(hexRgb('#6B4A2A'), 1, fog)
+      });
+    }
+  }
+
+  function addClouds() {
+    for (var i = 0; i < CLOUDS.length; i++) {
+      var c = CLOUDS[i];
+      var cc = toCam(v3(c.x, c.y, c.z));
+      if (cc.z < 6) continue;
+      var p = project(cc);
+      var s = (cam.focal / cc.z) * c.s;
+      if (s < 3 || p.x < -200 || p.x > W + 200) continue;
+      items.push({ d: cc.z, L: 3, type: 'cloud', x: p.x, y: p.y, s: s, n: c.n, a: clamp(1 - fogAt(cc.z) * 0.35, 0.35, 0.92) });
+    }
+  }
+
+  // PAPI (접근 각도 안내등) — 활주로 오른쪽, 임계 부근
+  function addPapi() {
+    var zP = RWY.halfL - 30;
+    var distH = Math.hypot(st.pos.x, st.pos.z - zP);
+    var angle = Math.atan2(st.pos.y, Math.max(distH, 8)) * DEG;
+    for (var i = 0; i < 4; i++) {
+      var wp = v3(17 + i * 2.6, 0.9, zP);
+      var cp = toCam(wp);
+      if (cp.z < NEAR + 1) continue;
+      var s = project(cp);
+      var above = angle > 3.6 + (i - 1.5) * 0.5;
+      items.push({
+        d: cp.z, L: 3, type: 'papi', x: s.x, y: s.y, r: Math.max(1.6, (cam.focal / cp.z) * 0.55),
+        on: above ? '#FFFBEA' : '#EF4444'
+      });
+    }
+  }
+
+  /* =========================================================
+     6. 기체 그리기
+     ========================================================= */
+  function planeBasis() {
+    var cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
+    var cp = Math.cos(st.pitch), sp = Math.sin(st.pitch);
+    var cr = Math.cos(st.roll), sr = Math.sin(st.roll);
+    var X0 = v3(cy, 0, sy), Y0 = v3(0, 1, 0), Z0 = v3(sy, 0, -cy);
+    var Y1 = vsub(vmul(Y0, cp), vmul(Z0, sp));
+    var Z1 = vadd(vmul(Z0, cp), vmul(Y0, sp));
+    var Xr = vsub(vmul(X0, cr), vmul(Y1, sr));
+    var Yr = vadd(vmul(Y1, cr), vmul(X0, sr));
+    return { X: Xr, Y: Yr, Z: Z1 };
+  }
+
+  function localToWorld(l, b) {
+    return v3(
+      st.pos.x + b.X.x * l[0] + b.Y.x * l[1] + b.Z.x * l[2],
+      st.pos.y + GROUND_Y + b.X.y * l[0] + b.Y.y * l[1] + b.Z.y * l[2],
+      st.pos.z + b.X.z * l[0] + b.Y.z * l[1] + b.Z.z * l[2]
+    );
+  }
+
+  function addPlaneFaces() {
+    var b = planeBasis();
+    var faces = staticFaces.slice();
+
+    var ailAngle = st.ail * 0.55;
+    faces.push({ v: aileronQuad(-1, -ailAngle), color: COL.ail });
+    faces.push({ v: aileronQuad(1, ailAngle), color: COL.ail });
+    faces.push({ v: elevatorQuad(-st.ele * 0.50), color: COL.ele });
+    faces.push({ v: rudderQuad(-st.rud * 0.55), color: COL.rud });
+
+    var hub = [0, 0.298, -0.29];
+    for (var k = 0; k < 2; k++) {
+      var a = propAngle * (st.thr > 0.05 ? 1 : 0.12) + k * Math.PI;
+      var ca = Math.cos(a), sa = Math.sin(a);
+      var R = 0.155, wd = 0.012;
+      faces.push({
+        v: [
+          [hub[0] - wd * ca, hub[1] - wd * sa, hub[2]],
+          [hub[0] + wd * ca, hub[1] + wd * sa, hub[2]],
+          [hub[0] + R * -sa + wd * ca, hub[1] + R * ca + wd * sa, hub[2]],
+          [hub[0] + R * -sa - wd * ca, hub[1] + R * ca - wd * sa, hub[2]]
+        ], color: COL.prop
+      });
+    }
+
+    var camPos = cam.pos;
+    for (var i = 0; i < faces.length; i++) {
+      var f = faces[i];
+      var w = f.v.map(function (l) { return localToWorld(l, b); });
+      var cp = w.map(toCam);
+      var behind = true;
+      for (var q = 0; q < cp.length; q++) if (cp[q].z > NEAR) { behind = false; break; }
+      if (behind) continue;
+      var cl = clipNear(cp);
+      if (cl.length < 3) continue;
+
+      var n = vnorm(vcross(vsub(w[1], w[0]), vsub(w[2], w[0])));
+      var w3 = w.length > 3 ? w[3] : w[2];
+      var center = vmul(vadd(vadd(w[0], w[1]), vadd(w[2], w3)), 0.25);
+      if (vdot(n, vsub(camPos, center)) < 0) n = vmul(n, -1);
+      var shade = 0.62 + 0.48 * Math.max(0, vdot(n, LIGHT));
+      var rgb = hexRgb(f.color);
+      var dist = Math.hypot(center.x - camPos.x, center.y - camPos.y, center.z - camPos.z);
+      var fog = fogAt(Math.max(0, dist - 30) * 0.6);
+
+      var depth = 0;
+      for (var j = 0; j < cl.length; j++) depth += cl[j].z;
+      depth /= cl.length;
+
+      items.push({ d: depth, L: 3, type: 'poly', p: cl.map(project), fill: faceColor(rgb, shade, fog) });
+    }
+
+    if (st.pos.y > 0.6) {
+      var sh = toCam(v3(st.pos.x, 0.13, st.pos.z));
+      if (sh.z > NEAR) {
+        var sp2 = project(sh);
+        items.push({ d: sh.z, L: 3, type: 'shadow', x: sp2.x, y: sp2.y, s: (cam.focal / sh.z) * 1.05, a: clamp(1 - st.pos.y / 260, 0.12, 0.5) });
+      }
+    }
+  }
+
+  /* =========================================================
+     7. 렌더
+     ========================================================= */
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function drawHUD() {
+    var rw = Math.min(220, W * 0.6), cx = W / 2, top = 30, hh = 18;
+    ctx.save();
+    roundRect(cx - rw / 2, top, rw, hh, 9);
+    ctx.fillStyle = 'rgba(9,22,40,0.5)';
+    ctx.fill();
+    ctx.clip();
+    var hdg = ((st.yaw * DEG) % 360 + 360) % 360;
+    var base = Math.round(hdg / 15) * 15;
+    ctx.strokeStyle = 'rgba(203,225,255,0.8)';
+    ctx.fillStyle = '#EAF4FF';
+    ctx.lineWidth = 1;
+    ctx.font = '700 8px -apple-system, "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var deg = -60; deg <= 60; deg += 15) {
+      var val = (base + deg + 720) % 360;
+      var x = cx + ((deg - (hdg - base)) / 60) * (rw / 2 - 8);
+      if (Math.abs(x - cx) > rw / 2 - 4) continue;
+      ctx.beginPath(); ctx.moveTo(x, top + hh - 5); ctx.lineTo(x, top + hh - 1); ctx.stroke();
+      var lab = val === 0 ? 'N' : val === 90 ? 'E' : val === 180 ? 'S' : val === 270 ? 'W' : String(Math.round(val / 10));
+      ctx.fillText(lab, x, top + 6);
+    }
+    ctx.restore();
+    ctx.fillStyle = '#FBBF24';
+    ctx.beginPath();
+    ctx.moveTo(cx, top + hh + 1); ctx.lineTo(cx - 4, top + hh + 7); ctx.lineTo(cx + 4, top + hh + 7);
+    ctx.closePath(); ctx.fill();
+
+    // 자세계
+    var r = Math.min(25, H * 0.11), ax = 8 + r, ay = H - 8 - r;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(ax, ay, r, 0, TAU); ctx.clip();
+    ctx.translate(ax, ay);
+    ctx.rotate(-st.roll);
+    var py = clamp(normAngle(st.pitch) * r * 1.1, -r * 1.5, r * 1.5);
+    ctx.fillStyle = '#2E86C9';
+    ctx.fillRect(-r * 2, -r * 4 + py, r * 4, r * 4);
+    ctx.fillStyle = '#8A6B3E';
+    ctx.fillRect(-r * 2, py, r * 4, r * 4);
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-r * 1.5, py); ctx.lineTo(r * 1.5, py); ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(ax, ay, r, 0, TAU);
+    ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ax - 9, ay); ctx.lineTo(ax - 3, ay);
+    ctx.moveTo(ax + 3, ay); ctx.lineTo(ax + 9, ay);
+    ctx.stroke();
+    ctx.fillStyle = '#FBBF24';
+    ctx.beginPath();
+    ctx.moveTo(ax, ay - r - 4); ctx.lineTo(ax - 3.5, ay - r + 1); ctx.lineTo(ax + 3.5, ay - r + 1);
+    ctx.closePath(); ctx.fill();
+
+    // 경고
+    if (!st.onGround && st.v < STALLV + 1.2) {
+      ctx.fillStyle = 'rgba(220,38,38,0.92)';
+      roundRect(W / 2 - 48, H * 0.5 + 16, 96, 18, 9); ctx.fill();
+      ctx.fillStyle = '#FFF7DC';
+      ctx.font = '800 10px -apple-system, "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⚠ 실속 위험', W / 2, H * 0.5 + 25);
+    } else if (!st.onGround && st.pos.y < 30 && st.vy < -1) {
+      ctx.fillStyle = 'rgba(220,38,38,0.9)';
+      roundRect(W / 2 - 58, H * 0.5 + 16, 116, 18, 9); ctx.fill();
+      ctx.fillStyle = '#FFF7DC';
+      ctx.font = '800 10px -apple-system, "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⬇ 살짝 당겨 플레어', W / 2, H * 0.5 + 25);
+    }
+  }
+
+  function render() {
+    drawSky();
+    items.length = 0;
+    drawGround();
+    addMountains();
+    addTrees();
+    addClouds();
+    addPapi();
+    addPlaneFaces();
+    items.sort(function (a, b) { return ((a.L || 0) - (b.L || 0)) || (b.d - a.d); });
+
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.type === 'poly') {
+        ctx.globalAlpha = it.a;
+        ctx.beginPath();
+        ctx.moveTo(it.p[0].x, it.p[0].y);
+        for (var j = 1; j < it.p.length; j++) ctx.lineTo(it.p[j].x, it.p[j].y);
+        ctx.closePath();
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (it.type === 'tree') {
+        var hgt = Math.abs(it.pb.y - it.pa.y);
+        ctx.fillStyle = it.trunk;
+        ctx.fillRect(it.pb.x - Math.max(0.6, hgt * 0.06), it.pb.y - hgt * 0.22, Math.max(1.2, hgt * 0.12), hgt * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(it.pa.x, it.pa.y);
+        ctx.lineTo(it.pb.x - it.w, it.pb.y - hgt * 0.12);
+        ctx.lineTo(it.pb.x + it.w, it.pb.y - hgt * 0.12);
+        ctx.closePath();
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+      } else if (it.type === 'mount') {
+        ctx.beginPath();
+        ctx.moveTo(it.pa.x, it.pa.y);
+        ctx.lineTo(it.pb.x - it.w, it.pb.y);
+        ctx.lineTo(it.pb.x + it.w, it.pb.y);
+        ctx.closePath();
+        ctx.fillStyle = it.fill;
+        ctx.fill();
+      } else if (it.type === 'cloud') {
+        ctx.save();
+        ctx.globalAlpha = it.a;
+        for (var q = 0; q < it.n; q++) {
+          var ox = (q - (it.n - 1) / 2) * it.s * 0.62;
+          var oy = (q === 1 ? -it.s * 0.18 : 0);
+          var rr = it.s * (q === 1 ? 0.78 : 0.62);
+          var g = ctx.createRadialGradient(it.x + ox, it.y + oy, rr * 0.15, it.x + ox, it.y + oy, rr);
+          g.addColorStop(0, 'rgba(255,255,255,0.98)');
+          g.addColorStop(0.7, 'rgba(248,252,255,0.82)');
+          g.addColorStop(1, 'rgba(240,248,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(it.x + ox, it.y + oy, rr, rr * 0.66, 0, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (it.type === 'papi') {
+        ctx.save();
+        ctx.shadowColor = it.on;
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = it.on;
+        ctx.beginPath();
+        ctx.arc(it.x, it.y, it.r, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      } else if (it.type === 'shadow') {
+        ctx.save();
+        ctx.globalAlpha = it.a;
+        ctx.fillStyle = '#0B2A16';
+        ctx.beginPath();
+        ctx.ellipse(it.x, it.y, it.s, it.s * 0.34, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    drawHUD();
+  }
+
+  /* =========================================================
+     8. UI · 입력
+     ========================================================= */
+  var elStatus = $('status'), elToast = $('toast');
+  var elAlt = $('val-alt'), elSpd = $('val-spd'), elThr = $('val-thr'), elAtt = $('val-att');
+  var elThrFill = $('thr-fill');
+  var elCoach = $('coach'), elCoachText = $('coach-text');
+  var coachDismissed = false;
+
+  var toastTimer = null;
+  function toast(msg) {
+    elToast.textContent = msg;
+    elToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { elToast.classList.remove('show'); }, 2400);
+    elCoach.style.bottom = '42px';
+    setTimeout(function () { elCoach.style.bottom = '7px'; }, 2500);
+  }
+
+  function updateReadouts() {
+    var alt = Math.max(0, Math.round(st.pos.y));
+    var spd = Math.round(st.v * 3.6);
+    var thr = Math.round(st.thr * 100);
+    var roll = Math.round(normAngle(st.roll) * DEG);
+    var pitch = Math.round(st.pitch * DEG);
+    elAlt.innerHTML = alt + '<small>m</small>';
+    elSpd.innerHTML = spd + '<small>km/h</small>';
+    elThr.innerHTML = thr + '<small>%</small>';
+    elAtt.textContent = roll + '° / ' + pitch + '°';
+    $('chip-spd').classList.toggle('warn', !st.onGround && st.v < STALLV);
+    $('chip-alt').classList.toggle('warn', !st.onGround && st.pos.y < 25);
+    elThrFill.style.height = thr + '%';
+
+    var msgs = [];
+    if (st.onGround) {
+      if (st.v < 0.5) msgs.push('🛬 활주로 대기');
+      else if (st.v > VLIFT) msgs.push('🛫 이륙 가능 — 당기세요');
+      else msgs.push('🛞 활주 ' + spd + ' km/h');
+    } else {
+      if (st.v < STALLV) msgs.push('⚠️ 실속 위험');
+      if (Math.abs(normAngle(st.roll)) > 0.7) msgs.push(normAngle(st.roll) > 0 ? '↱ 급선회' : '↰ 급선회');
+      else if (Math.abs(normAngle(st.roll)) > 0.2) msgs.push(normAngle(st.roll) > 0 ? '↱ 우선회' : '↰ 좌선회');
+      if (normAngle(st.pitch) > 0.12) msgs.push('⬆ 상승');
+      else if (normAngle(st.pitch) < -0.12) msgs.push('⬇ 하강');
+      if (!msgs.length) msgs.push('✈️ 수평 순항 중');
+    }
+    elStatus.textContent = msgs.join(' · ');
+
+    // 안내 문구
+    if (!coachDismissed && started) {
+      var txt = '';
+      if (st.onGround) {
+        if (st.thr < 0.05) txt = '① 왼쪽 스틱을 위로 끝까지 — 스로틀 100%로 활주';
+        else if (st.v * 3.6 < 36) txt = '② 가속 중 ' + spd + ' km/h — 36 km/h 넘으면 이륙 가능';
+        else txt = '③ 오른쪽 스틱을 아래로 당겨 기수 들기!';
+      } else if (st.pos.y < 60 && st.pos.y > 1) {
+        txt = '🛫 이륙! 오른쪽 스틱으로 상승, 좌우로 기울여 선회하세요';
+      }
+      if (txt) { elCoachText.textContent = txt; elCoach.classList.remove('hidden'); }
+      else elCoach.classList.add('hidden');
+    } else {
+      elCoach.classList.add('hidden');
+    }
+  }
+
+  /* ── 스틱 ── */
+  var stickUI = {
+    left: { pad: $('stick-left'), knob: $('knob-left'), dragging: false },
+    right: { pad: $('stick-right'), knob: $('knob-right'), dragging: false }
+  };
+  function padMax(pad) {
+    var r = pad.getBoundingClientRect();
+    return Math.max(22, r.width / 2 - 24);
+  }
+  function setKnob(which, dx, dy) {
+    stickUI[which].knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  }
+  function updateStickVisual() {
+    var l = stickUI.left, r = stickUI.right;
+    if (!l.dragging) {
+      var m = padMax(l.pad);
+      setKnob('left', clamp(st.rud, -1, 1) * m, -(st.thr * 2 - 1) * m);
+    }
+    if (!r.dragging) {
+      var m2 = padMax(r.pad);
+      setKnob('right', clamp(st.ail, -1, 1) * m2, -clamp(st.ele, -1, 1) * m2);
+    }
+  }
+  function bindPad(which) {
+    var ui = stickUI[which], pad = ui.pad;
+    function apply(e) {
+      var rect = pad.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      var m = Math.max(22, rect.width / 2 - 24);
+      var dx = clamp(e.clientX - cx, -m, m);
+      var dy = clamp(e.clientY - cy, -m, m);
+      setKnob(which, dx, dy);
+      if (which === 'left') {
+        st.rud = dx / m;
+        st.thr = clamp((1 - dy / m) / 2, 0, 1);
+      } else {
+        st.ail = dx / m;
+        st.ele = -dy / m;   // 아래로 당기면 음수(기수 상승)
+      }
+      if (ap.on) { ap.on = false; setPresetActive(null); }
+    }
+    pad.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      ui.dragging = true;
+      try { pad.setPointerCapture(e.pointerId); } catch (err) {}
+      apply(e);
+    });
+    pad.addEventListener('pointermove', function (e) {
+      if (!ui.dragging) return;
+      e.preventDefault();
+      apply(e);
+    });
+    function release() {
+      if (!ui.dragging) return;
+      ui.dragging = false;
+      if (which === 'left') {
+        st.rud = 0;
+        setKnob('left', 0, -(st.thr * 2 - 1) * padMax(pad));
+      } else {
+        st.ail = 0; st.ele = 0;
+        setKnob('right', 0, 0);
+      }
+    }
+    pad.addEventListener('pointerup', release);
+    pad.addEventListener('pointercancel', release);
+    pad.addEventListener('pointerleave', function () { if (ui.dragging) release(); });
+  }
+  bindPad('left');
+  bindPad('right');
+
+  /* ── 프리셋 ── */
+  var presetBtns = Array.prototype.slice.call(document.querySelectorAll('.preset'));
+  function setPresetActive(id) {
+    presetBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.preset === id); });
+  }
+  presetBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.dataset.preset;
+      ap.on = true; ap.id = id;
+      setPresetActive(id);
+      if (navigator.vibrate) navigator.vibrate(12);
+      var names = { cruise: '수평 순항', left: '좌선회', right: '우선회', climb: '상승', descend: '하강', level: '수평 복귀' };
+      toast('모드: ' + names[id]);
+    });
+  });
+
+  /* ── 하단 버튼 ── */
+  $('btn-level').addEventListener('click', function () {
+    ap.on = true; ap.id = 'level'; setPresetActive('level');
+    st.roll = 0; st.pitch = 0;
+    toast('수평 복귀');
+  });
+  function trimStep(d) {
+    st.trim = clamp(st.trim + d, -0.35, 0.35);
+    toast('트림 ' + (st.trim > 0 ? '기수 상승 ' : '기수 하강 ') + Math.round(Math.abs(st.trim) * 100) + '%');
+  }
+  $('btn-trim-up').addEventListener('click', function () { trimStep(0.06); });
+  $('btn-trim-dn').addEventListener('click', function () { trimStep(-0.06); });
+  $('btn-assist').addEventListener('click', function () {
+    assist = !assist;
+    this.classList.toggle('on', assist);
+    this.textContent = assist ? '🧭 안정 ON' : '🧭 안정 OFF';
+    toast(assist ? '자동 수평 안정 켜짐' : '자동 수평 안정 꺼짐 (수동 조종)');
+  });
+
+  /* ── 시점 ── */
+  var viewBtns = Array.prototype.slice.call(document.querySelectorAll('.view-btn'));
+  function setView(v) {
+    viewMode = v;
+    viewBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.view === v); });
+    if (v === 'chase') { camSmooth.yaw = st.yaw; camSmooth.pitch = st.pitch; camSmooth.roll = normAngle(st.roll); }
+    var names = { chase: '추적 시점', cockpit: '조종석 시점', ground: '지상 시점', orbit: '궤도 시점' };
+    toast(names[v]);
+  }
+  viewBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.dataset.view); });
+  });
+
+  /* ── 시작 모드 버튼 ── */
+  $('mode-ground').addEventListener('click', function () { resetFlight('ground'); });
+  $('mode-air').addEventListener('click', function () { resetFlight('air'); });
+
+  /* ── 결과 카드 ── */
+  $('r-again').addEventListener('click', function () { resetFlight('ground'); });
+  $('r-air').addEventListener('click', function () { resetFlight('air'); });
+  $('r-close').addEventListener('click', function () { $('result').classList.add('hidden'); });
+
+  /* ── 키보드 ── */
+  var keys = {};
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(k) >= 0) e.preventDefault();
+    keys[k] = true;
+    if (k === '1') setView('chase');
+    if (k === '2') setView('cockpit');
+    if (k === '3') setView('ground');
+    if (k === '4') setView('orbit');
+    if (k === 'r' || k === 'R') resetFlight(st.onGround ? 'ground' : 'air');
+    if (k === ' ') { ap.on = true; ap.id = 'level'; setPresetActive('level'); st.roll = 0; st.pitch = 0; }
+    if (k === 'h' || k === 'H') toggleHelp();
+  });
+  document.addEventListener('keyup', function (e) { keys[e.key] = false; });
+
+  function keyboardInput() {
+    var used = false, ail = 0, ele = 0, rud = 0;
+    if (keys['ArrowLeft']) { ail -= 1; used = true; }
+    if (keys['ArrowRight']) { ail += 1; used = true; }
+    if (keys['ArrowUp']) { ele += 1; used = true; }   // 밀면 하강
+    if (keys['ArrowDown']) { ele -= 1; used = true; } // 당기면 상승
+    if (keys['a'] || keys['A']) { rud -= 1; used = true; }
+    if (keys['d'] || keys['D']) { rud += 1; used = true; }
+    if (keys['w'] || keys['W']) { st.thr = clamp(st.thr + 1.1 * frameDt, 0, 1); used = true; }
+    if (keys['s'] || keys['S']) { st.thr = clamp(st.thr - 1.1 * frameDt, 0, 1); used = true; }
+    if (used) {
+      if (ap.on) { ap.on = false; setPresetActive(null); }
+      st.ail = ail; st.ele = ele; st.rud = rud;
+      updateStickVisual();
+    }
+  }
+
+  /* ── 도움말 ── */
+  function toggleHelp() {
+    $('help').classList.toggle('hidden');
+    updateStats();
+  }
+  function updateStats() {
+    var sec = Math.floor(st.airTime);
+    $('stat-time').textContent = Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+    $('stat-alt').textContent = Math.round(st.maxAlt) + ' m';
+    $('stat-spd').textContent = Math.round(st.maxSpd) + ' km/h';
+  }
+  $('btn-help').addEventListener('click', toggleHelp);
+  $('btn-help-close').addEventListener('click', function () { $('help').classList.add('hidden'); });
+  $('btn-restart').addEventListener('click', function () {
+    $('help').classList.add('hidden');
+    resetFlight('ground');
+  });
+  $('coach-x').addEventListener('click', function () {
+    coachDismissed = true;
+    elCoach.classList.add('hidden');
+  });
+
+  /* =========================================================
+     9. 메인 루프
+     ========================================================= */
+  var last = 0, frameDt = 0.016, rdTimer = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    if (!last) last = ts;
+    var dt = (ts - last) / 1000;
+    last = ts;
+    if (dt > 0.06) dt = 0.06;
+    if (dt <= 0) dt = 0.016;
+    frameDt = dt;
+
+    keyboardInput();
+    updateFlight(dt);
+    updateCamera(dt);
+
+    rdTimer += dt;
+    if (rdTimer > 0.1) {
+      rdTimer = 0;
+      updateReadouts();
+      updateStickVisual();
+    }
+    render();
+  }
+
+  /* 시작: 활주로 이륙 대기 상태 */
+  resize();
+  resetFlight('ground');
+  started = true;
+  $('coach').classList.remove('hidden');
+  updateReadouts();
+  updateStickVisual();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
