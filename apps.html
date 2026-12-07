@@ -681,17 +681,17 @@
             </div>
           </article>
 
-          <article class="card" data-cat="edu">
+          <article class="card" data-cat="edu" data-keywords="RC비행기 비행기 글라이더 스카이서퍼 조립 매뉴얼">
             <div>
               <div class="card-top">
                 <div class="icon-box">✈️</div>
                 <span class="cat-tag cat-edu">교육용 · 메이커</span>
               </div>
-              <h2>스카이 서퍼 1480mm · RC 입문 공방</h2>
-              <p>왜 서퍼로 시작할까? KIT vs PNP 비교 · 3축 조종 · 수신기 배선 · 무게중심(CG)</p>
+              <h2>스카이 서퍼 1480mm · RC 비행기 공방</h2>
+              <p>RC 비행기 입문 · KIT vs PNP · 3축 조종 · 실사 조립 매뉴얼 · 무게중심(CG)</p>
             </div>
             <div class="card-actions">
-              <a class="run-btn" href="https://jimaroma.github.io/mypage/rc-plane/?v=41" target="_blank" rel="noopener">▶ 바로 실행</a>
+              <a class="run-btn" href="https://jimaroma.github.io/mypage/rc-plane/?v=43" target="_blank" rel="noopener">▶ 바로 실행</a>
             </div>
           </article>
 
@@ -812,7 +812,10 @@
       const order = devOrderMap[slug] || (100 - idx);
       card.dataset.order = String(order);
       card.dataset.title = (card.querySelector('h2')?.textContent || '').trim();
-      card.dataset.search = (card.textContent || '').toLowerCase();
+      const extraKw = card.dataset.keywords || '';
+      const rawText = `${card.textContent || ''} ${extraKw}`.toLowerCase();
+      card.dataset.search = rawText;
+      card.dataset.searchNoSpace = rawText.replace(/\s+/g, '');
       return card;
     });
 
@@ -822,9 +825,10 @@
 
     function renderCatalog() {
       const q = currentQuery.trim().toLowerCase();
+      const qNoSpace = q.replace(/\s+/g, '');
       const matchesCard = (card) => {
         const catOk = currentFilter === 'all' || card.dataset.cat === currentFilter;
-        const searchOk = !q || card.dataset.search.includes(q);
+        const searchOk = !q || card.dataset.search.includes(q) || card.dataset.searchNoSpace.includes(qNoSpace);
         return catOk && searchOk;
       };
 
