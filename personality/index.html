@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light only" />
   <title>마음씨앗 챌린지 30</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -169,6 +170,78 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 20px;
+    }
+
+    /* =====================================================================
+       [신규] Day별 상황 그림 · 5대 영역 대표 애니메이션 영상
+       ===================================================================== */
+    .scene-figure {
+      margin: 0 0 12px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background-color: #F3EADA;
+      box-shadow: 0 2px 8px rgba(80, 60, 40, 0.07);
+    }
+    .scene-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+    .area-video-btn {
+      width: 100%;
+      min-height: 52px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 15px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background-color: var(--card);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    .area-video-btn:active { background-color: #FBF7F0; }
+    .area-video-box { margin-top: 10px; }
+    .area-video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background-color: #1B1611;
+    }
+    .area-video-cap {
+      margin: 7px 2px 0;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.55;
+      color: var(--sub);
+    }
+    /* 발표 모드 상황 그림 / 영상 */
+    .present-figure {
+      margin: 0 0 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background-color: #F3EADA;
+      box-shadow: 0 6px 20px rgba(80, 60, 40, 0.10);
+    }
+    .present-video {
+      display: block;
+      width: 100%;
+      max-height: 44vh;
+      object-fit: contain;
+      background-color: #1B1611;
     }
 
     /* 인쇄 전용 스타일 (@media print) */
@@ -728,6 +801,25 @@
     ];
     const TOTAL_DAYS = 30;
 
+    // 5대 영역 대표 애니메이션 (AI 생성 5초 영상, 대표 Day 그림을 첫 장면으로 사용)
+    const AREA_VIDEOS = {
+      fam: {day: 1,  file: "videos/area-fam.mp4"},
+      sal: {day: 10, file: "videos/area-sal.mp4"},
+      fri: {day: 16, file: "videos/area-fri.mp4"},
+      tru: {day: 19, file: "videos/area-tru.mp4"},
+      hab: {day: 28, file: "videos/area-hab.mp4"}
+    };
+    function getDayImage(dayNum) {
+      return `images/day${String(dayNum).padStart(2, "0")}.jpg`;
+    }
+    function getAreaVideo(areaId) {
+      return AREA_VIDEOS[areaId] || null;
+    }
+    function getDayTitle(dayNum) {
+      const found = DAYS.find(x => x.d === dayNum);
+      return found ? found.title : "";
+    }
+
     const DAYS = [
       {d:1, a:"fam", title:"나를 있게 한 두 사람", card:["감사의 씨앗","🌱"],
        chant:"나를 길러 주신 사랑|감사 인사 먼저 해요",
@@ -1232,6 +1324,9 @@
         chantTimer = null;
       }
       isSpeaking = false;
+      document.querySelectorAll("video").forEach(v => {
+        try { v.pause(); } catch (e) {}
+      });
       resetBeatDotsUI();
       const listenBtn = document.getElementById("btn-listen");
       if (listenBtn) listenBtn.textContent = "🔊 듣기";
@@ -1732,6 +1827,7 @@
     function renderCard(dayNum) {
       const dayObj = DAYS.find(d => d.d === dayNum) || DAYS[0];
       const area = AREAS.find(a => a.id === dayObj.a);
+      const areaVideo = getAreaVideo(dayObj.a);
       const isDone = !!state.done[String(dayObj.d)];
       const noteObj = state.notes[String(dayObj.d)];
       const noteText = noteObj ? noteObj.text : "";
@@ -1784,14 +1880,34 @@
         <!-- ② 제목 -->
         <h1 class="text-2xl sm:text-3xl font-black mb-4 leading-snug">${dayObj.title}</h1>
 
-        <!-- ③ 오늘의 상황 -->
+        <!-- ③ 오늘의 상황 (상황 그림 + 영역 대표 애니메이션) -->
         <section class="hanji-card p-5 mb-4">
           <h2 class="text-base font-extrabold text-[#6B5B4B] mb-2 flex items-center gap-1.5">
             <span>🎭</span> 오늘의 상황
           </h2>
+          <figure class="scene-figure">
+            <img src="${getDayImage(dayObj.d)}"
+              alt="DAY ${dayObj.d} ‘${dayObj.title}’ 상황을 그린 동화풍 그림"
+              class="scene-img" width="1280" height="720" loading="lazy" decoding="async" />
+          </figure>
           <div class="bg-[#FBF7F0] p-4 rounded-2xl border border-[#E8DFD1] leading-relaxed">
             ${dayObj.scene}
           </div>
+          ${areaVideo ? `
+          <button type="button" class="area-video-btn" id="area-video-btn-${dayObj.a}"
+            onclick="toggleAreaVideo('area-video-${dayObj.a}', this)" aria-expanded="false" aria-controls="area-video-${dayObj.a}">
+            <span>🎬 ${area.name} 대표 애니메이션${areaVideo.day === dayObj.d ? "" : ` (DAY ${areaVideo.day})`}</span>
+            <span class="toggle-arrow">보기 ▾</span>
+          </button>
+          <div id="area-video-${dayObj.a}" class="area-video-box hidden">
+            <video class="area-video" controls playsinline preload="none" poster="${getDayImage(areaVideo.day)}">
+              <source src="${areaVideo.file}" type="video/mp4" />
+              이 브라우저에서는 영상을 재생할 수 없어요.
+            </video>
+            <p class="area-video-cap">
+              ${area.emoji} ${area.name} · DAY ${areaVideo.day} 「${getDayTitle(areaVideo.day)}」 장면을 5초 애니메이션으로 담았어요. (소리 있음)
+            </p>
+          </div>` : ""}
         </section>
 
         <!-- ④ 생각해 볼 질문 + ⑤ 복사 버튼 + ⑥ 선생님 팁 -->
@@ -1987,6 +2103,26 @@
       box.classList.toggle("hidden");
       const arrow = btnEl.querySelector(".toggle-arrow");
       if (arrow) arrow.textContent = isHidden ? "접기 ▴" : "펼치기 ▾";
+    }
+
+    function toggleAreaVideo(boxId, btnEl) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const willShow = box.classList.contains("hidden");
+      box.classList.toggle("hidden", !willShow);
+      if (btnEl) btnEl.setAttribute("aria-expanded", willShow ? "true" : "false");
+      const arrow = btnEl ? btnEl.querySelector(".toggle-arrow") : null;
+      if (arrow) arrow.textContent = willShow ? "접기 ▴" : "보기 ▾";
+      const video = box.querySelector("video");
+      if (!video) return;
+      if (willShow) {
+        try {
+          const p = video.play();
+          if (p && p.catch) p.catch(() => {});
+        } catch (e) {}
+      } else {
+        try { video.pause(); } catch (e) {}
+      }
     }
 
     function toggleMissionDone(dayNum) {
@@ -2434,11 +2570,11 @@
     // =========================================================================
     // [교사용 발표 모드 오버레이]
     // =========================================================================
-    let presentState = { day: 1, step: 0 }; // step 0:상황극, 1:질문, 2:구호, 3:미션, 4:완료
+    let presentState = { day: 1, step: 0, video: false }; // step 0:상황극, 1:질문, 2:구호, 3:미션, 4:완료
 
     function openPresentMode(dayNum) {
       stopAllAudioAndTimers();
-      presentState = { day: dayNum, step: 0 };
+      presentState = { day: dayNum, step: 0, video: false };
       renderPresentOverlay();
     }
 
@@ -2446,8 +2582,14 @@
       document.getElementById("modal-layer").innerHTML = "";
     }
 
+    function togglePresentVideo() {
+      presentState.video = !presentState.video;
+      renderPresentOverlay();
+    }
+
     function stepPresentMode(delta) {
       presentState.step += delta;
+      presentState.video = false;
       if (presentState.step < 0) presentState.step = 0;
       if (presentState.step > 4) {
         closePresentMode();
@@ -2462,12 +2604,29 @@
       const step = presentState.step;
       const chantLines = dObj.chant.split("|");
 
+      const areaVideo = getAreaVideo(dObj.a);
+      const showVideo = step === 0 && presentState.video && !!areaVideo;
       let bodyHtml = "";
       if (step === 0) {
         bodyHtml = `
           <div class="my-auto max-w-4xl mx-auto w-full">
-            <div class="text-xl font-extrabold text-[#6B5B4B] mb-4">🎭 오늘의 상황</div>
-            <p class="text-[30px] sm:text-[34px] font-bold leading-[1.9] text-[#2B2118]">
+            <figure class="present-figure">
+              ${showVideo
+                ? `<video class="present-video" controls autoplay playsinline preload="auto" poster="${getDayImage(areaVideo.day)}">
+                     <source src="${areaVideo.file}" type="video/mp4" />
+                   </video>`
+                : `<img src="${getDayImage(dObj.d)}"
+                     alt="DAY ${dObj.d} ‘${dObj.title}’ 상황을 그린 동화풍 그림"
+                     class="present-video" />`}
+            </figure>
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <div class="text-xl font-extrabold text-[#6B5B4B]">🎭 오늘의 상황</div>
+              ${areaVideo ? `<button type="button" onclick="togglePresentVideo()"
+                class="px-3.5 py-2 rounded-xl bg-white border border-[#E8DFD1] text-sm font-bold text-[#2B2118] min-h-[44px]">
+                ${showVideo ? "🖼️ 그림 보기" : "🎬 대표 영상"}
+              </button>` : ""}
+            </div>
+            <p class="text-[24px] sm:text-[28px] font-bold leading-[1.8] text-[#2B2118]">
               ${dObj.scene}
             </p>
           </div>`;
