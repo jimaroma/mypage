@@ -1600,6 +1600,28 @@
         : state.absentPlanSelectedDate;
     }
 
+    // 심판 배정 원칙: 인원수에 따라 탁구대에 고르게 분산
+    function refereePlan(rObj){
+      const tables = (rObj.tables || []).map(t => t.tableNo);
+      const waiting = rObj.waiting || [];
+      const n = waiting.length;
+      if (!n || !tables.length) return [];
+      const base = { 1:[1], 2:[1,5], 3:[1,3,5], 4:[1,2,4,5], 5:[1,2,3,4,5] };
+      let seq;
+      if (n <= 5) {
+        seq = (base[n] || []).slice();
+      } else {
+        seq = base[5].slice();
+        const extra = [1,3,5,2,4];
+        for (let i = 5; i < n; i++) seq.push(extra[(i - 5) % 5]);
+      }
+      return waiting.map((w, i) => {
+        let tn = seq[i];
+        if (!tables.includes(tn)) tn = tables[i % tables.length];
+        return { name: w.name, alias: w.alias, table: tn };
+      });
+    }
+
     function renderMatchScreen() {
       if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
       const appliedDateLabel = getAppliedDateLabel();
