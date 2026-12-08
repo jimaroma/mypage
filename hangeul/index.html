@@ -109,6 +109,52 @@
         #writing-canvas {
             touch-action: none;
         }
+
+        /* 🪟 커튼 암기: 초록 슬라이드 커버 */
+        .curtain-cover {
+            position: absolute;
+            inset: 0;
+            border-radius: 1.1rem;
+            background: linear-gradient(160deg, #BEF264 0%, #84CC16 42%, #22C55E 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.9rem 0.85rem;
+            text-align: center;
+            cursor: grab;
+            touch-action: none;
+            box-shadow: inset 0 -10px 20px rgba(20, 83, 45, 0.12);
+            transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.3, 1);
+            will-change: transform;
+        }
+        .curtain-cover.dragging {
+            transition: none;
+            cursor: grabbing;
+        }
+        @keyframes gripBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+        .curtain-grip {
+            animation: gripBob 1.7s ease-in-out infinite;
+        }
+        .dark .curtain-cover {
+            box-shadow: inset 0 -10px 20px rgba(0, 0, 0, 0.28);
+        }
+
+        /* 🎧 연속 듣기: 재생 중 카드 강조 및 확장 컨트롤 */
+        .listen-card .listen-ctl {
+            display: none;
+        }
+        .listen-card.playing {
+            border-color: #F59E0B !important;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 4px 14px rgba(245, 158, 11, 0.25);
+        }
+        .listen-card.playing .listen-ctl {
+            display: flex;
+        }
     </style>
 <style id="chrome-banner-pulse">
 @keyframes chromeBannerPulse {
@@ -503,6 +549,24 @@
         ================================================================== -->
         <section id="section-game" class="space-y-5 hidden">
 
+            <!-- 상단 3대 모드 전환 바: 🎯 낱말 게임 · 🪟 커튼 암기 · 🎧 연속 듣기 -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-3 gap-2">
+                <button id="btn-gt-quiz" onclick="switchGameTabMode('quiz')" class="mode-btn btn-3d font-jua text-sm sm:text-lg py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-rose-500 text-white border-white">
+                    <span>🎯 낱말 게임</span>
+                </button>
+                <button id="btn-gt-curtain" onclick="switchGameTabMode('curtain')" class="mode-btn btn-3d font-jua text-sm sm:text-lg py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600">
+                    <span>🪟 커튼 암기</span>
+                </button>
+                <button id="btn-gt-listen" onclick="switchGameTabMode('listen')" class="mode-btn btn-3d font-jua text-sm sm:text-lg py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-amber-300 dark:border-slate-600">
+                    <span>🎧 연속 듣기</span>
+                </button>
+            </div>
+
+            <!-- =============================================================
+                 기존 낱말 학습 · 낱말 게임 영역 (그대로 보존)
+            ============================================================== -->
+            <div id="subview-quiz" class="space-y-5">
+
             <!-- 상단 듀얼 모드 전환 바 (<낱말 학습> <-> <게임 시작>) -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-2 gap-2.5">
                 <button id="btn-sub-study" onclick="switchGameSubMode('study')" class="btn-3d bg-rose-500 text-white font-jua text-lg sm:text-xl py-3 px-4 rounded-2xl flex items-center justify-center gap-2">
@@ -756,6 +820,87 @@
                     </div>
                 </div>
 
+            </div>
+            </div><!-- /subview-quiz -->
+
+            <!-- =============================================================
+                 4-C. 🪟 커튼 암기 (슬라이드 커버 가림막 카드)
+            ============================================================== -->
+            <div id="subview-curtain" class="hidden space-y-4">
+
+                <!-- 카테고리 선택 + 가리기 방향 토글 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border-2 border-emerald-200 dark:border-emerald-500/40 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0">🪟 커튼 암기</span>
+                        <h3 class="font-jua text-lg sm:text-xl text-emerald-700 dark:text-emerald-300 leading-tight">가려진 낱말을 스스로 맞혀 봐요!</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        위에 보이는 그림(또는 낱말)을 보고 답을 떠올린 뒤, 초록 커튼을 아래로 내려 확인해 보세요. 한 라운드에 20장씩 나와요.
+                    </p>
+                    <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 dark:bg-slate-700 p-1.5 rounded-2xl">
+                        <button id="btn-curtain-text" onclick="setCurtainDirection('text')" class="btn-3d py-2 rounded-xl font-jua text-sm bg-emerald-500 text-white shadow min-h-[44px]">
+                            🙈 글자 가리기
+                        </button>
+                        <button id="btn-curtain-image" onclick="setCurtainDirection('image')" class="btn-3d py-2 rounded-xl font-jua text-sm text-emerald-800 dark:text-slate-200 hover:bg-emerald-200/60 dark:hover:bg-slate-600 min-h-[44px]">
+                            🖼️ 그림 가리기
+                        </button>
+                    </div>
+                    <div id="curtain-category-chips" class="flex gap-2 overflow-x-auto pb-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 현재 카드 / 완료 화면 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-md border-2 border-emerald-200 dark:border-slate-700">
+                    <div id="curtain-card"><!-- JS 렌더링 --></div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 4-D. 🎧 연속 듣기 (연속 자동 재생 + 필터 & 진도 바 리스트)
+            ============================================================== -->
+            <div id="subview-listen" class="hidden space-y-4">
+
+                <!-- 카테고리 · 상태 필터 · 글자 토글 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 shadow-sm border-2 border-amber-200 dark:border-amber-500/40 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0">🎧 연속 듣기</span>
+                        <h3 class="font-jua text-lg sm:text-xl text-amber-700 dark:text-amber-300 leading-tight">낱말을 귀로 콸콸 들어요!</h3>
+                    </div>
+                    <div id="listen-category-chips" class="flex gap-2 overflow-x-auto pb-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+                    <div id="listen-filter-bar" class="grid grid-cols-4 gap-1.5 bg-amber-50 dark:bg-slate-700 p-1.5 rounded-2xl">
+                        <button id="btn-lf-all" onclick="setListenFilter('all')" class="btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-amber-500 text-white shadow min-h-[40px] leading-tight">전체</button>
+                        <button id="btn-lf-ok" onclick="setListenFilter('ok')" class="btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-white text-amber-800 border border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px] leading-tight">✓ 외운 것</button>
+                        <button id="btn-lf-ng" onclick="setListenFilter('ng')" class="btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-white text-amber-800 border border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px] leading-tight">✕ 헷갈린 것</button>
+                        <button id="btn-lf-star" onclick="setListenFilter('star')" class="btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-white text-amber-800 border border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px] leading-tight">★ 즐겨찾기</button>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <button id="btn-listen-text" onclick="toggleListenText()" class="btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-amber-800 border-2 border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px]">
+                            글자 숨기기
+                        </button>
+                        <span id="listen-count" class="text-xs font-bold text-slate-500 dark:text-slate-400">0개 낱말</span>
+                    </div>
+                </div>
+
+                <!-- 낱말 카드 리스트 -->
+                <div id="listen-cards" class="space-y-2.5">
+                    <!-- JS 렌더링 -->
+                </div>
+                <div class="h-32"></div>
+
+                <!-- 하단 고정 재생 컨트롤 바 -->
+                <div class="fixed inset-x-0 bottom-0 z-30 px-3" style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));">
+                    <div class="max-w-3xl mx-auto bg-white dark:bg-slate-800 border-2 border-amber-300 dark:border-amber-500/60 rounded-2xl shadow-2xl p-2 flex items-stretch gap-2">
+                        <button id="btn-listen-play" onclick="toggleListenPlay()" class="btn-3d flex-1 bg-gradient-to-br from-yellow-300 to-amber-400 hover:from-yellow-200 hover:to-amber-300 text-slate-900 font-jua text-lg sm:text-xl py-3 rounded-xl flex items-center justify-center gap-2 min-h-[52px]">
+                            ▶ 연속 재생
+                        </button>
+                        <button id="btn-listen-slow" onclick="toggleListenSlow()" class="btn-3d px-4 bg-white dark:bg-slate-700 border-2 border-amber-300 dark:border-slate-600 text-amber-800 dark:text-amber-300 font-jua text-sm rounded-xl min-h-[52px]">
+                            🐌 느리게
+                        </button>
+                    </div>
+                </div>
             </div>
         </section>
 
@@ -1579,6 +1724,9 @@
         // =================================================================
         function switchTab(tabName) {
             stopStream();
+            if (tabName !== 'game') {
+                stopListenPlay();
+            }
             if (tabName !== 'game' && gameState.isRunning) {
                 endWordGame(true);
             }
@@ -2664,6 +2812,647 @@
         }
 
         // =================================================================
+        // 9-B. 낱말별 학습 기록 { ok, ng, star } · localStorage
+        //      key: hangeul_words_study_v1  ·  key는 '카테고리|낱말'
+        // =================================================================
+        const WORD_STUDY_KEY = 'hangeul_words_study_v1';
+        let wordStudyStats = {};
+
+        function wordKey(item) {
+            return `${item.category}|${item.word}`;
+        }
+
+        const WORD_INDEX = new Map(GAME_WORD_POOL.map(item => [wordKey(item), item]));
+
+        function loadWordStudyStats() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(WORD_STUDY_KEY) || '{}');
+                wordStudyStats = (raw && typeof raw === 'object') ? raw : {};
+            } catch (e) {
+                wordStudyStats = {};
+            }
+        }
+
+        function getWordStat(item) {
+            const s = wordStudyStats[wordKey(item)];
+            return { ok: (s && s.ok) || 0, ng: (s && s.ng) || 0, star: !!(s && s.star) };
+        }
+
+        function saveWordStudyStats() {
+            try { localStorage.setItem(WORD_STUDY_KEY, JSON.stringify(wordStudyStats)); } catch (e) {}
+        }
+
+        function bumpWordStat(item, kind) {
+            const key = wordKey(item);
+            const s = getWordStat(item);
+            s[kind] = (s[kind] || 0) + 1;
+            wordStudyStats[key] = s;
+            saveWordStudyStats();
+        }
+
+        function toggleWordStar(item) {
+            const key = wordKey(item);
+            const s = getWordStat(item);
+            s.star = !s.star;
+            wordStudyStats[key] = s;
+            saveWordStudyStats();
+            return s.star;
+        }
+
+        function shuffleList(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        // 이어 읽기(연속 듣기)용 음성 — 끝나면 resolve 되는 Promise 반환, 속도 조절 가능
+        function speakOnce(text, rate) {
+            return new Promise(resolve => {
+                unlockAudioContext();
+                if (!('speechSynthesis' in window)) { resolve(); return; }
+                let utter;
+                try { utter = new SpeechSynthesisUtterance(text); } catch (e) { resolve(); return; }
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+                utter.lang = 'ko-KR';
+                if (selectedVoice) utter.voice = selectedVoice;
+                utter.rate = rate || 1;
+                utter.pitch = 1.05;
+                let done = false;
+                const fin = () => { if (done) return; done = true; resolve(); };
+                utter.onend = fin;
+                utter.onerror = fin;
+                try { window.speechSynthesis.speak(utter); } catch (e) { fin(); return; }
+                setTimeout(fin, Math.max(2200, Math.round(text.length * 340 / (utter.rate || 1)) + 900));
+            });
+        }
+
+        // =================================================================
+        // 9-C. [메뉴 4] 내부 3대 모드 전환 (낱말 게임 / 커튼 암기 / 연속 듣기)
+        // =================================================================
+        let gameTabMode = 'quiz';
+
+        function gameTabBtnClass(mode, on) {
+            const colors = {
+                quiz:    { on: 'bg-rose-500 text-white border-white', off: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-rose-300 dark:border-slate-600' },
+                curtain: { on: 'bg-emerald-500 text-white border-white', off: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600' },
+                listen:  { on: 'bg-amber-400 text-slate-900 border-white', off: 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-amber-300 dark:border-slate-600' }
+            };
+            const c = colors[mode][on ? 'on' : 'off'];
+            return `mode-btn btn-3d font-jua text-sm sm:text-lg py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight ${c}`;
+        }
+
+        function switchGameTabMode(mode) {
+            if (gameTabMode === mode) return;
+            if (mode !== 'listen') stopListenPlay();
+            gameTabMode = mode;
+
+            ['quiz', 'curtain', 'listen'].forEach(k => {
+                const view = document.getElementById(`subview-${k}`);
+                const btn = document.getElementById(`btn-gt-${k}`);
+                const on = k === mode;
+                if (view) view.classList.toggle('hidden', !on);
+                if (btn) btn.className = gameTabBtnClass(k, on);
+            });
+
+            if (mode === 'quiz') {
+                renderWordStudyChips();
+                renderWordStudyGrid();
+            } else if (mode === 'curtain') {
+                renderCurtainChips();
+                if (!curtainState) startCurtainRound(curtainPool());
+                renderCurtain();
+            } else if (mode === 'listen') {
+                renderListenChips();
+                renderListenFilters();
+                renderListenList();
+                syncListenBar();
+            }
+        }
+
+        // =================================================================
+        // 9-D. 🪟 커튼 암기 (슬라이드 커버 가림막 카드)
+        // =================================================================
+        const CURTAIN_ROUND_SIZE = 20;
+        let curtainCategory = '전체';
+        let curtainDirection = 'text';   // 'text' = 글자 가리기, 'image' = 그림 가리기
+        let curtainState = null;         // { queue, total, learned, missed }
+        let curtainFrac = 0, curtainDrag = null, curtainDragging = false;
+
+        function curtainPool() {
+            return curtainCategory === '전체'
+                ? GAME_WORD_POOL.slice()
+                : GAME_WORD_POOL.filter(w => w.category === curtainCategory);
+        }
+
+        function startCurtainRound(list) {
+            const picked = shuffleList(list).slice(0, CURTAIN_ROUND_SIZE);
+            curtainState = { queue: picked, total: picked.length, learned: [], missed: [] };
+            curtainFrac = 0; curtainDrag = null; curtainDragging = false;
+        }
+
+        function renderCurtainChips() {
+            const el = document.getElementById('curtain-category-chips');
+            if (!el) return;
+            const cats = [
+                { name: '전체', count: GAME_WORD_POOL.length },
+                ...WORD_CATEGORIES_DATA.map(g => ({ name: g.cat, count: g.items.length }))
+            ];
+            el.innerHTML = cats.map(c => {
+                const on = c.name === curtainCategory;
+                const cls = on
+                    ? 'bg-emerald-500 text-white border-emerald-600 shadow'
+                    : 'bg-white text-slate-700 border-emerald-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600';
+                return `<button onclick="setCurtainCategory('${c.name}')" class="btn-3d shrink-0 whitespace-nowrap px-3 py-1.5 rounded-2xl border-2 font-jua text-xs sm:text-sm flex items-center gap-1 ${cls}">
+                    <span>${c.name}</span>
+                    <span class="text-[10.5px] font-sans font-extrabold opacity-80">${c.count}</span>
+                </button>`;
+            }).join('');
+        }
+
+        function setCurtainCategory(cat) {
+            curtainCategory = cat;
+            renderCurtainChips();
+            startCurtainRound(curtainPool());
+            renderCurtain();
+            showToast(`${cat} 낱말로 새 라운드를 시작해요!`);
+        }
+
+        function setCurtainDirection(dir) {
+            curtainDirection = dir;
+            applyCurtainFrac(0);
+            const onCls = 'btn-3d py-2 rounded-xl font-jua text-sm bg-emerald-500 text-white shadow min-h-[44px]';
+            const offCls = 'btn-3d py-2 rounded-xl font-jua text-sm text-emerald-800 dark:text-slate-200 hover:bg-emerald-200/60 dark:hover:bg-slate-600 min-h-[44px]';
+            const bt = document.getElementById('btn-curtain-text');
+            const bi = document.getElementById('btn-curtain-image');
+            if (bt) bt.className = dir === 'text' ? onCls : offCls;
+            if (bi) bi.className = dir === 'image' ? onCls : offCls;
+            renderCurtain();
+        }
+
+        function renderCurtain() {
+            const box = document.getElementById('curtain-card');
+            if (!box) return;
+            if (!curtainState) startCurtainRound(curtainPool());
+            if (!curtainState.queue.length) {
+                box.innerHTML = curtainDoneHtml();
+                return;
+            }
+
+            const item = curtainState.queue[0];
+            const done = curtainState.total - curtainState.queue.length;
+
+            const topClue = curtainDirection === 'text'
+                ? `<div class="text-7xl sm:text-8xl leading-none select-none">${item.emoji}</div>
+                   <button onclick="speakCurtainWord()" class="btn-3d mt-3 bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-sm px-4 py-1.5 rounded-full inline-flex items-center gap-1.5">
+                       <i class="fa-solid fa-volume-high"></i><span>듣기</span>
+                   </button>`
+                : `<div class="font-jua text-5xl sm:text-6xl text-slate-800 dark:text-white leading-tight">${item.word}</div>
+                   <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1">이 낱말의 그림을 떠올려 보세요</p>`;
+
+            const answer = curtainDirection === 'text'
+                ? `<div class="font-jua text-5xl sm:text-6xl text-emerald-700 dark:text-emerald-300 leading-tight">${item.word}</div>
+                   <p class="text-[11px] font-bold text-slate-400 dark:text-slate-500">정답 낱말</p>`
+                : `<div class="text-7xl sm:text-8xl leading-none select-none">${item.emoji}</div>
+                   <button onclick="speakCurtainWord()" class="btn-3d bg-white dark:bg-slate-700 border-2 border-emerald-300 dark:border-emerald-500/50 text-emerald-700 dark:text-emerald-300 font-jua text-sm px-4 py-1.5 rounded-full inline-flex items-center gap-1.5">
+                       <i class="fa-solid fa-volume-high"></i><span>다시 듣기</span>
+                   </button>`;
+
+            box.innerHTML = `
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mb-2.5">
+                    <span>남은 카드 <b class="text-emerald-600 dark:text-emerald-400">${curtainState.queue.length}</b>장</span>
+                    <span>외운 카드 <b class="text-amber-600 dark:text-amber-400">${done}</b> / ${curtainState.total}장</span>
+                </div>
+
+                <div class="rounded-3xl border-4 border-emerald-300 dark:border-emerald-500/50 overflow-hidden bg-emerald-50/50 dark:bg-slate-700/40">
+                    <div class="px-4 pt-4 pb-3 text-center">
+                        <span class="inline-block text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 bg-white/85 dark:bg-slate-800 px-2.5 py-0.5 rounded-full mb-2">${item.category}</span>
+                        ${topClue}
+                    </div>
+                    <div id="curtain-answer-box" class="relative min-h-[172px] border-t-2 border-dashed border-emerald-300 dark:border-slate-600 bg-white dark:bg-slate-800 overflow-hidden">
+                        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4 py-3 text-center">${answer}</div>
+                        <div id="curtain-cover" class="curtain-cover" style="transform: translateY(${(curtainFrac * 100).toFixed(2)}%)"
+                             onpointerdown="curtainDown(event)" onpointermove="curtainMove(event)" onpointerup="curtainUp(event)" onpointercancel="curtainUp(event)">
+                            <div class="curtain-grip text-3xl leading-none text-white select-none">︾</div>
+                            <p class="text-[12.5px] sm:text-sm font-extrabold text-emerald-950 leading-snug bg-white/90 rounded-xl px-3 py-1.5">무슨 낱말인지 생각해 보세요.<br>모르면 커튼을 살짝 내려 확인해요!</p>
+                            <span class="text-[10.5px] font-bold text-emerald-950/80">커튼을 아래로 끌거나 톡 눌러도 돼요</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 mt-3">
+                    <button onclick="curtainNext(false)" class="btn-3d bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700 text-rose-700 dark:text-rose-300 font-jua text-base sm:text-lg py-2.5 rounded-2xl leading-tight">
+                        ✕ 다시 볼래요
+                        <span class="block text-[10px] font-sans font-bold text-rose-500/90 dark:text-rose-400/90 mt-0.5">맨 뒤에 다시 나와요</span>
+                    </button>
+                    <button onclick="curtainNext(true)" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-base sm:text-lg py-2.5 rounded-2xl leading-tight">
+                        ✓ 외웠어요
+                        <span class="block text-[10px] font-sans font-bold text-white/90 mt-0.5">다음 라운드에서 제외</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        function curtainDoneHtml() {
+            const learnedCount = new Set(curtainState ? curtainState.learned : []).size;
+            const missedKeys = Array.from(new Set(curtainState ? curtainState.missed : []));
+            const total = curtainState ? curtainState.total : 0;
+            const pct = total ? Math.round((learnedCount / total) * 100) : 0;
+            return `
+                <div class="text-center space-y-4 py-2">
+                    <div class="text-6xl">🎉</div>
+                    <div>
+                        <h3 class="font-jua text-2xl sm:text-3xl text-emerald-700 dark:text-emerald-300">한 바퀴 다 돌았어요!</h3>
+                        <p class="text-sm font-bold text-slate-600 dark:text-slate-300 mt-1">
+                            ${total}장 가운데 <b class="text-emerald-600 dark:text-emerald-400">${learnedCount}장</b>을 외웠어요.
+                        </p>
+                    </div>
+                    <div class="h-3 rounded-full bg-emerald-100 dark:bg-slate-700 overflow-hidden max-w-sm mx-auto">
+                        <div class="h-full bg-emerald-500 transition-all" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
+                        ${missedKeys.length ? `<button onclick="restartCurtainOnlyMissed()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-jua text-base px-5 py-3 rounded-2xl">틀린 낱말만 다시 (${missedKeys.length}장)</button>` : ''}
+                        <button onclick="restartCurtainAll()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-base px-5 py-3 rounded-2xl">전체 다시 시작</button>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">다른 카테고리로도 도전해 보세요!</p>
+                </div>
+            `;
+        }
+
+        function speakCurtainWord() {
+            if (!curtainState || !curtainState.queue.length) return;
+            speakKorean(curtainState.queue[0].word, 'word');
+        }
+
+        function curtainNext(known) {
+            if (!curtainState || !curtainState.queue.length) return;
+            const item = curtainState.queue.shift();
+            if (known) {
+                bumpWordStat(item, 'ok');
+                curtainState.learned.push(wordKey(item));
+            } else {
+                bumpWordStat(item, 'ng');
+                curtainState.missed.push(wordKey(item));
+                curtainState.queue.push(item);
+            }
+            curtainFrac = 0; curtainDrag = null; curtainDragging = false;
+            if (!curtainState.queue.length) {
+                speakKorean('한 바퀴 다 돌았어요! 참 잘했어요!', 'sentence');
+            }
+            renderCurtain();
+        }
+
+        function restartCurtainOnlyMissed() {
+            const keys = Array.from(new Set(curtainState ? curtainState.missed : []));
+            const list = keys.map(k => WORD_INDEX.get(k)).filter(Boolean);
+            startCurtainRound(list.length ? list : curtainPool());
+            renderCurtain();
+        }
+
+        function restartCurtainAll() {
+            startCurtainRound(curtainPool());
+            renderCurtain();
+        }
+
+        function applyCurtainFrac(frac) {
+            curtainFrac = Math.max(0, Math.min(1, frac));
+            const cover = document.getElementById('curtain-cover');
+            if (cover) cover.style.transform = `translateY(${(curtainFrac * 100).toFixed(2)}%)`;
+        }
+
+        function curtainDown(e) {
+            const answerBox = document.getElementById('curtain-answer-box');
+            if (!answerBox) return;
+            curtainDrag = { id: e.pointerId, y: e.clientY, startFrac: curtainFrac, h: answerBox.clientHeight || 1, moved: 0 };
+            curtainDragging = true;
+            const cover = e.currentTarget;
+            cover.classList.add('dragging');
+            try { cover.setPointerCapture(e.pointerId); } catch (err) {}
+            if (e.cancelable) e.preventDefault();
+        }
+
+        function curtainMove(e) {
+            if (!curtainDrag || e.pointerId !== curtainDrag.id) return;
+            const dy = e.clientY - curtainDrag.y;
+            curtainDrag.moved = Math.max(curtainDrag.moved, Math.abs(dy));
+            applyCurtainFrac(curtainDrag.startFrac + (dy / curtainDrag.h));
+            if (e.cancelable) e.preventDefault();
+        }
+
+        function curtainUp(e) {
+            if (!curtainDrag) return;
+            const d = curtainDrag;
+            curtainDrag = null;
+            curtainDragging = false;
+            const cover = (e && e.currentTarget) ? e.currentTarget : document.getElementById('curtain-cover');
+            if (cover) {
+                cover.classList.remove('dragging');
+                try { cover.releasePointerCapture(d.id); } catch (err) {}
+            }
+            // 살짝 톡 누른 경우: 커버 열기/닫기 토글
+            if (d.moved < 8) {
+                applyCurtainFrac(curtainFrac > 0.5 ? 0 : 1);
+                return;
+            }
+            if (curtainFrac > 0.7) applyCurtainFrac(1);
+            else if (curtainFrac < 0.15) applyCurtainFrac(0);
+        }
+
+        // =================================================================
+        // 9-E. 🎧 연속 듣기 (연속 자동 재생 + 필터 & 진도 바)
+        // =================================================================
+        let listenCategory = '전체';
+        let listenFilter = 'all';
+        let listenShowText = true;
+        const listenStateObj = { on: false, paused: false, idx: 0, token: 0, slow: false, cur: null };
+
+        function listenPool() {
+            const pool = listenCategory === '전체'
+                ? GAME_WORD_POOL.slice()
+                : GAME_WORD_POOL.filter(w => w.category === listenCategory);
+            return pool.filter(item => {
+                const s = getWordStat(item);
+                if (listenFilter === 'ok') return s.ok > 0;
+                if (listenFilter === 'ng') return s.ng > 0;
+                if (listenFilter === 'star') return s.star;
+                return true;
+            });
+        }
+
+        function renderListenChips() {
+            const el = document.getElementById('listen-category-chips');
+            if (!el) return;
+            const cats = [
+                { name: '전체', count: GAME_WORD_POOL.length },
+                ...WORD_CATEGORIES_DATA.map(g => ({ name: g.cat, count: g.items.length }))
+            ];
+            el.innerHTML = cats.map(c => {
+                const on = c.name === listenCategory;
+                const cls = on
+                    ? 'bg-amber-500 text-white border-amber-600 shadow'
+                    : 'bg-white text-slate-700 border-amber-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600';
+                return `<button onclick="setListenCategory('${c.name}')" class="btn-3d shrink-0 whitespace-nowrap px-3 py-1.5 rounded-2xl border-2 font-jua text-xs sm:text-sm flex items-center gap-1 ${cls}">
+                    <span>${c.name}</span>
+                    <span class="text-[10.5px] font-sans font-extrabold opacity-80">${c.count}</span>
+                </button>`;
+            }).join('');
+        }
+
+        function renderListenFilters() {
+            const defs = [['all', '전체'], ['ok', '✓ 외운 것'], ['ng', '✕ 헷갈린 것'], ['star', '★ 즐겨찾기']];
+            defs.forEach(([k, label]) => {
+                const btn = document.getElementById(`btn-lf-${k}`);
+                if (!btn) return;
+                const on = listenFilter === k;
+                btn.className = on
+                    ? 'btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-amber-500 text-white shadow min-h-[40px] leading-tight'
+                    : 'btn-3d py-2 rounded-xl font-jua text-[11px] sm:text-sm bg-white text-amber-800 border border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px] leading-tight';
+                btn.textContent = label;
+            });
+        }
+
+        function listenCardHtml(item) {
+            const s = getWordStat(item);
+            const total = s.ok + s.ng;
+            const okPct = total ? Math.round((s.ok / total) * 100) : 0;
+            const gauge = total
+                ? `<i class="block h-full bg-emerald-500" style="width:${okPct}%"></i><i class="block h-full bg-rose-500" style="width:${100 - okPct}%"></i>`
+                : `<i class="block h-full bg-slate-300 dark:bg-slate-500" style="width:100%"></i>`;
+            return `
+                <div class="listen-card bg-white dark:bg-slate-800 border-2 border-amber-200 dark:border-slate-700 rounded-2xl shadow-sm cursor-pointer" data-key="${wordKey(item)}" onclick="listenJump(this.dataset.key)">
+                    <div class="flex items-center gap-2.5 p-3">
+                        <span class="text-3xl leading-none shrink-0">${item.emoji}</span>
+                        <div class="flex-1 min-w-0">
+                            <div class="font-jua text-xl sm:text-2xl text-slate-800 dark:text-white leading-tight truncate">${listenShowText ? item.word : '❓❓'}</div>
+                            <div class="text-[10.5px] font-bold text-slate-400 dark:text-slate-500 mt-0.5">${item.category}</div>
+                        </div>
+                        <div class="w-[76px] shrink-0 text-right">
+                            <div class="flex justify-end gap-1.5 text-[10px] font-extrabold">
+                                <span class="text-emerald-600 dark:text-emerald-400">✓ ${s.ok}</span>
+                                <span class="text-rose-600 dark:text-rose-400">✕ ${s.ng}</span>
+                            </div>
+                            <div class="flex h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-600 mt-1">${gauge}</div>
+                        </div>
+                    </div>
+                    <div class="listen-ctl gap-1.5 px-3 pb-2.5">
+                        <button onclick="event.stopPropagation(); toggleListenStar(this.closest('.listen-card').dataset.key)" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold ${s.star ? 'bg-yellow-300 text-slate-900' : 'bg-amber-50 dark:bg-slate-700 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-slate-600'}">${s.star ? '★' : '⭐'}</button>
+                        <button onclick="event.stopPropagation(); speakListenItem(this.closest('.listen-card').dataset.key, 1)" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 dark:bg-slate-700 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-slate-600">🔊 보통</button>
+                        <button onclick="event.stopPropagation(); speakListenItem(this.closest('.listen-card').dataset.key, 0.65)" class="flex-1 py-1.5 rounded-lg text-xs font-extrabold bg-amber-50 dark:bg-slate-700 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-slate-600">🐌 느리게</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderListenList() {
+            const wrap = document.getElementById('listen-cards');
+            if (!wrap) return;
+            const list = listenPool();
+            const cnt = document.getElementById('listen-count');
+            if (cnt) cnt.textContent = `${list.length}개 낱말`;
+            if (!list.length) {
+                wrap.innerHTML = `
+                    <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 text-center border-2 border-dashed border-amber-200 dark:border-slate-700">
+                        <div class="text-5xl">🎧</div>
+                        <p class="font-jua text-xl text-slate-500 dark:text-slate-400 mt-2">여기에 낱말이 아직 없어요</p>
+                        <p class="text-xs text-slate-400 mt-1">커튼 암기로 몇 장 풀면 이곳에 쌓여요.</p>
+                        <button onclick="setListenFilter('all')" class="btn-3d mt-3 bg-amber-400 text-slate-900 font-jua text-sm px-4 py-2 rounded-xl">전체 낱말 보기</button>
+                    </div>`;
+                return;
+            }
+            wrap.innerHTML = list.map(listenCardHtml).join('');
+            if (listenStateObj.cur) markListenPlaying(listenStateObj.cur);
+        }
+
+        function markListenPlaying(key) {
+            document.querySelectorAll('#listen-cards .listen-card').forEach(el => {
+                const on = !!key && el.dataset.key === key;
+                el.classList.toggle('playing', on);
+                if (on) {
+                    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+                }
+            });
+        }
+
+        function setListenCategory(cat) {
+            listenCategory = cat;
+            stopListenPlay();
+            renderListenChips();
+            renderListenList();
+        }
+
+        function setListenFilter(f) {
+            listenFilter = f;
+            stopListenPlay();
+            renderListenFilters();
+            renderListenList();
+        }
+
+        function toggleListenText() {
+            listenShowText = !listenShowText;
+            const btn = document.getElementById('btn-listen-text');
+            if (btn) {
+                btn.textContent = listenShowText ? '글자 숨기기' : '글자 보이기';
+                btn.className = listenShowText
+                    ? 'btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-white text-amber-800 border-2 border-amber-200 dark:bg-slate-800 dark:text-amber-200 dark:border-slate-600 min-h-[40px]'
+                    : 'btn-3d px-3.5 py-2 rounded-xl font-jua text-xs sm:text-sm bg-amber-500 text-white border-2 border-amber-500 min-h-[40px]';
+            }
+            const y = window.scrollY;
+            renderListenList();
+            window.scrollTo(0, y);
+            showToast(listenShowText ? '글자를 다시 보여 줘요' : '글자를 가리고 귀에 집중해요');
+        }
+
+        function syncListenBar() {
+            const play = document.getElementById('btn-listen-play');
+            if (play) {
+                const running = listenStateObj.on && !listenStateObj.paused;
+                play.innerHTML = running ? '⏸ 일시 정지' : '▶ 연속 재생';
+                play.className = running
+                    ? 'btn-3d flex-1 bg-gradient-to-br from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-white font-jua text-lg sm:text-xl py-3 rounded-xl flex items-center justify-center gap-2 min-h-[52px]'
+                    : 'btn-3d flex-1 bg-gradient-to-br from-yellow-300 to-amber-400 hover:from-yellow-200 hover:to-amber-300 text-slate-900 font-jua text-lg sm:text-xl py-3 rounded-xl flex items-center justify-center gap-2 min-h-[52px]';
+            }
+            const slow = document.getElementById('btn-listen-slow');
+            if (slow) {
+                slow.className = listenStateObj.slow
+                    ? 'btn-3d px-4 bg-purple-600 border-2 border-purple-500 text-white font-jua text-sm rounded-xl min-h-[52px]'
+                    : 'btn-3d px-4 bg-white dark:bg-slate-700 border-2 border-amber-300 dark:border-slate-600 text-amber-800 dark:text-amber-300 font-jua text-sm rounded-xl min-h-[52px]';
+            }
+        }
+
+        async function listenWaitIfPaused(my) {
+            while (listenStateObj.paused && my === listenStateObj.token) {
+                await sleepMs(120);
+            }
+        }
+
+        async function listenRun(startIdx) {
+            const my = ++listenStateObj.token;
+            const list = listenPool();
+            if (!list.length) {
+                listenStateObj.on = false;
+                syncListenBar();
+                showToast('이 목록에 낱말이 없어요.');
+                return;
+            }
+            listenStateObj.on = true;
+            listenStateObj.paused = false;
+            listenStateObj.idx = Math.max(0, Math.min(startIdx || 0, list.length - 1));
+            syncListenBar();
+
+            while (listenStateObj.idx < list.length && my === listenStateObj.token) {
+                await listenWaitIfPaused(my);
+                if (my !== listenStateObj.token) return;
+
+                const item = list[listenStateObj.idx];
+                listenStateObj.cur = wordKey(item);
+                markListenPlaying(listenStateObj.cur);
+
+                await speakOnce(item.word, listenStateObj.slow ? 0.65 : 0.9);
+                if (my !== listenStateObj.token) return;
+
+                await listenWaitIfPaused(my);
+                if (my !== listenStateObj.token) return;
+
+                await sleepMs(360);
+                listenStateObj.idx += 1;
+            }
+
+            if (my === listenStateObj.token) {
+                listenStateObj.on = false;
+                listenStateObj.paused = false;
+                listenStateObj.cur = null;
+                markListenPlaying(null);
+                syncListenBar();
+                showToast('🎧 이 목록을 끝까지 들었어요!');
+            }
+        }
+
+        function toggleListenPlay() {
+            if (listenStateObj.on && !listenStateObj.paused) {
+                listenStateObj.paused = true;
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+                syncListenBar();
+                return;
+            }
+            if (listenStateObj.on && listenStateObj.paused) {
+                listenStateObj.paused = false;
+                syncListenBar();
+                return;
+            }
+            listenRun(0);
+        }
+
+        function stopListenPlay() {
+            listenStateObj.token += 1;
+            listenStateObj.on = false;
+            listenStateObj.paused = false;
+            listenStateObj.cur = null;
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            markListenPlaying(null);
+            syncListenBar();
+        }
+
+        function toggleListenSlow() {
+            listenStateObj.slow = !listenStateObj.slow;
+            syncListenBar();
+            showToast(listenStateObj.slow ? '🐌 느리게 0.65배로 읽어요' : '🔊 보통 속도로 읽어요');
+        }
+
+        function listenJump(key) {
+            const list = listenPool();
+            const i = list.findIndex(item => wordKey(item) === key);
+            if (i < 0) return;
+            listenStateObj.token += 1;
+            try { window.speechSynthesis.cancel(); } catch (e) {}
+            listenStateObj.on = false;
+            listenStateObj.paused = false;
+            listenRun(i);
+        }
+
+        function speakListenItem(key, rate) {
+            const item = WORD_INDEX.get(key);
+            if (!item) return;
+            speakOnce(item.word, rate || 1);
+        }
+
+        function toggleListenStar(key) {
+            const item = WORD_INDEX.get(key);
+            if (!item) return;
+            const starred = toggleWordStar(item);
+            showToast(starred ? '★ 즐겨찾기에 담았어요' : '즐겨찾기에서 뺐어요');
+            if (listenFilter === 'star' && !starred) {
+                renderListenList();
+                return;
+            }
+            refreshListenCard(key);
+        }
+
+        function refreshListenCard(key) {
+            const item = WORD_INDEX.get(key);
+            const el = document.querySelector(`#listen-cards .listen-card[data-key="${key}"]`);
+            if (!item || !el) return;
+            const tmp = document.createElement('div');
+            tmp.innerHTML = listenCardHtml(item).trim();
+            const fresh = tmp.firstElementChild;
+            if (!fresh) return;
+            el.replaceWith(fresh);
+            if (listenStateObj.cur === key) fresh.classList.add('playing');
+        }
+
+        function initWordGameExtras() {
+            loadWordStudyStats();
+            renderCurtainChips();
+            renderListenChips();
+            renderListenFilters();
+            setCurtainDirection(curtainDirection);
+            syncListenBar();
+        }
+
+        // =================================================================
         // 10. 초기화 (페이지 로드 시 실행)
         // =================================================================
         window.onload = function() {
@@ -2684,6 +3473,8 @@
 
             renderWordStudyChips();
             renderWordStudyGrid();
+
+            initWordGameExtras();
         };
     </script>
 
