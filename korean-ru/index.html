@@ -1214,7 +1214,7 @@ function renderRole(){
     optHtml +
     (showAnswer ? '<div class="chat" style="margin-top:4px">' + bubbleHtml(target, 'me') + '</div>' : '') +
     (showAnswer && s.first === 'me' ? '<div class="chat" style="margin-top:10px">' + bubbleHtml(s.other, 'other') + '</div>' : '') +
-    (showAnswer ? '<button class="mic-bar" id="micBtn" onclick="srListenRole()">🎙️ 말해보기 · Скажи фразу</button><div class="srbox" id="srBox"></div>' : '') +
+    (showAnswer ? '<button class="mic-bar" id="micBtn" data-idle="🎙️ 말해보기 · Скажи фразу" onclick="srListenRole()">🎙️ 말해보기 · Скажи фразу</button><div class="srbox" id="srBox"></div>' : '') +
   '</div>' +
   (showAnswer
     ? '<button class="nextbtn" onclick="roleNext()">' + (state.set === curTheme().sets.length - 1 ? '🔄 처음부터 다시 · Сначала' : '다음 대화 ▶ · Далее') + '</button>'
@@ -1502,7 +1502,7 @@ function srPaint(){
   const btn = document.getElementById('micBtn');
   if(btn){
     btn.classList.toggle('on', !!SR.listening);
-    btn.textContent = SR.listening ? '🎙️ 듣고 있어요…' : '🎙️ 말해보기';
+    btn.textContent = SR.listening ? '🎙️ 듣고 있어요…' : (btn.getAttribute('data-idle') || '🎙️ 말해보기');
   }
   const box = document.getElementById('srBox');
   if(!box) return;
@@ -1570,7 +1570,7 @@ function srListen(target){
     SR.listening = false;
     const err = (ev && ev.error) || '';
     if(err === 'not-allowed' || err === 'service-not-allowed'){
-      SR.note = '🚫 마이크 권한이 거부되어 음성인식을 쓸 수 없어요. 주소장의 마이크를 허용해 주세요 (크롬 권장)';
+      SR.note = '🚫 마이크 권한이 거부되어 음성인식을 쓸 수 없어요. 주소창의 마이크를 허용해 주세요 (크롬 권장)';
     }else if(err === 'audio-capture'){
       SR.note = '🎙️ 마이크를 찾지 못했어요. 기기 마이크를 확인해 주세요 (크롬 권장)';
     }else if(err === 'no-speech'){
@@ -1631,7 +1631,7 @@ function curtainHtml(){
         '<div class="cur-guide-ru">Закрой значение и вспомни. Потяни шторку вниз, чтобы проверить!</div>' +
       '</div>' +
     '</div>' +
-    '<button class="mic-bar" id="micBtn" onclick="srListenCurtain()">🎙️ 말해보기 · Скажи слово</button>' +
+    '<button class="mic-bar" id="micBtn" data-idle="🎙️ 말해보기 · Скажи слово" onclick="srListenCurtain()">🎙️ 말해보기 · Скажи слово</button>' +
     '<div class="srbox" id="srBox"></div>' +
     '<div class="cur-actions">' +
       '<button class="cur-no" onclick="curNext(false)">✕ 다시 볼래요</button>' +
