@@ -855,8 +855,8 @@
         const fullAbsentList = activeMembers.filter(m => !m.present);
         const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
         const absentItems = [
-          ...fullAbsentList.map(m => `${maskName(m.name)}(${m.alias})`),
-          ...partialAbsentList.map(m => `${maskName(m.name)}(${m.alias}·${m.absentFromRound}R~)`)
+          ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
+          ...partialAbsentList.map(m => `${m.name}(${m.alias}·${m.absentFromRound}R~)`)
         ];
 
         const tableH = state.matchType === 'doubles' ? 124 : 90;
@@ -1034,7 +1034,7 @@
         const chipY = y + 34;
         if ((rObj.waiting || []).length > 0) {
           rObj.waiting.forEach(w => {
-            const label = `${maskName(w.name)}(${w.alias})`;
+            const label = `${w.name}(${w.alias})`;
             ctx.font = '900 12px "Noto Sans KR", sans-serif';
             const cw = ctx.measureText(label).width + 20;
             ctx.fillStyle = '#f1f5f9';
@@ -1166,8 +1166,8 @@
           ctx.font = '900 15px "Noto Sans KR", sans-serif';
           ctx.fillText(`T${t.tableNo}`, pad + 27, y + (rowH + 10) / 2);
 
-          const teamAText = (t.teamA || []).map(p => `${maskName(p.name)}(${p.alias})`).join(' · ');
-          const teamBText = (t.teamB || []).map(p => `${maskName(p.name)}(${p.alias})`).join(' · ');
+          const teamAText = (t.teamA || []).map(p => `${p.alias}`).join(' · ');
+          const teamBText = (t.teamB || []).map(p => `${p.alias}`).join(' · ');
 
           ctx.fillStyle = '#0f172a';
           ctx.font = '900 18px "Noto Sans KR", sans-serif';
@@ -1187,7 +1187,7 @@
           y += rowH + 8;
         });
 
-        const waitText = (rObj.waiting || []).map(w => `${maskName(w.name)}(${w.alias})`).join(', ') || '없음';
+        const waitText = (rObj.waiting || []).map(w => `${w.alias}`).join(', ') || '없음';
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
         ctx.roundRect(pad, y, width - pad * 2, 40, 10);
@@ -1596,8 +1596,8 @@
       const fullAbsentList = activeMembers.filter(m => !m.present);
       const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
       const absentSummaryItems = [
-        ...fullAbsentList.map(m => `${maskName(m.name)}(${m.alias})`),
-        ...partialAbsentList.map(m => `${maskName(m.name)}(${m.alias}·${m.absentFromRound}R~)`)
+        ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
+        ...partialAbsentList.map(m => `${m.name}(${m.alias}·${m.absentFromRound}R~)`)
       ];
 
       return `
@@ -1647,7 +1647,7 @@
                     <div class="col-span-5 flex flex-col gap-1.5">
                       ${t.teamA.map(p => `
                         <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-1.5 flex items-center justify-between shadow-xs">
-                          <span class="text-xs font-black truncate">${escapeHtml(maskName(p.name))}<span class="text-orange-600">(${escapeHtml(p.alias)})</span></span>
+                          <span class="text-xs font-black truncate">${escapeHtml(p.name)}<span class="text-orange-600">(${escapeHtml(p.alias)})</span></span>
                           <span class="text-[10px] font-black text-blue-700 shrink-0">${escapeHtml(p.grade)}</span>
                         </div>
                       `).join('')}
@@ -1663,7 +1663,7 @@
                     <div class="col-span-5 flex flex-col gap-1.5">
                       ${t.teamB.map(p => `
                         <div class="bg-white/95 text-slate-900 rounded-xl px-2.5 py-1.5 flex items-center justify-between shadow-xs">
-                          <span class="text-xs font-black truncate">${escapeHtml(maskName(p.name))}<span class="text-orange-600">(${escapeHtml(p.alias)})</span></span>
+                          <span class="text-xs font-black truncate">${escapeHtml(p.name)}<span class="text-orange-600">(${escapeHtml(p.alias)})</span></span>
                           <span class="text-[10px] font-black text-blue-700 shrink-0">${escapeHtml(p.grade)}</span>
                         </div>
                       `).join('')}
@@ -1677,7 +1677,7 @@
                 <div class="text-xs font-black text-slate-700 mb-1.5">🪑 대기 / 심판 (${rObj.waiting.length}명)</div>
                 <div class="flex flex-wrap gap-1.5">
                   ${rObj.waiting.length > 0
-                    ? rObj.waiting.map(w => `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">${escapeHtml(maskName(w.name))}(${escapeHtml(w.alias)})</span>`).join('')
+                    ? rObj.waiting.map(w => `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">${escapeHtml(w.name)}(${escapeHtml(w.alias)})</span>`).join('')
                     : '<span class="text-xs font-bold text-slate-400">대기 인원 없음</span>'}
                 </div>
               </div>
@@ -1733,15 +1733,15 @@
                 <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
                   <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
                     <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-black">${rObj.round}라운드</span>
-                    <span class="text-[11px] font-black text-slate-500">대기/심판: ${rObj.waiting.map(w => `${maskName(w.name)}(${w.alias})`).join(', ') || '없음'}</span>
+                    <span class="text-[11px] font-black text-slate-500">대기/심판: ${rObj.waiting.map(w => `${w.alias}`).join(', ') || '없음'}</span>
                   </div>
                   <div class="flex flex-col gap-1.5">
                     ${rObj.tables.map(t => `
                       <div class="flex items-center justify-between bg-slate-50 rounded-xl px-2.5 py-1.5 text-xs">
                         <span class="font-black text-blue-700 w-8 shrink-0">T${t.tableNo}</span>
-                        <span class="font-black text-slate-900 flex-1 text-right truncate">${t.teamA.map(p => `${maskName(p.name)}(${p.alias})`).join(' · ')}</span>
+                        <span class="font-black text-slate-900 flex-1 text-right truncate">${t.teamA.map(p => `${p.alias}`).join(' · ')}</span>
                         <span class="px-2 text-[10px] font-black text-orange-600">VS</span>
-                        <span class="font-black text-slate-900 flex-1 text-left truncate">${t.teamB.map(p => `${maskName(p.name)}(${p.alias})`).join(' · ')}</span>
+                        <span class="font-black text-slate-900 flex-1 text-left truncate">${t.teamB.map(p => `${p.alias}`).join(' · ')}</span>
                       </div>
                     `).join('')}
                   </div>
