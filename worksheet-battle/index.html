@@ -35,9 +35,18 @@
     border-radius:20px;padding:14px 14px 10px;margin-bottom:12px;
     position:relative;overflow:hidden;
   }
-  .fighters{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;}
-  .fighter{width:44%;text-align:center;}
+  .fighters{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;}
+  .fighter{display:flex;align-items:flex-end;gap:9px;width:47%;}
+  .fighter .col{flex:1;text-align:center;}
   .fighter .name{font-size:12px;font-weight:800;opacity:.85;margin-bottom:4px;}
+  .vbar{
+    width:15px;height:98px;border-radius:99px;background:rgba(255,255,255,.22);
+    overflow:hidden;display:flex;align-items:flex-end;flex:0 0 15px;
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25);
+  }
+  .vbar > i{display:block;width:100%;height:100%;border-radius:99px;transition:height .35s ease;}
+  .hp-hero > i{background:linear-gradient(180deg,#6EE7B7,#047857);}
+  .hp-mon > i{background:linear-gradient(180deg,#FDA4AF,#E11D48);}
   .sprite{
     font-size:52px;line-height:1;display:block;transition:transform .12s ease;
     filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
@@ -46,12 +55,8 @@
   .sprite.atk{animation:atk .3s ease;}
   @keyframes hit{0%{transform:translateX(0)}25%{transform:translateX(-7px) rotate(-6deg)}50%{transform:translateX(6px) rotate(5deg)}100%{transform:translateX(0)}}
   @keyframes atk{0%{transform:translateY(0)}40%{transform:translateY(-12px) scale(1.08)}100%{transform:translateY(0)}}
-  .hpbar{height:12px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden;}
-  .hpbar > i{display:block;height:100%;border-radius:99px;transition:width .35s ease;}
-  .hp-hero > i{background:linear-gradient(90deg,#6EE7B7,#047857);}
-  .hp-mon > i{background:linear-gradient(90deg,#FDA4AF,#E11D48);}
-  .hpnum{font-size:11px;font-weight:800;opacity:.8;margin-top:4px;}
-  .vs{font-size:20px;font-weight:900;opacity:.6;padding-bottom:26px;}
+  .hpnum{font-size:11px;font-weight:800;opacity:.8;margin-top:6px;}
+  .vs{font-size:18px;font-weight:900;opacity:.6;padding-bottom:34px;}
 
   .pop{
     position:absolute;font-size:26px;font-weight:900;color:var(--lemon);
@@ -129,18 +134,22 @@
 
   <div class="arena" id="arena">
     <div class="fighters">
-      <div class="fighter">
-        <div class="name">분수 용사</div>
-        <span class="sprite" id="heroSprite">🦸</span>
-        <div class="hpbar hp-hero"><i id="heroHp" style="width:100%"></i></div>
-        <div class="hpnum" id="heroNum">4 / 4</div>
+      <div class="fighter hero">
+        <div class="vbar hp-hero"><i id="heroHp" style="height:100%"></i></div>
+        <div class="col">
+          <div class="name">분수 용사</div>
+          <span class="sprite" id="heroSprite">🦸</span>
+          <div class="hpnum" id="heroNum">4 / 4</div>
+        </div>
       </div>
       <div class="vs">VS</div>
-      <div class="fighter">
-        <div class="name">분수 몬스터</div>
-        <span class="sprite" id="monSprite">👾</span>
-        <div class="hpbar hp-mon"><i id="monHp" style="width:100%"></i></div>
-        <div class="hpnum" id="monNum">4 / 4</div>
+      <div class="fighter mon">
+        <div class="col">
+          <div class="name">분수 몬스터</div>
+          <span class="sprite" id="monSprite">👾</span>
+          <div class="hpnum" id="monNum">4 / 4</div>
+        </div>
+        <div class="vbar hp-mon"><i id="monHp" style="height:100%"></i></div>
       </div>
     </div>
   </div>
@@ -207,8 +216,8 @@ function popDamage(text, side){
 }
 
 function renderHp(){
-  $("heroHp").style.width = Math.max(0,(hero/MAX_HP)*100) + "%";
-  $("monHp").style.width = Math.max(0,(mon/MAX_HP)*100) + "%";
+  $("heroHp").style.height = Math.max(0,(hero/MAX_HP)*100) + "%";
+  $("monHp").style.height = Math.max(0,(mon/MAX_HP)*100) + "%";
   $("heroNum").textContent = Math.max(0,hero) + " / " + MAX_HP;
   $("monNum").textContent = Math.max(0,mon) + " / " + MAX_HP;
   $("combo").textContent = "연속 " + combo;
