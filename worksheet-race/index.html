@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
 <meta name="theme-color" content="#1E3A8A">
-<title>분수 질주 · 초3 수학</title>
+<title>분수 배틀 · 초3 수학</title>
 <style>
   :root{
     color-scheme: light only;
@@ -65,19 +65,26 @@
   }
   .soundbtn.off{opacity:.45;}
   .mon{
-    position:absolute;bottom:4px;right:-2px;font-size:36px;line-height:1;
-    filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;transition:transform .2s;
+    position:absolute;bottom:4px;left:96%;transform:translateX(-50%);
+    font-size:36px;line-height:1;transition:left .5s cubic-bezier(.2,.8,.3,1);
+    filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;
   }
-  .mon.hit{transform:translateX(8px) rotate(8deg);}
+  .mon.hit{transform:translateX(-50%) translateX(-8px) rotate(-8deg);}
+  .mon.dashL{animation:dashL .5s ease;}
+  @keyframes dashL{
+    0%{transform:translateX(-50%)}
+    55%{transform:translateX(-50%) translateX(-18px) scale(1.12)}
+    100%{transform:translateX(-50%)}
+  }
   .hero.dash{animation:dash .5s ease;}
   @keyframes dash{
     0%{transform:translateX(-50%)}
     55%{transform:translateX(-50%) translateX(18px) scale(1.12)}
     100%{transform:translateX(-50%)}
   }
-  .mon.ko{transform:rotate(96deg) translate(6px,14px);opacity:.55;transition:transform .7s ease,opacity .7s ease;}
+  .fall{transform:translateX(-50%) rotate(96deg) translateY(14px) !important;opacity:.45 !important;transition:transform .8s ease,opacity .8s ease;}
   .boom{
-    position:absolute;right:2%;bottom:14px;font-size:44px;line-height:1;
+    position:absolute;bottom:14px;font-size:44px;line-height:1;transform:translateX(-50%);
     animation:boom .7s ease forwards;pointer-events:none;z-index:3;
   }
   @keyframes boom{
@@ -144,9 +151,9 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="title">분수 질주<small>맞히면 앞으로, 틀리면 뒤로</small></div>
+    <div class="title">분수 배틀<small>맞히면 용사가, 틀리면 몬스터가 전진</small></div>
     <div style="display:flex;align-items:center">
-      <div class="dist" id="dist">남은 거리 100</div>
+      <div class="dist" id="dist">사이 거리 100</div>
       <button class="soundbtn" id="soundBtn" aria-label="소리 켜기/끄기">🔊</button>
     </div>
   </div>
@@ -154,15 +161,14 @@
   <div class="track-card">
     <div class="track" id="track">
       <div class="fill" id="fill"></div>
-      <div class="flag">🚩</div>
-      <div class="hero" id="hero" style="left:0%">🦸</div>
-      <div class="mon" id="mon">👾</div>
+      <div class="hero" id="hero" style="left:4%">🦸</div>
+      <div class="mon" id="mon" style="left:96%">👾</div>
     </div>
-    <div class="legend"><span>출발</span><span>골인 🚩</span></div>
+    <div class="legend"><span>🦸 용사</span><span>몬스터 👾</span></div>
   </div>
 
   <div class="card">
-    <div class="qhead"><span class="round" id="round">1 / 6</span><span id="hint">정답을 고르면 달려요!</span></div>
+    <div class="qhead"><span class="round" id="round">1 / 6</span><span id="hint">정답을 고르면 용사가 나가요!</span></div>
     <p class="qtext" id="qtext"></p>
     <div class="figure" id="figure" hidden></div>
     <div class="opts" id="opts"></div>
@@ -178,12 +184,12 @@
 
 <div class="end" id="end">
   <div class="endbox">
-    <div class="big" id="endEmoji">🏁</div>
-    <h2 id="endTitle">골인!</h2>
+    <div class="big" id="endEmoji">🏆</div>
+    <h2 id="endTitle">승리!</h2>
     <p id="endMsg"></p>
     <div class="stat">
       <div><b id="endCorrect">0</b><span>맞힌 문제</span></div>
-      <div><b id="endDist">0</b><span>달린 거리</span></div>
+      <div><b id="endDist">0</b><span>몬스터 전진</span></div>
     </div>
     <button id="againBtn">한 번 더</button>
   </div>
@@ -199,8 +205,8 @@ const QUESTIONS = [
   { text:"7분의 4를 바르게 읽은 것은?", options:["칠분의 사","사분의 칠","칠의 사","사의 칠"], answer:0 }
 ];
 
-const STEP = 18, BACK = 8;
-let idx = 0, pos = 0, combo = 0, best = 0, correct = 0, locked = false;
+const STEP = 18;
+let idx = 0, heroPos = 0, monPos = 100, combo = 0, best = 0, correct = 0, locked = false, ended = false;
 let soundOn = true;
 
 const $ = (id)=>document.getElementById(id);
@@ -276,12 +282,12 @@ function sfxCrash(){
 /* ── 이동 잔상(바람) ─────────────────────── */
 function pctOf(v){ return 4 + (Math.max(0, Math.min(100, v)) / 100) * 88; }
 
-function spawnWind(fromPos, toPos, forward){
+function spawnWind(atPos, dir){
   const track = $("track");
   const w = document.createElement("div");
   w.className = "wind";
-  w.style.left = pctOf(forward ? toPos : fromPos) + "%";
-  if(!forward) w.style.transform = "translateX(-50%) scaleX(-1)";
+  w.style.left = pctOf(atPos) + "%";
+  if(dir < 0) w.style.transform = "translateX(-50%) scaleX(-1)";
 
   for(let i=0;i<3;i++){
     const g = document.createElement("div");
@@ -304,18 +310,19 @@ function spawnWind(fromPos, toPos, forward){
 }
 
 function renderHud(){
-  const p = Math.max(0, Math.min(100, pos));
-  $("hero").style.left = pctOf(p) + "%";
-  $("fill").style.width = p + "%";
-  $("dist").textContent = p >= 100 ? "골인! 🚩" : "남은 거리 " + Math.round(100 - p);
+  $("hero").style.left = pctOf(heroPos) + "%";
+  $("mon").style.left = pctOf(monPos) + "%";
+  $("fill").style.width = Math.max(0, Math.min(100, heroPos)) + "%";
+  const gap = Math.round(Math.max(0, monPos - heroPos));
+  $("dist").textContent = gap > 0 ? "사이 거리 " + gap : "충돌!";
 }
 
-function popText(txt){
+function popText(txt, atPos){
   const t = $("track");
   const el = document.createElement("div");
   el.className = "dmg";
   el.textContent = txt;
-  el.style.left = Math.max(4, Math.min(84, pos)) + "%";
+  el.style.left = pctOf(atPos == null ? heroPos : atPos) + "%";
   el.style.top = "6px";
   t.appendChild(el);
   setTimeout(()=>el.remove(), 900);
@@ -349,11 +356,11 @@ function render(){
 }
 
 function answer(pick){
-  if(locked) return;
+  if(locked || ended) return;
   locked = true;
-  const prevPos = pos;
   const q = QUESTIONS[idx];
   const ok = pick === q.answer;
+  const prevHero = heroPos, prevMon = monPos;
 
   [...document.querySelectorAll(".opt")].forEach((b,i)=>{
     b.disabled = true;
@@ -363,71 +370,79 @@ function answer(pick){
 
   if(ok){
     correct++; combo++; best = Math.max(best, combo);
-    const bonus = combo >= 3 ? 6 : 0;
-    pos = Math.min(100, pos + STEP + bonus);
+    heroPos = Math.min(100, heroPos + STEP);
     $("mon").classList.add("hit");
     setTimeout(()=>$("mon").classList.remove("hit"), 220);
-    popText("+" + (STEP + bonus));
-    $("hint").textContent = bonus ? "🔥 연속 보너스 +" + (STEP+bonus) : "전진! +" + STEP;
+    popText("+" + STEP, heroPos);
+    $("hint").textContent = combo >= 3 ? "🔥 " + combo + "연속! 용사 돌진" : "용사 전진! +" + STEP;
     sfxHero();
+    renderHud();
+    spawnWind(prevHero, 1);
   }else{
     combo = 0;
-    pos = Math.max(0, pos - BACK);
-    popText("-" + BACK);
-    $("hint").textContent = "밀렸어요 -" + BACK;
+    monPos = Math.max(0, monPos - STEP);
+    popText("-" + STEP, monPos);
+    $("hint").textContent = "몬스터가 다가와요! -" + STEP;
     sfxMonster();
+    renderHud();
+    spawnWind(prevMon, -1);
   }
 
-  renderHud();
-  spawnWind(prevPos, pos, pos >= prevPos);
-
   setTimeout(()=>{
-    if(pos >= 100){ crash(); return; }
-    if(idx === QUESTIONS.length - 1){ finish(false); return; }
+    if(heroPos >= monPos){ collide(ok); return; }
+    if(idx === QUESTIONS.length - 1){ collide(heroPos > (100 - monPos)); return; }
     $("nextBtn").style.display = "block";
   }, 620);
 }
 
-function crash(){
+function collide(byHero){
+  ended = true;
+  $("nextBtn").style.display = "none";
+  const winner = byHero ? $("hero") : $("mon");
+  const loser  = byHero ? $("mon") : $("hero");
+  const atPct  = byHero ? monPos : heroPos;
+
   $("hint").textContent = "돌진!";
-  $("hero").classList.add("dash");
+  winner.classList.add(byHero ? "dash" : "dashL");
   sfxCrash();
+
   setTimeout(()=>{
-    $("mon").classList.add("ko");
-    const t = $("track");
+    loser.classList.add("fall");
     const b = document.createElement("div");
     b.className = "boom";
+    b.style.left = pctOf(atPct) + "%";
     b.textContent = "💥";
-    t.appendChild(b);
-    popText("KO!");
-    $("hint").textContent = "명중! 몬스터가 쓰러졌어요";
+    $("track").appendChild(b);
+    popText("KO!", atPct);
+    $("hint").textContent = byHero ? "명중! 몬스터가 쓰러졌어요" : "용사가 쓰러졌어요…";
     setTimeout(()=>b.remove(), 800);
   }, 420);
-  setTimeout(()=>finish(true), 1700);
+
+  setTimeout(()=>finish(byHero), 1700);
 }
 
 function finish(win){
   $("end").classList.add("show");
-  $("endEmoji").textContent = win ? "🏁" : "😅";
-  $("endTitle").textContent = win ? "골인!" : "아깝다!";
+  $("endEmoji").textContent = win ? "🏆" : "😵";
+  $("endTitle").textContent = win ? "승리!" : "패배…";
   $("endMsg").textContent = win
-    ? (correct === QUESTIONS.length ? "6문제 전부 맞혀서 완주! 분수 달인 인정이에요 👏"
-                                    : "골인 성공! 틀린 문제만 한 번 더 보면 완벽해요.")
-    : "골인까지 " + Math.round(100 - pos) + " 남았어요. 한 번 더 달려 볼까요?";
+    ? (correct === QUESTIONS.length ? "6문제 전부 맞혀서 몬스터가 손도 못 쓰고 쓰러졌어요! 분수 달인 👏"
+                                    : "몬스터를 쓰러뜨렸어요! 틀린 문제만 한 번 더 보면 완벽해요.")
+    : "용사가 쓰러졌어요. 몬스터가 " + Math.round(100 - monPos) + "만큼 다가왔어요. 한 번 더 붙어 볼까요?";
   $("endCorrect").textContent = correct;
-  $("endDist").textContent = Math.round(pos);
+  $("endDist").textContent = Math.round(100 - monPos);
 }
 
 function restart(){
-  idx = 0; pos = 0; combo = 0; best = 0; correct = 0;
+  idx = 0; heroPos = 0; monPos = 100; combo = 0; best = 0; correct = 0; ended = false;
   $("end").classList.remove("show");
-  $("hero").classList.remove("dash");
-  $("mon").classList.remove("ko");
-  $("hint").textContent = "정답을 고르면 달려요!";
+  $("hero").classList.remove("dash", "fall");
+  $("mon").classList.remove("dashL", "fall", "hit");
+  $("hint").textContent = "정답을 고르면 용사가 나가요!";
   render();
 }
 
-$("nextBtn").onclick = ()=>{ idx++; $("hint").textContent = "정답을 고르면 달려요!"; render(); };
+$("nextBtn").onclick = ()=>{ idx++; $("hint").textContent = "정답을 고르면 용사가 나가요!"; render(); };
 $("againBtn").onclick = restart;
 $("restart").onclick = restart;
 $("soundBtn").onclick = ()=>{
