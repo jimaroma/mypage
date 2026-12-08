@@ -562,6 +562,19 @@
                 </button>
             </div>
 
+            <!-- 🎙️ 말해서 맞히기 음성인식 결과 패널 (커튼 암기 · 낱말 게임 공용) -->
+            <div id="game-speech-panel" class="hidden bg-purple-50 dark:bg-purple-950/40 border-2 border-purple-300 dark:border-purple-700 rounded-3xl p-4 text-center shadow-sm">
+                <p id="game-speech-status" class="text-sm sm:text-base font-bold text-purple-700 dark:text-purple-300">
+                    🎤 마이크에 대고 낱말을 또박또박 말해 보세요!
+                </p>
+                <p id="game-speech-transcript" class="font-jua text-3xl sm:text-4xl text-slate-800 dark:text-white mt-1.5 leading-snug break-keep"></p>
+                <div class="flex items-center justify-center gap-2 mt-2.5">
+                    <button onclick="hideGameSpeechPanel()" class="text-xs font-bold text-purple-600 dark:text-purple-300 bg-white dark:bg-slate-700 border border-purple-200 dark:border-slate-600 px-3 py-1.5 rounded-full min-h-[36px]">
+                        닫기
+                    </button>
+                </div>
+            </div>
+
             <!-- =============================================================
                  기존 낱말 학습 · 낱말 게임 영역 (그대로 보존)
             ============================================================== -->
@@ -737,6 +750,11 @@
 
                         <!-- 보조 아이템: 힌트 / 건너뛰기 / 그만하기 -->
                         <div class="w-full max-w-lg flex flex-wrap items-center justify-between gap-2 mt-6 pt-4 border-t border-slate-100 dark:border-slate-700">
+                            <button id="btn-game-mic" onclick="startGameSpeechRecognition('quiz', this)" class="btn-3d bg-purple-500 hover:bg-purple-600 text-white font-jua text-base sm:text-lg px-4 py-2.5 rounded-2xl flex items-center gap-1.5">
+                                <i class="fa-solid fa-microphone"></i>
+                                <span>🎙️ 말해보기</span>
+                            </button>
+
                             <button id="btn-game-hint" onclick="useGameHint()" class="btn-3d bg-amber-400 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-slate-900 font-jua text-base sm:text-lg px-4 py-2.5 rounded-2xl flex items-center gap-1.5">
                                 <span>💡 힌트</span>
                                 <span class="bg-white/85 text-amber-900 text-xs font-extrabold px-2 py-0.5 rounded-full">
@@ -1726,6 +1744,8 @@
             stopStream();
             if (tabName !== 'game') {
                 stopListenPlay();
+                stopGameSpeechRecognition();
+                hideGameSpeechPanel();
             }
             if (tabName !== 'game' && gameState.isRunning) {
                 endWordGame(true);
@@ -2909,6 +2929,8 @@
         function switchGameTabMode(mode) {
             if (gameTabMode === mode) return;
             if (mode !== 'listen') stopListenPlay();
+            stopGameSpeechRecognition();
+            hideGameSpeechPanel();
             gameTabMode = mode;
 
             ['quiz', 'curtain', 'listen'].forEach(k => {
@@ -3054,6 +3076,13 @@
                         <span class="block text-[10px] font-sans font-bold text-white/90 mt-0.5">다음 라운드에서 제외</span>
                     </button>
                 </div>
+
+                <!-- 🎙️ 말해서 맞히기 -->
+                <button id="btn-curtain-mic" onclick="startGameSpeechRecognition('curtain', this)" class="btn-3d w-full mt-2.5 bg-purple-500 hover:bg-purple-600 text-white font-jua text-base sm:text-lg py-3 rounded-2xl flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-microphone"></i>
+                    <span>🎙️ 말해보기</span>
+                </button>
+                <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mt-1">소리 내어 말해서 맞히면 자동으로 ‘외웠어요’가 돼요</p>
             `;
         }
 
@@ -3450,6 +3479,209 @@
             renderListenFilters();
             setCurtainDirection(curtainDirection);
             syncListenBar();
+        }
+
+        // =================================================================
+        // 9-F. 🎙️ 말해서 맞히기 (SpeechRecognition · ko-KR)
+        //      · 커튼 암기 카드 / 낱말 게임 문제에서 아이가 말한 낱말을 그대로 크게 보여 줌
+        //      · interimResults=true 로 말하는 도중에도 글자가 바로 나타남
+        // =================================================================
+        let gameSpeechRecognition = null;
+        let gameSpeechJudged = false;
+        let gameSpeechHideTimer = null;
+
+        function gameSpeechToneClass(tone) {
+            if (tone === 'ok') return 'text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300';
+            if (tone === 'bad') return 'text-sm sm:text-base font-bold text-orange-700 dark:text-amber-300';
+            return 'text-sm sm:text-base font-bold text-purple-700 dark:text-purple-300';
+        }
+
+        function showGameSpeechPanel(status, transcript, tone) {
+            const panel = document.getElementById('game-speech-panel');
+            const st = document.getElementById('game-speech-status');
+            const tr = document.getElementById('game-speech-transcript');
+            if (!panel || !st || !tr) return;
+            if (gameSpeechHideTimer) { clearTimeout(gameSpeechHideTimer); gameSpeechHideTimer = null; }
+            panel.classList.remove('hidden');
+            st.textContent = status || '';
+            st.className = gameSpeechToneClass(tone);
+            tr.textContent = transcript || '';
+        }
+
+        function hideGameSpeechPanel() {
+            if (gameSpeechHideTimer) { clearTimeout(gameSpeechHideTimer); gameSpeechHideTimer = null; }
+            const panel = document.getElementById('game-speech-panel');
+            if (panel) panel.classList.add('hidden');
+        }
+
+        function scheduleGameSpeechHide(ms) {
+            if (gameSpeechHideTimer) clearTimeout(gameSpeechHideTimer);
+            gameSpeechHideTimer = setTimeout(() => {
+                hideGameSpeechPanel();
+                gameSpeechHideTimer = null;
+            }, ms);
+        }
+
+        function gameSpeechTargetItem(kind) {
+            if (kind === 'curtain') {
+                return (curtainState && curtainState.queue.length) ? curtainState.queue[0] : null;
+            }
+            if (kind === 'quiz') {
+                return (gameState.isRunning && gameState.currentQuestion) ? gameState.currentQuestion.target : null;
+            }
+            return null;
+        }
+
+        function normalizeSpeechText(str) {
+            return (str || '').replace(/\s+/g, '');
+        }
+
+        function isSpeechMatch(spokenRaw, targetWord) {
+            const spoken = normalizeSpeechText(spokenRaw);
+            const target = normalizeSpeechText(targetWord);
+            if (!spoken || !target) return false;
+            if (spoken === target) return true;
+            if (spoken.includes(target)) return true;
+            if (target.length >= 2 && spoken.length >= 2 && target.includes(spoken)) return true;
+            return false;
+        }
+
+        function stopGameSpeechRecognition() {
+            if (gameSpeechRecognition) {
+                try { gameSpeechRecognition.abort(); } catch (e) {}
+                gameSpeechRecognition = null;
+            }
+        }
+
+        function startGameSpeechRecognition(kind, btnEl) {
+            const item = gameSpeechTargetItem(kind);
+            if (!item) {
+                showToast('먼저 낱말 카드나 문제를 띄워 주세요!');
+                return;
+            }
+
+            // 이미 듣고 있으면 중지 (버튼 다시 누름)
+            if (gameSpeechRecognition) {
+                stopGameSpeechRecognition();
+                showGameSpeechPanel('🎤 마이크를 잠시 멈췄어요', '', 'info');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('이 브라우저는 마이크 음성인식을 지원하지 않아요. Chrome에서 열어 주세요!');
+                showGameSpeechPanel('🎙️ 음성인식을 지원하지 않는 브라우저예요', 'Chrome 브라우저에서 다시 시도해 주세요.', 'bad');
+                return;
+            }
+
+            const btn = btnEl || document.getElementById(kind === 'curtain' ? 'btn-curtain-mic' : 'btn-game-mic');
+            if (kind === 'listen') stopListenPlay();
+
+            let recognition;
+            try {
+                recognition = new SpeechRecognition();
+            } catch (e) {
+                showToast('음성인식을 시작할 수 없어요. 잠시 후 다시 시도해 주세요.');
+                return;
+            }
+
+            gameSpeechRecognition = recognition;
+            gameSpeechJudged = false;
+            let finalText = '';
+
+            recognition.lang = 'ko-KR';
+            recognition.interimResults = true;
+            recognition.continuous = false;
+            recognition.maxAlternatives = 1;
+
+            if (btn) btn.classList.add('mic-recording');
+            showGameSpeechPanel('🎤 듣고 있어요… 소리 내어 말해 보세요!', '🗣️ 들린 말: “”', 'info');
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const res = event.results[i];
+                    const txt = (res[0] && res[0].transcript) ? res[0].transcript : '';
+                    if (res.isFinal) finalText += txt;
+                    else interim += txt;
+                }
+                const shown = (finalText + interim).trim();
+
+                if (!finalText) {
+                    // 말하는 도중: 들리는 대로 바로 크게 보여 줌
+                    showGameSpeechPanel('🎤 듣고 있어요…', `🗣️ 들린 말: “${shown}”`, 'info');
+                    return;
+                }
+                if (!gameSpeechJudged) judgeGameSpeech(kind, item, finalText, btn);
+            };
+
+            recognition.onerror = (event) => {
+                const err = (event && event.error) || '';
+                if (err === 'aborted') return;
+                let msg = '소리가 잘 들리지 않았어요. 마이크 버튼을 다시 눌러 주세요.';
+                if (err === 'not-allowed' || err === 'service-not-allowed') {
+                    msg = '마이크 사용이 막혀 있어요. 주소창 옆 자물쇠(설정)에서 마이크를 허용해 주세요.';
+                } else if (err === 'audio-capture') {
+                    msg = '마이크를 찾을 수 없어요. 기기에 마이크가 있는지 확인해 주세요.';
+                } else if (err === 'network') {
+                    msg = '음성인식 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+                } else if (err === 'no-speech') {
+                    msg = '말소리가 들리지 않았어요. 조금 크게 말해 볼까요?';
+                }
+                showGameSpeechPanel('🎙️ ' + msg, '', 'bad');
+                showToast(msg);
+            };
+
+            recognition.onend = () => {
+                if (btn) btn.classList.remove('mic-recording');
+                gameSpeechRecognition = null;
+                if (!gameSpeechJudged && finalText.trim()) judgeGameSpeech(kind, item, finalText, btn);
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {
+                if (btn) btn.classList.remove('mic-recording');
+                gameSpeechRecognition = null;
+                showToast('음성인식을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.');
+                showGameSpeechPanel('🎙️ 음성인식을 시작하지 못했어요', '잠시 후 마이크 버튼을 다시 눌러 주세요.', 'bad');
+            }
+        }
+
+        function judgeGameSpeech(kind, item, spokenRaw, btn) {
+            gameSpeechJudged = true;
+            stopGameSpeechRecognition();
+            if (btn) btn.classList.remove('mic-recording');
+
+            const spoken = (spokenRaw || '').trim();
+            if (!spoken) return;
+
+            if (isSpeechMatch(spoken, item.word)) {
+                showGameSpeechPanel('🎉 정답이에요! 참 잘했어요!', `🗣️ 들린 말: “${spoken}”`, 'ok');
+                speakKorean('정답이에요! 참 잘했어요!', 'sentence');
+                userProgress.sttSuccessCount += 1;
+                saveProgress();
+
+                if (kind === 'curtain') {
+                    applyCurtainFrac(1);   // 정답 낱말을 먼저 보여 주고
+                    setTimeout(() => {
+                        curtainNext(true);  // ✓ 외웠어요 처리
+                        scheduleGameSpeechHide(1800);
+                    }, 950);
+                } else if (kind === 'quiz') {
+                    setTimeout(() => {
+                        const q = gameState.currentQuestion;
+                        if (gameState.isRunning && q) {
+                            const idx = q.choices.findIndex(c => c.word === q.target.word);
+                            submitGameAnswer(q.target.word, idx);
+                        }
+                        scheduleGameSpeechHide(1800);
+                    }, 600);
+                }
+            } else {
+                showGameSpeechPanel('💪 다시 한 번 말해 볼까요?', `🗣️ 들린 말: “${spoken}”`, 'bad');
+                speakKorean('다시 한 번 말해 볼까요?', 'sentence');
+            }
         }
 
         // =================================================================
