@@ -1149,6 +1149,7 @@
         ctx.fillText(state.matchType === 'doubles' ? '복식 2:2 순환' : '단식 1:1 순환', pad + 132, y + 23);
         y += 44;
 
+        const refsAll = refereePlan(rObj);
         const colGap = 10;
         const colW = (width - pad * 2 - colGap) / 2;
         const rowH = 44;
@@ -1177,6 +1178,14 @@
             ctx.font = '900 14px "Noto Sans KR", sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText(`T${t.tableNo}`, x + 19, y + (rowH + 9) / 2);
+
+            const refT = refsAll.find(r => r.table === t.tableNo);
+            if (refT) {
+              ctx.fillStyle = '#b45309';
+              ctx.font = '900 11px "Noto Sans KR", sans-serif';
+              ctx.textAlign = 'left';
+              ctx.fillText(`심 ${refT.alias}`, x + 58, y + (rowH + 9) / 2);
+            }
 
             const teamAText = (t.teamA || []).map(p => `${p.alias}`).join(' · ');
             const teamBText = (t.teamB || []).map(p => `${p.alias}`).join(' · ');
@@ -1775,6 +1784,7 @@
                     ${rObj.tables.map(t => `
                       <div class="flex items-center justify-between bg-slate-50 rounded-lg px-1.5 py-1 text-[11px]">
                         <span class="font-black text-blue-700 w-5 shrink-0">T${t.tableNo}</span>
+                        ${(() => { const r = refereePlan(rObj).find(x => x.table === t.tableNo); return r ? `<span class="text-[9px] font-black text-amber-700 shrink-0">심 ${escapeHtml(r.alias)}</span>` : ''; })()}
                         <span class="font-black text-slate-900 flex-1 text-right truncate">${t.teamA.map(p => `${p.alias}`).join('·')}</span>
                         <span class="px-1 text-[9px] font-black text-orange-600">VS</span>
                         <span class="font-black text-slate-900 flex-1 text-left truncate">${t.teamB.map(p => `${p.alias}`).join('·')}</span>
