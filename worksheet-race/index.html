@@ -53,6 +53,22 @@
     filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;transition:transform .2s;
   }
   .mon.hit{transform:translateX(8px) rotate(8deg);}
+  .hero.dash{animation:dash .5s ease;}
+  @keyframes dash{
+    0%{transform:translateX(-50%)}
+    55%{transform:translateX(-50%) translateX(18px) scale(1.12)}
+    100%{transform:translateX(-50%)}
+  }
+  .mon.ko{transform:rotate(96deg) translate(6px,14px);opacity:.55;transition:transform .7s ease,opacity .7s ease;}
+  .boom{
+    position:absolute;right:2%;bottom:14px;font-size:44px;line-height:1;
+    animation:boom .7s ease forwards;pointer-events:none;z-index:3;
+  }
+  @keyframes boom{
+    0%{opacity:0;transform:scale(.3)}
+    35%{opacity:1;transform:scale(1.25)}
+    100%{opacity:0;transform:scale(1.6)}
+  }
   .flag{
     position:absolute;top:2px;right:6px;font-size:16px;opacity:.9;
   }
@@ -244,10 +260,27 @@ function answer(pick){
   renderHud();
 
   setTimeout(()=>{
-    if(pos >= 100){ finish(true); return; }
-    if(idx === QUESTIONS.length - 1){ finish(pos >= 100); return; }
+    if(pos >= 100){ crash(); return; }
+    if(idx === QUESTIONS.length - 1){ finish(false); return; }
     $("nextBtn").style.display = "block";
   }, 620);
+}
+
+function crash(){
+  $("hint").textContent = "돌진!";
+  $("hero").classList.add("dash");
+  setTimeout(()=>{
+    $("mon").classList.add("ko");
+    const t = $("track");
+    const b = document.createElement("div");
+    b.className = "boom";
+    b.textContent = "💥";
+    t.appendChild(b);
+    popText("KO!");
+    $("hint").textContent = "명중! 몬스터가 쓰러졌어요";
+    setTimeout(()=>b.remove(), 800);
+  }, 420);
+  setTimeout(()=>finish(true), 1700);
 }
 
 function finish(win){
@@ -265,6 +298,8 @@ function finish(win){
 function restart(){
   idx = 0; pos = 0; combo = 0; best = 0; correct = 0;
   $("end").classList.remove("show");
+  $("hero").classList.remove("dash");
+  $("mon").classList.remove("ko");
   $("hint").textContent = "정답을 고르면 달려요!";
   render();
 }
