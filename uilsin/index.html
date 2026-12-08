@@ -1229,9 +1229,17 @@
           ctx.fillText(`🪑 대기: ${waitText}`, pad + 14, y + 26);
           y += 54;
         }
+        y += 16;
       });
 
-      return canvas.toDataURL('image/png');
+      // 내용이 끝난 지점까지만 잘라내 여백을 없앤다
+      const usedH = Math.min(canvas.height / 2, Math.ceil(y + 14));
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = Math.max(320, usedH) * 2;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+
+      return out.toDataURL('image/png');
     }
 
     async function openShareCapture(targetElementId, titleText) {
