@@ -1802,7 +1802,13 @@ function freeHtml(){
     '</div>';
 }
 
-let curtain = null, curtainFrac = 0, curDrag = null, curDragging = false;
+let curtain = null, curtainFrac = 0, curDrag = null, curDragging = false, curCue = 'word';
+function setCurCue(c){
+  curCue = c;
+  curtainFrac = 0;
+  render();
+  speakCurKo();
+}
 function newCurtainRound(keys){
   const list = shuffle(keys.slice());
   curtain = { queue:list, total:list.length, learned:[], missed:[], history:[] };
@@ -1814,15 +1820,32 @@ function curtainHtml(){
   const w = curCard();
   const st = statOf(w);
   const done = curtain.total - curtain.queue.length;
-  return '<div class="cur-head">' +
-      '<span style="font-size:34px;line-height:1;flex-shrink:0">' + w.em + '</span>' +
-      '<div class="cur-word">' + w.ko + '</div>' +
+  const cueHead = curCue === 'audio'
+    ? '<div class="cur-word" style="font-size:16px;color:#475569;font-weight:800">🎧 소리를 듣고 떠올려 보세요</div>'
+    : curCue === 'img'
+      ? '<div class="cur-word" style="font-size:46px;line-height:1.1">' + w.em + '</div>'
+      : '<div class="cur-word">' + w.ko + '</div>';
+  const cueBtn = (id, label) =>
+    '<button type="button" onclick="setCurCue(\'' + id + '\')" style="flex:1;padding:7px 4px;border-radius:10px;border:1.5px solid ' +
+    (curCue === id ? '#2563EB' : '#E2E8F0') + ';background:' + (curCue === id ? '#EFF6FF' : '#F8FAFC') +
+    ';color:' + (curCue === id ? '#1D4ED8' : '#475569') + ';font-size:11.5px;font-weight:800;cursor:pointer">' + label + '</button>';
+  return '<div style="display:flex;gap:6px;margin-bottom:10px">' +
+      cueBtn('audio', '🔊 음성만') +
+      cueBtn('word', '📝 낱말만') +
+      cueBtn('img', '🖼️ 그림만') +
+    '</div>' +
+    '<div class="cur-head">' +
+      cueHead +
       '<button class="cur-mini" onclick="speakCurKo()" aria-label="한국어 듣기">🔊</button>' +
       '<button class="cur-mini' + (st.star ? ' star' : '') + '" onclick="curStar()" aria-label="즐겨찾기">' + (st.star ? '⭐' : '☆') + '</button>' +
     '</div>' +
     '<div class="cur-prog"><span>남은 카드 ' + curtain.queue.length + '장</span><span>완료 ' + done + '장</span></div>' +
     '<div class="curtain-box" id="curtainBox">' +
       '<div class="curtain-content">' +
+        '<div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:4px">' +
+          '<span style="font-size:38px;line-height:1">' + w.em + '</span>' +
+          (curCue !== 'word' ? '<span style="font-size:21px;font-weight:900;color:#0F172A">' + w.ko + '</span>' : '') +
+        '</div>' +
         '<div class="cur-ru">' + w.ru + '</div>' +
         '<div class="cur-cyr">' + w.cyr + '</div>' +
         '<div class="cur-rom">' + w.rom + '</div>' +
