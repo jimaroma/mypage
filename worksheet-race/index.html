@@ -205,6 +205,16 @@ const QUESTIONS = [
   { text:"7분의 4를 바르게 읽은 것은?", options:["칠분의 사","사분의 칠","칠의 사","사의 칠"], answer:0 }
 ];
 
+// 문제는 매 판 섞어서 출제
+let quiz = QUESTIONS.slice();
+function shuffleQuiz(){
+  quiz = QUESTIONS.slice();
+  for(let i = quiz.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [quiz[i], quiz[j]] = [quiz[j], quiz[i]];
+  }
+}
+
 const STEP = 18;
 let idx = 0, heroPos = 0, monPos = 100, combo = 0, best = 0, correct = 0, locked = false, ended = false;
 let soundOn = true;
@@ -329,8 +339,8 @@ function popText(txt, atPos){
 }
 
 function render(){
-  const q = QUESTIONS[idx];
-  $("round").textContent = (idx+1) + " / " + QUESTIONS.length;
+  const q = quiz[idx];
+  $("round").textContent = (idx+1) + " / " + quiz.length;
   $("qtext").textContent = q.text;
 
   const fig = $("figure");
@@ -358,7 +368,7 @@ function render(){
 function answer(pick){
   if(locked || ended) return;
   locked = true;
-  const q = QUESTIONS[idx];
+  const q = quiz[idx];
   const ok = pick === q.answer;
   const prevHero = heroPos, prevMon = monPos;
 
@@ -390,7 +400,7 @@ function answer(pick){
 
   setTimeout(()=>{
     if(heroPos >= monPos){ collide(ok); return; }
-    if(idx === QUESTIONS.length - 1){ collide(heroPos > (100 - monPos)); return; }
+    if(idx === quiz.length - 1){ collide(heroPos > (100 - monPos)); return; }
     $("nextBtn").style.display = "block";
   }, 620);
 }
@@ -426,7 +436,7 @@ function finish(win){
   $("endEmoji").textContent = win ? "🏆" : "😵";
   $("endTitle").textContent = win ? "승리!" : "패배…";
   $("endMsg").textContent = win
-    ? (correct === QUESTIONS.length ? "6문제 전부 맞혀서 몬스터가 손도 못 쓰고 쓰러졌어요! 분수 달인 👏"
+    ? (correct === quiz.length ? "문제를 전부 맞혀서 몬스터가 손도 못 쓰고 쓰러졌어요! 분수 달인 👏"
                                     : "몬스터를 쓰러뜨렸어요! 틀린 문제만 한 번 더 보면 완벽해요.")
     : "용사가 쓰러졌어요. 몬스터가 " + Math.round(100 - monPos) + "만큼 다가왔어요. 한 번 더 붙어 볼까요?";
   $("endCorrect").textContent = correct;
@@ -434,6 +444,7 @@ function finish(win){
 }
 
 function restart(){
+  shuffleQuiz();
   idx = 0; heroPos = 0; monPos = 100; combo = 0; best = 0; correct = 0; ended = false;
   $("end").classList.remove("show");
   $("hero").classList.remove("dash", "fall");
@@ -452,6 +463,7 @@ $("soundBtn").onclick = ()=>{
   if(soundOn) sfxHero();
 };
 
+shuffleQuiz();
 render();
 </script>
 </body>
