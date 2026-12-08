@@ -44,10 +44,26 @@
     border-radius:12px;transition:width .45s ease;
   }
   .hero{
-    position:absolute;bottom:4px;left:0%;transform:translateX(-50%);
+    position:absolute;bottom:4px;left:4%;transform:translateX(-50%);
     font-size:40px;line-height:1;transition:left .5s cubic-bezier(.2,.8,.3,1);
     filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;
   }
+  .wind{position:absolute;bottom:12px;transform:translateX(-50%);pointer-events:none;z-index:1;width:0;height:0;}
+  .gust{position:absolute;right:14px;bottom:6px;height:4px;border-radius:99px;background:rgba(255,255,255,.7);animation:gust .6s ease-out forwards;}
+  @keyframes gust{
+    0%{opacity:.95;transform:translateX(0) scaleX(.35);}
+    100%{opacity:0;transform:translateX(-52px) scaleX(2);}
+  }
+  .dust{position:absolute;right:8px;bottom:0;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);animation:dust .62s ease-out forwards;}
+  @keyframes dust{
+    0%{opacity:.85;transform:translate(0,0) scale(1);}
+    100%{opacity:0;transform:translate(-30px,-16px) scale(.35);}
+  }
+  .soundbtn{
+    margin-left:8px;background:rgba(255,255,255,.14);border:1.5px solid rgba(219,234,254,.5);
+    color:#fff;font-size:15px;line-height:1;padding:7px 10px;border-radius:999px;cursor:pointer;
+  }
+  .soundbtn.off{opacity:.45;}
   .mon{
     position:absolute;bottom:4px;right:-2px;font-size:36px;line-height:1;
     filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;transition:transform .2s;
@@ -129,7 +145,10 @@
 <div class="wrap">
   <div class="top">
     <div class="title">분수 질주<small>맞히면 앞으로, 틀리면 뒤로</small></div>
-    <div class="dist" id="dist">남은 거리 100</div>
+    <div style="display:flex;align-items:center">
+      <div class="dist" id="dist">남은 거리 100</div>
+      <button class="soundbtn" id="soundBtn" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
   </div>
 
   <div class="track-card">
@@ -182,12 +201,111 @@ const QUESTIONS = [
 
 const STEP = 18, BACK = 8;
 let idx = 0, pos = 0, combo = 0, best = 0, correct = 0, locked = false;
+let soundOn = true;
 
 const $ = (id)=>document.getElementById(id);
 
+/* ── 사운드 ─────────────────────────────── */
+let audioCtx = null, noiseBuf = null;
+
+function ac(){
+  const C = window.AudioContext || window.webkitAudioContext;
+  if(!C) return null;
+  if(!audioCtx){
+    audioCtx = new C();
+    const len = Math.floor(audioCtx.sampleRate * 0.6);
+    noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = Math.random()*2 - 1;
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function noiseSweep(f0, f1, dur, gain, filterType, q){
+  if(!soundOn) return;
+  const c = ac(); if(!c) return;
+  const t = c.currentTime;
+  const src = c.createBufferSource(); src.buffer = noiseBuf;
+  const filt = c.createBiquadFilter();
+  filt.type = filterType || 'bandpass'; filt.Q.value = q || 1.1;
+  filt.frequency.setValueAtTime(f0, t);
+  filt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filt); filt.connect(g); g.connect(c.destination);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+
+function beep(f0, f1, dur, gain, type, when){
+  if(!soundOn) return;
+  const c = ac(); if(!c) return;
+  const t = c.currentTime + (when || 0);
+  const o = c.createOscillator(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, t);
+  if(f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+
+// 용사: 가볍게 솟구치는 바람 + 밝은 두 음
+function sfxHero(){
+  noiseSweep(500, 2800, 0.26, 0.16, 'bandpass', 1.2);
+  beep(880, 1320, 0.16, 0.10, 'triangle', 0);
+  beep(1320, 1760, 0.14, 0.08, 'triangle', 0.08);
+}
+
+// 몬스터: 낮게 깔리는 바람 + 굵은 저음
+function sfxMonster(){
+  noiseSweep(1600, 260, 0.34, 0.14, 'lowpass', 0.9);
+  beep(150, 70, 0.34, 0.16, 'sawtooth', 0);
+}
+
+// 충돌
+function sfxCrash(){
+  noiseSweep(3200, 180, 0.5, 0.22, 'lowpass', 0.8);
+  beep(95, 45, 0.6, 0.22, 'sine', 0);
+}
+
+/* ── 이동 잔상(바람) ─────────────────────── */
+function pctOf(v){ return 4 + (Math.max(0, Math.min(100, v)) / 100) * 88; }
+
+function spawnWind(fromPos, toPos, forward){
+  const track = $("track");
+  const w = document.createElement("div");
+  w.className = "wind";
+  w.style.left = pctOf(forward ? toPos : fromPos) + "%";
+  if(!forward) w.style.transform = "translateX(-50%) scaleX(-1)";
+
+  for(let i=0;i<3;i++){
+    const g = document.createElement("div");
+    g.className = "gust";
+    g.style.width = (18 + Math.random()*22) + "px";
+    g.style.bottom = (2 + i*9) + "px";
+    g.style.animationDelay = (i*0.04) + "s";
+    w.appendChild(g);
+  }
+  for(let i=0;i<3;i++){
+    const d = document.createElement("div");
+    d.className = "dust";
+    d.style.right = (6 + Math.random()*14) + "px";
+    d.style.animationDelay = (0.03*i) + "s";
+    d.style.width = d.style.height = (5 + Math.random()*4) + "px";
+    w.appendChild(d);
+  }
+  track.appendChild(w);
+  setTimeout(()=>w.remove(), 750);
+}
+
 function renderHud(){
   const p = Math.max(0, Math.min(100, pos));
-  $("hero").style.left = p + "%";
+  $("hero").style.left = pctOf(p) + "%";
   $("fill").style.width = p + "%";
   $("dist").textContent = p >= 100 ? "골인! 🚩" : "남은 거리 " + Math.round(100 - p);
 }
@@ -233,6 +351,7 @@ function render(){
 function answer(pick){
   if(locked) return;
   locked = true;
+  const prevPos = pos;
   const q = QUESTIONS[idx];
   const ok = pick === q.answer;
 
@@ -250,14 +369,17 @@ function answer(pick){
     setTimeout(()=>$("mon").classList.remove("hit"), 220);
     popText("+" + (STEP + bonus));
     $("hint").textContent = bonus ? "🔥 연속 보너스 +" + (STEP+bonus) : "전진! +" + STEP;
+    sfxHero();
   }else{
     combo = 0;
     pos = Math.max(0, pos - BACK);
     popText("-" + BACK);
     $("hint").textContent = "밀렸어요 -" + BACK;
+    sfxMonster();
   }
 
   renderHud();
+  spawnWind(prevPos, pos, pos >= prevPos);
 
   setTimeout(()=>{
     if(pos >= 100){ crash(); return; }
@@ -269,6 +391,7 @@ function answer(pick){
 function crash(){
   $("hint").textContent = "돌진!";
   $("hero").classList.add("dash");
+  sfxCrash();
   setTimeout(()=>{
     $("mon").classList.add("ko");
     const t = $("track");
@@ -307,6 +430,12 @@ function restart(){
 $("nextBtn").onclick = ()=>{ idx++; $("hint").textContent = "정답을 고르면 달려요!"; render(); };
 $("againBtn").onclick = restart;
 $("restart").onclick = restart;
+$("soundBtn").onclick = ()=>{
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").classList.toggle("off", !soundOn);
+  if(soundOn) sfxHero();
+};
 
 render();
 </script>
