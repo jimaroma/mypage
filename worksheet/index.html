@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#DBEAFE">
+<title>모바일 학습지 샘플 · 초3 분수</title>
+<style>
+  :root{
+    color-scheme: light only;
+    --navy:#1E3A8A;
+    --sky:#DBEAFE;
+    --lemon:#FEF9C3;
+    --rose:#E11D48;
+    --green:#047857;
+    --ink:#16265C;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:linear-gradient(160deg,#EFF6FF 0%,#F3F8FF 45%,#FFFBEB 100%);
+    color:var(--ink);
+    min-height:100vh;
+    padding:14px 14px 104px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+  header{text-align:center;margin:6px 0 12px;}
+  .kicker{
+    display:inline-block;background:var(--navy);color:#fff;
+    font-size:12px;font-weight:800;letter-spacing:.04em;
+    padding:5px 12px;border-radius:999px;
+  }
+  h1{font-size:21px;margin:9px 0 3px;color:var(--navy);letter-spacing:-.02em;}
+  .sub{font-size:13px;color:#3B5BA9;margin:0;font-weight:600;}
+
+  .progress{margin:14px 0 10px;background:#fff;border:2px solid var(--sky);border-radius:14px;padding:11px 13px;}
+  .prow{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;color:var(--navy);}
+  .bar{height:10px;background:var(--sky);border-radius:99px;margin-top:8px;overflow:hidden;}
+  .bar > i{display:block;height:100%;width:0;background:var(--navy);border-radius:99px;transition:width .25s ease;}
+
+  .card{
+    background:#fff;border:2px solid var(--sky);border-radius:20px;
+    padding:18px 16px 16px;box-shadow:0 6px 18px rgba(30,58,138,.08);
+  }
+  .tag{
+    display:inline-block;background:var(--lemon);color:#7A5B00;
+    font-size:12px;font-weight:900;padding:5px 11px;border-radius:999px;
+    border:1px solid #F4E08A;
+  }
+  .qtext{font-size:19px;line-height:1.55;font-weight:800;color:var(--ink);margin:12px 0 4px;letter-spacing:-.01em;}
+  .qsub{font-size:13px;color:#5B6DA8;margin:0 0 14px;font-weight:600;}
+
+  .figure{display:flex;gap:6px;margin:6px 0 16px;}
+  .figure .cell{
+    flex:1;height:58px;border:3px solid var(--navy);border-radius:9px;background:#fff;
+  }
+  .figure .cell.on{background:var(--navy);}
+
+  .opts{display:grid;gap:10px;}
+  .opt{
+    display:flex;align-items:center;gap:11px;
+    border:2px solid #C7DBFF;background:#F8FBFF;border-radius:14px;
+    padding:14px 14px;font-size:17px;font-weight:700;color:var(--ink);
+    cursor:pointer;text-align:left;width:100%;font-family:inherit;
+    min-height:56px;transition:border-color .15s,background .15s,transform .06s;
+  }
+  .opt:active{transform:scale(.995);}
+  .opt .num{
+    width:26px;height:26px;flex:0 0 26px;border-radius:50%;
+    background:var(--sky);color:var(--navy);font-size:13px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .opt.sel{border-color:var(--navy);background:#E8F0FF;}
+  .opt.sel .num{background:var(--navy);color:#fff;}
+  .opt.ok{border-color:var(--green);background:#E7F6EF;}
+  .opt.bad{border-color:var(--rose);background:#FDECEF;}
+
+  .ox{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .ox button{
+    font-family:inherit;font-size:26px;font-weight:900;color:var(--navy);
+    background:#F8FBFF;border:2px solid #C7DBFF;border-radius:16px;
+    min-height:76px;cursor:pointer;
+  }
+  .ox button.sel{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .ox button.ok{background:#E7F6EF;border-color:var(--green);}
+  .ox button.bad{background:#FDECEF;border-color:var(--rose);}
+
+  .numfield{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:800;}
+  input[type=text]{
+    font-family:inherit;font-size:22px;font-weight:900;color:var(--navy);
+    width:112px;text-align:center;padding:13px 8px;border-radius:13px;
+    border:2px solid #C7DBFF;background:#F8FBFF;
+  }
+  input[type=text]:focus{outline:none;border-color:var(--navy);background:#fff;}
+  textarea{
+    width:100%;font-family:inherit;font-size:17px;font-weight:700;color:var(--ink);
+    border:2px solid #C7DBFF;background:#F8FBFF;border-radius:14px;
+    padding:13px;min-height:84px;resize:none;line-height:1.5;
+  }
+  textarea:focus{outline:none;border-color:var(--navy);background:#fff;}
+
+  .feedback{margin-top:14px;border-radius:14px;padding:13px 14px;font-size:15px;line-height:1.55;font-weight:700;display:none;}
+  .feedback.show{display:block;}
+  .feedback.good{background:#E7F6EF;border:2px solid #A7DFC6;color:#04543E;}
+  .feedback.bad{background:#FDECEF;border:2px solid #F4B6C2;color:#9F1239;}
+  .feedback.info{background:var(--lemon);border:2px solid #F4E08A;color:#6B4E00;}
+  .feedback b{font-weight:900;}
+
+  .selfcheck{display:flex;gap:10px;margin-top:10px;}
+  .selfcheck button{
+    flex:1;font-family:inherit;font-size:15px;font-weight:800;border-radius:12px;
+    padding:12px 8px;border:2px solid #C7DBFF;background:#F8FBFF;color:var(--navy);cursor:pointer;
+  }
+  .selfcheck button.ok{background:#E7F6EF;border-color:#A7DFC6;color:#04543E;}
+  .selfcheck button.bad{background:#FDECEF;border-color:#F4B6C2;color:#9F1239;}
+
+  .nav{
+    position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,#F3F8FF 70%,rgba(243,248,255,0));
+  }
+  .navinner{max-width:560px;margin:0 auto;display:flex;gap:10px;}
+  .nav button{
+    font-family:inherit;font-size:16px;font-weight:900;border-radius:15px;cursor:pointer;
+    min-height:56px;padding:0 18px;border:2px solid var(--navy);background:#fff;color:var(--navy);
+    flex:0 0 auto;
+  }
+  .nav button.primary{background:var(--navy);color:#fff;flex:1;}
+  .nav button:disabled{opacity:.4;cursor:default;}
+
+  .result{display:none;}
+  .result.show{display:block;}
+  .quiz.hide{display:none;}
+  .score{text-align:center;padding:10px 0 4px;}
+  .score .big{font-size:52px;font-weight:900;color:var(--navy);line-height:1.1;}
+  .score .big small{font-size:22px;font-weight:800;color:#5B6DA8;}
+  .score p{font-size:16px;font-weight:800;color:#3B5BA9;margin:8px 0 0;}
+  .review{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:9px;}
+  .review li{
+    display:flex;gap:10px;align-items:center;font-size:15px;font-weight:700;
+    border:2px solid var(--sky);border-radius:13px;padding:11px 13px;background:#F8FBFF;
+  }
+  .review .mark{font-size:17px;font-weight:900;}
+  .review .mark.ok{color:var(--green);}
+  .review .mark.bad{color:var(--rose);}
+  .again{
+    width:100%;margin-top:18px;min-height:58px;border-radius:16px;border:none;
+    background:var(--navy);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;
+  }
+  footer{text-align:center;font-size:12px;color:#6B7FB5;margin:18px 0 0;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">모바일 학습지 샘플</span>
+    <h1>초3 수학 · 분수</h1>
+    <p class="sub">손가락으로 풀고, 바로 채점받는 학습지</p>
+  </header>
+
+  <div class="progress">
+    <div class="prow"><span id="ptext">1 / 6 문제</span><span id="pscore">맞힌 문제 0</span></div>
+    <div class="bar"><i id="pbar"></i></div>
+  </div>
+
+  <section class="card quiz" id="quiz">
+    <span class="tag" id="qtag">객관식</span>
+    <p class="qtext" id="qtext"></p>
+    <p class="qsub" id="qsub"></p>
+    <div id="figure" class="figure" hidden></div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="feedback"></div>
+  </section>
+
+  <section class="card result" id="result">
+    <div class="score">
+      <div class="big" id="rbig">0<small> / 6</small></div>
+      <p id="rmsg"></p>
+    </div>
+    <ul class="review" id="review"></ul>
+    <button class="again" id="again">다시 풀기</button>
+  </section>
+
+  <footer>샘플 화면이에요 · 학교·학원 학습지로 그대로 쓸 수 있어요</footer>
+</div>
+
+<div class="nav">
+  <div class="navinner">
+    <button id="prev">이전</button>
+    <button id="check" class="primary">확인</button>
+    <button id="next" class="primary" style="display:none">다음</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    type:"객관식",
+    text:"색칠한 부분은 전체의 얼마일까요?",
+    sub:"전체를 똑같이 4칸으로 나누었어요.",
+    figure:[1,1,1,0],
+    options:["3/4","4/3","1/3","3/7"],
+    answer:0,
+    why:"전체 4칸 중 3칸을 색칠했으니 3/4이에요. 분모는 전체 칸 수, 분자는 색칠한 칸 수예요."
+  },
+  {
+    type:"숫자 입력",
+    text:"6분의 5에서 분모는 얼마일까요?",
+    sub:"분모는 아래쪽에 있는 수예요.",
+    input:{mode:"number", placeholder:"숫자", answer:"6"},
+    why:"6분의 5에서 위의 5는 분자, 아래의 6은 분모예요."
+  },
+  {
+    type:"O / X",
+    text:"분모가 클수록 한 조각의 크기는 작아진다.",
+    sub:"1/2과 1/8을 떠올려 보세요.",
+    ox:true,
+    answer:1,
+    why:"같은 것을 더 많이 나눌수록 한 조각은 작아져요. 그래서 1/2 > 1/8이에요."
+  },
+  {
+    type:"객관식",
+    text:"1/2와 크기가 같은 분수는 어느 것일까요?",
+    sub:"분자와 분모에 같은 수를 곱해 보세요.",
+    options:["2/4","1/3","2/3","1/4"],
+    answer:0,
+    why:"1/2의 분자와 분모에 2를 곱하면 2/4예요. 크기는 같아요."
+  },
+  {
+    type:"서술형",
+    text:"피자 한 판을 8조각으로 나누어 3조각을 먹었습니다. 먹은 양을 분수로 쓰세요.",
+    sub:"답을 쓰고 확인을 누르면 모범 답안을 보여 드려요.",
+    input:{mode:"text", placeholder:"예) 3/8", answer:"3/8", alt:["3 / 8","3÷8","삼분의 팔"]},
+    why:"8조각 중 3조각을 먹었으니 3/8이에요."
+  },
+  {
+    type:"객관식",
+    text:"7분의 4를 바르게 읽은 것은?",
+    sub:"분모를 먼저 읽어요.",
+    options:["칠분의 사","사분의 칠","칠의 사","사의 칠"],
+    answer:0,
+    why:"분모인 7을 먼저 '칠분의'라고 읽고, 분자인 4를 '사'라고 읽어 '칠분의 사'예요."
+  }
+];
+
+const state = {
+  idx:0,
+  picked:{},     // idx -> 선택한 번호 또는 입력값
+  checked:{},    // idx -> true
+  correct:{}     // idx -> true/false
+};
+
+const $ = (id)=>document.getElementById(id);
+const TOTAL = QUESTIONS.length;
+
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+
+function render(){
+  const q = QUESTIONS[state.idx];
+  const done = !!state.checked[state.idx];
+
+  $("ptext").textContent = (state.idx+1) + " / " + TOTAL + " 문제";
+  $("pscore").textContent = "맞힌 문제 " + Object.values(state.correct).filter(Boolean).length;
+  $("pbar").style.width = (((state.idx + (done?1:0)) / TOTAL) * 100) + "%";
+
+  $("qtag").textContent = q.type;
+  $("qtext").textContent = q.text;
+  $("qsub").textContent = q.sub || "";
+  $("qsub").style.display = q.sub ? "block" : "none";
+
+  // 그림
+  const fig = $("figure");
+  if(q.figure){
+    fig.hidden = false;
+    fig.innerHTML = q.figure.map(on=>'<div class="cell'+(on?' on':'')+'"></div>').join("");
+  }else{
+    fig.hidden = true; fig.innerHTML = "";
+  }
+
+  // 답 영역
+  const box = $("opts");
+  box.innerHTML = "";
+  box.className = "opts";
+
+  if(q.options){
+    q.options.forEach((label,i)=>{
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.innerHTML = '<span class="num">'+(i+1)+'</span><span>'+esc(label)+'</span>';
+      if(state.picked[state.idx] === i) b.classList.add("sel");
+      if(done){
+        if(i === q.answer) b.classList.add("ok");
+        else if(state.picked[state.idx] === i) b.classList.add("bad");
+      }
+      b.onclick = ()=>{
+        if(done) return;
+        state.picked[state.idx] = i;
+        render();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  if(q.ox){
+    box.className = "ox";
+    ["O","X"].forEach((label,i)=>{
+      const b = document.createElement("button");
+      b.textContent = label;
+      if(state.picked[state.idx] === i) b.classList.add("sel");
+      if(done){
+        if(i === q.answer) b.classList.add("ok");
+        else if(state.picked[state.idx] === i) b.classList.add("bad");
+      }
+      b.onclick = ()=>{
+        if(done) return;
+        state.picked[state.idx] = i;
+        render();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  if(q.input){
+    const wrap = document.createElement("div");
+    wrap.className = "numfield";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.inputMode = q.input.mode === "number" ? "numeric" : "text";
+    inp.placeholder = q.input.placeholder || "";
+    inp.value = state.picked[state.idx] ?? "";
+    inp.disabled = done;
+    inp.oninput = ()=>{ state.picked[state.idx] = inp.value; };
+    wrap.appendChild(inp);
+    if(q.input.mode === "text"){
+      inp.style.width = "100%";
+      inp.style.textAlign = "left";
+    }
+    box.appendChild(wrap);
+  }
+
+  // 피드백
+  const fb = $("feedback");
+  fb.className = "feedback";
+  fb.innerHTML = "";
+  if(done){
+    const ok = state.correct[state.idx];
+    fb.classList.add("show", ok ? "good" : "bad");
+    let html = (ok ? "⭕ 정답이에요! " : "❌ 다시 볼까요? ") + "<b>" + esc(q.why) + "</b>";
+    if(q.type === "서술형"){
+      html += '<div class="selfcheck"><button id="sc-ok">내 답도 맞았어요</button><button id="sc-bad">틀렸어요</button></div>';
+    }
+    fb.innerHTML = html;
+    if(q.type === "서술형"){
+      $("sc-ok").onclick = ()=>{ state.correct[state.idx] = true; render(); };
+      $("sc-bad").onclick = ()=>{ state.correct[state.idx] = false; render(); };
+    }
+  }
+
+  // 버튼
+  const prev = $("prev"), check = $("check"), next = $("next");
+  prev.disabled = state.idx === 0;
+  check.style.display = done ? "none" : "block";
+  next.style.display = done ? "block" : "none";
+  next.textContent = (state.idx === TOTAL-1) ? "결과 보기" : "다음";
+}
+
+function checkAnswer(){
+  const q = QUESTIONS[state.idx];
+  const picked = state.picked[state.idx];
+
+  if(picked === undefined || picked === ""){
+    const fb = $("feedback");
+    fb.className = "feedback show info";
+    fb.innerHTML = "먼저 답을 골라 주세요 🙂";
+    return;
+  }
+
+  let ok;
+  if(q.options) ok = (picked === q.answer);
+  else if(q.ox) ok = (picked === q.answer);
+  else if(q.input){
+    let v = String(picked).trim().replace(/\s+/g,"");
+    if(q.input.mode === "number") v = v.replace(/[^0-9]/g,"");
+    const cands = [q.input.answer].concat(q.input.alt||[]).map(x=>String(x).replace(/\s+/g,""));
+    ok = cands.includes(v);
+    if(q.type === "서술형"){ state.correct[state.idx] = ok; state.checked[state.idx] = true; render(); return; }
+  }
+  state.correct[state.idx] = !!ok;
+  state.checked[state.idx] = true;
+  render();
+}
+
+function showResult(){
+  $("quiz").classList.add("hide");
+  $("result").classList.add("show");
+  const score = Object.values(state.correct).filter(Boolean).length;
+  $("rbig").innerHTML = score + "<small> / " + TOTAL + "</small>";
+  $("rmsg").textContent = score === TOTAL ? "완벽해요! 다 맞혔어요 👏" :
+                          score >= TOTAL-2 ? "잘했어요! 조금만 더 다듬으면 돼요 💪" :
+                          "괜찮아요. 틀린 문제만 다시 보면 금방 늘어요 🌱";
+  $("review").innerHTML = QUESTIONS.map((q,i)=>{
+    const ok = state.correct[i];
+    return '<li><span class="mark '+(ok?'ok':'bad')+'">'+(ok?'⭕':'❌')+'</span><span>'+(i+1)+'. '+esc(q.text)+'</span></li>';
+  }).join("");
+}
+
+$("prev").onclick = ()=>{ if(state.idx>0){ state.idx--; render(); } };
+$("check").onclick = checkAnswer;
+$("next").onclick = ()=>{
+  if(state.idx === TOTAL-1){ showResult(); }
+  else { state.idx++; render(); }
+};
+$("again").onclick = ()=>{
+  state.idx = 0; state.picked = {}; state.checked = {}; state.correct = {};
+  $("result").classList.remove("show");
+  $("quiz").classList.remove("hide");
+  render();
+};
+
+render();
+</script>
+</body>
+</html>
