@@ -325,6 +325,42 @@
     background:#EEF4FF; color:#1D4ED8; font-size:12.5px; font-weight:900; box-shadow:0 2px 0 #D7E2F2;
   }
 
+  /* ===== 🎙️ 자유 말하기 연습장 ===== */
+  .note-card{ background:#FFFDF5; border:2px solid #FDE68A; border-radius:20px; padding:12px; }
+  .note-lb{ font-size:12px; font-weight:900; color:#B45309; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .note-lb span{ font-size:10.5px; color:#A16207; font-weight:700; }
+  .note-board{
+    position:relative; border-radius:14px; padding:12px 12px 14px;
+    background:repeating-linear-gradient(180deg,#FFFDF5 0px,#FFFDF5 39px,#E7EFFB 39px,#E7EFFB 40px);
+    border:1.5px solid #FDE68A; min-height:150px;
+  }
+  .note-text{
+    font-family:'Jua','Noto Sans KR',sans-serif; font-size:32px; line-height:40px;
+    color:#0F2A4A; min-height:120px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:keep-all;
+  }
+  .note-text .ph{ font-family:'Noto Sans KR',sans-serif; font-size:12.5px; font-weight:700; color:#94A3B8; line-height:1.55; }
+  .note-text .it{ color:#2563EB; }
+  .free-mic{
+    display:block; width:100%; min-height:62px; margin-top:12px; border-radius:18px;
+    background:linear-gradient(135deg,#F43F5E,#BE123C); color:#fff; font-size:16px; font-weight:900;
+    box-shadow:0 4px 0 #9F1239;
+  }
+  .free-mic:active{ transform:translateY(2px); box-shadow:0 2px 0 #9F1239; }
+  .free-mic.on{ background:linear-gradient(135deg,#EF4444,#B91C1C); animation:micPulse 1.25s ease-in-out infinite; }
+  .free-tools{ display:flex; gap:7px; margin-top:9px; }
+  .free-tool{
+    flex:1; height:46px; border-radius:14px; font-size:11.5px; font-weight:900; padding:0 4px;
+    background:#F8FBFF; border:1.5px solid #DBEAFE; color:#1E3A8A;
+  }
+  .free-tool:disabled{ opacity:.42; }
+  .free-hist{ margin-top:11px; }
+  .free-hist-lb{ font-size:10.5px; font-weight:900; color:#64748B; margin-bottom:5px; }
+  .free-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .free-chip{
+    padding:7px 11px; border-radius:999px; background:#EEF4FF; color:#1E3A8A;
+    font-size:12px; font-weight:800; border:1.5px solid #DBEAFE; max-width:100%; text-align:left;
+  }
+
   /* ===== 낱말 학습 모드 선택 ===== */
   .modegrid{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:12px; }
   .modegrid button{
@@ -1124,6 +1160,7 @@ function hardStop(){
   try{ window.speechSynthesis.cancel(); }catch(e){}
   try{ lpStop(); }catch(e){}
   try{ srReset(); }catch(e){}
+  try{ freeStop(); }catch(e){}
 }
 async function playAll(){
   const my = ++playToken;
@@ -1438,6 +1475,7 @@ let cardIdx = 0, cardFlip = false, cardMode = 'curtain', wq = null;
 function setCardMode(m){
   if(m === cardMode) return;
   if(cardMode === 'listen') lpStop();
+  if(cardMode === 'free') freeStop();
   cardMode = m;
   if(m === 'curtain'){
     curtainFrac = 0;
@@ -1528,6 +1566,7 @@ function srPaint(){
 function srAgain(){ if(SR.target) srListen(SR.target); }
 function srListen(target){
   if(!target) return;
+  try{ freeStop(); }catch(e){}
   if(!SR_CTOR){
     SR = { rec:null, listening:false, target:target, heard:'', final:true, score:0, verdict:'',
       note:'이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)' };
@@ -1597,6 +1636,158 @@ function srListen(target){
 }
 function srListenCurtain(){ const w = curCard(); if(w) srListen(w.ko); }
 function srListenRole(){ const s = curSet(); if(s && s.me) srListen(s.me.ko); }
+
+/* ===== 🎙️ 자유 말하기 연습장 (아무 말이나 그대로 크게) ===== */
+let freeRec = null;
+let freeState = { listening:false, text:'', interim:'', history:[], note:'' };
+function freeStop(){
+  try{
+    if(freeRec){ freeRec.onresult = null; freeRec.onend = null; freeRec.onerror = null; freeRec.abort(); }
+  }catch(e){}
+  freeRec = null;
+  freeState.listening = false;
+  freeState.interim = '';
+  freePaint();
+}
+function freeTextHtml(){
+  const t = freeState.text, it = freeState.interim;
+  if(!t && !it) return '<span class="ph">아래 버튼을 누르고 하고 싶은 말을 편하게 해 보세요.<br>Нажми кнопку и говори — текст появится здесь.</span>';
+  return (t ? srEsc(t) : '') + (it ? (t ? ' ' : '') + '<span class="it">' + srEsc(it) + '</span>' : '');
+}
+function freeChipsHtml(){
+  if(!freeState.history.length) return '<div class="free-hist-lb" style="color:#94A3B8">아직 말한 기록이 없어요</div>';
+  return '<div class="free-hist-lb">방금 말한 것 · недавнее</div><div class="free-chips">' +
+    freeState.history.map((h, i) => '<button class="free-chip" onclick="freeSayIdx(' + i + ')">' + srEsc(h) + '</button>').join('') +
+    '</div>';
+}
+function freePaint(){
+  const txt = document.getElementById('freeText');
+  if(txt){
+    const has = !!(freeState.text || freeState.interim);
+    txt.innerHTML = freeTextHtml();
+    txt.classList.toggle('empty', !has);
+  }
+  const btn = document.getElementById('freeBtn');
+  if(btn){
+    btn.classList.toggle('on', !!freeState.listening);
+    btn.textContent = freeState.listening ? '⏹ 듣고 있어요… (누르면 멈춤)' : '🎙️ 눌러서 말하기';
+  }
+  const hist = document.getElementById('freeHist');
+  if(hist) hist.innerHTML = freeChipsHtml();
+  const sp = document.getElementById('freeSpeakBtn');
+  if(sp) sp.disabled = !freeState.text.trim();
+  const nt = document.getElementById('freeNote');
+  if(nt) nt.innerHTML = freeState.note ? '<div class="sr-msg">' + freeState.note + '</div>' : '';
+}
+function freeStart(){
+  if(freeState.listening){ freeStop(); return; }
+  if(!SR_CTOR){
+    freeState.note = '이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)';
+    freePaint();
+    toast('이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)');
+    return;
+  }
+  try{ srReset(); }catch(e){}
+  try{ if(freeRec){ freeRec.onresult = null; freeRec.onend = null; freeRec.onerror = null; freeRec.abort(); } }catch(e){}
+  freeRec = null;
+  let rec = null;
+  try{ rec = new SR_CTOR(); }catch(e){
+    freeState.note = '이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)';
+    freePaint();
+    return;
+  }
+  freeRec = rec;
+  rec.lang = 'ko-KR';
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.continuous = false;
+  freeState.listening = true;
+  freeState.interim = '';
+  freeState.note = '';
+  freePaint();
+  rec.onresult = function(ev){
+    let txt = '', fin = false;
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      txt += ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) fin = true;
+    }
+    txt = (txt || '').trim();
+    if(fin){
+      freeState.listening = false;
+      freeState.interim = '';
+      if(txt){
+        freeState.text = (freeState.text ? freeState.text + ' ' : '') + txt;
+        freeState.history.unshift(txt);
+        freeState.history = freeState.history.slice(0, 10);
+      }
+      freePaint();
+    }else{
+      freeState.interim = txt;
+      freePaint();
+    }
+  };
+  rec.onerror = function(ev){
+    freeState.listening = false;
+    freeState.interim = '';
+    const err = (ev && ev.error) || '';
+    if(err === 'not-allowed' || err === 'service-not-allowed'){
+      freeState.note = '🚫 마이크 권한이 거부되어 음성인식을 쓸 수 없어요. 주소창의 마이크를 허용해 주세요 (크롬 권장)';
+    }else if(err === 'audio-capture'){
+      freeState.note = '🎙️ 마이크를 찾지 못했어요. 기기 마이크를 확인해 주세요 (크롬 권장)';
+    }else if(err === 'no-speech'){
+      freeState.note = '🎙️ 잘 안 들렸어요. 조금 크게 다시 말해 볼까요?';
+    }else if(err === 'network'){
+      freeState.note = '🌐 음성인식 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.';
+    }else{
+      freeState.note = '음성인식을 마치지 못했어요. 다시 시도해 주세요.';
+    }
+    freePaint();
+  };
+  rec.onend = function(){
+    if(freeState.listening){
+      freeState.listening = false;
+      freeState.interim = '';
+    }
+    freePaint();
+  };
+  try{
+    rec.start();
+  }catch(e){
+    freeState.listening = false;
+    freeState.note = '음성인식을 시작하지 못했어요. 다시 눌러 주세요.';
+    freePaint();
+  }
+}
+function freeClear(){
+  freeState.text = '';
+  freeState.interim = '';
+  freePaint();
+  toast('지웠어요 · Очищено');
+}
+function freeSpeak(){
+  const t = freeState.text.trim();
+  if(t) speak(t, state.rate, 'ko-KR');
+}
+function freeSayIdx(i){
+  const h = freeState.history[i];
+  if(h) speak(h, state.rate, 'ko-KR');
+}
+function freeHtml(){
+  return '<div class="note-card">' +
+      '<div class="note-lb"><span>🎙️ 자유 말하기 연습장</span><span>Свободная речь</span></div>' +
+      '<div class="note-board">' +
+        '<div class="note-text' + ((freeState.text || freeState.interim) ? '' : ' empty') + '" id="freeText">' + freeTextHtml() + '</div>' +
+      '</div>' +
+      '<button class="free-mic' + (freeState.listening ? ' on' : '') + '" id="freeBtn" onclick="freeStart()">' +
+        (freeState.listening ? '⏹ 듣고 있어요… (누르면 멈춤)' : '🎙️ 눌러서 말하기') + '</button>' +
+      '<div class="free-tools">' +
+        '<button class="free-tool" id="freeSpeakBtn" onclick="freeSpeak()"' + (freeState.text.trim() ? '' : ' disabled') + '>🔊 내가 말한 것 다시 듣기</button>' +
+        '<button class="free-tool" onclick="freeClear()">🧹 지우기</button>' +
+      '</div>' +
+      '<div id="freeHist">' + freeChipsHtml() + '</div>' +
+      '<div id="freeNote">' + (freeState.note ? '<div class="sr-msg">' + freeState.note + '</div>' : '') + '</div>' +
+    '</div>';
+}
 
 let curtain = null, curtainFrac = 0, curDrag = null, curDragging = false;
 function newCurtainRound(keys){
@@ -2067,10 +2258,12 @@ function renderWordsTab(){
         '<button class="' + (cardMode === 'listen' ? 'on' : '') + '" onclick="setCardMode(\'listen\')">🎧 연속 듣기</button>' +
         '<button class="' + (cardMode === 'flip' ? 'on' : '') + '" onclick="setCardMode(\'flip\')">🔄 카드 뒤집기</button>' +
         '<button class="' + (cardMode === 'quiz' ? 'on' : '') + '" onclick="setCardMode(\'quiz\')">🎯 낱말 퀴즈</button>' +
+        '<button class="' + (cardMode === 'free' ? 'on' : '') + '" style="grid-column:1 / -1" onclick="setCardMode(\'free\')">🎙️ 자유 말하기 · Свободная речь</button>' +
       '</div>' +
       (cardMode === 'curtain' ? curtainHtml()
         : cardMode === 'listen' ? listenHtml()
         : cardMode === 'quiz' ? wordQuizHtml()
+        : cardMode === 'free' ? freeHtml()
         : flipHtml());
   }
   screen.innerHTML =
