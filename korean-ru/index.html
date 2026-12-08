@@ -129,8 +129,26 @@
   .ko{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:23px; line-height:1.3; color:#0F2A4A; word-break:keep-all; }
   .pron{ font-size:14.5px; font-weight:800; color:#1D4ED8; margin-top:4px; letter-spacing:.1px; word-break:break-word; }
   .pron.rom{ color:#6D28D9; font-size:13.5px; }
-  .ru{ font-size:13.5px; color:#334155; margin-top:6px; padding-top:6px; border-top:1px dashed #CBD5E1; line-height:1.35; }
+  .ru{ font-size:13.5px; color:#334155; margin-top:6px; padding-top:6px; border-top:1px dashed #CBD5E1; line-height:1.35; display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .row.me .ru{ color:#7C4A03; border-top-color:#FDE68A; }
+  .ru-txt{ flex:1; min-width:0; }
+  .ru-spk{
+    flex:0 0 auto; display:inline-flex; align-items:center; gap:3px;
+    padding:4px 8px; border-radius:999px; border:1px solid #CBD5E1;
+    background:#F8FAFC; color:#1E293B; font-size:11px; font-weight:800;
+    cursor:pointer; box-shadow:0 1px 0 #E2E8F0;
+  }
+  .ru-spk:active{ transform:scale(.94); }
+  .row.me .ru-spk{ background:#FFFBEB; border-color:#FCD34D; color:#78350F; }
+  .word-row{ display:flex; align-items:stretch; gap:8px; margin-bottom:8px; }
+  .word-row .word{ flex:1; margin-bottom:0; }
+  .word-ru-btn{
+    flex:0 0 46px; border-radius:16px; border:2px solid #E2E8F0; background:#F8FAFC;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:16px; font-weight:900; color:#1E3A8A; box-shadow:0 3px 0 #DCE6F7; cursor:pointer;
+  }
+  .word-ru-btn span{ font-size:9px; color:#475569; margin-top:1px; }
+  .word-ru-btn:active{ transform:scale(.95); }
 
   /* ===== 페이저 ===== */
   .pager{ display:flex; gap:8px; align-items:center; justify-content:center; margin-top:13px; }
@@ -359,7 +377,7 @@
 
 <script>
 /* =========================================================
-   학습 데이터 — 7개 테마 · 35개 대화 세트(70문장)
+   학습 데이터 — 8개 테마 · 41개 대화 세트(82문장, 모두 3어절 이하)
    각 문장: 한국어 원문 / 키릴 발음 / 로마자 / 러시아어 뜻
 ========================================================= */
 const FRIEND = { nameKo:'친구', nameRu:'друг', emoji:'🧒' };
@@ -376,20 +394,20 @@ const DATA = [
   id:'t1', emoji:'👋', ko:'아침 인사', ru:'Приветствие', color:'#2563EB',
   sets:[
     { first:'other',
-      other:L(FRIEND,'안녕! 나랑 같이 놀래?','ан-нён! на-ран ка-чхи нол-лэ?','annyeong! narang gachi nollae?','Привет! Хочешь поиграть со мной?'),
-      me:L(ME,'응, 좋아! 같이 놀자.','ын, чо-а! ка-чхи нол-джа.','eung, joa! gachi nolja.','Да, хочу! Давай играть вместе.') },
+      other:L(FRIEND,'안녕! 같이 놀래?','ан-нён! ка-чхи нол-лэ?','annyeong! gachi nollae?','Привет! Поиграем вместе?'),
+      me:L(ME,'응, 같이 놀자!','ын, ка-чхи нол-джа!','eung, gachi nolja!','Да, давай играть!') },
     { first:'other',
-      other:L(FRIEND,'내 이름은 사샤야. 넌?','нэ и-ры-мын са-ся-я. нон?','nae ireumeun Sasha-ya. neon?','Меня зовут Саша. А тебя?'),
-      me:L(ME,'내 이름은 아리나야. 만나서 반가워!','нэ и-ры-мын а-ри-на-я. ман-на-со пан-га-во!','nae ireumeun Arina-ya. mannaseo bangawo!','Меня зовут Арина. Очень приятно!') },
+      other:L(FRIEND,'내 이름은 사샤야.','нэ и-ры-мын са-ся-я.','nae ireumeun Sasha-ya.','Меня зовут Саша.'),
+      me:L(ME,'반가워! 나는 아리나야.','пан-га-во! на-нын а-ри-на-я.','bangawo! naneun Arina-ya.','Приятно познакомиться! Я Арина.') },
     { first:'other',
       other:L(TEACHER,'안녕하세요, 여러분!','ан-нён-ха-се-ё, ё-ро-бун!','annyeonghaseyo, yeoreobun!','Здравствуйте, дети!'),
       me:L(ME,'안녕하세요, 선생님!','ан-нён-ха-се-ё, сон-сэн-ним!','annyeonghaseyo, seonsaengnim!','Здравствуйте, учитель!') },
     { first:'other',
       other:L(FRIEND,'오늘 기분 어때?','о-ныль ки-бун о-ттэ?','oneul gibun eottae?','Как настроение сегодня?'),
-      me:L(ME,'나는 좋아! 너는?','на-нын чо-а! но-нын?','naneun joa! neoneun?','У меня отличное! А у тебя?') },
+      me:L(ME,'기분 좋아! 너는?','ки-бун чо-а! но-нын?','gibun joa! neoneun?','Хорошее! А у тебя?') },
     { first:'other',
-      other:L(FRIEND,'같이 점심 먹을래?','ка-чхи чом-щим мо-гыль-лэ?','gachi jeomsim meogeullae?','Хочешь пообедать вместе?'),
-      me:L(ME,'좋아! 같이 먹자.','чо-а! ка-чхи мок-чча.','joa! gachi meokja.','С удовольствием! Давай поедим вместе.') }
+      other:L(FRIEND,'같이 점심 먹을래?','ка-чхи чом-щим мо-гыль-лэ?','gachi jeomsim meogeullae?','Пообедаем вместе?'),
+      me:L(ME,'좋아! 같이 먹자.','чо-а! ка-чхи мок-чча.','joa! gachi meokja.','Давай! Поедим вместе.') }
   ]
 },
 {
@@ -398,18 +416,18 @@ const DATA = [
     { first:'other',
       other:L(TEACHER,'다들 준비됐나요?','та-дыль чун-би-двэн-на-ё?','dadeul junbidwaennayo?','Все готовы?'),
       me:L(ME,'네, 준비됐어요!','не, чун-би-двэ-ссо-ё!','ne, junbidwaesseoyo!','Да, готовы!') },
-    { first:'me', scene:{ ko:'화장실에 가고 싶어요. 선생님께 물어보세요.', ru:'Тебе нужно в туалет. Спроси учителя.' },
-      me:L(ME,'선생님, 화장실 가도 돼요?','сон-сэн-ним, хва-джан-силь ка-до двэ-ё?','seonsaengnim, hwajangsil gado dwaeyo?','Учитель, можно мне выйти в туалет?'),
+    { first:'me', scene:{ ko:'화장실에 가고 싶어요. 선생님께 말하세요.', ru:'Хочешь в туалет. Скажи учителю.' },
+      me:L(ME,'화장실 가고 싶어요.','хва-джан-силь ка-го щи-пхо-ё.','hwajangsil gago sipeoyo.','Я хочу в туалет.'),
       other:L(TEACHER,'네, 다녀오세요.','не, та-нё-о-се-ё.','ne, danyeooseyo.','Да, иди.') },
-    { first:'me', scene:{ ko:'모르는 말이 있어요. 선생님께 뜻을 물어보세요.', ru:'Ты не понял слово. Спроси учителя, что оно значит.' },
-      me:L(ME,'선생님, 이거 무슨 뜻이에요?','сон-сэн-ним, и-го му-сын тты-щи-е-ё?','seonsaengnim, igeo museun tteusieyo?','Учитель, что это значит?'),
-      other:L(TEACHER,'천천히 다시 설명할게요.','чхон-чхо-ни та-щи со-льён-ха-льге-ё.','cheoncheonhi dasi seolmyeonghalgeyo.','Я объясню ещё раз, помедленнее.') },
+    { first:'me', scene:{ ko:'모르는 말이 있어요. 선생님께 물어보세요.', ru:'Не понял слово. Спроси учителя.' },
+      me:L(ME,'무슨 뜻이에요?','му-сын тты-щи-е-ё?','museun tteusieyo?','Что это значит?'),
+      other:L(TEACHER,'다시 설명할게요.','та-щи со-льён-ха-льге-ё.','dasi seolmyeonghalgeyo.','Объясню ещё раз.') },
     { first:'other',
-      other:L(FRIEND,'연필 좀 빌려줄래?','ён-пиль чом пиль-рё-джуль-лэ?','yeonpil jom billyeojullae?','Дашь мне карандаш на время?'),
+      other:L(FRIEND,'연필 좀 빌려줘.','ён-пиль чом пиль-рё-джво.','yeonpil jom billyeojwo.','Одолжи карандаш, пожалуйста.'),
       me:L(ME,'응, 여기 있어.','ын, ё-ги и-ссо.','eung, yeogi isseo.','Да, вот, держи.') },
     { first:'other',
-      other:L(TEACHER,'따라 읽어 보세요.','тта-ра и-ро бо-се-ё.','ttara ilgeoboseyo.','Читайте за мной.'),
-      me:L(ME,'네, 따라 읽을게요.','не, тта-ра и-рыль-ге-ё.','ne, ttara ilgeulgeyo.','Хорошо, я повторю за вами.') }
+      other:L(TEACHER,'따라 읽어 보세요.','тта-ра и-ро бо-се-ё.','ttara ilgeoboseyo.','Повторите за мной.'),
+      me:L(ME,'네, 따라 읽을게요.','не, тта-ра и-рыль-ге-ё.','ne, ttara ilgeulgeyo.','Да, я повторю.') }
   ]
 },
 {
@@ -417,19 +435,19 @@ const DATA = [
   sets:[
     { first:'other',
       other:L(COOK,'맛있게 드세요!','ма-щит-ке ты-се-ё!','masitge deuseyo!','Приятного аппетита!'),
-      me:L(ME,'감사합니다! 잘 먹겠습니다.','кам-са-хам-ни-да! чаль мок-кет-сым-ни-да.','gamsahamnida! jal meokgetseumnida.','Спасибо! С удовольствием поем.') },
-    { first:'me', scene:{ ko:'반찬을 더 먹고 싶어요. 더 달라고 해 보세요.', ru:'Ты хочешь добавки. Попроси ещё.' },
-      me:L(ME,'이거 더 주세요.','и-го то джу-се-ё.','igeo deo juseyo.','Дайте, пожалуйста, ещё этого.'),
+      me:L(ME,'잘 먹겠습니다!','чаль мок-кет-сым-ни-да!','jal meokgetseumnida!','Спасибо, поем с удовольствием!') },
+    { first:'me', scene:{ ko:'반찬을 더 먹고 싶어요. 부탁해 보세요.', ru:'Хочешь добавки. Попроси ещё.' },
+      me:L(ME,'이거 더 주세요.','и-го то джу-се-ё.','igeo deo juseyo.','Дайте ещё этого.'),
       other:L(COOK,'네, 여기 있어요.','не, ё-ги и-ссо-ё.','ne, yeogi isseoyo.','Да, вот, пожалуйста.') },
     { first:'other',
       other:L(FRIEND,'이거 매워?','и-го мэ-во?','igeo maewo?','Это острое?'),
       me:L(ME,'응, 조금 매워.','ын, чо-гым мэ-во.','eung, jogeum maewo.','Да, немного острое.') },
-    { first:'me', scene:{ ko:'배가 불러요. 더는 못 먹어요.', ru:'Ты уже сыт. Скажи об этом.' },
-      me:L(ME,'배불러요. 더 못 먹어요.','пэ-буль-ро-ё. то мот мо-го-ё.','baebulleoyo. deo mot meogeoyo.','Я наелся. Больше не могу есть.'),
+    { first:'me', scene:{ ko:'배가 불러요. 그만 먹고 싶어요.', ru:'Ты сыт. Скажи об этом.' },
+      me:L(ME,'배불러요. 다 먹었어요.','пэ-буль-ро-ё. та мо-го-ссо-ё.','baebulleoyo. da meogeosseoyo.','Я наелся. Всё съел.'),
       other:L(FRIEND,'나도 배불러.','на-до пэ-буль-ро.','nado baebulleo.','Я тоже наелся.') },
     { first:'other',
-      other:L(FRIEND,'이거 무슨 반찬이야?','и-го му-сын пан-чха-ни-я?','igeo museun banchaniya?','Что это за гарнир?'),
-      me:L(ME,'김치야. 맛있어!','ким-чхи-я. ма-щи-ссо!','gimchiya. masisseo!','Это кимчи. Вкусно!') }
+      other:L(FRIEND,'이거 뭐야?','и-го мво-я?','igeo mwoya?','Что это такое?'),
+      me:L(ME,'김치야. 정말 맛있어!','ким-чхи-я. чон-маль ма-щи-ссо!','gimchiya. jeongmal masisseo!','Это кимчи. Очень вкусно!') }
   ]
 },
 {
@@ -437,38 +455,38 @@ const DATA = [
   sets:[
     { first:'other',
       other:L(FRIEND,'같이 피구하자!','ка-чхи пхи-гу-ха-джа!','gachi pigu haja!','Давай играть в вышибалы!'),
-      me:L(ME,'좋아! 내가 먼저 할래.','чо-а! нэ-га мон-чо ха-ллэ.','joa! naega meonjeo hallae.','Отлично! Я хочу первым!') },
+      me:L(ME,'좋아! 먼저 할래.','чо-а! мон-чо ха-ллэ.','joa! meonjeo hallae.','Отлично! Я первый.') },
     { first:'other',
-      other:L(FRIEND,'조심해! 공이 와!','чо-щим-хэ! кон-и ва!','josimhae! gongi wa!','Осторожно! Мяч летит!'),
+      other:L(FRIEND,'조심해! 공 온다!','чо-щим-хэ! кон он-да!','josimhae! gong onda!','Осторожно! Мяч летит!'),
       me:L(ME,'앗, 고마워!','ат, ко-ма-во!','at, gomawo!','Ой, спасибо!') },
     { first:'other',
-      other:L(FRIEND,'괜찮아? 다리 안 아파?','квэн-ча-на? та-ри ан а-пха?','gwaenchana? dari an apa?','Ты в порядке? Нога не болит?'),
+      other:L(FRIEND,'괜찮아? 안 아파?','квэн-ча-на? ан а-пха?','gwaenchana? an apa?','Всё хорошо? Не больно?'),
       me:L(ME,'응, 괜찮아.','ын, квэн-ча-на.','eung, gwaenchana.','Да, всё хорошо.') },
     { first:'other',
-      other:L(FRIEND,'우리 그네 타러 가자.','у-ри кы-не тха-ро ка-джа.','uri geune tareo gaja.','Пойдём на качели.'),
-      me:L(ME,'응, 가자!','ын, ка-джа!','eung, gaja!','Да, пойдём!') },
+      other:L(FRIEND,'그네 타러 가자.','кы-не тха-ро ка-джа.','geune tareo gaja.','Пойдём на качели.'),
+      me:L(ME,'응, 같이 가자!','ын, ка-чхи ка-джа!','eung, gachi gaja!','Да, пойдём вместе!') },
     { first:'other',
-      other:L(FRIEND,'줄 서서 기다려야 해.','чуль со-со ки-да-рё-я хэ.','jul seoseo gidaryeoya hae.','Нужно стоять в очереди.'),
-      me:L(ME,'알겠어. 뒤에 설게.','аль-ге-ссо. дви-е со-льге.','algesseo. dwie seolge.','Понял. Встану в конец.') }
+      other:L(FRIEND,'줄 서서 기다려.','чуль со-со ки-да-рё.','jul seoseo gidaryeo.','Встань в очередь.'),
+      me:L(ME,'알겠어. 뒤에 설게.','аль-ге-ссо. дви-е со-льге.','algesseo. dwie seolge.','Хорошо, встану сзади.') }
   ]
 },
 {
   id:'t5', emoji:'🏥', ko:'보건실', ru:'Медпункт', color:'#DC2626',
   sets:[
-    { first:'me', scene:{ ko:'머리가 아파요. 선생님께 말해 보세요.', ru:'У тебя болит голова. Скажи учителю.' },
-      me:L(ME,'선생님, 머리가 아파요.','сон-сэн-ним, мо-ри-га а-пха-ё.','seonsaengnim, meoriga apayo.','Учитель, у меня болит голова.'),
-      other:L(TEACHER,'보건실에 같이 갈까요?','по-гон-си-ре ка-чхи каль-кка-ё?','bogeonsire gachi galkkayo?','Пойдём вместе в медпункт?') },
-    { first:'me', scene:{ ko:'넘어져서 다쳤어요. 선생님을 불러 보세요.', ru:'Ты упал и поранился. Позови учителя.' },
-      me:L(ME,'선생님, 다쳤어요. 피가 나요.','сон-сэн-ним, та-чхё-ссо-ё. пхи-га на-ё.','seonsaengnim, dachyeosseoyo. piga nayo.','Учитель, я поранился. Идёт кровь.'),
-      other:L(TEACHER,'걱정 마세요. 치료해 줄게요.','кок-чон ма-се-ё. чхи-рё-хэ чуль-ге-ё.','geokjeong maseyo. chiryohae julgeyo.','Не волнуйся. Я обработаю ранку.') },
+    { first:'me', scene:{ ko:'머리가 아파요. 선생님께 말해 보세요.', ru:'Болит голова. Скажи учителю.' },
+      me:L(ME,'머리가 너무 아파요.','мо-ри-га но-му а-пха-ё.','meoriga neomu apayo.','У меня сильно болит голова.'),
+      other:L(TEACHER,'보건실에 같이 가자.','по-гон-си-ре ка-чхи ка-джа.','bogeonsire gachi gaja.','Пойдём вместе в медпункт.') },
+    { first:'me', scene:{ ko:'넘어져서 다쳤어요. 선생님을 불러 보세요.', ru:'Ты поранился. Позови учителя.' },
+      me:L(ME,'다쳤어요. 피가 나요.','та-чхё-ссо-ё. пхи-га на-ё.','dachyeosseoyo. piga nayo.','Я поранился. Идёт кровь.'),
+      other:L(TEACHER,'금방 치료해 줄게요.','кым-бан чхи-рё-хэ чуль-ге-ё.','geumbang chiryohae julgeyo.','Сейчас обработаем ранку.') },
     { first:'other',
-      other:L(NURSE,'어디가 아프세요?','о-ди-га а-пы-се-ё?','eodiga apaseyo?','Что у вас болит?'),
-      me:L(ME,'배가 아파요.','пэ-га а-пха-ё.','baega apayo.','У меня болит живот.') },
-    { first:'me', scene:{ ko:'친구가 넘어졌어요. 어른을 불러 도움을 청하세요.', ru:'Твой друг упал. Позови взрослого на помощь.' },
-      me:L(ME,'선생님, 도와주세요!','сон-сэн-ним, то-ва-джу-се-ё!','seonsaengnim, dowajuseyo!','Учитель, помогите, пожалуйста!'),
+      other:L(NURSE,'어디가 아파요?','о-ди-га а-пха-ё?','eodiga apayo?','Что болит?'),
+      me:L(ME,'배가 아파요.','пэ-га а-пха-ё.','baega apayo.','Болит живот.') },
+    { first:'me', scene:{ ko:'도움이 필요해요. 선생님을 부르세요.', ru:'Нужна помощь. Позови учителя.' },
+      me:L(ME,'선생님, 도와주세요!','сон-сэн-ним, то-ва-джу-се-ё!','seonsaengnim, dowajuseyo!','Учитель, помогите!'),
       other:L(TEACHER,'무슨 일이에요?','му-сын и-ри-е-ё?','museun irieyo?','Что случилось?') },
     { first:'other',
-      other:L(NURSE,'이 약을 먹고 쉬세요.','и я-гыль мок-ко щви-се-ё.','i yageul meokgo swiseyo.','Выпей это лекарство и отдохни.'),
+      other:L(NURSE,'이 약 드세요.','и як ты-се-ё.','i yak deuseyo.','Выпей это лекарство.'),
       me:L(ME,'네, 고맙습니다.','не, ко-мап-сым-ни-да.','ne, gomapseumnida.','Да, спасибо.') }
   ]
 },
@@ -476,17 +494,17 @@ const DATA = [
   id:'t6', emoji:'🚌', ko:'하교·동네', ru:'После школы', color:'#0891B2',
   sets:[
     { first:'other',
-      other:L(FRIEND,'안녕히 계세요! 내일 봐요!','ан-нён-хи ке-се-ё! нэ-иль ква-ё!','annyeonghi gyeseyo! naeil bwayo!','До свидания! До завтра!'),
-      me:L(ME,'안녕! 내일 만나!','ан-нён! нэ-иль ман-на!','annyeong! naeil manna!','Пока! Увидимся завтра!') },
+      other:L(FRIEND,'내일 또 봐!','нэ-иль тто бва!','naeil tto bwa!','Увидимся завтра!'),
+      me:L(ME,'응, 내일 만나!','ын, нэ-иль ман-на!','eung, naeil manna!','Да, до завтра!') },
     { first:'other',
-      other:L(FRIEND,'너 어떻게 집에 가?','но о-тто-ке чи-бе ка?','neo eotteoke jibe ga?','Как ты добираешься домой?'),
-      me:L(ME,'나는 버스 타고 집에 가.','на-нын по-сы тха-го чи-бе ка.','naneun beoseu tago jibe ga.','Я еду домой на автобусе.') },
-    { first:'me', scene:{ ko:'가게에서 물건 값을 물어보세요.', ru:'В магазине спроси, сколько стоит вещь.' },
+      other:L(FRIEND,'어떻게 집에 가?','о-тто-ке чи-бе ка?','eotteoke jibe ga?','Как едешь домой?'),
+      me:L(ME,'버스 타고 가.','по-сы тха-го ка.','beoseu tago ga.','Еду на автобусе.') },
+    { first:'me', scene:{ ko:'가게에서 가격을 물어보세요.', ru:'В магазине спроси цену.' },
       me:L(ME,'이거 얼마예요?','и-го оль-ма-е-ё?','igeo eolmayeyo?','Сколько это стоит?'),
       other:L(SHOP,'천 원이에요.','чхон во-ни-е-ё.','cheon wonieyo.','Тысяча вон.') },
     { first:'other',
       other:L(SHOP,'봉투 필요해요?','пон-тху пхи-рё-хэ-ё?','bongtu piryohaeyo?','Нужен пакет?'),
-      me:L(ME,'아니요, 괜찮아요.','а-ни-ё, квэн-ча-на-ё.','aniyo, gwaenchanayo.','Нет, спасибо, не нужно.') },
+      me:L(ME,'아니요, 괜찮아요.','а-ни-ё, квэн-ча-на-ё.','aniyo, gwaenchanayo.','Нет, спасибо.') },
     { first:'me', scene:{ ko:'가게에서 나가며 인사하세요.', ru:'Выходя из магазина, попрощайся.' },
       me:L(ME,'안녕히 계세요!','ан-нён-хи ке-се-ё!','annyeonghi gyeseyo!','До свидания!'),
       other:L(SHOP,'조심히 가세요!','чо-щим-хи ка-се-ё!','josimhi gaseyo!','Счастливого пути!') }
@@ -496,20 +514,43 @@ const DATA = [
   id:'t7', emoji:'🎉', ko:'칭찬·감사', ru:'Похвала', color:'#DB2777',
   sets:[
     { first:'other',
-      other:L(FRIEND,'와, 진짜 잘한다!','ва, чин-джа ча-ль-хан-да!','wa, jinjja jalhanda!','Вау, как здорово у тебя получается!'),
-      me:L(ME,'고마워! 너도 잘해.','ко-ма-во! но-до ча-рэ.','gomawo! neodo jarhae.','Спасибо! У тебя тоже хорошо получается.') },
+      other:L(FRIEND,'와, 진짜 잘한다!','ва, чин-джа ча-ль-хан-да!','wa, jinjja jalhanda!','Вау, здорово получается!'),
+      me:L(ME,'고마워! 너도 잘해.','ко-ма-во! но-до ча-рэ.','gomawo! neodo jarhae.','Спасибо! Ты тоже молодец.') },
     { first:'other',
-      other:L(FRIEND,'힘내! 할 수 있어!','хим-нэ! халь су и-ссо!','himnae! hal su isseo!','Не сдавайся! У тебя получится!'),
-      me:L(ME,'응, 고마워. 열심히 할게.','ын, ко-ма-во. ёль-щим-хи халь-ге.','eung, gomawo. yeolsimhi halge.','Да, спасибо. Я постараюсь.') },
-    { first:'me', scene:{ ko:'친구가 숙제를 도와줬어요. 고맙다고 말해 보세요.', ru:'Друг помог тебе с домашним заданием. Поблагодари его.' },
-      me:L(ME,'도와줘서 고마워!','то-ва-джво-со ко-ма-во!','dowajwoseo gomawo!','Спасибо, что помог!'),
-      other:L(FRIEND,'별말씀을!','ёль-маль-сы-мыль!','byeolmalsseumeul!','Не за что!') },
+      other:L(FRIEND,'힘내! 할 수 있어!','хим-нэ! халь су и-ссо!','himnae! hal su isseo!','Не сдавайся! Ты сможешь!'),
+      me:L(ME,'응, 고마워!','ын, ко-ма-во!','eung, gomawo!','Да, спасибо!') },
+    { first:'me', scene:{ ko:'친구가 도와줬어요. 고맙다고 말해 보세요.', ru:'Друг помог тебе. Поблагодари его.' },
+      me:L(ME,'도와줘서 정말 고마워!','то-ва-джво-со чон-маль ко-ма-во!','dowajwoseo jeongmal gomawo!','Большое спасибо за помощь!'),
+      other:L(FRIEND,'별말씀을! 괜찮아.','ёль-маль-сы-мыль! квэн-ча-на.','byeolmalsseumeul! gwaenchana.','Не за что!') },
     { first:'other',
       other:L(FRIEND,'미안해, 내가 실수했어.','ми-ан-хэ, нэ-га щиль-су-хэ-ссо.','mianhae, naega silsuhaesseo.','Извини, я ошибся.'),
-      me:L(ME,'괜찮아. 다음에 잘하면 돼.','квэн-ча-на. та-ы-ме ча-ль-ха-мён двэ.','gwaenchana. daeume jalhamyeon dwae.','Ничего страшного. В следующий раз получится.') },
+      me:L(ME,'괜찮아, 신경 쓰지 마.','квэн-ча-на, щин-гён ссы-джи ма.','gwaenchana, singyeong sseuji ma.','Ничего, не переживай.') },
     { first:'other',
-      other:L(TEACHER,'오늘 정말 수고했어요.','о-ныль чон-маль су-го-хэ-ссо-ё.','oneul jeongmal sugohesseoyo.','Сегодня вы очень хорошо потрудились.'),
+      other:L(TEACHER,'오늘 수고했어요!','о-ныль су-го-хэ-ссо-ё!','oneul sugohaesseoyo!','Молодцы, хорошо поработали!'),
       me:L(ME,'감사합니다, 선생님!','кам-са-хам-ни-да, сон-сэн-ним!','gamsahamnida, seonsaengnim!','Спасибо, учитель!') }
+  ]
+},
+{
+  id:'t8', emoji:'👩‍🏫', ko:'선생님 말씀', ru:'В классе', color:'#4F46E5',
+  sets:[
+    { first:'other',
+      other:L(TEACHER,'모두 자리에 앉아요.','мо-ду ча-ри-е ан-джа-ё.','modu jarie anjayo.','Все садитесь на места.'),
+      me:L(ME,'네, 앉았어요!','не, ан-джа-ссо-ё!','ne, anjasseoyo!','Да, сели!') },
+    { first:'other',
+      other:L(TEACHER,'지금 책을 펴세요.','чи-гым чхэ-гыль пхё-се-ё.','jigeum chaegeul pyeoseyo.','Откройте учебники.'),
+      me:L(ME,'선생님, 몇 쪽이에요?','сон-сэн-ним, мёт ччо-ги-е-ё?','seonsaengnim, myeot jjogieyo?','Учитель, какая страница?') },
+    { first:'other',
+      other:L(TEACHER,'모두 칠판을 보세요.','мо-ду чхиль-пха-ныль по-се-ё.','modu chilpaneul boseyo.','Посмотрите на доску.'),
+      me:L(ME,'네, 잘 보여요!','не, чаль по-ё-ё!','ne, jal boyeoyo!','Да, хорошо видно!') },
+    { first:'other',
+      other:L(TEACHER,'모둠끼리 이야기해 보세요.','мо-дум-кки-ри и-я-ги-хэ по-се-ё.','modumkkiri iyagihae boseyo.','Обсудите в группах.'),
+      me:L(ME,'선생님, 다 했어요!','сон-сэн-ним, та хэ-ссо-ё!','seonsaengnim, da haesseoyo!','Учитель, мы всё сделали!') },
+    { first:'other',
+      other:L(TEACHER,'누가 발표해 볼래요?','ну-га паль-пхё-хэ поль-лэ-ё?','nuga balpyohae bollaeyo?','Кто хочет ответить?'),
+      me:L(ME,'저요! 제가 할게요.','чо-ё! че-га халь-ге-ё.','jeoyo! jega halgeyo.','Я! Я отвечу.') },
+    { first:'other',
+      other:L(TEACHER,'조용히 줄 서세요.','чо-ён-хи чуль со-се-ё.','joyonghi jul seoseyo.','Тихо встаньте в строй.'),
+      me:L(ME,'네, 천천히 갈게요!','не, чхон-чхон-хи каль-ге-ё!','ne, cheoncheonhi galgeyo!','Да, пойдём спокойно!') }
   ]
 }
 ];
@@ -617,26 +658,33 @@ const TABS = [
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 
-/* ===== 음성 (Web Speech API, ko-KR) ===== */
+/* ===== 음성 (Web Speech API, ko-KR & ru-RU) ===== */
 let koVoice = null;
+let ruVoice = null;
 function pickVoice(){
   try{
     const vs = window.speechSynthesis.getVoices() || [];
     koVoice = vs.find(v => /ko[-_]KR/i.test(v.lang)) || vs.find(v => /^ko/i.test(v.lang)) || null;
+    ruVoice = vs.find(v => /ru[-_]RU/i.test(v.lang)) || vs.find(v => /^ru/i.test(v.lang)) || null;
   }catch(e){}
 }
 let speakSeq = 0;
-function speak(text, rate){
+function speak(text, rate, lang){
   return new Promise(resolve => {
     if(!('speechSynthesis' in window)){ toast('이 브라우저는 음성을 지원하지 않아요'); resolve(); return; }
     ++speakSeq;
     try{ window.speechSynthesis.cancel(); }catch(e){}
     let u;
     try{ u = new SpeechSynthesisUtterance(text); }catch(e){ resolve(); return; }
-    u.lang = 'ko-KR';
+    const targetLang = lang || 'ko-KR';
+    u.lang = targetLang;
     u.rate = rate || state.rate;
     u.pitch = 1.02;
-    if(koVoice) u.voice = koVoice;
+    if(targetLang.startsWith('ru')){
+      if(ruVoice) u.voice = ruVoice;
+    }else{
+      if(koVoice) u.voice = koVoice;
+    }
     let done = false;
     const fin = () => { if(done) return; done = true; resolve(); };
     u.onend = fin;
@@ -648,7 +696,13 @@ function speak(text, rate){
 async function speakLine(line, who){
   const el = document.querySelector('.bubble[data-who="' + who + '"]');
   if(el) el.classList.add('speaking');
-  await speak(line.ko);
+  await speak(line.ko, state.rate, 'ko-KR');
+  if(el) el.classList.remove('speaking');
+}
+async function speakLineRu(line, who){
+  const el = document.querySelector('.bubble[data-who="' + who + '"]');
+  if(el) el.classList.add('speaking');
+  await speak(line.ru, state.rate, 'ru-RU');
   if(el) el.classList.remove('speaking');
 }
 
@@ -754,12 +808,15 @@ function bubbleHtml(line, who){
       '<div class="who"><span class="nm">' + line.nameKo + ' · ' + line.nameRu + '</span><span class="spk">🔊</span></div>' +
       '<div class="ko">' + line.ko + '</div>' +
       pronHtml(line) +
-      '<div class="ru">' + line.ru + '</div>' +
+      '<div class="ru"><span class="ru-txt">' + line.ru + '</span><button type="button" class="ru-spk" onclick="event.stopPropagation();speakBubbleRu(\'' + who + '\')" aria-label="러시아어 듣기">🇷🇺 🔊</button></div>' +
     '</div>' +
   '</div>';
 }
 function speakBubble(who){
   speakLine(curSet()[who], who);
+}
+function speakBubbleRu(who){
+  speakLineRu(curSet()[who], who);
 }
 
 /* ===== 💬 대화 카드 ===== */
@@ -1088,6 +1145,7 @@ function jamoHtml(j){
 }
 function speakJamo(el){ speak(el.dataset.say); }
 function speakWord(el){ speak(el.dataset.ko); }
+function speakWordRu(el){ speak(el.dataset.ru, state.rate, 'ru-RU'); }
 function renderDic(){
   let body = '';
   if(state.dicSub === 'jamo'){
@@ -1101,17 +1159,20 @@ function renderDic(){
     body = WORDS.map(g =>
       '<div class="secttl">' + g.g + ' <span class="rr">' + g.gru + '</span></div>' +
       g.items.map(w =>
-        '<button class="word" onclick="speakWord(this)" data-ko="' + w.ko + '">' +
-          '<span class="we">' + w.em + '</span>' +
-          '<span style="min-width:0">' +
-            '<span class="wk">' + w.ko + '</span>' +
-            '<span class="wc" style="display:block">' + w.cyr + '</span>' +
-            '<span class="wr" style="display:block">' + w.ru + '</span>' +
-          '</span>' +
-        '</button>'
+        '<div class="word-row">' +
+          '<button class="word" onclick="speakWord(this)" data-ko="' + w.ko + '">' +
+            '<span class="we">' + w.em + '</span>' +
+            '<span style="min-width:0">' +
+              '<span class="wk">' + w.ko + '</span>' +
+              '<span class="wc" style="display:block">' + w.cyr + '</span>' +
+              '<span class="wr" style="display:block">' + w.ru + '</span>' +
+            '</span>' +
+          '</button>' +
+          '<button type="button" class="word-ru-btn" onclick="speakWordRu(this)" data-ru="' + w.ru + '" aria-label="러시아어 듣기">🇷🇺<span>듣기</span></button>' +
+        '</div>'
       ).join('')
     ).join('') +
-    '<p style="font-size:11.5px;color:#64748B;margin-top:12px;line-height:1.5">단어를 누르면 한국어 발음을 들려줘요.<br>Нажми на слово — услышишь произношение.</p>';
+    '<p style="font-size:11.5px;color:#64748B;margin-top:12px;line-height:1.5">단어를 누르면 한국어, 🇷🇺 버튼을 누르면 러시아어로 들려줘요.<br>Нажми на слово — корейский, на 🇷🇺 — русский.</p>';
   }
   screen.innerHTML =
   '<div class="subtabs">' +
