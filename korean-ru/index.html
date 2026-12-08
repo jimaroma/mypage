@@ -1043,6 +1043,10 @@ function setTab(id){
   state.set = 0;
   if(id === 'quiz'){ quiz = null; }
   render();
+  if(id === 'dic' && state.dicSub !== 'word'){
+    if(cardMode === 'curtain') speakCurKo();
+    else if(cardMode === 'flip') speak(ALL_WORDS[cardIdx].ko);
+  }
 }
 function buildThemeBar(){
   themeBar.innerHTML = DATA.map((t, i) =>
@@ -1484,10 +1488,12 @@ function setCardMode(m){
     curtainFrac = 0;
     if(!curtain || !curtain.queue.length) newCurtainRound(ALL_WORDS.map(w => w.key));
     render();
+    speakCurKo();
   }else if(m === 'quiz'){
     startWordQuiz();
   }else{
     render();
+    if(m === 'flip') speak(ALL_WORDS[cardIdx].ko);
   }
 }
 function setDic(sub){
@@ -1495,6 +1501,10 @@ function setDic(sub){
   if(sub === 'word') lpStop();
   state.dicSub = sub;
   render();
+  if(sub !== 'word'){
+    if(cardMode === 'curtain') speakCurKo();
+    else if(cardMode === 'flip') speak(ALL_WORDS[cardIdx].ko);
+  }
 }
 
 /* ===== 🪟 커튼 암기 ===== */
@@ -1795,7 +1805,7 @@ function freeHtml(){
 let curtain = null, curtainFrac = 0, curDrag = null, curDragging = false;
 function newCurtainRound(keys){
   const list = shuffle(keys.slice());
-  curtain = { queue:list, total:list.length, learned:[], missed:[] };
+  curtain = { queue:list, total:list.length, learned:[], missed:[], history:[] };
   curtainFrac = 0;
 }
 function curCard(){ return (curtain && curtain.queue.length) ? WORD_BY_KEY[curtain.queue[0]] : null; }
@@ -1833,6 +1843,10 @@ function curtainHtml(){
       '<button class="cur-no" onclick="curNext(false)">✕ 다시 볼래요</button>' +
       '<button class="cur-yes" onclick="curNext(true)"><span>✓ 외웠어요</span><span class="cur-badge">다음 라운드부터 제외됩니다</span></button>' +
     '</div>' +
+    '<div class="pager" style="margin-top:8px">' +
+      '<button class="nav" style="flex:1" onclick="curPrev()"' + (curtain.history && curtain.history.length ? '' : ' disabled') + '><span>◀ 이전</span><span class="nr">Назад</span></button>' +
+      '<button class="nav" style="flex:1" onclick="curSkip()"><span>다음 ▶</span><span class="nr">Далее</span></button>' +
+    '</div>' +
     '<div style="text-align:center;font-size:10.5px;color:#64748B;font-weight:700;margin-top:8px">초록 커버를 아래로 끌거나 톡 눌러 뜻을 확인하세요</div>';
 }
 function curtainDoneHtml(){
@@ -1864,11 +1878,36 @@ function restartCurtain(onlyMissed){
   newCurtainRound(keys);
   curDrag = null; curDragging = false;
   render();
+  speakCurKo();
+}
+function curPrev(){
+  if(!curtain || !curtain.history || !curtain.history.length) return;
+  try{ srReset(); }catch(e){}
+  const prevKey = curtain.history.pop();
+  const idx = curtain.queue.indexOf(prevKey);
+  if(idx !== -1) curtain.queue.splice(idx, 1);
+  curtain.queue.unshift(prevKey);
+  curtainFrac = 0; curDrag = null; curDragging = false;
+  render();
+  speakCurKo();
+}
+function curSkip(){
+  if(!curtain || curtain.queue.length <= 1) return;
+  try{ srReset(); }catch(e){}
+  const key = curtain.queue.shift();
+  if(!curtain.history) curtain.history = [];
+  curtain.history.push(key);
+  curtain.queue.push(key);
+  curtainFrac = 0; curDrag = null; curDragging = false;
+  render();
+  speakCurKo();
 }
 function curNext(known){
   if(!curtain || !curtain.queue.length) return;
   try{ srReset(); }catch(e){}
   const key = curtain.queue.shift();
+  if(!curtain.history) curtain.history = [];
+  curtain.history.push(key);
   const w = WORD_BY_KEY[key];
   if(known){
     bumpOk(w);
@@ -1881,6 +1920,7 @@ function curNext(known){
   curtainFrac = 0; curDrag = null; curDragging = false;
   if(!curtain.queue.length) spark();
   render();
+  speakCurKo();
 }
 function curStar(){
   const w = curCard();
