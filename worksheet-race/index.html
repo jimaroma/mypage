@@ -198,6 +198,11 @@
 <script>
 /* ── 문항 생성: 문항은 그대로, 매 판 숫자만 새로 뽑는다 ── */
 const KOR = ['영','일','이','삼','사','오','육','칠','팔','구'];
+function hasJong(n){
+  const d = Math.abs(n) % 10;
+  return d === 0 || d === 1 || d === 3 || d === 6 || d === 7 || d === 8;
+}
+function josa(n, withJong, withoutJong){ return hasJong(n) ? withJong : withoutJong; }
 function ri(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
 function shuffle(arr){
   const a = arr.slice();
@@ -252,7 +257,7 @@ function buildQuiz(){
   const n4 = ri(2, 5), k4 = ri(1, n4 - 1), m4 = ri(2, 3);
   const o4 = pickOptions(`${k4 * m4}/${n4 * m4}`,
     [`${k4 + 1}/${n4 + 1}`, `${k4}/${n4 + m4}`, `${k4 * m4}/${n4}`, `${k4}/${n4}`], 4);
-  const q4 = { text: `${k4}/${n4}와 크기가 같은 분수는?`, options: o4.options, answer: o4.answer };
+  const q4 = { text: `${k4}/${n4}${josa(n4, '과', '와')} 크기가 같은 분수는?`, options: o4.options, answer: o4.answer };
 
   // 5. 피자
   const n5 = ri(4, 10), k5 = ri(1, n5 - 1);
@@ -267,7 +272,7 @@ function buildQuiz(){
   const n6 = ri(2, 9), k6 = ri(1, n6 - 1);
   const o6 = pickOptions(`${KOR[n6]}분의 ${KOR[k6]}`,
     [`${KOR[k6]}분의 ${KOR[n6]}`, `${KOR[n6]}의 ${KOR[k6]}`, `${KOR[k6]}의 ${KOR[n6]}`, `${KOR[n6]}분의 ${KOR[k6 + 1] || KOR[k6]}`], 4);
-  const q6 = { text: `${n6}분의 ${k6}를 바르게 읽은 것은?`, options: o6.options, answer: o6.answer };
+  const q6 = { text: `${n6}분의 ${k6}${josa(k6, '을', '를')} 바르게 읽은 것은?`, options: o6.options, answer: o6.answer };
 
   return [q1, q2, q3, q4, q5, q6];
 }
