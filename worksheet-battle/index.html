@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#1E3A8A">
+<title>분수 배틀 · 초3 수학</title>
+<style>
+  :root{
+    color-scheme: light only;
+    --navy:#1E3A8A; --sky:#DBEAFE; --lemon:#FEF9C3;
+    --rose:#E11D48; --green:#047857; --ink:#16265C;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:linear-gradient(150deg,#0F2557 0%,#1E3A8A 55%,#2E4FA8 100%);
+    color:#fff;min-height:100vh;padding:12px 12px 100px;overflow-x:hidden;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+  .top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;}
+  .title{font-size:17px;font-weight:900;letter-spacing:-.01em;}
+  .title small{display:block;font-size:11px;font-weight:700;opacity:.75;letter-spacing:.02em;margin-top:2px;}
+  .combo{
+    background:var(--lemon);color:#7A5B00;font-weight:900;font-size:12px;
+    padding:6px 11px;border-radius:999px;opacity:0;transform:scale(.8);transition:.2s;
+  }
+  .combo.on{opacity:1;transform:scale(1);}
+
+  .arena{
+    background:rgba(255,255,255,.08);border:2px solid rgba(219,234,254,.45);
+    border-radius:20px;padding:14px 14px 10px;margin-bottom:12px;
+    position:relative;overflow:hidden;
+  }
+  .fighters{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;}
+  .fighter{width:44%;text-align:center;}
+  .fighter .name{font-size:12px;font-weight:800;opacity:.85;margin-bottom:4px;}
+  .sprite{
+    font-size:52px;line-height:1;display:block;transition:transform .12s ease;
+    filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
+  }
+  .sprite.hit{animation:hit .35s ease;}
+  .sprite.atk{animation:atk .3s ease;}
+  @keyframes hit{0%{transform:translateX(0)}25%{transform:translateX(-7px) rotate(-6deg)}50%{transform:translateX(6px) rotate(5deg)}100%{transform:translateX(0)}}
+  @keyframes atk{0%{transform:translateY(0)}40%{transform:translateY(-12px) scale(1.08)}100%{transform:translateY(0)}}
+  .hpbar{height:12px;border-radius:99px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden;}
+  .hpbar > i{display:block;height:100%;border-radius:99px;transition:width .35s ease;}
+  .hp-hero > i{background:linear-gradient(90deg,#6EE7B7,#047857);}
+  .hp-mon > i{background:linear-gradient(90deg,#FDA4AF,#E11D48);}
+  .hpnum{font-size:11px;font-weight:800;opacity:.8;margin-top:4px;}
+  .vs{font-size:20px;font-weight:900;opacity:.6;padding-bottom:26px;}
+
+  .pop{
+    position:absolute;font-size:26px;font-weight:900;color:var(--lemon);
+    text-shadow:0 3px 10px rgba(0,0,0,.5);pointer-events:none;
+    animation:pop 1s ease forwards;opacity:0;
+  }
+  @keyframes pop{
+    0%{opacity:0;transform:translateY(0) scale(.6);}
+    25%{opacity:1;transform:translateY(-14px) scale(1.15);}
+    100%{opacity:0;transform:translateY(-56px) scale(1);}
+  }
+
+  .card{
+    background:#F8FBFF;border-radius:20px;padding:16px 15px 15px;color:var(--ink);
+    box-shadow:0 10px 26px rgba(0,0,0,.28);
+  }
+  .qhead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#5B6DA8;margin-bottom:8px;}
+  .qhead .round{background:var(--sky);color:var(--navy);padding:5px 10px;border-radius:999px;}
+  .qtext{font-size:18px;font-weight:900;line-height:1.5;margin:0 0 10px;letter-spacing:-.01em;}
+  .figure{display:flex;gap:6px;margin:2px 0 12px;}
+  .figure .cell{flex:1;height:48px;border:3px solid var(--navy);border-radius:8px;background:#fff;}
+  .figure .cell.on{background:var(--navy);}
+  .opts{display:grid;gap:9px;}
+  .opt{
+    font-family:inherit;font-size:18px;font-weight:900;color:var(--navy);
+    background:#fff;border:2px solid #C7DBFF;border-radius:14px;
+    padding:14px;min-height:56px;cursor:pointer;text-align:center;
+    transition:transform .07s,border-color .15s,background .15s;
+  }
+  .opt:active{transform:scale(.98);}
+  .opt.right{background:#E7F6EF;border-color:var(--green);color:#04543E;}
+  .opt.wrong{background:#FDECEF;border-color:var(--rose);color:#9F1239;}
+  .opt:disabled{opacity:.95;}
+
+  .nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+       background:linear-gradient(to top,rgba(15,37,87,.96) 60%,rgba(15,37,87,0));}
+  .navinner{max-width:560px;margin:0 auto;display:flex;gap:10px;}
+  .nav button{
+    flex:1;font-family:inherit;font-size:16px;font-weight:900;min-height:56px;
+    border-radius:15px;border:2px solid rgba(219,234,254,.6);background:rgba(255,255,255,.12);color:#fff;
+    cursor:pointer;
+  }
+  .nav button.primary{background:var(--lemon);border-color:var(--lemon);color:#7A5B00;}
+
+  .end{
+    position:fixed;inset:0;background:rgba(10,22,52,.92);display:none;
+    align-items:center;justify-content:center;padding:22px;z-index:20;
+  }
+  .end.show{display:flex;}
+  .endbox{
+    background:#F8FBFF;color:var(--ink);border-radius:24px;padding:26px 22px;max-width:420px;width:100%;
+    text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.45);
+  }
+  .endbox .big{font-size:56px;line-height:1;}
+  .endbox h2{font-size:22px;margin:10px 0 6px;color:var(--navy);}
+  .endbox p{font-size:15px;font-weight:700;color:#3B5BA9;margin:0 0 6px;line-height:1.5;}
+  .endbox .stat{display:flex;gap:8px;margin:14px 0 4px;}
+  .endbox .stat div{flex:1;background:var(--sky);border-radius:13px;padding:11px 6px;}
+  .endbox .stat b{display:block;font-size:20px;color:var(--navy);}
+  .endbox .stat span{font-size:11px;font-weight:800;color:#3B5BA9;}
+  .endbox button{
+    width:100%;margin-top:16px;min-height:56px;border-radius:16px;border:none;
+    background:var(--navy);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;
+  }
+  .shake{animation:shake .3s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">분수 배틀<small>맞히면 공격! 틀리면 반격!</small></div>
+    <div class="combo" id="combo">연속 0</div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="fighters">
+      <div class="fighter">
+        <div class="name">분수 용사</div>
+        <span class="sprite" id="heroSprite">🦸</span>
+        <div class="hpbar hp-hero"><i id="heroHp" style="width:100%"></i></div>
+        <div class="hpnum" id="heroNum">4 / 4</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="fighter">
+        <div class="name">분수 몬스터</div>
+        <span class="sprite" id="monSprite">👾</span>
+        <div class="hpbar hp-mon"><i id="monHp" style="width:100%"></i></div>
+        <div class="hpnum" id="monNum">4 / 4</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="card">
+    <div class="qhead"><span class="round" id="round">1 / 6</span><span id="hint">정답을 고르면 바로 공격!</span></div>
+    <p class="qtext" id="qtext"></p>
+    <div class="figure" id="figure" hidden></div>
+    <div class="opts" id="opts"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="navinner">
+    <button id="restart">처음부터</button>
+    <button class="primary" id="nextBtn" style="display:none">다음 문제 ▶</button>
+  </div>
+</div>
+
+<div class="end" id="end">
+  <div class="endbox">
+    <div class="big" id="endEmoji">🏆</div>
+    <h2 id="endTitle">승리!</h2>
+    <p id="endMsg"></p>
+    <div class="stat">
+      <div><b id="endCorrect">0</b><span>맞힌 문제</span></div>
+      <div><b id="endCombo">0</b><span>최고 연속</span></div>
+    </div>
+    <button id="againBtn">한 번 더 도전</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { text:"색칠한 부분은 전체의 얼마일까요?",
+    figure:[1,1,1,0],
+    options:["3/4","4/3","1/3","3/7"], answer:0 },
+  { text:"6분의 5에서 분모는 얼마일까요?",
+    options:["5","6","7","11"], answer:1 },
+  { text:"분모가 클수록 한 조각의 크기는 작아진다.",
+    options:["O","X"], answer:0 },
+  { text:"1/2와 크기가 같은 분수는?",
+    options:["2/4","1/3","2/3","1/4"], answer:0 },
+  { text:"피자를 8조각으로 나눠 3조각을 먹었어요. 먹은 양은?",
+    options:["3/8","8/3","3/5","5/8"], answer:0 },
+  { text:"7분의 4를 바르게 읽은 것은?",
+    options:["칠분의 사","사분의 칠","칠의 사","사의 칠"], answer:0 }
+];
+
+const MAX_HP = 4;
+let idx = 0, hero = MAX_HP, mon = MAX_HP, combo = 0, best = 0, correct = 0, locked = false;
+
+const $ = (id)=>document.getElementById(id);
+
+function popDamage(text, side){
+  const arena = $("arena");
+  const el = document.createElement("div");
+  el.className = "pop";
+  el.textContent = text;
+  el.style.left = (side === "mon" ? "62%" : "18%");
+  el.style.top = "38%";
+  arena.appendChild(el);
+  setTimeout(()=>el.remove(), 1000);
+}
+
+function renderHp(){
+  $("heroHp").style.width = Math.max(0,(hero/MAX_HP)*100) + "%";
+  $("monHp").style.width = Math.max(0,(mon/MAX_HP)*100) + "%";
+  $("heroNum").textContent = Math.max(0,hero) + " / " + MAX_HP;
+  $("monNum").textContent = Math.max(0,mon) + " / " + MAX_HP;
+  $("combo").textContent = "연속 " + combo;
+  $("combo").classList.toggle("on", combo >= 2);
+}
+
+function render(){
+  const q = QUESTIONS[idx];
+  $("round").textContent = (idx+1) + " / " + QUESTIONS.length;
+  $("qtext").textContent = q.text;
+
+  const fig = $("figure");
+  if(q.figure){
+    fig.hidden = false;
+    fig.innerHTML = q.figure.map(on=>'<div class="cell'+(on?' on':'')+'"></div>').join("");
+  }else{ fig.hidden = true; fig.innerHTML = ""; }
+
+  const box = $("opts");
+  box.innerHTML = "";
+  box.style.gridTemplateColumns = q.options.length === 2 ? "1fr 1fr" : "1fr";
+
+  q.options.forEach((label,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = label;
+    b.onclick = ()=> answer(i, b);
+    box.appendChild(b);
+  });
+
+  $("nextBtn").style.display = "none";
+  locked = false;
+  renderHp();
+}
+
+function answer(pick, btn){
+  if(locked) return;
+  locked = true;
+  const q = QUESTIONS[idx];
+  const ok = pick === q.answer;
+
+  const buttons = [...document.querySelectorAll(".opt")];
+  buttons.forEach((b,i)=>{
+    b.disabled = true;
+    if(i === q.answer) b.classList.add("right");
+    else if(i === pick) b.classList.add("wrong");
+  });
+
+  if(ok){
+    correct++;
+    combo++;
+    best = Math.max(best, combo);
+    const dmg = combo >= 3 ? 2 : 1;
+    mon = Math.max(0, mon - dmg);
+    $("heroSprite").classList.add("atk");
+    setTimeout(()=>$("heroSprite").classList.remove("atk"), 320);
+    $("monSprite").classList.add("hit");
+    setTimeout(()=>$("monSprite").classList.remove("hit"), 380);
+    popDamage("-" + dmg, "mon");
+    $("hint").textContent = combo >= 3 ? "🔥 연속 보너스! 2 데미지" : "명중! 몬스터 HP -" + dmg;
+  }else{
+    combo = 0;
+    hero = Math.max(0, hero - 1);
+    $("monSprite").classList.add("atk");
+    setTimeout(()=>$("monSprite").classList.remove("atk"), 320);
+    $("heroSprite").classList.add("hit");
+    setTimeout(()=>$("heroSprite").classList.remove("hit"), 380);
+    document.body.classList.add("shake");
+    setTimeout(()=>document.body.classList.remove("shake"), 320);
+    popDamage("-1", "hero");
+    $("hint").textContent = "반격당했어요! 내 HP -1";
+  }
+
+  renderHp();
+
+  setTimeout(()=>{
+    if(mon <= 0){ finish(true); return; }
+    if(hero <= 0){ finish(false); return; }
+    if(idx === QUESTIONS.length - 1){ finish(true); return; }
+    $("nextBtn").style.display = "block";
+  }, 620);
+}
+
+function finish(win){
+  $("end").classList.add("show");
+  $("endEmoji").textContent = win ? "🏆" : "💥";
+  $("endTitle").textContent = win ? "승리!" : "패배…";
+  $("endMsg").textContent = win
+    ? (correct === QUESTIONS.length ? "6문제 전부 명중! 완벽한 분수 용사예요 👏"
+                                    : "몬스터를 물리쳤어요! 틀린 문제는 해설에서 다시 봐요.")
+    : "몬스터가 이겼어요. 한 번 더 도전해 볼까요?";
+  $("endCorrect").textContent = correct;
+  $("endCombo").textContent = best;
+}
+
+function restart(){
+  idx = 0; hero = MAX_HP; mon = MAX_HP; combo = 0; best = 0; correct = 0;
+  $("end").classList.remove("show");
+  $("hint").textContent = "정답을 고르면 바로 공격!";
+  render();
+}
+
+$("nextBtn").onclick = ()=>{ idx++; $("hint").textContent = "정답을 고르면 바로 공격!"; render(); };
+$("againBtn").onclick = restart;
+$("restart").onclick = restart;
+
+render();
+</script>
+</body>
+</html>
