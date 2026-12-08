@@ -1097,7 +1097,7 @@
 
       roundsToDraw.forEach(rObj => {
         totalHeight += 54;
-        totalHeight += (rObj.tables?.length || 0) * 52;
+        totalHeight += Math.ceil((rObj.tables?.length || 0) / 2) * 52;
         totalHeight += 58;
         totalHeight += 20;
       });
@@ -1148,44 +1148,55 @@
         ctx.fillText(state.matchType === 'doubles' ? '복식 2:2 순환' : '단식 1:1 순환', pad + 132, y + 23);
         y += 44;
 
-        (rObj.tables || []).forEach(t => {
-          const rowH = 44;
-          ctx.fillStyle = '#ffffff';
-          ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(pad, y, width - pad * 2, rowH, 14);
-          ctx.fill();
-          ctx.stroke();
+        const colGap = 10;
+        const colW = (width - pad * 2 - colGap) / 2;
+        const rowH = 44;
+        const tableList = rObj.tables || [];
+        const tableRows = Math.ceil(tableList.length / 2);
 
-          ctx.fillStyle = '#fbbf24';
-          ctx.beginPath();
-          ctx.roundRect(pad + 12, y + (rowH - 28) / 2, 54, 28, 8);
-          ctx.fill();
-          ctx.fillStyle = '#0f172a';
-          ctx.font = '900 15px "Noto Sans KR", sans-serif';
-          ctx.fillText(`T${t.tableNo}`, pad + 27, y + (rowH + 10) / 2);
+        for(let row = 0; row < tableRows; row++){
+          for(let col = 0; col < 2; col++){
+            const t = tableList[row * 2 + col];
+            if(!t) continue;
+            const x = pad + col * (colW + colGap);
 
-          const teamAText = (t.teamA || []).map(p => `${p.alias}`).join(' · ');
-          const teamBText = (t.teamB || []).map(p => `${p.alias}`).join(' · ');
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(x, y, colW, rowH, 14);
+            ctx.fill();
+            ctx.stroke();
 
-          ctx.fillStyle = '#0f172a';
-          ctx.font = '900 18px "Noto Sans KR", sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText(teamAText, width / 2 - 22, y + (rowH + 12) / 2);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.roundRect(x + 10, y + (rowH - 26) / 2, 44, 26, 8);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 14px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`T${t.tableNo}`, x + 19, y + (rowH + 9) / 2);
 
-          ctx.fillStyle = '#ea580c';
-          ctx.font = '900 15px "Noto Sans KR", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('VS', width / 2, y + (rowH + 11) / 2);
+            const teamAText = (t.teamA || []).map(p => `${p.alias}`).join(' · ');
+            const teamBText = (t.teamB || []).map(p => `${p.alias}`).join(' · ');
 
-          ctx.fillStyle = '#0f172a';
-          ctx.font = '900 18px "Noto Sans KR", sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillText(teamBText, width / 2 + 22, y + (rowH + 12) / 2);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 15px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(teamAText, x + colW / 2 - 14, y + (rowH + 11) / 2);
 
+            ctx.fillStyle = '#ea580c';
+            ctx.font = '900 12px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('VS', x + colW / 2, y + (rowH + 10) / 2);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 15px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(teamBText, x + colW / 2 + 14, y + (rowH + 11) / 2);
+          }
           y += rowH + 8;
-        });
+        }
 
         const waitText = (rObj.waiting || []).map(w => `${w.alias}`).join(', ') || '없음';
         ctx.fillStyle = '#e2e8f0';
