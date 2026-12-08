@@ -196,24 +196,83 @@
 </div>
 
 <script>
-const QUESTIONS = [
-  { text:"색칠한 부분은 전체의 얼마일까요?", figure:[1,1,1,0], options:["3/4","4/3","1/3","3/7"], answer:0 },
-  { text:"6분의 5에서 분모는 얼마일까요?", options:["5","6","7","11"], answer:1 },
-  { text:"분모가 클수록 한 조각의 크기는 작아진다.", options:["O","X"], answer:0 },
-  { text:"1/2와 크기가 같은 분수는?", options:["2/4","1/3","2/3","1/4"], answer:0 },
-  { text:"피자를 8조각으로 나눠 3조각을 먹었어요. 먹은 양은?", options:["3/8","8/3","3/5","5/8"], answer:0 },
-  { text:"7분의 4를 바르게 읽은 것은?", options:["칠분의 사","사분의 칠","칠의 사","사의 칠"], answer:0 }
-];
-
-// 문제는 매 판 섞어서 출제
-let quiz = QUESTIONS.slice();
-function shuffleQuiz(){
-  quiz = QUESTIONS.slice();
-  for(let i = quiz.length - 1; i > 0; i--){
+/* ── 문항 생성: 문항은 그대로, 매 판 숫자만 새로 뽑는다 ── */
+const KOR = ['영','일','이','삼','사','오','육','칠','팔','구'];
+function ri(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
     const j = Math.floor(Math.random() * (i + 1));
-    [quiz[i], quiz[j]] = [quiz[j], quiz[i]];
+    [a[i], a[j]] = [a[j], a[i]];
   }
+  return a;
 }
+function pickOptions(correct, pool, count){
+  const opts = [correct];
+  for(const p of pool){
+    if(opts.length >= count) break;
+    if(!opts.includes(p)) opts.push(p);
+  }
+  while(opts.length < count){
+    const f = `${ri(1,9)}/${ri(2,9)}`;
+    if(!opts.includes(f)) opts.push(f);
+  }
+  const mixed = shuffle(opts);
+  return { options: mixed, answer: mixed.indexOf(correct) };
+}
+
+function buildQuiz(){
+  // 1. 색칠한 부분
+  const n1 = ri(3, 8), k1 = ri(1, n1 - 1);
+  const o1 = pickOptions(`${k1}/${n1}`,
+    [`${n1}/${k1}`, `${k1}/${n1 - k1}`, `${n1 - k1}/${n1}`, `${k1 + 1}/${n1}`], 4);
+  const q1 = {
+    text: "색칠한 부분은 전체의 얼마일까요?",
+    figure: Array.from({length: n1}, (_, i) => i < k1 ? 1 : 0),
+    options: o1.options, answer: o1.answer
+  };
+
+  // 2. 분모 찾기
+  const n2 = ri(3, 9), k2 = ri(1, n2 - 1);
+  const o2 = pickOptions(`${n2}`,
+    [`${k2}`, `${n2 + k2}`, `${n2 - k2}`, `${n2 + 1}`], 4);
+  const q2 = { text: `${n2}분의 ${k2}에서 분모는 얼마일까요?`, options: o2.options, answer: o2.answer };
+
+  // 3. O/X
+  const ox = [
+    { text: "분모가 클수록 한 조각의 크기는 작아진다.", ok: true },
+    { text: "분모가 클수록 한 조각의 크기는 커진다.", ok: false },
+    { text: "분자가 클수록 전체에서 차지하는 부분은 커진다.", ok: true },
+    { text: "분자가 클수록 한 조각의 크기는 커진다.", ok: false }
+  ];
+  const oxPick = ox[ri(0, ox.length - 1)];
+  const q3 = { text: oxPick.text, options: ["O", "X"], answer: oxPick.ok ? 0 : 1 };
+
+  // 4. 크기가 같은 분수
+  const n4 = ri(2, 5), k4 = ri(1, n4 - 1), m4 = ri(2, 3);
+  const o4 = pickOptions(`${k4 * m4}/${n4 * m4}`,
+    [`${k4 + 1}/${n4 + 1}`, `${k4}/${n4 + m4}`, `${k4 * m4}/${n4}`, `${k4}/${n4}`], 4);
+  const q4 = { text: `${k4}/${n4}와 크기가 같은 분수는?`, options: o4.options, answer: o4.answer };
+
+  // 5. 피자
+  const n5 = ri(4, 10), k5 = ri(1, n5 - 1);
+  const o5 = pickOptions(`${k5}/${n5}`,
+    [`${n5}/${k5}`, `${k5}/${n5 - k5}`, `${n5 - k5}/${n5}`, `${k5 + 1}/${n5}`], 4);
+  const q5 = {
+    text: `피자를 ${n5}조각으로 나눠 ${k5}조각을 먹었어요. 먹은 양은?`,
+    options: o5.options, answer: o5.answer
+  };
+
+  // 6. 읽기
+  const n6 = ri(2, 9), k6 = ri(1, n6 - 1);
+  const o6 = pickOptions(`${KOR[n6]}분의 ${KOR[k6]}`,
+    [`${KOR[k6]}분의 ${KOR[n6]}`, `${KOR[n6]}의 ${KOR[k6]}`, `${KOR[k6]}의 ${KOR[n6]}`, `${KOR[n6]}분의 ${KOR[k6 + 1] || KOR[k6]}`], 4);
+  const q6 = { text: `${n6}분의 ${k6}를 바르게 읽은 것은?`, options: o6.options, answer: o6.answer };
+
+  return [q1, q2, q3, q4, q5, q6];
+}
+
+let quiz = shuffle(buildQuiz());
 
 const STEP = 18;
 let idx = 0, heroPos = 0, monPos = 100, combo = 0, best = 0, correct = 0, locked = false, ended = false;
@@ -444,7 +503,7 @@ function finish(win){
 }
 
 function restart(){
-  shuffleQuiz();
+  quiz = shuffle(buildQuiz());
   idx = 0; heroPos = 0; monPos = 100; combo = 0; best = 0; correct = 0; ended = false;
   $("end").classList.remove("show");
   $("hero").classList.remove("dash", "fall");
@@ -463,7 +522,6 @@ $("soundBtn").onclick = ()=>{
   if(soundOn) sfxHero();
 };
 
-shuffleQuiz();
 render();
 </script>
 </body>
