@@ -283,6 +283,48 @@
   .word .wc{ font-size:11.5px; color:#2563EB; font-weight:800; }
   .word .wr{ font-size:11.5px; color:#64748B; margin-top:1px; }
 
+  /* ===== 🎙️ 말해보기 (음성인식) ===== */
+  .mic-bar{
+    width:100%; min-height:48px; border-radius:15px; margin-top:10px; padding:0 10px;
+    background:linear-gradient(135deg,#F43F5E,#BE123C); color:#fff;
+    font-size:14px; font-weight:900; box-shadow:0 3px 0 #9F1239;
+  }
+  .mic-bar:active{ transform:translateY(2px); box-shadow:0 1px 0 #9F1239; }
+  .mic-bar.on{ background:linear-gradient(135deg,#EF4444,#B91C1C); animation:micPulse 1.25s ease-in-out infinite; }
+  @keyframes micPulse{
+    0%,100%{ box-shadow:0 3px 0 #9F1239, 0 0 0 0 rgba(239,68,68,.55); }
+    50%{ box-shadow:0 3px 0 #9F1239, 0 0 0 9px rgba(239,68,68,0); }
+  }
+  .srbox{ margin-top:8px; }
+  .sr-listen{
+    display:flex; align-items:center; gap:9px; background:#FEF2F2; border:2px solid #FECACA;
+    border-radius:14px; padding:10px 11px; font-size:12.5px; font-weight:900; color:#B91C1C;
+  
+  }
+  .sr-dot{ flex:0 0 auto; width:11px; height:11px; border-radius:50%; background:#EF4444; animation:micPulse 1s ease-in-out infinite; }
+  .sr-heard{
+    background:#F8FBFF; border:2px solid #BFDBFE; border-radius:16px; padding:11px 13px 13px; text-align:center;
+  }
+  .sr-heard .lb{ font-size:10.5px; font-weight:900; color:#2563EB; letter-spacing:.2px; }
+  .sr-heard .tx{
+    font-family:'Jua','Noto Sans KR',sans-serif; font-size:27px; line-height:1.28; color:#0F2A4A;
+    margin-top:3px; word-break:keep-all; overflow-wrap:anywhere;
+  }
+  .sr-heard.live .tx{ color:#64748B; }
+  .sr-heard.live .lb{ color:#64748B; }
+  .sr-verdict{ font-size:13.5px; font-weight:900; margin-top:7px; }
+  .sr-verdict.ok{ color:#15803D; }
+  .sr-verdict.mid{ color:#B45309; }
+  .sr-verdict.no{ color:#BE123C; }
+  .sr-msg{
+    background:#FFF7ED; border:2px solid #FED7AA; border-radius:14px; padding:9px 11px;
+    font-size:11.5px; font-weight:800; color:#9A3412; line-height:1.45; margin-top:7px;
+  }
+  .sr-again{
+    width:100%; height:42px; border-radius:13px; margin-top:7px;
+    background:#EEF4FF; color:#1D4ED8; font-size:12.5px; font-weight:900; box-shadow:0 2px 0 #D7E2F2;
+  }
+
   /* ===== 낱말 학습 모드 선택 ===== */
   .modegrid{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:12px; }
   .modegrid button{
@@ -1081,6 +1123,7 @@ function hardStop(){
   playAllActive = false;
   try{ window.speechSynthesis.cancel(); }catch(e){}
   try{ lpStop(); }catch(e){}
+  try{ srReset(); }catch(e){}
 }
 async function playAll(){
   const my = ++playToken;
@@ -1134,6 +1177,7 @@ function roleNext(){
 }
 function pickRole(i){
   if(roleState.answered) return;
+  try{ srReset(); }catch(e){}
   const opts = roleOptions(state.theme, state.set);
   const target = curSet().me;
   if(opts[i].ko === target.ko){
@@ -1170,6 +1214,7 @@ function renderRole(){
     optHtml +
     (showAnswer ? '<div class="chat" style="margin-top:4px">' + bubbleHtml(target, 'me') + '</div>' : '') +
     (showAnswer && s.first === 'me' ? '<div class="chat" style="margin-top:10px">' + bubbleHtml(s.other, 'other') + '</div>' : '') +
+    (showAnswer ? '<button class="mic-bar" id="micBtn" onclick="srListenRole()">🎙️ 말해보기 · Скажи фразу</button><div class="srbox" id="srBox"></div>' : '') +
   '</div>' +
   (showAnswer
     ? '<button class="nextbtn" onclick="roleNext()">' + (state.set === curTheme().sets.length - 1 ? '🔄 처음부터 다시 · Сначала' : '다음 대화 ▶ · Далее') + '</button>'
@@ -1412,6 +1457,147 @@ function setDic(sub){
 }
 
 /* ===== 🪟 커튼 암기 ===== */
+/* ===== 🎙️ 말해보기 — 음성인식(SpeechRecognition) ===== */
+const SR_CTOR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let SR = { rec:null, listening:false, target:'', heard:'', final:false, score:0, verdict:'', note:'' };
+
+function srReset(){
+  try{
+    if(SR && SR.rec){
+      SR.rec.onresult = null; SR.rec.onend = null; SR.rec.onerror = null; SR.rec.onstart = null;
+      SR.rec.abort();
+    }
+  }catch(e){}
+  SR = { rec:null, listening:false, target:'', heard:'', final:false, score:0, verdict:'', note:'' };
+}
+function srNorm(s){
+  return String(s || '').replace(/[\s.,!?~·…,:;'"“”‘’\-–—()\[\]{}]/g, '').toLowerCase();
+}
+/* 채점은 공백·문장부호를 뺀 유사도(편집거리)로 비교한다 */
+function srScore(a, b){
+  const x = srNorm(a), y = srNorm(b);
+  if(!x || !y) return 0;
+  if(x === y) return 1;
+  const m = x.length, n = y.length;
+  const dp = [];
+  for(let i = 0; i <= m; i++) dp[i] = [i];
+  for(let j = 0; j <= n; j++) dp[0][j] = j;
+  for(let i = 1; i <= m; i++){
+    for(let j = 1; j <= n; j++){
+      const cost = x[i-1] === y[j-1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + cost);
+    }
+  }
+  return 1 - dp[m][n] / Math.max(m, n);
+}
+function srEsc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function srJudge(){
+  SR.score = srScore(SR.heard, SR.target);
+  SR.verdict = SR.score >= 0.9 ? 'ok' : (SR.score >= 0.55 ? 'mid' : 'no');
+  srPaint();
+}
+function srPaint(){
+  const btn = document.getElementById('micBtn');
+  if(btn){
+    btn.classList.toggle('on', !!SR.listening);
+    btn.textContent = SR.listening ? '🎙️ 듣고 있어요…' : '🎙️ 말해보기';
+  }
+  const box = document.getElementById('srBox');
+  if(!box) return;
+  let h = '';
+  if(SR.listening){
+    h += '<div class="sr-listen"><span class="sr-dot"></span>듣고 있어요… 한국어로 말해 보세요</div>';
+  }
+  if(SR.heard){
+    h += '<div class="sr-heard' + (!SR.final ? ' live' : '') + '">' +
+      '<div class="lb">' + (SR.final ? '💬 내가 말한 문장' : '💬 듣는 중…') + '</div>' +
+      '<div class="tx">“' + srEsc(SR.heard) + '”</div>' +
+    '</div>';
+  }
+  if(SR.verdict === 'ok') h += '<div class="sr-verdict ok">👏 정확해요!</div>';
+  else if(SR.verdict === 'mid') h += '<div class="sr-verdict mid">👍 거의 맞았어요!</div>';
+  else if(SR.verdict === 'no') h += '<div class="sr-verdict no">🔄 다시 말해 볼까요?</div>';
+  if(SR.note) h += '<div class="sr-msg">' + SR.note + '</div>';
+  if(!SR.listening && (SR.verdict || SR.note) && SR.target){
+    h += '<button class="sr-again" onclick="srAgain()">🔄 다시 말해보기</button>';
+  }
+  box.innerHTML = h;
+}
+function srAgain(){ if(SR.target) srListen(SR.target); }
+function srListen(target){
+  if(!target) return;
+  if(!SR_CTOR){
+    SR = { rec:null, listening:false, target:target, heard:'', final:true, score:0, verdict:'',
+      note:'이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)' };
+    srPaint();
+    toast('이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)');
+    return;
+  }
+  srReset();
+  SR.target = target;
+  let rec = null;
+  try{ rec = new SR_CTOR(); }catch(e){
+    SR.note = '이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)';
+    srPaint();
+    return;
+  }
+  SR.rec = rec;
+  rec.lang = 'ko-KR';
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  rec.continuous = false;
+  SR.listening = true;
+  srPaint();
+  rec.onresult = function(ev){
+    let txt = '', fin = false;
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      txt += ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) fin = true;
+    }
+    SR.heard = (txt || '').trim();
+    if(fin){
+      SR.listening = false;
+      SR.final = true;
+      srJudge();
+    }else{
+      SR.final = false;
+      srPaint();
+    }
+  };
+  rec.onerror = function(ev){
+    SR.listening = false;
+    const err = (ev && ev.error) || '';
+    if(err === 'not-allowed' || err === 'service-not-allowed'){
+      SR.note = '🚫 마이크 권한이 거부되어 음성인식을 쓸 수 없어요. 주소장의 마이크를 허용해 주세요 (크롬 권장)';
+    }else if(err === 'audio-capture'){
+      SR.note = '🎙️ 마이크를 찾지 못했어요. 기기 마이크를 확인해 주세요 (크롬 권장)';
+    }else if(err === 'no-speech'){
+      SR.note = '🎙️ 잘 안 들렸어요. 조금 크게 다시 말해 볼까요?';
+    }else if(err === 'network'){
+      SR.note = '🌐 음성인식 서버에 연결하지 못했어요. 잠시 뒤 다시 해 보세요.';
+    }else{
+      SR.note = '음성인식을 마치지 못했어요. 다시 시도해 주세요.';
+    }
+    if(SR.heard) srJudge(); else srPaint();
+  };
+  rec.onend = function(){
+    if(!SR.listening) return;
+    SR.listening = false;
+    if(SR.heard) srJudge(); else srPaint();
+  };
+  try{
+    rec.start();
+  }catch(e){
+    SR.listening = false;
+    SR.note = '음성인식을 시작하지 못 했어요. 다시 눌러 주세요.';
+    srPaint();
+  }
+}
+function srListenCurtain(){ const w = curCard(); if(w) srListen(w.ko); }
+function srListenRole(){ const s = curSet(); if(s && s.me) srListen(s.me.ko); }
+
 let curtain = null, curtainFrac = 0, curDrag = null, curDragging = false;
 function newCurtainRound(keys){
   const list = shuffle(keys.slice());
@@ -1445,6 +1631,8 @@ function curtainHtml(){
         '<div class="cur-guide-ru">Закрой значение и вспомни. Потяни шторку вниз, чтобы проверить!</div>' +
       '</div>' +
     '</div>' +
+    '<button class="mic-bar" id="micBtn" onclick="srListenCurtain()">🎙️ 말해보기 · Скажи слово</button>' +
+    '<div class="srbox" id="srBox"></div>' +
     '<div class="cur-actions">' +
       '<button class="cur-no" onclick="curNext(false)">✕ 다시 볼래요</button>' +
       '<button class="cur-yes" onclick="curNext(true)"><span>✓ 외웠어요</span><span class="cur-badge">다음 라운드부터 제외됩니다</span></button>' +
@@ -1469,6 +1657,7 @@ function curtainDoneHtml(){
     '</div>';
 }
 function restartCurtain(onlyMissed){
+  try{ srReset(); }catch(e){}
   let keys;
   if(onlyMissed){
     keys = Array.from(new Set(curtain ? curtain.missed : []));
@@ -1482,6 +1671,7 @@ function restartCurtain(onlyMissed){
 }
 function curNext(known){
   if(!curtain || !curtain.queue.length) return;
+  try{ srReset(); }catch(e){}
   const key = curtain.queue.shift();
   const w = WORD_BY_KEY[key];
   if(known){
