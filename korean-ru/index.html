@@ -1624,8 +1624,10 @@ function curtainHtml(){
         '<button class="ru-spk" style="margin-top:10px" onclick="speakCurRu()">🇷🇺 🔊 듣기</button>' +
         '<div class="cur-ex"><div class="k">' + w.ex + '</div><div class="r">' + w.exRu + '</div></div>' +
       '</div>' +
-      '<div class="curtain-cover' + (curDragging ? ' dragging' : '') + '" id="curtainCover" style="transform:translateY(' + (curtainFrac * 100) + '%)"' +
-        ' onpointerdown="curDown(event)" onpointermove="curMove(event)" onpointerup="curUp(event)" onpointercancel="curUp(event)">' +
+      '<div class="curtain-cover' + (curDragging ? ' dragging' : '') + '" id="curtainCover" role="button" tabindex="0" aria-label="커튼을 내려 뜻 보기 · Потяни шторку"' +
+        ' style="transform:translateY(' + (curtainFrac * 100) + '%)"' +
+        ' onpointerdown="curDown(event)" onpointermove="curMove(event)" onpointerup="curUp(event)" onpointercancel="curUp(event)"' +
+        ' onkeydown="curKey(event)">' +
         '<div class="curtain-grip">︾</div>' +
         '<div class="cur-guide-ko">의미를 가리고 기억해 보세요. 생각이 안 나면 커버를 조금 내려 확인하고 다음 카드로 넘기세요!</div>' +
         '<div class="cur-guide-ru">Закрой значение и вспомни. Потяни шторку вниз, чтобы проверить!</div>' +
@@ -1738,6 +1740,9 @@ function applyCoverPx(px){
   px = Math.max(0, Math.min(h, px));
   curtainFrac = px / h;
   cover.style.transform = 'translateY(' + px + 'px)';
+}
+function curKey(e){
+  if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){ e.preventDefault(); toggleCurtain(); }
 }
 function toggleCurtain(){
   const box = document.getElementById('curtainBox');
