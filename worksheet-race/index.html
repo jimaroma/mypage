@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#1E3A8A">
+<title>분수 질주 · 초3 수학</title>
+<style>
+  :root{
+    color-scheme: light only;
+    --navy:#1E3A8A; --sky:#DBEAFE; --lemon:#FEF9C3;
+    --rose:#E11D48; --green:#047857; --ink:#16265C;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:linear-gradient(170deg,#0F2557 0%,#1E3A8A 50%,#3457B0 100%);
+    color:#fff;min-height:100vh;padding:12px 12px 100px;
+    -webkit-text-size-adjust:100%;overflow-x:hidden;
+  }
+  .wrap{max-width:560px;margin:0 auto;}
+  .top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px;}
+  .title{font-size:17px;font-weight:900;}
+  .title small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px;}
+  .dist{
+    background:var(--lemon);color:#7A5B00;font-weight:900;font-size:12px;
+    padding:6px 11px;border-radius:999px;
+  }
+
+  .track-card{
+    background:rgba(255,255,255,.08);border:2px solid rgba(219,234,254,.45);
+    border-radius:20px;padding:16px 14px 12px;margin-bottom:12px;position:relative;overflow:hidden;
+  }
+  .track{
+    position:relative;height:76px;border-radius:14px;margin:6px 0 4px;
+    background:linear-gradient(90deg,rgba(219,234,254,.18) 0%,rgba(219,234,254,.08) 100%);
+    border:2px dashed rgba(219,234,254,.35);
+  }
+  .fill{
+    position:absolute;left:0;top:0;bottom:0;width:0%;
+    background:linear-gradient(90deg,rgba(110,231,183,.35),rgba(110,231,183,.12));
+    border-radius:12px;transition:width .45s ease;
+  }
+  .hero{
+    position:absolute;bottom:4px;left:0%;transform:translateX(-50%);
+    font-size:40px;line-height:1;transition:left .5s cubic-bezier(.2,.8,.3,1);
+    filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;
+  }
+  .mon{
+    position:absolute;bottom:4px;right:-2px;font-size:36px;line-height:1;
+    filter:drop-shadow(0 5px 8px rgba(0,0,0,.4));z-index:2;transition:transform .2s;
+  }
+  .mon.hit{transform:translateX(8px) rotate(8deg);}
+  .flag{
+    position:absolute;top:2px;right:6px;font-size:16px;opacity:.9;
+  }
+  .dmg{
+    position:absolute;font-size:20px;font-weight:900;color:var(--lemon);
+    text-shadow:0 3px 8px rgba(0,0,0,.5);pointer-events:none;
+    animation:pop .9s ease forwards;
+  }
+  @keyframes pop{0%{opacity:0;transform:translateY(0) scale(.7);}30%{opacity:1;transform:translateY(-12px) scale(1.1);}100%{opacity:0;transform:translateY(-42px) scale(1);}}
+  .legend{display:flex;justify-content:space-between;font-size:11px;font-weight:800;opacity:.75;margin-top:2px;}
+
+  .card{
+    background:#F8FBFF;border-radius:20px;padding:16px 15px 15px;color:var(--ink);
+    box-shadow:0 10px 26px rgba(0,0,0,.28);
+  }
+  .qhead{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#5B6DA8;margin-bottom:8px;}
+  .qhead .round{background:var(--sky);color:var(--navy);padding:5px 10px;border-radius:999px;}
+  .qtext{font-size:18px;font-weight:900;line-height:1.5;margin:0 0 10px;letter-spacing:-.01em;}
+  .figure{display:flex;gap:6px;margin:2px 0 12px;}
+  .figure .cell{flex:1;height:48px;border:3px solid var(--navy);border-radius:8px;background:#fff;}
+  .figure .cell.on{background:var(--navy);}
+  .opts{display:grid;gap:9px;}
+  .opt{
+    font-family:inherit;font-size:18px;font-weight:900;color:var(--navy);
+    background:#fff;border:2px solid #C7DBFF;border-radius:14px;
+    padding:14px;min-height:56px;cursor:pointer;text-align:center;
+    transition:transform .07s,border-color .15s,background .15s;
+  }
+  .opt:active{transform:scale(.98);}
+  .opt.right{background:#E7F6EF;border-color:var(--green);color:#04543E;}
+  .opt.wrong{background:#FDECEF;border-color:var(--rose);color:#9F1239;}
+  .opt:disabled{opacity:.95;}
+
+  .nav{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+       background:linear-gradient(to top,rgba(15,37,87,.96) 60%,rgba(15,37,87,0));}
+  .navinner{max-width:560px;margin:0 auto;display:flex;gap:10px;}
+  .nav button{
+    flex:1;font-family:inherit;font-size:16px;font-weight:900;min-height:56px;
+    border-radius:15px;border:2px solid rgba(219,234,254,.6);background:rgba(255,255,255,.12);color:#fff;
+    cursor:pointer;
+  }
+  .nav button.primary{background:var(--lemon);border-color:var(--lemon);color:#7A5B00;}
+
+  .end{position:fixed;inset:0;background:rgba(10,22,52,.92);display:none;align-items:center;justify-content:center;padding:22px;z-index:20;}
+  .end.show{display:flex;}
+  .endbox{background:#F8FBFF;color:var(--ink);border-radius:24px;padding:26px 22px;max-width:420px;width:100%;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.45);}
+  .endbox .big{font-size:56px;line-height:1;}
+  .endbox h2{font-size:22px;margin:10px 0 6px;color:var(--navy);}
+  .endbox p{font-size:15px;font-weight:700;color:#3B5BA9;margin:0 0 6px;line-height:1.5;}
+  .endbox .stat{display:flex;gap:8px;margin:14px 0 4px;}
+  .endbox .stat div{flex:1;background:var(--sky);border-radius:13px;padding:11px 6px;}
+  .endbox .stat b{display:block;font-size:20px;color:var(--navy);}
+  .endbox .stat span{font-size:11px;font-weight:800;color:#3B5BA9;}
+  .endbox button{width:100%;margin-top:16px;min-height:56px;border-radius:16px;border:none;background:var(--navy);color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">분수 질주<small>맞히면 앞으로, 틀리면 뒤로</small></div>
+    <div class="dist" id="dist">남은 거리 100</div>
+  </div>
+
+  <div class="track-card">
+    <div class="track" id="track">
+      <div class="fill" id="fill"></div>
+      <div class="flag">🚩</div>
+      <div class="hero" id="hero" style="left:0%">🦸</div>
+      <div class="mon" id="mon">👾</div>
+    </div>
+    <div class="legend"><span>출발</span><span>골인 🚩</span></div>
+  </div>
+
+  <div class="card">
+    <div class="qhead"><span class="round" id="round">1 / 6</span><span id="hint">정답을 고르면 달려요!</span></div>
+    <p class="qtext" id="qtext"></p>
+    <div class="figure" id="figure" hidden></div>
+    <div class="opts" id="opts"></div>
+  </div>
+</div>
+
+<div class="nav">
+  <div class="navinner">
+    <button id="restart">처음부터</button>
+    <button class="primary" id="nextBtn" style="display:none">다음 문제 ▶</button>
+  </div>
+</div>
+
+<div class="end" id="end">
+  <div class="endbox">
+    <div class="big" id="endEmoji">🏁</div>
+    <h2 id="endTitle">골인!</h2>
+    <p id="endMsg"></p>
+    <div class="stat">
+      <div><b id="endCorrect">0</b><span>맞힌 문제</span></div>
+      <div><b id="endDist">0</b><span>달린 거리</span></div>
+    </div>
+    <button id="againBtn">한 번 더</button>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { text:"색칠한 부분은 전체의 얼마일까요?", figure:[1,1,1,0], options:["3/4","4/3","1/3","3/7"], answer:0 },
+  { text:"6분의 5에서 분모는 얼마일까요?", options:["5","6","7","11"], answer:1 },
+  { text:"분모가 클수록 한 조각의 크기는 작아진다.", options:["O","X"], answer:0 },
+  { text:"1/2와 크기가 같은 분수는?", options:["2/4","1/3","2/3","1/4"], answer:0 },
+  { text:"피자를 8조각으로 나눠 3조각을 먹었어요. 먹은 양은?", options:["3/8","8/3","3/5","5/8"], answer:0 },
+  { text:"7분의 4를 바르게 읽은 것은?", options:["칠분의 사","사분의 칠","칠의 사","사의 칠"], answer:0 }
+];
+
+const STEP = 18, BACK = 8;
+let idx = 0, pos = 0, combo = 0, best = 0, correct = 0, locked = false;
+
+const $ = (id)=>document.getElementById(id);
+
+function renderHud(){
+  const p = Math.max(0, Math.min(100, pos));
+  $("hero").style.left = p + "%";
+  $("fill").style.width = p + "%";
+  $("dist").textContent = p >= 100 ? "골인! 🚩" : "남은 거리 " + Math.round(100 - p);
+}
+
+function popText(txt){
+  const t = $("track");
+  const el = document.createElement("div");
+  el.className = "dmg";
+  el.textContent = txt;
+  el.style.left = Math.max(4, Math.min(84, pos)) + "%";
+  el.style.top = "6px";
+  t.appendChild(el);
+  setTimeout(()=>el.remove(), 900);
+}
+
+function render(){
+  const q = QUESTIONS[idx];
+  $("round").textContent = (idx+1) + " / " + QUESTIONS.length;
+  $("qtext").textContent = q.text;
+
+  const fig = $("figure");
+  if(q.figure){
+    fig.hidden = false;
+    fig.innerHTML = q.figure.map(on=>'<div class="cell'+(on?' on':'')+'"></div>').join("");
+  }else{ fig.hidden = true; fig.innerHTML = ""; }
+
+  const box = $("opts");
+  box.innerHTML = "";
+  box.style.gridTemplateColumns = q.options.length === 2 ? "1fr 1fr" : "1fr";
+  q.options.forEach((label,i)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = label;
+    b.onclick = ()=> answer(i);
+    box.appendChild(b);
+  });
+
+  $("nextBtn").style.display = "none";
+  locked = false;
+  renderHud();
+}
+
+function answer(pick){
+  if(locked) return;
+  locked = true;
+  const q = QUESTIONS[idx];
+  const ok = pick === q.answer;
+
+  [...document.querySelectorAll(".opt")].forEach((b,i)=>{
+    b.disabled = true;
+    if(i === q.answer) b.classList.add("right");
+    else if(i === pick) b.classList.add("wrong");
+  });
+
+  if(ok){
+    correct++; combo++; best = Math.max(best, combo);
+    const bonus = combo >= 3 ? 6 : 0;
+    pos = Math.min(100, pos + STEP + bonus);
+    $("mon").classList.add("hit");
+    setTimeout(()=>$("mon").classList.remove("hit"), 220);
+    popText("+" + (STEP + bonus));
+    $("hint").textContent = bonus ? "🔥 연속 보너스 +" + (STEP+bonus) : "전진! +" + STEP;
+  }else{
+    combo = 0;
+    pos = Math.max(0, pos - BACK);
+    popText("-" + BACK);
+    $("hint").textContent = "밀렸어요 -" + BACK;
+  }
+
+  renderHud();
+
+  setTimeout(()=>{
+    if(pos >= 100){ finish(true); return; }
+    if(idx === QUESTIONS.length - 1){ finish(pos >= 100); return; }
+    $("nextBtn").style.display = "block";
+  }, 620);
+}
+
+function finish(win){
+  $("end").classList.add("show");
+  $("endEmoji").textContent = win ? "🏁" : "😅";
+  $("endTitle").textContent = win ? "골인!" : "아깝다!";
+  $("endMsg").textContent = win
+    ? (correct === QUESTIONS.length ? "6문제 전부 맞혀서 완주! 분수 달인 인정이에요 👏"
+                                    : "골인 성공! 틀린 문제만 한 번 더 보면 완벽해요.")
+    : "골인까지 " + Math.round(100 - pos) + " 남았어요. 한 번 더 달려 볼까요?";
+  $("endCorrect").textContent = correct;
+  $("endDist").textContent = Math.round(pos);
+}
+
+function restart(){
+  idx = 0; pos = 0; combo = 0; best = 0; correct = 0;
+  $("end").classList.remove("show");
+  $("hint").textContent = "정답을 고르면 달려요!";
+  render();
+}
+
+$("nextBtn").onclick = ()=>{ idx++; $("hint").textContent = "정답을 고르면 달려요!"; render(); };
+$("againBtn").onclick = restart;
+$("restart").onclick = restart;
+
+render();
+</script>
+</body>
+</html>
