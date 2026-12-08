@@ -1032,9 +1032,10 @@
 
         let chipX = pad + 14;
         const chipY = y + 34;
-        if ((rObj.waiting || []).length > 0) {
-          rObj.waiting.forEach(w => {
-            const label = `${w.name}(${w.alias})`;
+        const gameRefs = refereePlan(rObj);
+        if (gameRefs.length > 0) {
+          gameRefs.forEach(w => {
+            const label = `${w.name}(${w.alias}) T${w.table}`;
             ctx.font = '900 12px "Noto Sans KR", sans-serif';
             const cw = ctx.measureText(label).width + 20;
             ctx.fillStyle = '#f1f5f9';
@@ -1198,7 +1199,7 @@
           y += rowH + 8;
         }
 
-        const waitText = (rObj.waiting || []).map(w => `${w.alias}`).join(', ') || '없음';
+        const waitText = refereePlan(rObj).map(r => `${r.alias}(T${r.table})`).join(', ') || '없음';
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
         ctx.roundRect(pad, y, width - pad * 2, 40, 10);
@@ -1603,6 +1604,7 @@
       if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
       const appliedDateLabel = getAppliedDateLabel();
       const rObj = state.rounds[state.currentRound - 1] || { round: state.currentRound, tables: [], waiting: [] };
+      const refs = refereePlan(rObj);
       const activeMembers = state.members.filter(m => m.name);
       const fullAbsentList = activeMembers.filter(m => !m.present);
       const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
@@ -1652,6 +1654,7 @@
                   <div class="tt-center-line"></div>
                   <div class="flex items-center justify-between mb-1.5 relative z-10">
                     <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[11px] font-black">T${t.tableNo} 탁구대</span>
+                    ${(() => { const r = refs.find(x => x.table === t.tableNo); return r ? `<span class="px-2 py-0.5 rounded-md bg-white/20 text-white text-[10px] font-black">🧑‍⚖️ ${escapeHtml(r.alias)}</span>` : ''; })()}
                     <span class="text-[10px] font-bold text-blue-100">${state.currentRound}라운드</span>
                   </div>
                   <div class="grid grid-cols-11 items-center gap-1 relative z-10">
@@ -1688,7 +1691,7 @@
                 <div class="text-xs font-black text-slate-700 mb-1.5">🪑 대기 / 심판 (${rObj.waiting.length}명)</div>
                 <div class="flex flex-wrap gap-1.5">
                   ${rObj.waiting.length > 0
-                    ? rObj.waiting.map(w => `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">${escapeHtml(w.name)}(${escapeHtml(w.alias)})</span>`).join('')
+                    ? refs.map(r => `<span class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-black">${escapeHtml(r.name)}(${escapeHtml(r.alias)}) <span class="text-blue-700">T${r.table}</span></span>`).join('')
                     : '<span class="text-xs font-bold text-slate-400">대기 인원 없음</span>'}
                 </div>
               </div>
@@ -1744,7 +1747,7 @@
                 <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
                   <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
                     <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-black">${rObj.round}라운드</span>
-                    <span class="text-[11px] font-black text-slate-500">대기/심판: ${rObj.waiting.map(w => `${w.alias}`).join(', ') || '없음'}</span>
+                    <span class="text-[11px] font-black text-slate-500">대기/심판: ${refereePlan(rObj).map(r => `${r.alias}(T${r.table})`).join(', ') || '없음'}</span>
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     ${rObj.tables.map(t => `
