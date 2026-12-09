@@ -422,6 +422,20 @@
       }
     }
 
+    function normalizeAbsentRange(fromVal, toVal) {
+      const f = Number(fromVal) || 0;
+      const t = Number(toVal) || 0;
+      if (f < 1 || f > 6) return { from: 0, to: 0 };
+      if (t < 1 || t > 6) return { from: f, to: 6 };
+      return { from: Math.min(f, t), to: Math.max(f, t) };
+    }
+
+    function formatAbsentRange(m) {
+      const { from, to } = normalizeAbsentRange(m?.absentFromRound, m?.absentToRound);
+      if (from === 0) return '';
+      return from === to ? `${from}R` : `${from}R-${to}R`;
+    }
+
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -434,7 +448,10 @@
             alias: normalizeMemberAlias(m.name, m.alias),
             grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
             present: m.present !== false,
-            absentFromRound: Number(m.absentFromRound) || 0
+            ...(() => {
+              const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+              return { absentFromRound: rng.from, absentToRound: rng.to };
+            })()
           }));
         }
         if (parsed.tableCount) state.tableCount = Number(parsed.tableCount) || 5;
@@ -632,8 +649,8 @@
         // 해당 라운드(r)에 실제 참여 가능한 인원 필터링
         const activeMembers = allRankedMembers.filter(m => {
           if (!m.present) return false;
-          const fromR = Number(m.absentFromRound) || 0;
-          if (fromR >= 2 && r >= fromR) return false;
+          const { from, to } = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+          if (from >= 1 && r >= from && r <= to) return false;
           return true;
         });
 
@@ -875,10 +892,10 @@
 
         const activeMembers = state.members.filter(m => m.name);
         const fullAbsentList = activeMembers.filter(m => !m.present);
-        const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
+        const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
         const absentItems = [
           ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
-          ...partialAbsentList.map(m => `${m.name}(${m.alias}·${m.absentFromRound}R~)`)
+          ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
         ];
 
         const tableH = state.matchType === 'doubles' ? 124 : 90;
@@ -1372,13 +1389,15 @@
             rawMembers.forEach((m, idx) => {
               if (Array.isArray(m)) {
                 const slotId = Number(m[0]) >= 1 && Number(m[0]) <= MAX_MEMBERS ? Number(m[0]) : idx + 1;
+                const rng = normalizeAbsentRange(m[5], m[6]);
                 loadedMap.set(slotId, {
                   id: slotId,
                   name: m[1],
                   alias: m[2],
                   grade: m[3],
                   present: m[4] !== false && m[4] !== 'FALSE',
-                  absentFromRound: Number(m[5]) || 0
+                  absentFromRound: rng.from,
+                  absentToRound: rng.to
                 });
               } else if (m && typeof m === 'object') {
                 const slotId = Number(m.id) >= 1 && Number(m.id) <= MAX_MEMBERS ? Number(m.id) : idx + 1;
@@ -1389,13 +1408,15 @@
               const slotId = i + 1;
               const m = loadedMap.get(slotId) || {};
               const cleanName = String(m.name || '').trim();
+              const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
               return {
                 id: slotId,
                 name: cleanName,
                 alias: cleanName ? normalizeMemberAlias(cleanName, m.alias) : '',
                 grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
                 present: m.present !== false,
-                absentFromRound: Number(m.absentFromRound) || 0
+                absentFromRound: rng.from,
+                absentToRound: rng.to
               };
             });
           }
@@ -1428,13 +1449,15 @@
       const fullMembers = Array.from({ length: MAX_MEMBERS }, (_, i) => {
         const m = state.members[i] || {};
         const cleanName = String(m.name || '').trim();
+        const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
         return {
           id: i + 1,
           name: cleanName,
           alias: cleanName ? String(m.alias || '').trim() : '',
           grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
           present: m.present !== false,
-          absentFromRound: Number(m.absentFromRound) || 0
+          absentFromRound: rng.from,
+          absentToRound: rng.to
         };
       });
       state.members = fullMembers;
@@ -1463,7 +1486,7 @@
         // 2) PC/모바일 브라우저 환경 차이를 막기 위한 GET 쿼리 보조 전송 (짧은 회원 데이터 동기화 보장)
         const compactMembers = fullMembers
           .filter(m => m.name)
-          .map(m => `${m.id}:${encodeURIComponent(m.name)}:${encodeURIComponent(m.alias)}:${encodeURIComponent(m.grade)}:${m.present ? 1 : 0}:${m.absentFromRound || 0}`)
+          .map(m => `${m.id}:${encodeURIComponent(m.name)}:${encodeURIComponent(m.alias)}:${encodeURIComponent(m.grade)}:${m.present ? 1 : 0}:${m.absentFromRound || 0}:${m.absentToRound || 0}`)
           .join('|');
         fetch(`${url}?action=save&t=${Date.now()}&m=${compactMembers}`, {
           method: 'GET',
@@ -1686,10 +1709,10 @@
       const refs = refereePlan(rObj);
       const activeMembers = state.members.filter(m => m.name);
       const fullAbsentList = activeMembers.filter(m => !m.present);
-      const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
+      const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
       const absentSummaryItems = [
         ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
-        ...partialAbsentList.map(m => `${m.name}(${m.alias}·${m.absentFromRound}R~)`)
+        ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
       ];
 
       return `
@@ -2042,7 +2065,10 @@
       state.members.forEach(m => {
         if (!m.name) return;
         m.present = !absentNames.has(m.name.trim());
-        if (!m.present) m.absentFromRound = 0;
+        if (!m.present) {
+          m.absentFromRound = 0;
+          m.absentToRound = 0;
+        }
       });
       saveLocalState();
       generateSchedule(false);
@@ -2349,19 +2375,35 @@
       const m = state.members[idx];
       if (!m || !m.name) return;
       m.present = !m.present;
-      if (!m.present) m.absentFromRound = 0;
+      if (!m.present) {
+        m.absentFromRound = 0;
+        m.absentToRound = 0;
+      }
       saveLocalState();
       render();
     }
 
-    function setMemberAbsentFromRound(idx, val) {
+    function setMemberAbsentRange(idx, part, val) {
       const m = state.members[idx];
       if (!m || !m.name) return;
-      const fromR = Number(val) || 0;
-      m.absentFromRound = fromR;
-      if (fromR >= 2) {
+      const v = Number(val) || 0;
+      const cur = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+      if (v === 0) {
+        m.absentFromRound = 0;
+        m.absentToRound = 0;
+      } else if (part === 'from') {
+        const nextTo = cur.to >= v ? cur.to : v;
+        m.absentFromRound = v;
+        m.absentToRound = nextTo;
         m.present = true;
-        showToast(`⏱️ ${m.name} 회원: ${fromR}라운드부터 배정 제외 설정됨`);
+        showToast(`⏱️ ${m.name} 회원: ${formatAbsentRange(m)} 배정 제외 설정됨`);
+      } else {
+        const nextFrom = cur.from >= 1 ? cur.from : v;
+        const rng = normalizeAbsentRange(nextFrom, v);
+        m.absentFromRound = rng.from;
+        m.absentToRound = rng.to;
+        m.present = true;
+        showToast(`⏱️ ${m.name} 회원: ${formatAbsentRange(m)} 배정 제외 설정됨`);
       }
       saveLocalState();
       render();
@@ -2372,11 +2414,12 @@
         if (m.name) {
           m.present = true;
           m.absentFromRound = 0;
+          m.absentToRound = 0;
         }
       });
       saveLocalState();
       render();
-      showToast('↻ 전원 출석 및 중도제외 초기화 완료');
+      showToast('↻ 전원 출석 및 라운드 제외 초기화 완료');
     }
 
     function confirmAttendanceAndGenerate() {
@@ -2396,9 +2439,9 @@
         : state.absentPlanSelectedDate;
       const activeMembers = state.members.filter(m => m.name);
       const fullAbsentList = activeMembers.filter(m => !m.present);
-      const partialAbsentList = activeMembers.filter(m => m.present && Number(m.absentFromRound) >= 2);
+      const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
       const presentCount = activeMembers.length - fullAbsentList.length;
-      const slots = Array.from({ length: MAX_MEMBERS }, (_, i) => state.members[i] || { id: i + 1, name: '', alias: '', grade: '5부', present: true, absentFromRound: 0 });
+      const slots = Array.from({ length: MAX_MEMBERS }, (_, i) => state.members[i] || { id: i + 1, name: '', alias: '', grade: '5부', present: true, absentFromRound: 0, absentToRound: 0 });
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
@@ -2429,27 +2472,39 @@
                   `;
                 }
                 const isAbsent = !m.present;
-                const fromR = Number(m.absentFromRound) || 0;
+                const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+                const hasPartial = rng.from >= 1;
                 return `
-                  <div class="rounded-xl px-1.5 py-1 border flex items-center justify-between gap-0.5 transition ${
+                  <div class="rounded-xl px-1 py-1 border flex items-center justify-between gap-0.5 transition ${
                     isAbsent
                       ? 'bg-rose-100 border-rose-400 text-rose-900'
-                      : fromR >= 2
+                      : hasPartial
                       ? 'bg-amber-50 border-amber-400 text-slate-900'
                       : 'bg-white border-slate-200 text-slate-900'
                   }">
                     <button type="button" onclick="toggleMemberPresent(${idx})" class="flex items-center gap-0.5 min-w-0 flex-1 text-left py-0.5">
-                      <span class="text-[10px] font-black w-3.5 shrink-0 ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
-                      <span class="text-[11px] font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
+                      <span class="text-[10px] font-black w-3 shrink-0 ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
+                      <span class="text-[10.5px] font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
                     </button>
-                    <select onchange="setMemberAbsentFromRound(${idx}, this.value)" title="해당 라운드부터 배정 제외" class="text-[9px] font-black rounded-md px-0.5 py-0.5 border shrink-0 ${
-                      fromR >= 2
-                        ? 'bg-amber-400 text-slate-950 border-amber-500'
-                        : 'bg-slate-100 text-slate-600 border-slate-200'
-                    }">
-                      <option value="0" ${fromR === 0 ? 'selected' : ''}>-</option>
-                      ${[2,3,4,5,6].map(r => `<option value="${r}" ${fromR === r ? 'selected' : ''}>${r}R</option>`).join('')}
-                    </select>
+                    <div class="flex items-center gap-px shrink-0">
+                      <select onchange="setMemberAbsentRange(${idx}, 'from', this.value)" title="제외 시작 라운드" class="appearance-none text-center w-[22px] text-[9px] font-black rounded px-0 py-0.5 border ${
+                        hasPartial
+                          ? 'bg-amber-400 text-slate-950 border-amber-500'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }">
+                        <option value="0" ${rng.from === 0 ? 'selected' : ''}>-</option>
+                        ${[1,2,3,4,5,6].map(r => `<option value="${r}" ${rng.from === r ? 'selected' : ''}>${r}R</option>`).join('')}
+                      </select>
+                      <span class="text-[9px] font-black text-slate-400">-</span>
+                      <select onchange="setMemberAbsentRange(${idx}, 'to', this.value)" title="제외 끝 라운드" class="appearance-none text-center w-[22px] text-[9px] font-black rounded px-0 py-0.5 border ${
+                        hasPartial
+                          ? 'bg-amber-400 text-slate-950 border-amber-500'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                      }">
+                        <option value="0" ${rng.to === 0 ? 'selected' : ''}>-</option>
+                        ${[1,2,3,4,5,6].map(r => `<option value="${r}" ${rng.to === r ? 'selected' : ''}>${r}R</option>`).join('')}
+                      </select>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -2458,7 +2513,7 @@
             <!-- 하단 인원 요약 및 확정 버튼 -->
             <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-xs flex flex-col gap-2 mt-auto">
               <div class="text-[11px] font-black text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-2.5 py-1.5 text-center">
-                ※ 이름 터치(전라운드 결석) · 우측 2R~6R(중도 제외)
+                ※ 이름 터치(전라운드 결석) · 우측 시작R-끝R(제외 구간)
               </div>
               <div class="text-[11px] font-bold text-slate-700 leading-snug">
                 <div>
@@ -2469,12 +2524,12 @@
                 </div>
                 ${partialAbsentList.length > 0 ? `
                   <div class="text-amber-700 font-black mt-0.5">
-                    ⏱️ 중도제외: ${partialAbsentList.map(m => `${m.name}(${m.absentFromRound}R~)`).join(', ')}
+                    ⏱️ 구간제외: ${partialAbsentList.map(m => `${m.name}(${formatAbsentRange(m)})`).join(', ')}
                   </div>
                 ` : ''}
               </div>
               <button type="button" onclick="confirmAttendanceAndGenerate()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow active:scale-95">
-                ✅ 결석·중도제외 반영 &amp; 게임배정 확정
+                ✅ 결석·구간제외 반영 &amp; 게임배정 확정
               </button>
             </div>
           </div>
@@ -2505,7 +2560,7 @@
 
     function updateMemberField(idx, field, val, shouldRender = true) {
       while (state.members.length <= idx) {
-        state.members.push({ id: state.members.length + 1, name: '', alias: '', grade: '5부', present: true, absentFromRound: 0 });
+        state.members.push({ id: state.members.length + 1, name: '', alias: '', grade: '5부', present: true, absentFromRound: 0, absentToRound: 0 });
       }
       const m = state.members[idx];
       if (field === 'name') {
@@ -2535,15 +2590,17 @@
 
       for (let i = 0; i < MAX_MEMBERS; i++) {
         const nm = names[i] || '';
-        const prev = state.members[i] || { id: i + 1, grade: '5부', present: true, absentFromRound: 0 };
+        const prev = state.members[i] || { id: i + 1, grade: '5부', present: true, absentFromRound: 0, absentToRound: 0 };
         const al = nm ? (aliases[i] || normalizeMemberAlias(nm, prev.alias)) : '';
+        const rng = normalizeAbsentRange(prev.absentFromRound, prev.absentToRound);
         state.members[i] = {
           id: i + 1,
           name: nm,
           alias: al,
           grade: prev.grade || '5부',
           present: prev.present !== false,
-          absentFromRound: Number(prev.absentFromRound) || 0
+          absentFromRound: rng.from,
+          absentToRound: rng.to
         };
       }
       saveLocalState();
