@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>🧩 숫자 퍼즐 — 3×3·4×4 슬라이딩 퍼즐 | JIMAROMA</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="canonical" href="https://jimaroma.github.io/mypage/number-puzzle/" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#1E3A8A" />
+  <meta name="description" content="빈 칸을 이용해 1부터 15까지 숫자를 차례대로 정렬하는 클래식 슬라이딩 퍼즐. 3×3(1~8)·4×4(1~15) 난이도, 이동 횟수·경과 시간·최고 기록 저장, 타일 이동 효과음까지 무료로 바로 즐기세요." />
+  <meta name="keywords" content="숫자 퍼즐, 슬라이딩 퍼즐, 15퍼즐, 8퍼즐, 두뇌 훈련, 순서 맞추기, 초등 수학 놀이" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="🧩 숫자 퍼즐 — 1~15 순서대로 정렬!" />
+  <meta property="og:description" content="빈 칸으로 타일을 밀어 1부터 15까지 차례대로 맞추는 클래식 슬라이딩 퍼즐 · 3×3·4×4 · 이동 횟수와 최고 기록" />
+  <meta property="og:image" content="https://jimaroma.github.io/mypage/bts.jpg" />
+  <meta property="og:url" content="https://jimaroma.github.io/mypage/number-puzzle/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "숫자 퍼즐",
+    "alternateName": "15 퍼즐 · 슬라이딩 퍼즐",
+    "url": "https://jimaroma.github.io/mypage/number-puzzle/",
+    "applicationCategory": "GameApplication",
+    "operatingSystem": "Any",
+    "inLanguage": "ko",
+    "isAccessibleForFree": true,
+    "description": "빈 칸을 이용해 1부터 15까지 숫자를 차례대로 정렬하는 클래식 슬라이딩 퍼즐. 3×3(1~8)과 4×4(1~15) 난이도, 이동 횟수·경과 시간·최고 기록 저장 기능을 제공합니다.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+    "author": {
+      "@type": "Person",
+      "name": "서병태",
+      "alternateName": "JIMAROMA",
+      "url": "https://jimaroma.github.io/mypage/"
+    },
+    "educationalUse": "두뇌 훈련, 수의 순서와 공간 추론 학습",
+    "audience": { "@type": "EducationalAudience", "educationalRole": "student" }
+  }
+  </script>
+  <style>
+    :root {
+      color-scheme: light only;
+      --bg1: #EFF6FF;
+      --bg2: #DBEAFE;
+      --card: #FFFFFF;
+      --card-brd: #BFDBFE;
+      --ink: #1E3A8A;
+      --ink-soft: #334155;
+      --tile-hi: #3B82F6;
+      --tile-lo: #2563EB;
+      --tile-edge: #1E40AF;
+      --tile-ink: #FFFFFF;
+      --slot-brd: #93C5FD;
+      --slot-bg: #DBEAFE;
+      --slot-ink: #60A5FA;
+      --gold: #F59E0B;
+      --gold-ink: #1E3A8A;
+      --hdr1: #1E3A8A;
+      --hdr2: #2563EB;
+      --seg-bg: #EFF6FF;
+      --seg-on-bg: #1E3A8A;
+      --seg-on-ink: #FFFFFF;
+      --good: #15803D;
+      --overlay: rgba(15, 23, 42, .55);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #app {
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── 헤더 ─────────────────────────────── */
+    header {
+      position: relative;
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: calc(9px + env(safe-area-inset-top)) 10px 13px 12px;
+      background: linear-gradient(135deg, var(--hdr1) 0%, var(--hdr2) 100%);
+      box-shadow: 0 4px 16px rgba(30, 58, 138, .28);
+      z-index: 5;
+    }
+    h1 {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      font-size: clamp(20px, 5.6vw, 28px);
+      font-weight: 400;
+      color: #FDE68A;
+      margin: 0;
+      letter-spacing: -.4px;
+      white-space: nowrap;
+      text-shadow: 0 2px 0 rgba(15, 23, 42, .28);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      object-fit: cover;
+      background: #FFFFFF;
+      border: 1.5px solid rgba(253, 230, 138, .85);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, .3);
+      flex: none;
+    }
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+    .iconbtn {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 2px solid #FFFFFF;
+      background: #FFFFFF;
+      color: #1E3A8A;
+      font-size: 19px;
+      line-height: 1;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 0 2px 0;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, .25);
+      cursor: pointer;
+      transition: transform .08s;
+    }
+    .iconbtn:active { transform: scale(.93); }
+    #shuffleBtn { font-size: 20px; padding-bottom: 4px; }
+
+    /* ── 안내 문구 ───────────────────────── */
+    .hint {
+      flex: none;
+      margin: 0;
+      padding: 7px 12px 0;
+      text-align: center;
+      font-size: clamp(11.5px, 3.2vw, 13px);
+      font-weight: 700;
+      letter-spacing: -.2px;
+      color: var(--ink-soft);
+      word-break: keep-all;
+    }
+    .hint b { color: #1D4ED8; }
+
+    /* ── 상태바 ───────────────────────────── */
+    .stats {
+      flex: none;
+      display: flex;
+      gap: 7px;
+      padding: 7px 12px 0;
+      justify-content: center;
+    }
+    .stat {
+      flex: 1 1 0;
+      min-width: 0;
+      background: var(--card);
+      border: 1.5px solid var(--card-brd);
+      border-radius: 12px;
+      padding: 5px 4px 6px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(30, 58, 138, .08);
+    }
+    .stat .k {
+      display: block;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: -.2px;
+      color: #64748B;
+      line-height: 1.25;
+    }
+    .stat .v {
+      display: block;
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      font-size: clamp(15px, 4.2vw, 19px);
+      line-height: 1.2;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .stat.best .v { color: #B45309; }
+
+    /* ── 난이도 ───────────────────────────── */
+    .diffrow {
+      flex: none;
+      display: flex;
+      gap: 6px;
+      padding: 7px 12px 0;
+      justify-content: center;
+    }
+    .diff {
+      flex: 0 1 auto;
+      min-width: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--card-brd);
+      background: var(--seg-bg);
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: clamp(11px, 3.1vw, 12.5px);
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s, transform .08s;
+    }
+    .diff:active { transform: scale(.95); }
+    .diff.on {
+      background: var(--seg-on-bg);
+      color: var(--seg-on-ink);
+      border-color: var(--seg-on-bg);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, .18);
+    }
+
+    /* ── 보드 ─────────────────────────────── */
+    .boardwrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 12px 4px;
+      container-type: size;
+      overflow: hidden;
+    }
+    #board {
+      --n: 4;
+      position: relative;
+      width: min(100%, calc(100cqh - 2px));
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--card);
+      border: 2px solid var(--card-brd);
+      border-radius: 22px;
+      box-shadow: 0 8px 22px rgba(30, 58, 138, .14), inset 0 1px 0 #FFFFFF;
+      overflow: hidden;
+    }
+
+    .tile, .slot {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc(100% / var(--n));
+      height: calc(100% / var(--n));
+      padding: 0;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%));
+      transition: transform .15s cubic-bezier(.3, .9, .35, 1);
+      will-change: transform;
+    }
+    .tile { border: 0; background: none; cursor: pointer; }
+    .tile .disc, .slot .disc {
+      width: 90%;
+      height: 90%;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 채워진 타일: 입체 원형 파란 버튼 */
+    .tile .disc {
+      background: radial-gradient(circle at 34% 26%, var(--tile-hi) 0%, var(--tile-lo) 62%, #1D4ED8 100%);
+      color: var(--tile-ink);
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      font-size: clamp(15px, calc(40cqmin / var(--n)), 68px);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 3px rgba(15, 23, 42, .38);
+      box-shadow:
+        inset 0 -3px 0 var(--tile-edge),
+        inset 0 2px 3px rgba(255, 255, 255, .42),
+        0 3px 7px rgba(30, 58, 138, .26);
+      transition: transform .1s ease, box-shadow .15s ease, background .2s ease;
+    }
+    .tile:active .disc {
+      transform: scale(.94);
+      box-shadow: inset 0 -1px 0 var(--tile-edge), 0 1px 3px rgba(30, 58, 138, .22);
+    }
+    .tile.movable .disc { cursor: pointer; }
+
+    /* 빈 칸: 오목한 점선 자리 */
+    .slot .disc {
+      border: 2px dashed var(--slot-brd);
+      background: radial-gradient(circle at 50% 46%, var(--slot-bg) 0%, #E8F1FE 78%);
+      box-shadow: inset 0 3px 6px rgba(30, 58, 138, .13);
+      color: var(--slot-ink);
+      font-size: clamp(13px, calc(22cqmin / var(--n)), 34px);
+      font-weight: 900;
+    }
+
+    /* 완성 연출 */
+    #board.win .tile .disc {
+      background: radial-gradient(circle at 34% 26%, #34D399 0%, #10B981 60%, #059669 100%);
+      box-shadow: inset 0 -3px 0 #047857, inset 0 2px 3px rgba(255, 255, 255, .45), 0 0 0 3px rgba(16, 185, 129, .18);
+      animation: winPop .5s cubic-bezier(.2, 1.5, .5, 1) backwards;
+      animation-delay: calc(var(--ord, 0) * 26ms);
+    }
+    @keyframes winPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    #board.dealing .tile .disc { animation: dealIn .3s cubic-bezier(.2, 1.35, .5, 1) backwards; animation-delay: calc(var(--ord, 0) * 14ms); }
+    @keyframes dealIn {
+      from { transform: scale(.7); opacity: .3; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    footer {
+      flex: none;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      color: #93A3B8;
+      padding: 1px 0 calc(3px + env(safe-area-inset-bottom));
+    }
+
+    /* ── 모달 ─────────────────────────────── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: var(--overlay);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      animation: fade .18s ease-out;
+    }
+    .overlay.hidden { display: none; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+    .modal {
+      width: 100%;
+      max-width: 330px;
+      background: var(--card);
+      border: 1px solid var(--card-brd);
+      border-radius: 24px;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 24px 50px rgba(2, 6, 23, .45);
+      animation: popIn .3s cubic-bezier(.2, 1.45, .5, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(.82) translateY(12px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .modal .emoji { font-size: 46px; line-height: 1; }
+    .modal h2 {
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      font-size: 26px;
+      font-weight: 400;
+      margin: 8px 0 5px;
+      color: var(--ink);
+      letter-spacing: -.5px;
+    }
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      word-break: keep-all;
+    }
+    .record {
+      background: var(--seg-bg);
+      border: 1px solid var(--card-brd);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.7;
+    }
+    .record b { color: #B45309; font-size: 17px; }
+    .record small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--good);
+      margin-top: 3px;
+    }
+    .record small.plain { color: #64748B; font-weight: 500; }
+    .modal button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 15px;
+      font-family: 'Jua', 'Noto Sans KR', sans-serif;
+      font-size: 19px;
+      letter-spacing: -.2px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%);
+      color: #1E3A8A;
+      box-shadow: 0 4px 0 #B45309;
+      transition: transform .08s;
+    }
+    .modal button:active { transform: translateY(3px); box-shadow: 0 1px 0 #B45309; }
+    .modal .ghostbtn {
+      margin-top: 8px;
+      background: transparent;
+      color: var(--ink-soft);
+      box-shadow: none;
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      padding: 8px;
+    }
+    .modal .ghostbtn:active { transform: none; box-shadow: none; }
+
+    @media (min-width: 620px) {
+      header { padding-left: max(14px, calc(50% - 300px)); padding-right: max(14px, calc(50% - 300px)); }
+      #board { width: min(100%, calc(100cqh - 2px), 520px); }
+      .stats, .diffrow, .hint { max-width: 560px; margin-left: auto; margin-right: auto; width: 100%; }
+    }
+
+    @media (max-height: 660px) {
+      header { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 10px; }
+      .hint { padding-top: 5px; }
+      .stats { padding-top: 5px; }
+      .stat { padding: 3px 4px 4px; }
+      .diffrow { padding-top: 5px; }
+      .diff { padding: 5px 11px; }
+    }
+    @media (max-width: 340px) {
+      h1 { font-size: 19px; }
+      .brand-icon { width: 25px; height: 25px; }
+      .iconbtn { width: 33px; height: 33px; font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><img class="brand-icon" src="jnr-logo.png" alt="JNR" />숫자 퍼즐</h1>
+    <div class="hdr-right">
+      <button id="muteBtn" class="iconbtn" type="button" aria-label="소리 켜기/끄기" title="소리 켜기/끄기">🔊</button>
+      <button id="shuffleBtn" class="iconbtn" type="button" aria-label="섞기" title="섞기">↻</button>
+    </div>
+  </header>
+
+  <p class="hint" id="hint">※ <b>1~15</b> 숫자를 차례대로 정렬시켜 보세요.</p>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><span class="k">이동 횟수</span><span class="v" id="movesV">0수</span></div>
+    <div class="stat"><span class="k">경과 시간</span><span class="v" id="timeV">0:00</span></div>
+    <div class="stat best"><span class="k">최고 기록</span><span class="v" id="bestV">-</span></div>
+  </div>
+
+  <div class="diffrow" role="group" aria-label="난이도 선택">
+    <button type="button" class="diff" data-size="3">3×3 (1~8)</button>
+    <button type="button" class="diff on" data-size="4">4×4 (1~15)</button>
+  </div>
+
+  <div class="boardwrap">
+    <div id="board" class="board" role="grid" aria-label="숫자 퍼즐 보드"></div>
+  </div>
+
+  <footer>Copyright © JIMAROMA</footer>
+</div>
+
+<div id="overlay" class="overlay hidden" role="dialog" aria-modal="true"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var BEST_KEY = function (n) { return 'np_best_' + n; };
+  var MUTE_KEY = 'np_muted';
+
+  var S = {
+    size: 4,              // 3 | 4
+    board: [],            // index -> 숫자(0 = 빈 칸)
+    tiles: {},            // 숫자 -> 버튼 요소
+    slot: null,
+    moves: 0,
+    started: 0,           // performance.now() 기준 시작 시각 (0 = 시작 전)
+    elapsed: 0,           // ms
+    timerId: 0,
+    running: false,
+    solved: false,
+    muted: false,
+    ac: null
+  };
+
+  var el = {
+    board: document.getElementById('board'),
+    hint: document.getElementById('hint'),
+    moves: document.getElementById('movesV'),
+    time: document.getElementById('timeV'),
+    best: document.getElementById('bestV'),
+    mute: document.getElementById('muteBtn'),
+    shuffle: document.getElementById('shuffleBtn'),
+    diffBtns: Array.prototype.slice.call(document.querySelectorAll('.diff')),
+    overlay: document.getElementById('overlay')
+  };
+
+  /* ───────── 사운드 ───────── */
+  function initAudio() {
+    try {
+      if (!S.ac) {
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        S.ac = new Ctx();
+      }
+      if (S.ac.state === 'suspended') S.ac.resume();
+    } catch (e) { /* 무음 환경 무시 */ }
+  }
+
+  function note(freq, opt) {
+    if (!S.ac || S.muted) return;
+    opt = opt || {};
+    var dur = opt.dur || 0.12;
+    var type = opt.type || 'triangle';
+    var vol = opt.vol == null ? 0.16 : opt.vol;
+    var delay = opt.delay || 0;
+    try {
+      var t0 = S.ac.currentTime + delay;
+      var o = S.ac.createOscillator();
+      var g = S.ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t0);
+      if (opt.slide) o.frequency.exponentialRampToValueAtTime(opt.slide, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g);
+      g.connect(S.ac.destination);
+      o.start(t0);
+      o.stop(t0 + dur + 0.03);
+    } catch (e) { /* ignore */ }
+  }
+
+  function soundSlide(count) {
+    for (var i = 0; i < count; i++) {
+      note(560 + i * 55, { dur: 0.075, type: 'triangle', vol: 0.13, delay: i * 0.045 });
+    }
+  }
+
+  function soundWin() {
+    var arp = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    arp.forEach(function (f, i) {
+      note(f, { dur: 0.2, type: 'triangle', vol: 0.2, delay: i * 0.085 });
+    });
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f) {
+      note(f, { dur: 0.8, type: 'sine', vol: 0.1, delay: 0.44 });
+    });
+  }
+
+  /* ───────── 기록 ───────── */
+  function loadBest() {
+    try {
+      var raw = localStorage.getItem(BEST_KEY(S.size));
+      if (!raw) return null;
+      var b = JSON.parse(raw);
+      if (!b || typeof b.moves !== 'number' || typeof b.ms !== 'number') return null;
+      return b;
+    } catch (e) { return null; }
+  }
+
+  function saveBest(moves, ms) {
+    try { localStorage.setItem(BEST_KEY(S.size), JSON.stringify({ moves: moves, ms: ms, at: Date.now() })); } catch (e) {}
+  }
+
+  function renderBest() {
+    var b = loadBest();
+    el.best.textContent = b ? (b.moves + '수') : '-';
+    el.best.title = b ? (b.moves + '수 · ' + fmtTime(b.ms)) : '아직 기록이 없어요';
+  }
+
+  function fmtTime(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /* ───────── 퍼즐 생성 ───────── */
+  function solvedBoard(n) {
+    var arr = [];
+    for (var i = 0; i < n * n; i++) arr.push(i === n * n - 1 ? 0 : i + 1);
+    return arr;
+  }
+
+  function isSolved(arr, n) {
+    for (var i = 0; i < n * n - 1; i++) if (arr[i] !== i + 1) return false;
+    return arr[n * n - 1] === 0;
+  }
+
+  /* 풀 수 있는 배치인지 검사 (inversion + 빈 칸 행 parity) */
+  function isSolvable(arr, n) {
+    var seq = arr.filter(function (v) { return v !== 0; });
+    var inv = 0;
+    for (var i = 0; i < seq.length; i++) {
+      for (var j = i + 1; j < seq.length; j++) if (seq[i] > seq[j]) inv++;
+    }
+    var blankRowFromBottom = n - Math.floor(arr.indexOf(0) / n);
+    if (n % 2 === 1) return inv % 2 === 0;
+    return (blankRowFromBottom % 2 === 0) ? (inv % 2 === 1) : (inv % 2 === 0);
+  }
+
+  function neighbors(idx, n) {
+    var r = Math.floor(idx / n), c = idx % n, out = [];
+    if (r > 0) out.push(idx - n);
+    if (r < n - 1) out.push(idx + n);
+    if (c > 0) out.push(idx - 1);
+    if (c < n - 1) out.push(idx + 1);
+    return out;
+  }
+
+  function scramble(n) {
+    var goal = solvedBoard(n);
+    var attempts = 0;
+    while (attempts < 40) {
+      attempts++;
+      var arr = goal.slice();
+      var blank = arr.indexOf(0);
+      var prevBlank = -1;
+      var steps = 120 + Math.floor(Math.random() * 81);   // 120~200회
+      for (var s = 0; s < steps; s++) {
+        var cand = neighbors(blank, n).filter(function (x) { return x !== prevBlank; });
+        if (!cand.length) continue;
+        var pick = cand[Math.floor(Math.random() * cand.length)];
+        arr[blank] = arr[pick];
+        arr[pick] = 0;
+        prevBlank = blank;
+        blank = pick;
+      }
+      if (isSolved(arr, n)) continue;
+      if (!isSolvable(arr, n)) continue;
+      return arr;
+    }
+    return goal.slice();
+  }
+
+  /* ───────── 그리기 ───────── */
+  function buildBoard() {
+    var n = S.size;
+    el.board.innerHTML = '';
+    el.board.style.setProperty('--n', n);
+    S.tiles = {};
+
+    for (var v = 1; v < n * n; v++) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tile';
+      b.dataset.v = String(v);
+      b.setAttribute('aria-label', v + ' 타일');
+      var d = document.createElement('span');
+      d.className = 'disc';
+      d.textContent = String(v);
+      b.appendChild(d);
+      el.board.appendChild(b);
+      S.tiles[v] = b;
+    }
+
+    var slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.setAttribute('aria-hidden', 'true');
+    var sd = document.createElement('span');
+    sd.className = 'disc';
+    slot.appendChild(sd);
+    el.board.appendChild(slot);
+    S.slot = slot;
+
+    if (!el.board.dataset.bound) {
+      el.board.addEventListener('click', function (ev) {
+        var t = ev.target.closest ? ev.target.closest('.tile') : null;
+        if (!t) return;
+        tryMoveByValue(parseInt(t.dataset.v, 10));
+      });
+      el.board.dataset.bound = '1';
+    }
+  }
+
+  function paint(animateOrder) {
+    var n = S.size;
+    for (var i = 0; i < S.board.length; i++) {
+      var v = S.board[i];
+      var node = v === 0 ? S.slot : S.tiles[v];
+      if (!node) continue;
+      var r = Math.floor(i / n), c = i % n;
+      node.style.setProperty('--x', c);
+      node.style.setProperty('--y', r);
+      if (animateOrder) node.style.setProperty('--ord', i);
+    }
+    paintMovable();
+  }
+
+  function paintMovable() {
+    var n = S.size;
+    var blank = S.board.indexOf(0);
+    var br = Math.floor(blank / n), bc = blank % n;
+    for (var v = 1; v < n * n; v++) {
+      var node = S.tiles[v];
+      var i = S.board.indexOf(v);
+      var r = Math.floor(i / n), c = i % n;
+      if (r === br || c === bc) node.classList.add('movable');
+      else node.classList.remove('movable');
+    }
+  }
+
+  /* ───────── 이동 ───────── */
+  function pathTo(v) {
+    var n = S.size;
+    var blank = S.board.indexOf(0);
+    var idx = S.board.indexOf(v);
+    if (idx < 0) return null;
+    var r1 = Math.floor(idx / n), c1 = idx % n;
+    var r0 = Math.floor(blank / n), c0 = blank % n;
+    if (r1 !== r0 && c1 !== c0) return null;
+    if (idx === blank) return null;
+    var step = (r1 === r0) ? (c1 > c0 ? 1 : -1) : (r1 > r0 ? n : -n);
+    var cells = [];
+    var cur = blank + step;
+    while (true) {
+      cells.push(cur);
+      if (cur === idx) break;
+      cur += step;
+    }
+    return cells;
+  }
+
+  function tryMoveByValue(v) {
+    if (S.solved) return;
+    var cells = pathTo(v);
+    if (!cells) return;
+    initAudio();
+
+    var blank = S.board.indexOf(0);
+    var prev = blank;
+    for (var i = 0; i < cells.length; i++) {
+      S.board[prev] = S.board[cells[i]];
+      prev = cells[i];
+    }
+    S.board[cells[cells.length - 1]] = 0;
+
+    S.moves += cells.length;
+    el.moves.textContent = S.moves + '수';
+
+    if (!S.started) startTimer();
+    soundSlide(cells.length);
+    if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+
+    paint(false);
+
+    if (isSolved(S.board, S.size)) finish();
+  }
+
+  function moveTileAt(direction) {
+    var n = S.size;
+    var blank = S.board.indexOf(0);
+    var r = Math.floor(blank / n), c = blank % n;
+    var target = -1;
+    if (direction === 'up' && r < n - 1) target = blank + n;
+    if (direction === 'down' && r > 0) target = blank - n;
+    if (direction === 'left' && c < n - 1) target = blank + 1;
+    if (direction === 'right' && c > 0) target = blank - 1;
+    if (target < 0) return;
+    tryMoveByValue(S.board[target]);
+  }
+
+  /* ───────── 타이머 ───────── */
+  function startTimer() {
+    S.started = performance.now();
+    S.running = true;
+    clearInterval(S.timerId);
+    S.timerId = setInterval(tick, 200);
+    tick();
+  }
+
+  function stopTimer() {
+    if (S.running && S.started) S.elapsed = performance.now() - S.started;
+    S.running = false;
+    clearInterval(S.timerId);
+    S.timerId = 0;
+  }
+
+  function tick() {
+    if (!S.running || !S.started) return;
+    el.time.textContent = fmtTime(performance.now() - S.started);
+  }
+
+  /* ───────── 완성 ───────── */
+  function finish() {
+    S.solved = true;
+    stopTimer();
+    el.time.textContent = fmtTime(S.elapsed);
+    el.board.classList.add('win');
+    soundWin();
+    if (navigator.vibrate) { try { navigator.vibrate([25, 55, 25, 55, 70]); } catch (e) {} }
+
+    var best = loadBest();
+    var isNewBest = !best || S.moves < best.moves || (S.moves === best.moves && S.elapsed < best.ms);
+    if (isNewBest) saveBest(S.moves, S.elapsed);
+    renderBest();
+
+    setTimeout(function () { openWinModal(isNewBest); }, 560);
+  }
+
+  function openWinModal(isNewBest) {
+    var n = S.size;
+    var label = n === 3 ? '3×3 (1~8)' : '4×4 (1~15)';
+    el.overlay.innerHTML =
+      '<div class="modal">' +
+        '<div class="emoji">🎉</div>' +
+        '<h2>완성했어요!</h2>' +
+        '<p>숫자를 1부터 ' + (n * n - 1) + '까지 차례대로 모두 맞췄습니다.</p>' +
+        '<div class="record">' +
+          '🎯 이동 <b>' + S.moves + '수</b><br>' +
+          '⏱️ 걸린 시간 <b>' + fmtTime(S.elapsed) + '</b>' +
+          (isNewBest
+            ? '<small>🏆 최고 기록 갱신!</small>'
+            : '<small class="plain">난이도 ' + label + ' · 최고 기록은 계속 도전!</small>') +
+        '</div>' +
+        '<button type="button" id="againBtn">🔄 다시 도전</button>' +
+        '<button type="button" class="ghostbtn" id="closeBtn">닫기</button>' +
+      '</div>';
+    el.overlay.classList.remove('hidden');
+    document.getElementById('againBtn').addEventListener('click', function () { initAudio(); newGame(true); });
+    document.getElementById('closeBtn').addEventListener('click', closeModal);
+  }
+
+  function closeModal() {
+    el.overlay.classList.add('hidden');
+    el.overlay.innerHTML = '';
+  }
+
+  /* ───────── 새 게임 ───────── */
+  function newGame(animate) {
+    closeModal();
+    stopTimer();
+    S.solved = false;
+    S.moves = 0;
+    S.started = 0;
+    S.elapsed = 0;
+    el.moves.textContent = '0수';
+    el.time.textContent = '0:00';
+    el.board.classList.remove('win');
+    S.board = scramble(S.size);
+    paint(true);
+    renderBest();
+    if (animate !== false) {
+      el.board.classList.remove('dealing');
+      void el.board.offsetWidth;
+      el.board.classList.add('dealing');
+      setTimeout(function () { el.board.classList.remove('dealing'); }, 700);
+    }
+  }
+
+  function setSize(n) {
+    if (S.size === n) return;
+    S.size = n;
+    el.diffBtns.forEach(function (b) {
+      b.classList.toggle('on', parseInt(b.dataset.size, 10) === n);
+    });
+    el.hint.innerHTML = '※ <b>1~' + (n * n - 1) + '</b> 숫자를 차례대로 정렬시켜 보세요.';
+    el.board.setAttribute('aria-label', n + '×' + n + ' 숫자 퍼즐 보드');
+    buildBoard();
+    newGame(true);
+  }
+
+  /* ───────── 소리 토글 ───────── */
+  function renderMute() {
+    el.mute.textContent = S.muted ? '🔇' : '🔊';
+    el.mute.setAttribute('aria-pressed', S.muted ? 'true' : 'false');
+  }
+
+  function loadMute() {
+    try { S.muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { S.muted = false; }
+    renderMute();
+  }
+
+  /* ───────── 초기화 ───────── */
+  el.shuffle.addEventListener('click', function () { initAudio(); newGame(true); });
+  el.mute.addEventListener('click', function () {
+    S.muted = !S.muted;
+    try { localStorage.setItem(MUTE_KEY, S.muted ? '1' : '0'); } catch (e) {}
+    renderMute();
+    if (!S.muted) { initAudio(); note(880, { dur: 0.1, type: 'sine', vol: 0.14 }); }
+  });
+  el.diffBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      initAudio();
+      setSize(parseInt(b.dataset.size, 10));
+    });
+  });
+  el.overlay.addEventListener('click', function (ev) {
+    if (ev.target === el.overlay) closeModal();
+  });
+
+  document.addEventListener('keydown', function (ev) {
+    var map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    if (map[ev.key]) {
+      ev.preventDefault();
+      initAudio();
+      moveTileAt(map[ev.key]);
+    } else if (ev.key === 'r' || ev.key === 'R') {
+      initAudio();
+      newGame(true);
+    }
+  });
+
+  loadMute();
+  buildBoard();
+  newGame(true);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) tick();
+  });
+})();
+</script>
+</body>
+</html>
