@@ -1913,12 +1913,15 @@
             'ㅅ': 'ㅅ', 'ㅈ': 'ㅅ', 'ㅊ': 'ㅅ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅅ',
             'ㅇ': 'ㅇ', 'ㅎ': 'ㅇ'
         };
-        let revealedConsonantCounts = [1, 1, 1, 1, 1];
+        // step 0: 두 번째 자음(파생 자음 ㅋ,ㄷ,ㅂ,ㅈ,ㅎ)만 맨 위에 표시
+        // step 1: 뿌리 기본자(ㄱ,ㄴ,ㅁ,ㅅ,ㅇ)가 맨 위에 나타나고 파생 자음이 아래로 이동
+        // step 2+: 나머지 가획자(ㅌ,ㅍ,ㅊ -> ㄹ)가 아래로 추가
+        let revealedSteps = [0, 0, 0, 0, 0];
         let lastRevealedGroup = -1;
         let unlockedPersonParts = new Set();
 
         function isAllConsonantsExpanded() {
-            return CONSONANT_GROUPS.every((g, i) => revealedConsonantCounts[i] >= g.chars.length);
+            return CONSONANT_GROUPS.every((g, i) => revealedSteps[i] >= g.chars.length - 1);
         }
 
         function updateExpandAllBtn() {
@@ -1929,9 +1932,9 @@
 
         function toggleExpandAllConsonants() {
             if (isAllConsonantsExpanded()) {
-                revealedConsonantCounts = [1, 1, 1, 1, 1];
+                revealedSteps = [0, 0, 0, 0, 0];
             } else {
-                revealedConsonantCounts = CONSONANT_GROUPS.map(g => g.chars.length);
+                revealedSteps = CONSONANT_GROUPS.map(g => g.chars.length - 1);
             }
             renderConsonantCards();
         }
@@ -1958,7 +1961,7 @@
 
         function resetConsonantPerson() {
             unlockedPersonParts.clear();
-            revealedConsonantCounts = [1, 1, 1, 1, 1];
+            revealedSteps = [0, 0, 0, 0, 0];
             ['ㅇ', 'ㄴ', 'ㅁ', 'ㄱ', 'ㅅ'].forEach(base => {
                 const part = document.getElementById(`person-part-${base}`);
                 if (!part) return;
@@ -1970,7 +1973,7 @@
 
         function renderConsonantCards() {
             const byChar = Object.fromEntries(BASIC_CONSONANTS.map(c => [c.char, c]));
-            const renderGroupCard = (item, isBase, gi, isNewSlide) => {
+            const renderGroupCard = (item, isBase, gi, isSlide) => {
                 const speakTarget = consonantAudioMode === 'sound' ? item.sound : item.name;
                 const badgeText = consonantAudioMode === 'sound' ? item.sound : item.name;
                 const cardCls = isBase
@@ -1979,7 +1982,7 @@
                 const charCls = isBase
                     ? 'text-slate-600 dark:text-slate-200'
                     : 'text-amber-600 dark:text-amber-300';
-                const animCls = isNewSlide ? 'animate-slide-down' : '';
+                const animCls = isSlide ? 'animate-slide-down' : '';
                 return `
                     <button onclick="onClickConsonantCard(this, '${speakTarget}', '${item.char}', '${item.sound}', ${gi})" class="btn-3d ${animCls} w-full ${cardCls} border-2 rounded-2xl py-2 sm:py-3 px-1 flex flex-col items-center justify-center">
                         <span class="font-jua text-3xl sm:text-4xl leading-none ${charCls}">${item.char}</span>
@@ -1992,14 +1995,22 @@
 
             document.getElementById('basic-consonant-grid').innerHTML = CONSONANT_GROUPS.map((g, gi) => {
                 const borderCol = gi < CONSONANT_GROUPS.length - 1 ? 'border-r border-dashed border-orange-200 dark:border-slate-600' : '';
-                const visibleCount = revealedConsonantCounts[gi] || 1;
-                const visibleChars = g.chars.slice(0, visibleCount);
+                const step = revealedSteps[gi] || 0;
+                // step === 0이면 두 번째 자음(g.chars[1]: ㅋ,ㄷ,ㅂ,ㅈ,ㅎ)만 표시
+                // step >= 1이면 g.chars[0..step] 표시 (뿌리 기본자가 맨 위, 파생 자음이 아래로 이동)
+                const visibleList = step === 0
+                    ? [{ ch: g.chars[1], isBase: false, isSlide: false }]
+                    : g.chars.slice(0, step + 1).map((ch, ci) => ({
+                        ch,
+                        isBase: ci === 0,
+                        isSlide: lastRevealedGroup === gi && ((step === 1 && ci === 1) || (step > 1 && ci === step))
+                    }));
                 return `
                     <div class="flex flex-col items-center gap-2 px-1 sm:px-2 ${borderCol}">
                         <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
                             ${g.title}
                         </span>
-                        ${visibleChars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0, gi, lastRevealedGroup === gi && ci === visibleCount - 1)).join('')}
+                        ${visibleList.map(v => renderGroupCard(byChar[v.ch], v.isBase, gi, v.isSlide)).join('')}
                     </div>
                 `;
             }).join('');
@@ -2039,8 +2050,8 @@
             speakKorean(text, consonantAudioMode === 'sound' ? 'char' : 'word');
             userProgress.conCount += 1;
             saveProgress();
-            if (gi !== undefined && gi !== null && revealedConsonantCounts[gi] < CONSONANT_GROUPS[gi].chars.length) {
-                revealedConsonantCounts[gi] += 1;
+            if (gi !== undefined && gi !== null && revealedSteps[gi] < CONSONANT_GROUPS[gi].chars.length - 1) {
+                revealedSteps[gi] += 1;
                 lastRevealedGroup = gi;
                 renderConsonantCards();
             }
