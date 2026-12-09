@@ -2406,7 +2406,7 @@
 
     function openRoundRangeModal(idx) {
       const m = state.members[idx];
-      if (!m || !m.name) return;
+      if (!m || !m.name || !m.present) return;
       const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
       const picks = rng.from >= 1 ? (rng.from === rng.to ? [rng.from] : [rng.from, rng.to]) : [];
       __roundRangeCtx = { idx, picks };
@@ -2604,12 +2604,14 @@
                       <span class="text-[10px] font-black w-3 shrink-0 ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
                       <span class="text-[10.5px] font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
                     </button>
-                    <button type="button" onclick="openRoundRangeModal(${idx})" title="제외 라운드 구간 선택" class="shrink-0 text-[9.5px] font-black rounded-md px-1.5 py-0.5 border transition active:scale-95 ${
-                      hasPartial
-                        ? 'bg-amber-400 text-slate-950 border-amber-500'
-                        : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                    <button type="button" onclick="openRoundRangeModal(${idx})" ${isAbsent ? 'disabled' : ''} title="${isAbsent ? '결석자는 구간 선택 불가' : '제외 라운드 구간 선택'}" class="shrink-0 text-[9.5px] font-black rounded-md px-1.5 py-0.5 border transition ${
+                      isAbsent
+                        ? 'bg-rose-200/50 text-rose-400 border-rose-200 opacity-50 cursor-not-allowed'
+                        : hasPartial
+                        ? 'bg-amber-400 text-slate-950 border-amber-500 active:scale-95'
+                        : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 active:scale-95'
                     }">
-                      ${hasPartial ? formatAbsentRange(m) : '-'}
+                      ${hasPartial && !isAbsent ? formatAbsentRange(m) : '-'}
                     </button>
                   </div>
                 `;
