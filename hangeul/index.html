@@ -3127,7 +3127,7 @@
 
         function startCurtainRound(list) {
             const picked = shuffleList(list).slice(0, CURTAIN_ROUND_SIZE);
-            curtainState = { queue: picked, total: picked.length, learned: [], missed: [] };
+            curtainState = { queue: picked, total: picked.length, learned: [], missed: [], history: [] };
             curtainFrac = 0; curtainDrag = null; curtainDragging = false;
         }
 
@@ -3231,6 +3231,15 @@
                     </button>
                 </div>
 
+                <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+                    <button id="btn-curtain-prev" onclick="curtainPrev()" ${curtainState.history && curtainState.history.length ? '' : 'disabled'} class="btn-3d bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:pointer-events-none font-jua text-base py-2.5 rounded-2xl">
+                        ◀ 이전
+                    </button>
+                    <button id="btn-curtain-next" onclick="curtainSkip()" ${curtainState.queue.length > 1 ? '' : 'disabled'} class="btn-3d bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:pointer-events-none font-jua text-base py-2.5 rounded-2xl">
+                        다음 ▶
+                    </button>
+                </div>
+
                 <!-- 🎙️ 말해서 맞히기 -->
                 <button id="btn-curtain-mic" onclick="startGameSpeechRecognition('curtain', this)" class="btn-3d w-full mt-2.5 bg-purple-500 hover:bg-purple-600 text-white font-jua text-base sm:text-lg py-3 rounded-2xl flex items-center justify-center gap-2">
                     <i class="fa-solid fa-microphone"></i>
@@ -3271,9 +3280,32 @@
             speakKorean(curtainState.queue[0].word, 'word');
         }
 
+        function curtainPrev() {
+            if (!curtainState || !curtainState.history || !curtainState.history.length) return;
+            const prevItem = curtainState.history.pop();
+            const prevKey = wordKey(prevItem);
+            const idx = curtainState.queue.findIndex(w => wordKey(w) === prevKey);
+            if (idx !== -1) curtainState.queue.splice(idx, 1);
+            curtainState.queue.unshift(prevItem);
+            curtainFrac = 0; curtainDrag = null; curtainDragging = false;
+            renderCurtain();
+        }
+
+        function curtainSkip() {
+            if (!curtainState || curtainState.queue.length <= 1) return;
+            const item = curtainState.queue.shift();
+            if (!curtainState.history) curtainState.history = [];
+            curtainState.history.push(item);
+            curtainState.queue.push(item);
+            curtainFrac = 0; curtainDrag = null; curtainDragging = false;
+            renderCurtain();
+        }
+
         function curtainNext(known) {
             if (!curtainState || !curtainState.queue.length) return;
             const item = curtainState.queue.shift();
+            if (!curtainState.history) curtainState.history = [];
+            curtainState.history.push(item);
             if (known) {
                 bumpWordStat(item, 'ok');
                 curtainState.learned.push(wordKey(item));
