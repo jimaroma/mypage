@@ -375,6 +375,57 @@
                 </div>
             </div>
 
+            <!-- ✨ 천지인 홀소리 결합 (ㅏㅑㅓㅕ / ㅗㅛㅜㅠ) -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm border-2 border-sky-200 dark:border-sky-500/40">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-sky-500 text-white text-xs font-bold px-3 py-1 rounded-full">홀소리 결합</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">천지인(ㆍ, ㅡ, ㅣ) 원리</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-700/70 p-1 rounded-2xl">
+                        <button id="btn-vc-vertical" onclick="setVowelCombineGroup('vertical')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua bg-sky-500 text-white shadow-sm transition">
+                            ㅏ ㅑ ㅓ ㅕ
+                        </button>
+                        <button id="btn-vc-horizontal" onclick="setVowelCombineGroup('horizontal')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-600 transition">
+                            ㅗ ㅛ ㅜ ㅠ
+                        </button>
+                    </div>
+                </div>
+
+                <p id="vc-guide-text" class="text-sm sm:text-base font-bold text-slate-700 dark:text-slate-200 text-center mb-4">
+                    ※ <span class="font-jua text-lg mx-0.5">ㅣ</span>에 <span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-900 dark:bg-white align-middle mx-0.5"></span>(하늘)을 결합시켜 보세요.
+                </p>
+
+                <!-- 인터랙티브 결합 영역 -->
+                <div id="vc-interactive-area" class="flex flex-col items-center justify-center gap-5 py-2">
+                    <!-- JS 렌더링 -->
+                </div>
+
+                <!-- 홀소리 설명 배너 & 대표 낱말 카드 -->
+                <div class="mt-5 pt-4 border-t border-dashed border-sky-200 dark:border-slate-700">
+                    <div class="bg-slate-100 dark:bg-slate-700/70 rounded-xl py-2 px-3 text-center text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 mb-3">
+                        홀소리는 홀로도 알아들을 수 있는 소리입니다.
+                    </div>
+
+                    <div id="vc-word-card" class="max-w-xs mx-auto bg-sky-50/70 dark:bg-slate-700/50 border-2 border-sky-200 dark:border-sky-500/40 rounded-2xl p-4 text-center">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3 mt-4">
+                        <button onclick="stepVowelCombine(-1)" class="btn-3d w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center justify-center shadow-sm" title="이전 홀소리">
+                            ◀
+                        </button>
+                        <button onclick="stepVowelCombine(1)" class="btn-3d w-11 h-11 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center justify-center shadow-sm" title="다음 홀소리">
+                            ▶
+                        </button>
+                        <button onclick="speakCurrentCombineVowel('word')" class="btn-3d px-4 h-11 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-jua text-sm flex items-center gap-1.5 shadow-sm">
+                            <span>🔊</span>
+                            <span>소리 듣기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- 기본모음 10개 (5열 그리드) -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm border-2 border-sky-100 dark:border-slate-700">
                 <div class="flex items-center gap-2 mb-4">
@@ -2061,7 +2112,161 @@
             }
         }
 
+        const VOWEL_COMBINE_ITEMS = {
+            vertical: [
+                { vowel: 'ㅏ', sound: '아', word: '아기', emoji: '👶', pos: 'right1' },
+                { vowel: 'ㅑ', sound: '야', word: '야채', emoji: '🥗', pos: 'right2' },
+                { vowel: 'ㅓ', sound: '어', word: '어깨동무', emoji: '👫', pos: 'left1' },
+                { vowel: 'ㅕ', sound: '여', word: '여름', emoji: '☀️', pos: 'left2' }
+            ],
+            horizontal: [
+                { vowel: 'ㅗ', sound: '오', word: '오렌지', emoji: '🍊', pos: 'top1' },
+                { vowel: 'ㅛ', sound: '요', word: '요리사', emoji: '👨‍🍳', pos: 'top2' },
+                { vowel: 'ㅜ', sound: '우', word: '우는아이', emoji: '😢', pos: 'bottom1' },
+                { vowel: 'ㅠ', sound: '유', word: '유도', emoji: '🥋', pos: 'bottom2' }
+            ]
+        };
+
+        let vcGroup = 'vertical';
+        let vcSelectedPos = 'right1'; // 기본 선택: ㅏ (아기)
+
+        function setVowelCombineGroup(group) {
+            vcGroup = group;
+            vcSelectedPos = group === 'vertical' ? 'right1' : 'top1';
+            const btnV = document.getElementById('btn-vc-vertical');
+            const btnH = document.getElementById('btn-vc-horizontal');
+            if (btnV && btnH) {
+                if (group === 'vertical') {
+                    btnV.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua bg-sky-500 text-white shadow-sm transition';
+                    btnH.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-600 transition';
+                } else {
+                    btnH.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua bg-sky-500 text-white shadow-sm transition';
+                    btnV.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-jua text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-600 transition';
+                }
+            }
+            const guide = document.getElementById('vc-guide-text');
+            if (guide) {
+                const baseStroke = group === 'vertical' ? 'ㅣ' : 'ㅡ';
+                guide.innerHTML = `※ <span class="font-jua text-lg mx-0.5">${baseStroke}</span>에 <span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-900 dark:bg-white align-middle mx-0.5"></span>(하늘)을 결합시켜 보세요.`;
+            }
+            renderVowelCombine();
+        }
+
+        function getCurrentCombineItem() {
+            const list = VOWEL_COMBINE_ITEMS[vcGroup] || [];
+            return list.find(x => x.pos === vcSelectedPos) || list[0];
+        }
+
+        function selectCombineVowel(pos) {
+            vcSelectedPos = pos;
+            renderVowelCombine();
+            const item = getCurrentCombineItem();
+            if (item) {
+                speakKorean(item.sound, 'char');
+                userProgress.vowCount += 1;
+                saveProgress();
+            }
+        }
+
+        function stepVowelCombine(delta) {
+            const list = VOWEL_COMBINE_ITEMS[vcGroup];
+            const idx = list.findIndex(x => x.pos === vcSelectedPos);
+            const nextIdx = (idx + delta + list.length) % list.length;
+            selectCombineVowel(list[nextIdx].pos);
+        }
+
+        function speakCurrentCombineVowel(mode) {
+            const item = getCurrentCombineItem();
+            if (!item) return;
+            speakKorean(mode === 'word' ? item.word : item.sound, mode === 'word' ? 'word' : 'char');
+        }
+
+        function renderVowelCombine() {
+            const area = document.getElementById('vc-interactive-area');
+            const wordCard = document.getElementById('vc-word-card');
+            if (!area || !wordCard) return;
+
+            const dotCls = (active) => active
+                ? 'bg-slate-900 dark:bg-white scale-110 shadow-md'
+                : 'bg-slate-300 hover:bg-slate-400 dark:bg-slate-600 dark:hover:bg-slate-500';
+            const resultBadge = (char, active) => active
+                ? `<span class="font-jua text-5xl sm:text-6xl leading-none text-amber-500 dark:text-amber-300 animate-pop select-none">${char}</span>`
+                : `<span class="w-10 sm:w-12 inline-block"></span>`;
+
+            if (vcGroup === 'vertical') {
+                area.innerHTML = `
+                    <!-- 1점 결합: ㅓ ㅣ ㅏ -->
+                    <div class="flex items-center justify-center gap-3 sm:gap-5">
+                        <div class="w-12 flex justify-center">${resultBadge('ㅓ', vcSelectedPos === 'left1')}</div>
+                        <button onclick="selectCombineVowel('left1')" aria-label="ㅓ 선택" class="w-8 h-8 rounded-full transition-all cursor-pointer ${dotCls(vcSelectedPos === 'left1')}"></button>
+                        <div class="w-3 h-20 sm:h-24 bg-slate-900 dark:bg-slate-100 rounded-sm"></div>
+                        <button onclick="selectCombineVowel('right1')" aria-label="ㅏ 선택" class="w-8 h-8 rounded-full transition-all cursor-pointer ${dotCls(vcSelectedPos === 'right1')}"></button>
+                        <div class="w-12 flex justify-center">${resultBadge('ㅏ', vcSelectedPos === 'right1')}</div>
+                    </div>
+
+                    <!-- 2점 결합: ㅕ ㅣ ㅑ -->
+                    <div class="flex items-center justify-center gap-3 sm:gap-5 mt-1">
+                        <div class="w-12 flex justify-center">${resultBadge('ㅕ', vcSelectedPos === 'left2')}</div>
+                        <button onclick="selectCombineVowel('left2')" aria-label="ㅕ 선택" class="flex flex-col gap-2.5 p-1 cursor-pointer group">
+                            <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'left2')}"></span>
+                            <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'left2')}"></span>
+                        </button>
+                        <div class="w-3 h-24 sm:h-28 bg-slate-900 dark:bg-slate-100 rounded-sm"></div>
+                        <button onclick="selectCombineVowel('right2')" aria-label="ㅑ 선택" class="flex flex-col gap-2.5 p-1 cursor-pointer group">
+                            <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'right2')}"></span>
+                            <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'right2')}"></span>
+                        </button>
+                        <div class="w-12 flex justify-center">${resultBadge('ㅑ', vcSelectedPos === 'right2')}</div>
+                    </div>
+                `;
+            } else {
+                area.innerHTML = `
+                    <!-- 1점 결합: ㅗ / ㅡ / ㅜ -->
+                    <div class="flex items-center justify-center gap-4">
+                        <div class="w-12 flex justify-center">${resultBadge('ㅗ', vcSelectedPos === 'top1')}</div>
+                        <div class="flex flex-col items-center gap-2.5">
+                            <button onclick="selectCombineVowel('top1')" aria-label="ㅗ 선택" class="w-8 h-8 rounded-full transition-all cursor-pointer ${dotCls(vcSelectedPos === 'top1')}"></button>
+                            <div class="w-28 sm:w-32 h-3 bg-slate-900 dark:bg-slate-100 rounded-sm"></div>
+                            <button onclick="selectCombineVowel('bottom1')" aria-label="ㅜ 선택" class="w-8 h-8 rounded-full transition-all cursor-pointer ${dotCls(vcSelectedPos === 'bottom1')}"></button>
+                        </div>
+                        <div class="w-12 flex justify-center">${resultBadge('ㅜ', vcSelectedPos === 'bottom1')}</div>
+                    </div>
+
+                    <!-- 2점 결합: ㅛ / ㅡ / ㅠ -->
+                    <div class="flex items-center justify-center gap-4 mt-2">
+                        <div class="w-12 flex justify-center">${resultBadge('ㅛ', vcSelectedPos === 'top2')}</div>
+                        <div class="flex flex-col items-center gap-2.5">
+                            <button onclick="selectCombineVowel('top2')" aria-label="ㅛ 선택" class="flex gap-2.5 p-1 cursor-pointer">
+                                <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'top2')}"></span>
+                                <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'top2')}"></span>
+                            </button>
+                            <div class="w-28 sm:w-32 h-3 bg-slate-900 dark:bg-slate-100 rounded-sm"></div>
+                            <button onclick="selectCombineVowel('bottom2')" aria-label="ㅠ 선택" class="flex gap-2.5 p-1 cursor-pointer">
+                                <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'bottom2')}"></span>
+                                <span class="w-8 h-8 rounded-full transition-all ${dotCls(vcSelectedPos === 'bottom2')}"></span>
+                            </button>
+                        </div>
+                        <div class="w-12 flex justify-center">${resultBadge('ㅠ', vcSelectedPos === 'bottom2')}</div>
+                    </div>
+                `;
+            }
+
+            const item = getCurrentCombineItem();
+            if (item) {
+                wordCard.innerHTML = `
+                    <button onclick="speakCurrentCombineVowel('word')" class="w-full flex flex-col items-center justify-center gap-1.5 cursor-pointer group">
+                        <div class="flex items-center gap-3">
+                            <span class="font-jua text-3xl sm:text-4xl text-slate-800 dark:text-white group-hover:text-sky-600 dark:group-hover:text-sky-300 transition">${item.word}</span>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">${item.vowel} (${item.sound})</span>
+                        </div>
+                        <div class="text-6xl sm:text-7xl py-1 leading-none">${item.emoji}</div>
+                    </button>
+                `;
+            }
+        }
+
         function renderVowelCards() {
+            renderVowelCombine();
             document.getElementById('basic-vowel-grid').innerHTML = BASIC_VOWELS.map(v => `
                 <button onclick="onClickVowelCard(this, '${v.sound}')" class="btn-3d bg-sky-50 hover:bg-sky-100 dark:bg-slate-700/80 dark:hover:bg-slate-700 border-2 border-sky-200 dark:border-sky-500/30 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
                     <span class="font-jua text-4xl sm:text-5xl text-slate-800 dark:text-white">${v.char}</span>
