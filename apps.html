@@ -71,6 +71,80 @@
       transition: background 0.15s;
     }
     .badge-home:hover { background: rgba(255,255,255,0.28); }
+    .btn-install-shortcut {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #ffffff;
+      color: #4338ca;
+      border: none;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.16);
+      margin-left: auto;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .btn-install-shortcut:active { transform: scale(0.96); }
+    .shortcut-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .shortcut-modal-backdrop.open { display: flex; }
+    .shortcut-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #fff;
+      color: #1e293b;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15,23,42,0.28);
+    }
+    .shortcut-modal h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .shortcut-modal p {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .shortcut-steps {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+    .shortcut-close-btn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: 12px;
+      background: #4f46e5;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
     h1 {
       margin: 0 0 6px;
       font-size: 24px;
@@ -330,6 +404,7 @@
       <div class="top-row">
         <a class="badge-home" href="./index.html?v=6">👤 개발자 프로필 클릭!</a>
         <span style="font-size:13px;opacity:0.85;font-weight:600;">총 29개 웹앱 배포 중!</span>
+        <button type="button" id="install-shortcut-btn" class="btn-install-shortcut" onclick="handleShortcutInstall()">📲 바로가기 만들기</button>
       </div>
       <h1>웹앱 콘텐츠 목록</h1>
       <p>교육 현장과 일상 모임에 바로 쓸 수 있는 웹앱입니다. 버튼을 누르면 바로 실행됩니다.</p>
@@ -980,6 +1055,88 @@
         renderCatalog();
       });
     });
+
+    // 홈 화면 바로가기 만들기 (PWA + 브라우저별 안내)
+    let __deferredInstallPrompt = null;
+    const __installBtn = document.getElementById('install-shortcut-btn');
+    const __isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (__isStandalone && __installBtn) {
+      __installBtn.style.display = 'none';
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      __deferredInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', () => {
+      __deferredInstallPrompt = null;
+      if (__installBtn) __installBtn.style.display = 'none';
+    });
+
+    function getShortcutGuideHtml() {
+      const ua = navigator.userAgent || '';
+      if (/KAKAOTALK/i.test(ua)) {
+        return {
+          desc: '카카오톡 안에서는 바로가기 추가가 막혀 있어서, 브라우저로 한 번 넘겨야 해요.',
+          steps: '1. 오른쪽 아래 <strong>≡ (또는 ⋮)</strong> 누르기<br>2. <strong>다른 브라우저로 열기</strong> 선택<br>3. 열린 브라우저에서 <strong>홈 화면에 추가</strong> 누르기'
+        };
+      }
+      if (/BAND/i.test(ua)) {
+        return {
+          desc: '밴드 안에서는 삼성 브라우저로 넘긴 뒤 추가할 수 있어요.',
+          steps: '1. 오른쪽 위 <strong>⋮ (점 세 개)</strong> 누르기<br>2. <strong>삼성 브라우저에서 열기</strong> 선택<br>3. 오른쪽 아래 <strong>≡ → 현재 페이지 추가 → 홈 화면</strong>'
+        };
+      }
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        return {
+          desc: '아이폰·아이패드는 Safari 공유 메뉴에서 바로가기를 만들 수 있어요.',
+          steps: '1. 화면 아래 <strong>공유 버튼(□↑)</strong> 누르기<br>2. 아래로 내려 <strong>홈 화면에 추가</strong> 선택<br>3. 오른쪽 위 <strong>추가</strong> 누르기'
+        };
+      }
+      if (/SamsungBrowser/i.test(ua)) {
+        return {
+          desc: '삼성 인터넷 메뉴에서 바로 홈 화면 아이콘으로 만들 수 있어요.',
+          steps: '1. 오른쪽 아래 <strong>≡ (석 삼자 메뉴)</strong> 누르기<br>2. <strong>현재 페이지 추가</strong> 선택<br>3. <strong>홈 화면</strong> 누르고 <strong>추가</strong> 클릭'
+        };
+      }
+      return {
+        desc: '브라우저 메뉴에서 홈 화면 바로가기를 추가할 수 있어요.',
+        steps: '1. 오른쪽 위 <strong>⋮ (점 세 개)</strong> 누르기<br>2. <strong>설치 및 바로가기 만들기</strong> (또는 <strong>홈 화면에 추가</strong>) 선택<br>3. <strong>추가</strong> 누르기'
+      };
+    }
+
+    async function handleShortcutInstall() {
+      if (__deferredInstallPrompt) {
+        try {
+          __deferredInstallPrompt.prompt();
+          const choice = await __deferredInstallPrompt.userChoice;
+          __deferredInstallPrompt = null;
+          if (choice && choice.outcome === 'accepted') return;
+        } catch (err) {}
+      }
+      const guide = getShortcutGuideHtml();
+      const descEl = document.getElementById('shortcut-modal-desc');
+      const stepsEl = document.getElementById('shortcut-modal-steps');
+      const modalEl = document.getElementById('shortcut-modal-backdrop');
+      if (descEl) descEl.textContent = guide.desc;
+      if (stepsEl) stepsEl.innerHTML = guide.steps;
+      if (modalEl) modalEl.classList.add('open');
+    }
+
+    function closeShortcutModal() {
+      document.getElementById('shortcut-modal-backdrop')?.classList.remove('open');
+    }
   </script>
+
+  <div id="shortcut-modal-backdrop" class="shortcut-modal-backdrop" onclick="if(event.target===this) closeShortcutModal()">
+    <div class="shortcut-modal">
+      <h3>📲 홈 화면에 바로가기 만들기</h3>
+      <p id="shortcut-modal-desc"></p>
+      <div id="shortcut-modal-steps" class="shortcut-steps"></div>
+      <button type="button" class="shortcut-close-btn" onclick="closeShortcutModal()">확인</button>
+    </div>
+  </div>
 </body>
 </html>

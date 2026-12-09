@@ -180,6 +180,16 @@
     </div>
   </div>
 
+  <!-- 홈 화면 바로가기 안내 모달 -->
+  <div id="shortcutGuideModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this){ closeShortcutGuideModal(); }">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <h3 class="text-sm font-black text-slate-900">📲 홈 화면에 바로가기 만들기</h3>
+      <p id="shortcutGuideDesc" class="text-xs font-bold text-slate-500 leading-relaxed"></p>
+      <div id="shortcutGuideSteps" class="bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs font-bold text-slate-800 leading-relaxed"></div>
+      <button type="button" onclick="closeShortcutGuideModal()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black">확인</button>
+    </div>
+  </div>
+
   <!-- 결석예정 칸에 이미 이름이 있을 때 삭제/취소 확인 모달 -->
   <div id="absentClearModal" class="fixed inset-0 z-[119] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this){ closeAbsentClearModal(); }">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
@@ -221,7 +231,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.5-stable';
+    const APP_VERSION = 'v2.4.6-stable';
     const MAX_MEMBERS = 33;
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -1620,6 +1630,13 @@
               </button>
             </div>
 
+            ${!isStandaloneMode() ? `
+              <button type="button" onclick="handleShortcutInstall()" class="w-full bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 rounded-2xl py-2.5 px-4 flex items-center justify-center gap-2 text-xs font-black shadow-xs active:scale-98 transition">
+                <span>📲</span>
+                <span>폰 홈 화면에 바로가기 만들기</span>
+              </button>
+            ` : ''}
+
             <div class="text-center text-[10px] font-bold text-slate-400 mt-auto pt-1">
               우일신 탁구클럽 스마트 자동배정 · ${APP_VERSION}
             </div>
@@ -2988,6 +3005,76 @@
         syncFromCloud(false);
       }
     });
+
+    // 홈 화면 바로가기 만들기 (PWA + 브라우저별 안내)
+    let __deferredInstallPrompt = null;
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      __deferredInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', () => {
+      __deferredInstallPrompt = null;
+      if (state.tab === 'home') render();
+    });
+
+    function getShortcutGuideInfo() {
+      const ua = navigator.userAgent || '';
+      if (/KAKAOTALK/i.test(ua)) {
+        return {
+          desc: '카카오톡 안에서는 바로가기 추가가 막혀 있어서, 브라우저로 한 번 넘겨야 해요.',
+          steps: '1. 오른쪽 아래 <b>≡ (또는 ⋮)</b> 누르기<br>2. <b>다른 브라우저로 열기</b> 선택<br>3. 열린 브라우저에서 <b>홈 화면에 추가</b> 누르기'
+        };
+      }
+      if (/BAND/i.test(ua)) {
+        return {
+          desc: '밴드 안에서는 삼성 브라우저로 넘긴 뒤 추가할 수 있어요.',
+          steps: '1. 오른쪽 위 <b>⋮ (점 세 개)</b> 누르기<br>2. <b>삼성 브라우저에서 열기</b> 선택<br>3. 오른쪽 아래 <b>≡ → 현재 페이지 추가 → 홈 화면</b>'
+        };
+      }
+      if (/iPhone|iPad|iPod/i.test(ua)) {
+        return {
+          desc: '아이폰·아이패드는 Safari 공유 메뉴에서 바로가기를 만들 수 있어요.',
+          steps: '1. 화면 아래 <b>공유 버튼(□↑)</b> 누르기<br>2. 아래로 내려 <b>홈 화면에 추가</b> 선택<br>3. 오른쪽 위 <b>추가</b> 누르기'
+        };
+      }
+      if (/SamsungBrowser/i.test(ua)) {
+        return {
+          desc: '삼성 인터넷 메뉴에서 바로 홈 화면 아이콘으로 만들 수 있어요.',
+          steps: '1. 오른쪽 아래 <b>≡ (석 삼자 메뉴)</b> 누르기<br>2. <b>현재 페이지 추가</b> 선택<br>3. <b>홈 화면</b> 누르고 <b>추가</b> 클릭'
+        };
+      }
+      return {
+        desc: '브라우저 메뉴에서 홈 화면 바로가기를 추가할 수 있어요.',
+        steps: '1. 오른쪽 위 <b>⋮ (점 세 개)</b> 누르기<br>2. <b>설치 및 바로가기 만들기</b> (또는 <strong>홈 화면에 추가</strong>) 선택<br>3. <b>추가</b> 누르기'
+      };
+    }
+
+    async function handleShortcutInstall() {
+      if (__deferredInstallPrompt) {
+        try {
+          __deferredInstallPrompt.prompt();
+          const choice = await __deferredInstallPrompt.userChoice;
+          __deferredInstallPrompt = null;
+          if (choice && choice.outcome === 'accepted') return;
+        } catch (err) {}
+      }
+      const guide = getShortcutGuideInfo();
+      const descEl = document.getElementById('shortcutGuideDesc');
+      const stepsEl = document.getElementById('shortcutGuideSteps');
+      if (descEl) descEl.textContent = guide.desc;
+      if (stepsEl) stepsEl.innerHTML = guide.steps;
+      document.getElementById('shortcutGuideModal')?.classList.remove('hidden');
+    }
+
+    function closeShortcutGuideModal() {
+      document.getElementById('shortcutGuideModal')?.classList.add('hidden');
+    }
   </script>
     </body>
 </html>
