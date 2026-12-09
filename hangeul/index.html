@@ -306,6 +306,27 @@
                     <p class="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded-xl py-1.5 px-3">
                         닿소리는 홀소리(ㅡ)에 닿아야 소리가 납니다.
                     </p>
+                    <!-- 기본자 5개 사람 완성 퍼즐 -->
+                    <div class="pt-3 mt-1 border-t border-dashed border-orange-200 dark:border-slate-700 flex flex-col items-center">
+                        <p class="text-[11px] font-bold text-slate-400 dark:text-slate-400 mb-1">
+                            5가지 소리(어금니·혓소리·입술·잇소리·목구멍)를 하나씩 눌러 사람을 완성해 보세요!
+                        </p>
+                        <div id="hangeul-person-box" class="relative w-48 h-48 mx-auto select-none font-jua">
+                            <!-- 머리: ㅇ (목구멍) -->
+                            <div id="person-part-ㅇ" data-base="ㅇ" class="person-part absolute left-1/2 -translate-x-1/2 top-1 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅇ</div>
+                            <!-- 왼팔: ㄴ (혓소리) -->
+                            <div id="person-part-ㄴ" data-base="ㄴ" class="person-part absolute left-3 top-9 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄴ</div>
+                            <!-- 몸통: ㅁ (입술) -->
+                            <div id="person-part-ㅁ" data-base="ㅁ" class="person-part absolute left-1/2 -translate-x-1/2 top-14 text-[60px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅁ</div>
+                            <!-- 오른팔: ㄱ (어금니) -->
+                            <div id="person-part-ㄱ" data-base="ㄱ" class="person-part absolute right-3 top-12 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄱ</div>
+                            <!-- 다리: ㅅ (잇소리) -->
+                            <div id="person-part-ㅅ" data-base="ㅅ" class="person-part absolute left-1/2 -translate-x-1/2 top-[110px] text-[64px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅅ</div>
+                        </div>
+                        <button onclick="resetConsonantPerson()" class="btn-3d mt-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-500 text-slate-700 dark:text-slate-200 font-jua text-sm px-5 py-1.5 rounded-xl">
+                            다시하기
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1867,12 +1888,50 @@
         }
 
         const CONSONANT_GROUPS = [
-            { title: '어금니', chars: ['ㄱ', 'ㅋ'] },
-            { title: '혓소리', chars: ['ㄴ', 'ㄷ', 'ㅌ', 'ㄹ'] },
-            { title: '입술', chars: ['ㅁ', 'ㅂ', 'ㅍ'] },
-            { title: '잇소리', chars: ['ㅅ', 'ㅈ', 'ㅊ'] },
-            { title: '목구멍', chars: ['ㅇ', 'ㅎ'] }
+            { title: '어금니', base: 'ㄱ', chars: ['ㄱ', 'ㅋ'] },
+            { title: '혓소리', base: 'ㄴ', chars: ['ㄴ', 'ㄷ', 'ㅌ', 'ㄹ'] },
+            { title: '입술', base: 'ㅁ', chars: ['ㅁ', 'ㅂ', 'ㅍ'] },
+            { title: '잇소리', base: 'ㅅ', chars: ['ㅅ', 'ㅈ', 'ㅊ'] },
+            { title: '목구멍', base: 'ㅇ', chars: ['ㅇ', 'ㅎ'] }
         ];
+        const CHAR_TO_PERSON_BASE = {
+            'ㄱ': 'ㄱ', 'ㅋ': 'ㄱ', 'ㄲ': 'ㄱ',
+            'ㄴ': 'ㄴ', 'ㄷ': 'ㄴ', 'ㅌ': 'ㄴ', 'ㄹ': 'ㄴ', 'ㄸ': 'ㄴ',
+            'ㅁ': 'ㅁ', 'ㅂ': 'ㅁ', 'ㅍ': 'ㅁ', 'ㅃ': 'ㅁ',
+            'ㅅ': 'ㅅ', 'ㅈ': 'ㅅ', 'ㅊ': 'ㅅ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅅ',
+            'ㅇ': 'ㅇ', 'ㅎ': 'ㅇ'
+        };
+        let unlockedPersonParts = new Set();
+
+        function unlockPersonPart(ch) {
+            const base = CHAR_TO_PERSON_BASE[ch];
+            if (!base) return;
+            const part = document.getElementById(`person-part-${base}`);
+            if (!part) return;
+            const wasDone = unlockedPersonParts.size === 5;
+            const isNew = !unlockedPersonParts.has(base);
+            unlockedPersonParts.add(base);
+            part.classList.remove('opacity-15', 'text-slate-400', 'dark:text-slate-600');
+            part.classList.add('opacity-100', 'text-amber-500', 'dark:text-amber-400', 'drop-shadow-sm');
+            if (isNew) {
+                part.classList.remove('animate-pop');
+                void part.offsetWidth;
+                part.classList.add('animate-pop');
+                if (!wasDone && unlockedPersonParts.size === 5) {
+                    showToast('🎉 5가지 기본 닿소리로 사람이 완성됐어요!');
+                }
+            }
+        }
+
+        function resetConsonantPerson() {
+            unlockedPersonParts.clear();
+            ['ㅇ', 'ㄴ', 'ㅁ', 'ㄱ', 'ㅅ'].forEach(base => {
+                const part = document.getElementById(`person-part-${base}`);
+                if (!part) return;
+                part.classList.remove('opacity-100', 'text-amber-500', 'dark:text-amber-400', 'drop-shadow-sm', 'animate-pop');
+                part.classList.add('opacity-15', 'text-slate-400', 'dark:text-slate-600');
+            });
+        }
 
         function renderConsonantCards() {
             const byChar = Object.fromEntries(BASIC_CONSONANTS.map(c => [c.char, c]));
@@ -1935,6 +1994,7 @@
                 const cs = document.getElementById('combine-syl');
                 if (cc) cc.textContent = ch;
                 if (cs) cs.textContent = sound;
+                unlockPersonPart(ch);
             }
             speakKorean(text, consonantAudioMode === 'sound' ? 'char' : 'word');
             userProgress.conCount += 1;
