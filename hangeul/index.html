@@ -1996,37 +1996,24 @@
             document.getElementById('basic-consonant-grid').innerHTML = CONSONANT_GROUPS.map((g, gi) => {
                 const borderCol = gi < CONSONANT_GROUPS.length - 1 ? 'border-r border-dashed border-orange-200 dark:border-slate-600' : '';
                 const step = revealedSteps[gi] || 0;
-                // step === 0: 맨 위 자리에 두 번째 자음(ㅋ,ㄷ,ㅂ,ㅈ,ㅎ)만 표시
-                // step >= 1: 이미 나온 자음(g.chars[0..step])이 아래에 쌓이고,
-                //            아직 남은 다음 자음(g.chars[step+1])이 있으면 맨 위(기본자 위)에 대기!
-                let visibleList = [];
-                if (step === 0) {
-                    visibleList = [{ ch: g.chars[1], isBase: false, isSlide: false, isNext: true }];
-                } else {
-                    const nextIdx = step + 1;
-                    if (nextIdx < g.chars.length) {
-                        visibleList.push({
-                            ch: g.chars[nextIdx],
-                            isBase: false,
-                            isSlide: false,
-                            isNext: true
-                        });
-                    }
-                    g.chars.slice(0, step + 1).forEach((ch, ci) => {
-                        visibleList.push({
-                            ch,
-                            isBase: ci === 0,
-                            isSlide: lastRevealedGroup === gi && ((step === 1 && ci === 1) || (step > 1 && ci === step)),
-                            isNext: false
-                        });
-                    });
-                }
+                const nextIdx = step + 1;
+                const nextChar = step === 0 ? g.chars[1] : (nextIdx < g.chars.length ? g.chars[nextIdx] : null);
+                const nextSlotHtml = nextChar
+                    ? renderGroupCard(byChar[nextChar], false, gi, false)
+                    : `<div class="w-full h-[64px] sm:h-[78px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-[11px] font-bold text-slate-300 dark:text-slate-600">완료</div>`;
+                const revealedHtml = step >= 1
+                    ? g.chars.slice(0, step + 1).map((ch, ci) => {
+                        const isSlide = lastRevealedGroup === gi && ((step === 1 && ci === 1) || (step > 1 && ci === step));
+                        return renderGroupCard(byChar[ch], ci === 0, gi, isSlide);
+                    }).join('')
+                    : '';
                 return `
                     <div class="flex flex-col items-center gap-2 px-1 sm:px-2 ${borderCol}">
                         <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
                             ${g.title}
                         </span>
-                        ${visibleList.map(v => renderGroupCard(byChar[v.ch], v.isBase, gi, v.isSlide)).join('')}
+                        ${nextSlotHtml}
+                        ${revealedHtml ? `<div class="w-full border-t border-dashed border-orange-200 dark:border-slate-600/80 my-0.5"></div>${revealedHtml}` : ''}
                     </div>
                 `;
             }).join('');
