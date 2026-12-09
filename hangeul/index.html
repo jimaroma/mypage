@@ -275,17 +275,37 @@
                 </div>
             </div>
 
-            <!-- 기본자음 14개 -->
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm border-2 border-orange-100 dark:border-slate-700">
-                <div class="flex items-center justify-between mb-4">
+            <!-- 기본자음 14개 (발음 기관별 5군 분류) -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-3.5 sm:p-6 shadow-sm border-2 border-orange-100 dark:border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div class="flex items-center gap-2">
-                        <span class="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full">기본자음 (14개)</span>
-                        <span class="text-xs text-slate-500 dark:text-slate-400">ㄱ ~ ㅎ</span>
+                        <span class="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full">기본 닿소리 구성 (14개)</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">비슷한 소리(발음 기관)끼리 모았어요</span>
                     </div>
                     <span class="text-xs font-bold text-orange-600 dark:text-orange-400">누적 학습: <span class="stat-con-count">0</span>회</span>
                 </div>
-                <div id="basic-consonant-grid" class="grid grid-cols-4 sm:grid-cols-7 gap-2.5 sm:gap-3.5">
-                    <!-- JS 렌더링 -->
+                <div id="basic-consonant-grid" class="grid grid-cols-5">
+                    <!-- JS 렌더링 (어금니·혓소리·입술·잇소리·목구멍 5열) -->
+                </div>
+                <!-- 닿홀결합 원리 안내 -->
+                <div class="mt-4 pt-4 border-t border-dashed border-orange-200 dark:border-slate-700 text-center space-y-2">
+                    <div class="flex items-center justify-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-200">
+                        <span>닿홀결합</span>
+                        <span class="text-blue-500">➡</span>
+                        <span>소릿값생성</span>
+                        <span class="text-blue-500">➡</span>
+                        <span class="text-blue-700 dark:text-sky-400">한글완성</span>
+                    </div>
+                    <div id="consonant-combine-box" class="inline-flex items-center justify-center gap-2 sm:gap-3 px-4 py-2 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 dark:bg-slate-900/60 font-jua text-2xl sm:text-3xl">
+                        <span id="combine-con" class="text-blue-600 dark:text-sky-400">ㅇ</span>
+                        <span class="text-rose-500 text-xl">+</span>
+                        <span class="text-slate-800 dark:text-slate-100">ㅡ</span>
+                        <span class="text-rose-500 text-xl">=</span>
+                        <span id="combine-syl" class="text-emerald-700 dark:text-emerald-300">으</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded-xl py-1.5 px-3">
+                        닿소리는 홀소리(ㅡ)에 닿아야 소리가 납니다.
+                    </p>
                 </div>
             </div>
 
@@ -1846,13 +1866,53 @@
             renderConsonantCards();
         }
 
+        const CONSONANT_GROUPS = [
+            { title: '어금니', chars: ['ㄱ', 'ㅋ'] },
+            { title: '혓소리', chars: ['ㄴ', 'ㄷ', 'ㅌ', 'ㄹ'] },
+            { title: '입술', chars: ['ㅁ', 'ㅂ', 'ㅍ'] },
+            { title: '잇소리', chars: ['ㅅ', 'ㅈ', 'ㅊ'] },
+            { title: '목구멍', chars: ['ㅇ', 'ㅎ'] }
+        ];
+
         function renderConsonantCards() {
-            const renderCard = (item, bgClass, borderClass, textClass) => {
+            const byChar = Object.fromEntries(BASIC_CONSONANTS.map(c => [c.char, c]));
+            const renderGroupCard = (item, isBase) => {
+                const speakTarget = consonantAudioMode === 'sound' ? item.sound : item.name;
+                const badgeText = consonantAudioMode === 'sound' ? item.sound : item.name;
+                const cardCls = isBase
+                    ? 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 border-slate-300 dark:border-slate-500'
+                    : 'bg-amber-50 hover:bg-amber-100 dark:bg-slate-700/75 dark:hover:bg-slate-700 border-amber-300 dark:border-amber-500/40';
+                const charCls = isBase
+                    ? 'text-slate-600 dark:text-slate-200'
+                    : 'text-amber-600 dark:text-amber-300';
+                return `
+                    <button onclick="onClickConsonantCard(this, '${speakTarget}', '${item.char}', '${item.sound}')" class="btn-3d w-full ${cardCls} border-2 rounded-2xl py-2 sm:py-3 px-1 flex flex-col items-center justify-center">
+                        <span class="font-jua text-3xl sm:text-4xl leading-none ${charCls}">${item.char}</span>
+                        <span class="mt-1 text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-200 bg-white/90 dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-600 leading-tight">
+                            ${badgeText}
+                        </span>
+                    </button>
+                `;
+            };
+
+            document.getElementById('basic-consonant-grid').innerHTML = CONSONANT_GROUPS.map((g, gi) => {
+                const borderCol = gi < CONSONANT_GROUPS.length - 1 ? 'border-r border-dashed border-orange-200 dark:border-slate-600' : '';
+                return `
+                    <div class="flex flex-col items-center gap-2 px-1 sm:px-2 ${borderCol}">
+                        <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
+                            ${g.title}
+                        </span>
+                        ${g.chars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0)).join('')}
+                    </div>
+                `;
+            }).join('');
+
+            const renderDoubleCard = (item) => {
                 const speakTarget = consonantAudioMode === 'sound' ? item.sound : item.name;
                 const badgeText = consonantAudioMode === 'sound' ? `소리: ${item.sound}` : `이름: ${item.name}`;
                 return `
-                    <button onclick="onClickConsonantCard(this, '${speakTarget}')" class="btn-3d ${bgClass} border-2 ${borderClass} rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
-                        <span class="font-jua text-4xl sm:text-5xl ${textClass}">${item.char}</span>
+                    <button onclick="onClickConsonantCard(this, '${speakTarget}', '${item.char}', '${item.sound}')" class="btn-3d bg-amber-50 hover:bg-amber-100 dark:bg-slate-700/80 dark:hover:bg-slate-700 border-2 border-amber-300 dark:border-amber-500/40 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center">
+                        <span class="font-jua text-4xl sm:text-5xl text-orange-600 dark:text-amber-300">${item.char}</span>
                         <span class="mt-1.5 text-xs sm:text-sm font-bold text-orange-700 dark:text-orange-300 bg-white dark:bg-slate-700 px-2.5 py-0.5 rounded-full border border-orange-200 dark:border-slate-600">
                             ${badgeText}
                         </span>
@@ -1861,19 +1921,21 @@
                 `;
             };
 
-            document.getElementById('basic-consonant-grid').innerHTML = BASIC_CONSONANTS
-                .map(c => renderCard(c, 'bg-orange-50 hover:bg-orange-100 dark:bg-slate-700/80 dark:hover:bg-slate-700', 'border-orange-200 dark:border-orange-500/30', 'text-slate-800 dark:text-white'))
-                .join('');
-
             document.getElementById('double-consonant-grid').innerHTML = DOUBLE_CONSONANTS
-                .map(c => renderCard(c, 'bg-amber-50 hover:bg-amber-100 dark:bg-slate-700/80 dark:hover:bg-slate-700', 'border-amber-300 dark:border-amber-500/40', 'text-orange-600 dark:text-amber-300'))
+                .map(renderDoubleCard)
                 .join('');
         }
 
-        function onClickConsonantCard(el, text) {
+        function onClickConsonantCard(el, text, ch, sound) {
             el.classList.remove('animate-pop');
             void el.offsetWidth;
             el.classList.add('animate-pop');
+            if (ch && sound) {
+                const cc = document.getElementById('combine-con');
+                const cs = document.getElementById('combine-syl');
+                if (cc) cc.textContent = ch;
+                if (cs) cs.textContent = sound;
+            }
             speakKorean(text, consonantAudioMode === 'sound' ? 'char' : 'word');
             userProgress.conCount += 1;
             saveProgress();
