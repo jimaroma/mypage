@@ -320,11 +320,11 @@
                             <!-- 머리: ㅇ (목구멍) -->
                             <div id="person-part-ㅇ" data-base="ㅇ" class="person-part absolute left-1/2 -translate-x-1/2 top-1 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅇ</div>
                             <!-- 왼팔: ㄴ (혓소리) -->
-                            <div id="person-part-ㄴ" data-base="ㄴ" class="person-part absolute left-6 top-9 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄴ</div>
+                            <div id="person-part-ㄴ" data-base="ㄴ" class="person-part absolute left-1/2 -translate-x-[68px] top-9 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄴ</div>
                             <!-- 몸통: ㅁ (입술) -->
                             <div id="person-part-ㅁ" data-base="ㅁ" class="person-part absolute left-1/2 -translate-x-1/2 top-14 text-[60px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅁ</div>
                             <!-- 오른팔: ㄱ (어금니) -->
-                            <div id="person-part-ㄱ" data-base="ㄱ" class="person-part absolute right-6 top-12 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄱ</div>
+                            <div id="person-part-ㄱ" data-base="ㄱ" class="person-part absolute left-1/2 translate-x-[22px] top-12 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄱ</div>
                             <!-- 다리: ㅅ (잇소리) -->
                             <div id="person-part-ㅅ" data-base="ㅅ" class="person-part absolute left-1/2 -translate-x-1/2 top-[110px] text-[64px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅅ</div>
                         </div>
@@ -1906,22 +1906,25 @@
             'ㅅ': 'ㅅ', 'ㅈ': 'ㅅ', 'ㅊ': 'ㅅ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅅ',
             'ㅇ': 'ㅇ', 'ㅎ': 'ㅇ'
         };
-        let groupStepIndex = [0, 0, 0, 0, 0];
-        let isAllConsonantsOpen = false;
+        let revealedConsonantCounts = [1, 1, 1, 1, 1];
         let unlockedPersonParts = new Set();
 
         function isAllConsonantsExpanded() {
-            return isAllConsonantsOpen;
+            return CONSONANT_GROUPS.every((g, i) => revealedConsonantCounts[i] >= g.chars.length);
         }
 
         function updateExpandAllBtn() {
             const btn = document.getElementById('btn-con-expand-all');
             if (!btn) return;
-            btn.textContent = isAllConsonantsOpen ? '하나씩 보기' : '모두 펼치기';
+            btn.textContent = isAllConsonantsExpanded() ? '처음처럼 접기' : '모두 펼치기';
         }
 
         function toggleExpandAllConsonants() {
-            isAllConsonantsOpen = !isAllConsonantsOpen;
+            if (isAllConsonantsExpanded()) {
+                revealedConsonantCounts = [1, 1, 1, 1, 1];
+            } else {
+                revealedConsonantCounts = CONSONANT_GROUPS.map(g => g.chars.length);
+            }
             renderConsonantCards();
         }
 
@@ -1947,8 +1950,7 @@
 
         function resetConsonantPerson() {
             unlockedPersonParts.clear();
-            groupStepIndex = [0, 0, 0, 0, 0];
-            isAllConsonantsOpen = false;
+            revealedConsonantCounts = [1, 1, 1, 1, 1];
             ['ㅇ', 'ㄴ', 'ㅁ', 'ㄱ', 'ㅅ'].forEach(base => {
                 const part = document.getElementById(`person-part-${base}`);
                 if (!part) return;
@@ -1981,28 +1983,14 @@
 
             document.getElementById('basic-consonant-grid').innerHTML = CONSONANT_GROUPS.map((g, gi) => {
                 const borderCol = gi < CONSONANT_GROUPS.length - 1 ? 'border-r border-dashed border-orange-200 dark:border-slate-600' : '';
-                if (isAllConsonantsOpen) {
-                    return `
-                        <div class="flex flex-col items-center gap-2 px-1 sm:px-2 ${borderCol}">
-                            <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
-                                ${g.title}
-                            </span>
-                            ${g.chars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0, gi)).join('')}
-                        </div>
-                    `;
-                }
-                const step = groupStepIndex[gi] || 0;
-                const curChar = g.chars[step];
-                const dots = g.chars.map((ch, i) =>
-                    `<span class="inline-block w-1.5 h-1.5 rounded-full ${i === step ? 'bg-orange-500 dark:bg-amber-400 scale-125' : 'bg-slate-300 dark:bg-slate-600'}"></span>`
-                ).join('');
+                const visibleCount = revealedConsonantCounts[gi] || 1;
+                const visibleChars = g.chars.slice(0, visibleCount);
                 return `
                     <div class="flex flex-col items-center gap-2 px-1 sm:px-2 ${borderCol}">
                         <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
                             ${g.title}
                         </span>
-                        ${renderGroupCard(byChar[curChar], step === 0, gi)}
-                        <div class="flex items-center justify-center gap-1 pt-0.5">${dots}</div>
+                        ${visibleChars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0, gi)).join('')}
                     </div>
                 `;
             }).join('');
@@ -2041,8 +2029,8 @@
             speakKorean(text, consonantAudioMode === 'sound' ? 'char' : 'word');
             userProgress.conCount += 1;
             saveProgress();
-            if (!isAllConsonantsOpen && gi !== undefined && gi !== null) {
-                groupStepIndex[gi] = (groupStepIndex[gi] + 1) % CONSONANT_GROUPS[gi].chars.length;
+            if (gi !== undefined && gi !== null && revealedConsonantCounts[gi] < CONSONANT_GROUPS[gi].chars.length) {
+                revealedConsonantCounts[gi] += 1;
                 renderConsonantCards();
             }
         }
