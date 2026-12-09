@@ -217,7 +217,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.3-stable';
+    const APP_VERSION = 'v2.4.4-stable';
     const MAX_MEMBERS = 33;
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -1866,14 +1866,24 @@
       }
 
       if (footerEl) {
+        const currentVal = (fieldType === 'absent' && dateStr && rowIndex >= 0)
+          ? String(state.absentPlanData?.[ym]?.[dateStr]?.absents?.[rowIndex] || '').trim()
+          : '';
         if (fieldType === 'dutyPair') {
+          footerEl.className = 'grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-slate-100';
           footerEl.innerHTML = `
             <button type="button" onclick="applySelectedDutyPair()" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs">✅ 2명 당번 적용</button>
             <button type="button" onclick="closeMemberPicker()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
           `;
-        } else {
+        } else if (fieldType === 'absent' && currentVal) {
+          footerEl.className = 'grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-slate-100';
           footerEl.innerHTML = `
             <button type="button" onclick="selectMemberFromPicker('')" class="py-2.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-black">🗑️ 칸 비우기(삭제)</button>
+            <button type="button" onclick="closeMemberPicker()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
+          `;
+        } else {
+          footerEl.className = 'grid grid-cols-1 gap-2 mt-3 pt-2 border-t border-slate-100';
+          footerEl.innerHTML = `
             <button type="button" onclick="closeMemberPicker()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
           `;
         }
