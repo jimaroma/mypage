@@ -79,6 +79,13 @@
         .animate-pop {
             animation: popBounce 0.32s ease-out forwards;
         }
+        @keyframes slideDownCard {
+            0% { opacity: 0; transform: translateY(-22px) scale(0.92); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-slide-down {
+            animation: slideDownCard 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
         /* 오답 흔들림 애니메이션 */
         @keyframes shakeX {
             0%, 100% { transform: translateX(0); }
@@ -318,15 +325,15 @@
                         </p>
                         <div id="hangeul-person-box" class="relative w-48 h-48 mx-auto select-none font-jua">
                             <!-- 머리: ㅇ (목구멍) -->
-                            <div id="person-part-ㅇ" data-base="ㅇ" class="person-part absolute left-1/2 -translate-x-1/2 top-1 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅇ</div>
+                            <div id="person-part-ㅇ" data-base="ㅇ" style="left: 50%; margin-left: -26px; top: 4px;" class="person-part absolute text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅇ</div>
                             <!-- 왼팔: ㄴ (혓소리) -->
-                            <div id="person-part-ㄴ" data-base="ㄴ" class="person-part absolute left-1/2 -translate-x-[68px] top-9 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄴ</div>
+                            <div id="person-part-ㄴ" data-base="ㄴ" style="left: 22px; top: 36px;" class="person-part absolute text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄴ</div>
                             <!-- 몸통: ㅁ (입술) -->
-                            <div id="person-part-ㅁ" data-base="ㅁ" class="person-part absolute left-1/2 -translate-x-1/2 top-14 text-[60px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅁ</div>
+                            <div id="person-part-ㅁ" data-base="ㅁ" style="left: 50%; margin-left: -30px; top: 56px;" class="person-part absolute text-[60px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅁ</div>
                             <!-- 오른팔: ㄱ (어금니) -->
-                            <div id="person-part-ㄱ" data-base="ㄱ" class="person-part absolute left-1/2 translate-x-[22px] top-12 text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄱ</div>
+                            <div id="person-part-ㄱ" data-base="ㄱ" style="left: 124px; top: 48px;" class="person-part absolute text-[52px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㄱ</div>
                             <!-- 다리: ㅅ (잇소리) -->
-                            <div id="person-part-ㅅ" data-base="ㅅ" class="person-part absolute left-1/2 -translate-x-1/2 top-[110px] text-[64px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅅ</div>
+                            <div id="person-part-ㅅ" data-base="ㅅ" style="left: 50%; margin-left: -32px; top: 112px;" class="person-part absolute text-[64px] leading-none transition-all duration-300 opacity-15 text-slate-400 dark:text-slate-600">ㅅ</div>
                         </div>
                         <button onclick="resetConsonantPerson()" class="btn-3d mt-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-300 dark:border-slate-500 text-slate-700 dark:text-slate-200 font-jua text-sm px-5 py-1.5 rounded-xl">
                             다시하기
@@ -1907,6 +1914,7 @@
             'ㅇ': 'ㅇ', 'ㅎ': 'ㅇ'
         };
         let revealedConsonantCounts = [1, 1, 1, 1, 1];
+        let lastRevealedGroup = -1;
         let unlockedPersonParts = new Set();
 
         function isAllConsonantsExpanded() {
@@ -1962,7 +1970,7 @@
 
         function renderConsonantCards() {
             const byChar = Object.fromEntries(BASIC_CONSONANTS.map(c => [c.char, c]));
-            const renderGroupCard = (item, isBase, gi) => {
+            const renderGroupCard = (item, isBase, gi, isNewSlide) => {
                 const speakTarget = consonantAudioMode === 'sound' ? item.sound : item.name;
                 const badgeText = consonantAudioMode === 'sound' ? item.sound : item.name;
                 const cardCls = isBase
@@ -1971,8 +1979,9 @@
                 const charCls = isBase
                     ? 'text-slate-600 dark:text-slate-200'
                     : 'text-amber-600 dark:text-amber-300';
+                const animCls = isNewSlide ? 'animate-slide-down' : '';
                 return `
-                    <button onclick="onClickConsonantCard(this, '${speakTarget}', '${item.char}', '${item.sound}', ${gi})" class="btn-3d w-full ${cardCls} border-2 rounded-2xl py-2 sm:py-3 px-1 flex flex-col items-center justify-center">
+                    <button onclick="onClickConsonantCard(this, '${speakTarget}', '${item.char}', '${item.sound}', ${gi})" class="btn-3d ${animCls} w-full ${cardCls} border-2 rounded-2xl py-2 sm:py-3 px-1 flex flex-col items-center justify-center">
                         <span class="font-jua text-3xl sm:text-4xl leading-none ${charCls}">${item.char}</span>
                         <span class="mt-1 text-[11px] sm:text-xs font-extrabold text-slate-700 dark:text-slate-200 bg-white/90 dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-600 leading-tight">
                             ${badgeText}
@@ -1990,10 +1999,11 @@
                         <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
                             ${g.title}
                         </span>
-                        ${visibleChars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0, gi)).join('')}
+                        ${visibleChars.map((ch, ci) => renderGroupCard(byChar[ch], ci === 0, gi, lastRevealedGroup === gi && ci === visibleCount - 1)).join('')}
                     </div>
                 `;
             }).join('');
+            lastRevealedGroup = -1;
 
             const renderDoubleCard = (item) => {
                 const speakTarget = consonantAudioMode === 'sound' ? item.sound : item.name;
@@ -2031,6 +2041,7 @@
             saveProgress();
             if (gi !== undefined && gi !== null && revealedConsonantCounts[gi] < CONSONANT_GROUPS[gi].chars.length) {
                 revealedConsonantCounts[gi] += 1;
+                lastRevealedGroup = gi;
                 renderConsonantCards();
             }
         }
