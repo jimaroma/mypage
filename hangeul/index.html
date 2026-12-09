@@ -1997,14 +1997,15 @@
                 const borderCol = gi < CONSONANT_GROUPS.length - 1 ? 'border-r border-dashed border-orange-200 dark:border-slate-600' : '';
                 const step = revealedSteps[gi] || 0;
                 const nextIdx = step + 1;
-                const nextChar = step === 0 ? g.chars[1] : (nextIdx < g.chars.length ? g.chars[nextIdx] : null);
-                const nextSlotHtml = nextChar
-                    ? renderGroupCard(byChar[nextChar], false, gi, false)
-                    : `<div class="w-full h-[64px] sm:h-[78px] rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700/60 flex items-center justify-center text-[11px] font-bold text-slate-300 dark:text-slate-600">완료</div>`;
-                const revealedHtml = step >= 1
-                    ? g.chars.slice(0, step + 1).map((ch, ci) => {
-                        const isSlide = lastRevealedGroup === gi && ((step === 1 && ci === 1) || (step > 1 && ci === step));
-                        return renderGroupCard(byChar[ch], ci === 0, gi, isSlide);
+                const isComplete = nextIdx >= g.chars.length;
+                // 1행: 모두 꺼냈으면 회색 뿌리 기본자(g.chars[0]), 아직 남았으면 다음 파생 자음(g.chars[nextIdx])
+                const topChar = isComplete ? g.chars[0] : g.chars[nextIdx];
+                const topCardHtml = renderGroupCard(byChar[topChar], isComplete, gi, false);
+                // 2행~: 지금까지 내려보낸 파생 자음들(g.chars[1..step])
+                const droppedHtml = step >= 1
+                    ? g.chars.slice(1, step + 1).map((ch, idx) => {
+                        const isSlide = lastRevealedGroup === gi && idx === step - 1;
+                        return renderGroupCard(byChar[ch], false, gi, isSlide);
                     }).join('')
                     : '';
                 return `
@@ -2012,8 +2013,8 @@
                         <span class="w-full text-center bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200 font-jua text-xs sm:text-sm py-1 px-1 rounded-xl border border-emerald-200 dark:border-emerald-700/60 truncate">
                             ${g.title}
                         </span>
-                        ${nextSlotHtml}
-                        ${revealedHtml ? `<div class="w-full border-t border-dashed border-orange-200 dark:border-slate-600/80 my-0.5"></div>${revealedHtml}` : ''}
+                        ${topCardHtml}
+                        ${droppedHtml}
                     </div>
                 `;
             }).join('');
