@@ -624,7 +624,7 @@
     deadline: 0,
     solveStart: 0,
     shownSec: 6,
-    raf: 0,
+    timer: 0,
     resultSec: 0,
     pausedForModal: false
   };
@@ -871,7 +871,7 @@
   }
 
   function resetRound() {
-    cancelAnimationFrame(S.raf);
+    clearInterval(S.timer);
     S.phase = 'ready';
     S.layout = deal(S.n);
     S.target = 1;
@@ -887,7 +887,7 @@
 
   function startRound() {
     initAudio();
-    cancelAnimationFrame(S.raf);
+    clearInterval(S.timer);
     S.layout = deal(S.n);
     S.target = 1;
     S.revealed = [];
@@ -904,11 +904,11 @@
     updateBadge();
     updateAction();
     soundStart();
-    S.raf = requestAnimationFrame(loop);
+    S.timer = setInterval(loop, 100);
   }
 
   function loop() {
-    if (S.phase !== 'memorize') return;
+    if (S.phase !== 'memorize') { clearInterval(S.timer); return; }
     var left = S.deadline - performance.now();
     var sec = Math.max(0, Math.ceil(left / 1000));
     if (sec !== S.shownSec) {
@@ -921,13 +921,11 @@
     }
     if (left <= 0) {
       beginSolve();
-      return;
     }
-    S.raf = requestAnimationFrame(loop);
   }
 
   function beginSolve() {
-    cancelAnimationFrame(S.raf);
+    clearInterval(S.timer);
     S.phase = 'solve';
     S.solveStart = performance.now();
     paint();
@@ -958,7 +956,7 @@
     /* 오답 */
     S.wrongIdx = i;
     S.phase = 'fail';
-    cancelAnimationFrame(S.raf);
+    clearInterval(S.timer);
     soundWrong();
     if (navigator.vibrate) { try { navigator.vibrate([90, 45, 90]); } catch (e) {} }
     paint();
@@ -1086,10 +1084,12 @@
   syncSegments();
   resetRound();
 
-  // 화면 회전·키보드 대응: 풀이 중에는 그대로 유지
+  // 화면 회전·백그라운드 복귀 시 남은 시간 즉시 갱신
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) loop();
+  });
   window.addEventListener('orientationchange', function () {
-    if (S.phase === 'memorize') updateBadge();
-    else updateBadge();
+    updateBadge();
   });
 })();
 </script>
