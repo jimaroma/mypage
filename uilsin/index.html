@@ -227,6 +227,25 @@
     </div>
   </div>
 
+  <!-- 라운드 제외 구간 선택 모달 -->
+  <div id="roundRangeModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="roundRangeTitle" class="text-sm font-black text-slate-900">⏱️ 제외 라운드 선택</h3>
+        <button type="button" onclick="closeRoundRangeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5 text-center">
+        <div id="roundRangePreview" class="text-lg font-black text-amber-900 tracking-wide">전체 참여</div>
+        <div id="roundRangeHint" class="text-[11px] font-bold text-amber-700 mt-0.5">1개 누르면 해당 R만, 2개 누르면 구간 선택</div>
+      </div>
+      <div id="roundRangeButtons" class="grid grid-cols-3 gap-2"></div>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="clearRoundRangeModal()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">해제 (전체참여)</button>
+        <button type="button" onclick="confirmRoundRangeModal()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow">완료</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
@@ -433,7 +452,7 @@
     function formatAbsentRange(m) {
       const { from, to } = normalizeAbsentRange(m?.absentFromRound, m?.absentToRound);
       if (from === 0) return '';
-      return from === to ? `${from}R` : `${from}R-${to}R`;
+      return `${from}R-${to}R`;
     }
 
     function loadLocalState() {
@@ -2383,6 +2402,105 @@
       render();
     }
 
+    let __roundRangeCtx = { idx: -1, picks: [] };
+
+    function openRoundRangeModal(idx) {
+      const m = state.members[idx];
+      if (!m || !m.name) return;
+      const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+      const picks = rng.from >= 1 ? (rng.from === rng.to ? [rng.from] : [rng.from, rng.to]) : [];
+      __roundRangeCtx = { idx, picks };
+      const titleEl = document.getElementById('roundRangeTitle');
+      if (titleEl) titleEl.textContent = `⏱️ ${m.name} · 제외 라운드`;
+      renderRoundRangeModalBody();
+      document.getElementById('roundRangeModal')?.classList.remove('hidden');
+    }
+
+    function closeRoundRangeModal() {
+      document.getElementById('roundRangeModal')?.classList.add('hidden');
+    }
+
+    function pickRoundInModal(r) {
+      const cur = __roundRangeCtx.picks || [];
+      if (cur.length === 0 || cur.length >= 2) {
+        __roundRangeCtx.picks = [r];
+      } else {
+        __roundRangeCtx.picks = [cur[0], r];
+      }
+      renderRoundRangeModalBody();
+    }
+
+    function renderRoundRangeModalBody() {
+      const previewEl = document.getElementById('roundRangePreview');
+      const hintEl = document.getElementById('roundRangeHint');
+      const btnsEl = document.getElementById('roundRangeButtons');
+      const picks = __roundRangeCtx.picks || [];
+      let from = 0, to = 0;
+      if (picks.length === 1) {
+        from = picks[0];
+        to = picks[0];
+      } else if (picks.length >= 2) {
+        from = Math.min(picks[0], picks[1]);
+        to = Math.max(picks[0], picks[1]);
+      }
+      if (previewEl) {
+        previewEl.textContent = from >= 1 ? `${from}R - ${to}R` : '전체 참여 (제외 없음)';
+      }
+      if (hintEl) {
+        if (from === 0) hintEl.textContent = '1개 누르면 해당 R만, 2개 누르면 구간 선택';
+        else if (picks.length === 1) hintEl.textContent = `${from}R만 제외 (한 번 더 누르면 구간 지정)`;
+        else hintEl.textContent = `${from}R ~ ${to}R 배정 제외`;
+      }
+      if (btnsEl) {
+        btnsEl.innerHTML = [1, 2, 3, 4, 5, 6].map(r => {
+          const isSelected = from >= 1 && r >= from && r <= to;
+          const isEdge = from >= 1 && (r === from || r === to);
+          return `
+            <button type="button" onclick="pickRoundInModal(${r})" class="py-3 rounded-xl font-black text-sm border-2 transition active:scale-95 ${
+              isEdge
+                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
+                : isSelected
+                ? 'bg-amber-100 text-amber-900 border-amber-300'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">${r}R</button>
+          `;
+        }).join('');
+      }
+    }
+
+    function clearRoundRangeModal() {
+      const m = state.members[__roundRangeCtx.idx];
+      if (m) {
+        m.absentFromRound = 0;
+        m.absentToRound = 0;
+        saveLocalState();
+        render();
+        showToast(`✅ ${m.name} 회원: 제외 라운드 해제됨`);
+      }
+      closeRoundRangeModal();
+    }
+
+    function confirmRoundRangeModal() {
+      const m = state.members[__roundRangeCtx.idx];
+      const picks = __roundRangeCtx.picks || [];
+      if (m) {
+        if (picks.length === 0) {
+          m.absentFromRound = 0;
+          m.absentToRound = 0;
+        } else {
+          const from = picks.length === 1 ? picks[0] : Math.min(picks[0], picks[1]);
+          const to = picks.length === 1 ? picks[0] : Math.max(picks[0], picks[1]);
+          m.absentFromRound = from;
+          m.absentToRound = to;
+          m.present = true;
+          showToast(`⏱️ ${m.name} 회원: ${from}R - ${to}R 배정 제외 설정됨`);
+        }
+        saveLocalState();
+        render();
+      }
+      closeRoundRangeModal();
+    }
+
     function setMemberAbsentRange(idx, part, val) {
       const m = state.members[idx];
       if (!m || !m.name) return;
@@ -2486,25 +2604,13 @@
                       <span class="text-[10px] font-black w-3 shrink-0 ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
                       <span class="text-[10.5px] font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
                     </button>
-                    <div class="flex items-center gap-px shrink-0">
-                      <select onchange="setMemberAbsentRange(${idx}, 'from', this.value)" title="제외 시작 라운드" class="appearance-none text-center w-[22px] text-[9px] font-black rounded px-0 py-0.5 border ${
-                        hasPartial
-                          ? 'bg-amber-400 text-slate-950 border-amber-500'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
-                      }">
-                        <option value="0" ${rng.from === 0 ? 'selected' : ''}>-</option>
-                        ${[1,2,3,4,5,6].map(r => `<option value="${r}" ${rng.from === r ? 'selected' : ''}>${r}R</option>`).join('')}
-                      </select>
-                      <span class="text-[9px] font-black text-slate-400">-</span>
-                      <select onchange="setMemberAbsentRange(${idx}, 'to', this.value)" title="제외 끝 라운드" class="appearance-none text-center w-[22px] text-[9px] font-black rounded px-0 py-0.5 border ${
-                        hasPartial
-                          ? 'bg-amber-400 text-slate-950 border-amber-500'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
-                      }">
-                        <option value="0" ${rng.to === 0 ? 'selected' : ''}>-</option>
-                        ${[1,2,3,4,5,6].map(r => `<option value="${r}" ${rng.to === r ? 'selected' : ''}>${r}R</option>`).join('')}
-                      </select>
-                    </div>
+                    <button type="button" onclick="openRoundRangeModal(${idx})" title="제외 라운드 구간 선택" class="shrink-0 text-[9.5px] font-black rounded-md px-1.5 py-0.5 border transition active:scale-95 ${
+                      hasPartial
+                        ? 'bg-amber-400 text-slate-950 border-amber-500'
+                        : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                    }">
+                      ${hasPartial ? formatAbsentRange(m) : '-'}
+                    </button>
                   </div>
                 `;
               }).join('')}
