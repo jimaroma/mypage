@@ -2128,11 +2128,11 @@
         };
 
         let vcGroup = 'vertical';
-        let vcSelectedPos = 'right1'; // 기본 선택: ㅏ (아기)
+        let vcSelectedPos = null; // 디폴트: 아무것도 선택되지 않은 상태
 
         function setVowelCombineGroup(group) {
             vcGroup = group;
-            vcSelectedPos = group === 'vertical' ? 'right1' : 'top1';
+            vcSelectedPos = null;
             const btnV = document.getElementById('btn-vc-vertical');
             const btnH = document.getElementById('btn-vc-horizontal');
             if (btnV && btnH) {
@@ -2153,8 +2153,9 @@
         }
 
         function getCurrentCombineItem() {
+            if (!vcSelectedPos) return null;
             const list = VOWEL_COMBINE_ITEMS[vcGroup] || [];
-            return list.find(x => x.pos === vcSelectedPos) || list[0];
+            return list.find(x => x.pos === vcSelectedPos) || null;
         }
 
         function selectCheonjiinVowel(pos) {
@@ -2170,6 +2171,10 @@
 
         function stepCheonjiinVowel(delta) {
             const list = VOWEL_COMBINE_ITEMS[vcGroup];
+            if (!vcSelectedPos) {
+                selectCheonjiinVowel(delta >= 0 ? list[0].pos : list[list.length - 1].pos);
+                return;
+            }
             const idx = list.findIndex(x => x.pos === vcSelectedPos);
             const nextIdx = (idx + delta + list.length) % list.length;
             selectCheonjiinVowel(list[nextIdx].pos);
@@ -2261,6 +2266,13 @@
                         </div>
                         <div class="text-6xl sm:text-7xl py-1 leading-none">${item.emoji}</div>
                     </button>
+                `;
+            } else {
+                wordCard.innerHTML = `
+                    <div class="py-6 flex flex-col items-center justify-center gap-1.5 text-slate-400 dark:text-slate-400">
+                        <span class="text-3xl">👆</span>
+                        <span class="font-jua text-base sm:text-lg text-sky-600 dark:text-sky-300">위 그림의 ●(하늘)을 터치해 주세요!</span>
+                    </div>
                 `;
             }
         }
