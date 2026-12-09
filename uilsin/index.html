@@ -493,6 +493,8 @@
         .filter(m => m.name);
 
       const playersPerTable = state.matchType === 'doubles' ? 4 : 2;
+      const totalPresentCount = allRankedMembers.filter(m => m.present).length;
+      const isPartialAbsentMember = (m) => normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1;
       const waitCountMap = {};
       const partnerCount = {};
       const opponentCount = {};
@@ -686,8 +688,13 @@
         }
 
         const neededPlayers = effectiveTables * playersPerTable;
-        // 대기/심판 횟수가 많은 회원 우선 투입, 동일 횟수 내에서는 무작위 선정
+        // 출석 인원 20명 이상일 때는 지각·조퇴(제외 구간 설정) 회원을 최우선 투입해 심판/대기 배정 방지
+        // 이후 대기/심판 횟수가 많은 회원 우선 투입, 동일 횟수 내에서는 무작위 선정
         const sortedByWait = [...activeMembers].sort((a, b) => {
+          if (totalPresentCount >= 20) {
+            const pDiff = (isPartialAbsentMember(b) ? 1 : 0) - (isPartialAbsentMember(a) ? 1 : 0);
+            if (pDiff !== 0) return pDiff;
+          }
           const wDiff = (waitCountMap[b.id] || 0) - (waitCountMap[a.id] || 0);
           if (wDiff !== 0) return wDiff;
           return Math.random() - 0.5;
