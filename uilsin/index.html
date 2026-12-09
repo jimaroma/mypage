@@ -176,6 +176,22 @@
     </div>
   </div>
 
+  <!-- 결석예정 칸에 이미 이름이 있을 때 삭제/취소 확인 모달 -->
+  <div id="absentClearModal" class="fixed inset-0 z-[119] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this){ closeAbsentClearModal(); }">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <h3 class="text-sm font-black text-slate-900">🗑️ 이 칸을 비울까요?</h3>
+      <div class="bg-rose-50 border border-rose-200 rounded-2xl px-3 py-2.5 text-center">
+        <div id="absentClearName" class="text-base font-black text-rose-800"></div>
+        <div id="absentClearWhere" class="text-[11px] font-bold text-rose-500 mt-0.5"></div>
+      </div>
+      <p class="text-[11px] font-bold text-slate-500 leading-relaxed text-center">삭제하면 바로 지워지고, 배포는 맨 아래 <b>저장 &amp; 반영</b>을 눌렀을 때 됩니다.</p>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="closeAbsentClearModal()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">취소</button>
+        <button type="button" onclick="confirmAbsentClear()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow">🗑️ 삭제</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 순위조정 접근 비밀번호 모달 -->
   <div id="ranksPinModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-start justify-center pt-12 p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
@@ -201,7 +217,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.2-stable';
+    const APP_VERSION = 'v2.4.3-stable';
     const MAX_MEMBERS = 33;
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -265,14 +281,6 @@
       { id: 25, name: '허*영', alias: '허', grade: '7부', present: true },
       { id: 26, name: '안*자', alias: '안', grade: '7부', present: true }
     ];
-
-    
-    function maskName(name) {
-      const s = String(name || '').trim();
-      if (!s || s.includes('*') || s.length <= 1) return s;
-      if (s.length === 2) return s[0] + '*';
-      return s[0] + '*'.repeat(s.length - 2) + s[s.length - 1];
-    }
 
     const CANONICAL_ALIAS_MAP = Object.fromEntries(
       INITIAL_MEMBERS.map(m => [m.name, m.alias])
@@ -1899,7 +1907,7 @@
           } border rounded-xl px-2 py-2 flex items-center justify-between gap-1 text-left">
             <div class="flex items-center gap-1 min-w-0">
               <span class="text-[10px] font-black text-blue-700 w-4 shrink-0">${idx + 1}</span>
-              <span class="text-xs font-black text-slate-900 truncate">${escapeHtml(maskName(m.name))}</span>
+              <span class="text-xs font-black text-slate-900 truncate">${escapeHtml(m.name)}</span>
             </div>
             ${isPicked ? `<span class="text-[9px] font-black px-1 rounded bg-amber-500 text-white shrink-0">당번${pairIdx + 1}</span>` : ''}
           </button>
@@ -2015,6 +2023,186 @@
       syncToCloud(true);
     }
 
+    // --- 결석예정 칸: 탭(삭제 확인) / 드래그&드롭(자리 이동·교환) ---
+    let __absDrag = null;
+    let __absGhostEl = null;
+    let __absHoverCell = null;
+    let __absSuppressClick = false;
+    let __absClearTarget = null;
+
+    function absentCellValue(dateStr, rowIndex) {
+      return state.absentPlanData[state.absentPlanYm]?.[dateStr]?.absents?.[rowIndex] || '';
+    }
+
+    function absentShortLabel(dateStr) {
+      const parts = String(dateStr || '').split('-');
+      if (parts.length < 3) return dateStr || '';
+      const y = Number(parts[0]);
+      const m = Number(parts[1]);
+      const d = Number(parts[2]);
+      const dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+      return `${m}월 ${d}일(${dow})`;
+    }
+
+    function handleAbsentCellClick(dateStr, rowIndex) {
+      if (__absSuppressClick) {
+        __absSuppressClick = false;
+        return;
+      }
+      const name = absentCellValue(dateStr, rowIndex);
+      if (name) {
+        openAbsentClearModal(dateStr, rowIndex, name);
+      } else {
+        openMemberPicker(state.absentPlanYm, dateStr, 'absent', rowIndex);
+      }
+    }
+
+    function openAbsentClearModal(dateStr, rowIndex, name) {
+      __absClearTarget = { dateStr, rowIndex };
+      const nameEl = document.getElementById('absentClearName');
+      const whereEl = document.getElementById('absentClearWhere');
+      if (nameEl) nameEl.textContent = name;
+      if (whereEl) whereEl.textContent = `${absentShortLabel(dateStr)} ${rowIndex + 1}번 칸`;
+      document.getElementById('absentClearModal')?.classList.remove('hidden');
+    }
+
+    function closeAbsentClearModal() {
+      document.getElementById('absentClearModal')?.classList.add('hidden');
+      __absClearTarget = null;
+    }
+
+    function confirmAbsentClear() {
+      if (!__absClearTarget) return;
+      const { dateStr, rowIndex } = __absClearTarget;
+      const ym = state.absentPlanYm;
+      ensureMonthData(ym);
+      if (state.absentPlanData[ym]?.[dateStr]?.absents) {
+        state.absentPlanData[ym][dateStr].absents[rowIndex] = '';
+      }
+      saveLocalState();
+      closeAbsentClearModal();
+      render();
+      showToast('🗑️ 칸을 비웠습니다. 저장 & 반영을 눌러 주세요.');
+    }
+
+    function handleAbsentPointerDown(e, dateStr, rowIndex) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const name = absentCellValue(dateStr, rowIndex);
+      if (!name) return;
+      __absSuppressClick = false;
+      __absDrag = {
+        pointerId: e.pointerId,
+        name,
+        fromDate: dateStr,
+        fromRow: rowIndex,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false
+      };
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+
+    function handleAbsentPointerMove(e) {
+      const drag = __absDrag;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      if (!drag.moved) {
+        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 8) return;
+        drag.moved = true;
+        document.body.classList.add('select-none');
+      }
+      e.preventDefault();
+      moveAbsentGhost(e.clientX, e.clientY, drag.name);
+      highlightAbsentTarget(e.clientX, e.clientY);
+      autoScrollAbsentPlan(e.clientX);
+    }
+
+    function handleAbsentPointerUp(e) {
+      const drag = __absDrag;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      __absDrag = null;
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+      document.body.classList.remove('select-none');
+      if (!drag.moved) return; // 그냥 탭이면 click 이 처리
+      __absSuppressClick = true;
+      const cell = absentCellAt(e.clientX, e.clientY);
+      hideAbsentGhost();
+      if (cell) {
+        moveAbsentName(drag.fromDate, drag.fromRow, cell.getAttribute('data-abs-date'), Number(cell.getAttribute('data-abs-row')));
+      }
+      setTimeout(() => { __absSuppressClick = false; }, 500);
+    }
+
+    function handleAbsentPointerCancel(e) {
+      if (__absDrag && __absDrag.pointerId === e.pointerId) __absDrag = null;
+      document.body.classList.remove('select-none');
+      hideAbsentGhost();
+    }
+
+    function moveAbsentGhost(x, y, name) {
+      if (!__absGhostEl) {
+        __absGhostEl = document.createElement('div');
+        __absGhostEl.className = 'fixed z-[200] pointer-events-none px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-black shadow-2xl opacity-95';
+        document.body.appendChild(__absGhostEl);
+      }
+      __absGhostEl.textContent = name;
+      __absGhostEl.style.left = x + 'px';
+      __absGhostEl.style.top = y + 'px';
+      __absGhostEl.style.transform = 'translate(-50%, -130%)';
+    }
+
+    function hideAbsentGhost() {
+      if (__absGhostEl) {
+        __absGhostEl.remove();
+        __absGhostEl = null;
+      }
+      if (__absHoverCell) {
+        __absHoverCell.classList.remove('ring-2', 'ring-blue-500', 'ring-inset');
+        __absHoverCell = null;
+      }
+    }
+
+    function absentCellAt(x, y) {
+      const el = document.elementFromPoint(x, y);
+      return el ? el.closest('[data-abs-cell]') : null;
+    }
+
+    function highlightAbsentTarget(x, y) {
+      const cell = absentCellAt(x, y);
+      if (cell === __absHoverCell) return;
+      if (__absHoverCell) __absHoverCell.classList.remove('ring-2', 'ring-blue-500', 'ring-inset');
+      __absHoverCell = cell;
+      if (cell) cell.classList.add('ring-2', 'ring-blue-500', 'ring-inset');
+    }
+
+    function autoScrollAbsentPlan(x) {
+      const wrap = document.getElementById('absentPlanScroll');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const edge = 44;
+      if (x > rect.right - edge) wrap.scrollLeft += 14;
+      else if (x < rect.left + edge) wrap.scrollLeft -= 14;
+    }
+
+    function moveAbsentName(fromDate, fromRow, toDate, toRow) {
+      if (!toDate || Number.isNaN(toRow)) return;
+      if (fromDate === toDate && fromRow === toRow) return;
+      const ym = state.absentPlanYm;
+      ensureMonthData(ym);
+      const src = state.absentPlanData[ym]?.[fromDate];
+      const dst = state.absentPlanData[ym]?.[toDate];
+      if (!src || !dst) return;
+      const movedName = src.absents[fromRow] || '';
+      if (!movedName) return;
+      const targetName = dst.absents[toRow] || '';
+      src.absents[fromRow] = targetName;
+      dst.absents[toRow] = movedName;
+      saveLocalState();
+      render();
+      showToast(targetName
+        ? `↔️ ${movedName} ↔ ${targetName} 자리를 바꿨습니다 (저장 & 반영 필요)`
+        : `➡️ ${movedName} 님을 ${absentShortLabel(toDate)} ${toRow + 1}번 칸으로 옮겼습니다 (저장 & 반영 필요)`);
+    }
+
     function renderAbsentPlanScreen() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
@@ -2037,7 +2225,7 @@
             </div>
 
             <!-- 가로 스크롤 월·수·금 결석예정 표 (1~15행) -->
-            <div class="bg-white border border-slate-300 rounded-2xl overflow-x-auto shadow-xs">
+            <div id="absentPlanScroll" class="bg-white border border-slate-300 rounded-2xl overflow-x-auto shadow-xs">
               <table class="w-full border-collapse text-center text-xs">
                 <thead>
                   <tr>
@@ -2086,8 +2274,15 @@
                       ${dates.map(d => {
                         const val = state.absentPlanData[ym][d.dateStr]?.absents?.[rIdx] || '';
                         return `
-                          <td onclick="openMemberPicker('${ym}', '${d.dateStr}', 'absent', ${rIdx})" class="cursor-pointer py-1.5 px-1 border border-slate-300 font-black transition ${
-                            val ? 'bg-rose-100 text-rose-800' : 'bg-white hover:bg-slate-50'
+                          <td data-abs-cell="1" data-abs-date="${d.dateStr}" data-abs-row="${rIdx}"
+                            onclick="handleAbsentCellClick('${d.dateStr}', ${rIdx})"
+                            onpointerdown="handleAbsentPointerDown(event, '${d.dateStr}', ${rIdx})"
+                            onpointermove="handleAbsentPointerMove(event)"
+                            onpointerup="handleAbsentPointerUp(event)"
+                            onpointercancel="handleAbsentPointerCancel(event)"
+                            oncontextmenu="event.preventDefault()"
+                            class="cursor-pointer py-1.5 px-1 border border-slate-300 font-black transition select-none ${
+                            val ? 'bg-rose-100 text-rose-800 touch-none' : 'bg-white hover:bg-slate-50'
                           }">
                             ${escapeHtml(val)}
                           </td>
@@ -2331,7 +2526,7 @@
         if (!m.name || !m.alias) return;
         const al = m.alias.trim();
         if (!aliasMap[al]) aliasMap[al] = [];
-        aliasMap[al].push(`${maskName(m.name)}(${idx + 1}번)`);
+        aliasMap[al].push(`${m.name}(${idx + 1}번)`);
       });
 
       const dups = Object.entries(aliasMap).filter(([, list]) => list.length > 1);
