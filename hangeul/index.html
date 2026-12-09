@@ -154,6 +154,46 @@
             box-shadow: inset 0 -10px 20px rgba(0, 0, 0, 0.28);
         }
 
+        /* 👄 발음 기관 · 혀 위치 그림 */
+        .organ-highlight {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .organ-highlight.active {
+            opacity: 1;
+        }
+        @keyframes organRingPulse {
+            0%, 100% { opacity: 0.45; }
+            50% { opacity: 1; }
+        }
+        .organ-highlight.active .organ-ring {
+            animation: organRingPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes organDotBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-2px); }
+        }
+        .organ-highlight.active .organ-dot {
+            animation: organDotBob 1.5s ease-in-out infinite;
+        }
+
+        /* 👄 모음 입 모양 표시 */
+        #lip-opening-group {
+            transition: transform 0.38s cubic-bezier(0.34, 1.2, 0.4, 1);
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        /* 🪪 내 이름 명찰 */
+        .name-tag-card {
+            transition: background 0.35s ease, transform 0.25s ease;
+        }
+        .name-chip-btn {
+            min-width: 44px;
+            min-height: 44px;
+        }
+
         /* 🎧 연속 듣기: 재생 중 카드 강조 및 확장 컨트롤 */
         .listen-card .listen-ctl {
             display: none;
@@ -342,6 +382,91 @@
                 </div>
             </div>
 
+            <!-- 👄 발음 기관 · 혀 위치 그림 (자음을 누르면 소리 나는 곳이 켜져요) -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border-2 border-orange-200 dark:border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full">👄 발음 기관</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">소리는 입 안 어디서 날까요?</span>
+                    </div>
+                    <span id="organ-current-badge" class="text-xs font-bold bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300 px-2.5 py-0.5 rounded-full">ㄱ · 어금니</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <!-- 입 속 단면 그림 -->
+                    <div class="w-full">
+                        <svg id="organ-diagram" viewBox="0 0 300 210" class="w-full max-w-[330px] mx-auto block" role="img" aria-label="입 속 발음 기관 단면 그림: 혀, 입술, 이, 여린입천장, 목구멍">
+                            <!-- 입 안 빈 곳 -->
+                            <path d="M258 84 C215 64,165 57,122 63 C96 67,78 80,66 95 C57 106,55 126,57 145 L62 172 C92 180,152 176,192 163 C224 152,244 132,254 112 Z" class="fill-orange-50 dark:fill-slate-700" stroke="#FDBA74" stroke-width="2.5"></path>
+                            <!-- 여린입천장(물렁입천장) -->
+                            <path d="M126 63 C104 68,84 80,71 96 L80 103 C92 89,110 79,129 73 Z" fill="#FCA5A5"></path>
+                            <ellipse cx="76" cy="107" rx="5" ry="8" fill="#FCA5A5"></ellipse>
+                            <!-- 센입천장(딱딱한 입천장) -->
+                            <path d="M132 63 C170 56,208 63,232 76 L228 85 C206 73,172 67,134 73 Z" fill="#FCD34D"></path>
+                            <!-- 혀 -->
+                            <path d="M110 160 C102 136,118 114,146 107 C175 100,202 108,219 121 C226 127,222 138,207 142 C184 149,140 160,110 160 Z" fill="#F9A8D4" stroke="#EC4899" stroke-width="1.5"></path>
+                            <!-- 이(윗니 / 아랫니) -->
+                            <path d="M216 74 h38 v12 h-38 z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"></path>
+                            <path d="M218 116 h34 v12 h-34 z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"></path>
+                            <!-- 입술 -->
+                            <ellipse cx="262" cy="86" rx="10" ry="9" fill="#FB7185"></ellipse>
+                            <ellipse cx="260" cy="110" rx="11" ry="10" fill="#F43F5E"></ellipse>
+                            <!-- 목구멍 -->
+                            <ellipse cx="72" cy="150" rx="18" ry="22" fill="#93C5FD" opacity="0.85"></ellipse>
+
+                            <!-- 안내 글자 -->
+                            <text x="152" y="133" text-anchor="middle" font-size="12" font-weight="700" fill="#9D174D">혀</text>
+                            <text x="72" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1E3A8A">목구멍</text>
+
+                            <!-- 발음 위치 하이라이트 -->
+                            <g id="organ-g0" class="organ-highlight active">
+                                <circle cx="104" cy="104" r="27" fill="#F97316" fill-opacity="0.28"></circle>
+                                <circle class="organ-ring" cx="104" cy="104" r="27" fill="none" stroke="#EA580C" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+                                <circle class="organ-dot" cx="104" cy="104" r="5" fill="#EA580C"></circle>
+                            </g>
+                            <g id="organ-g1" class="organ-highlight">
+                                <circle cx="207" cy="103" r="22" fill="#10B981" fill-opacity="0.28"></circle>
+                                <circle class="organ-ring" cx="207" cy="103" r="22" fill="none" stroke="#059669" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+                                <circle class="organ-dot" cx="207" cy="103" r="5" fill="#059669"></circle>
+                            </g>
+                            <g id="organ-g2" class="organ-highlight">
+                                <circle cx="261" cy="98" r="21" fill="#F43F5E" fill-opacity="0.28"></circle>
+                                <circle class="organ-ring" cx="261" cy="98" r="21" fill="none" stroke="#E11D48" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+                                <circle class="organ-dot" cx="261" cy="98" r="5" fill="#E11D48"></circle>
+                            </g>
+                            <g id="organ-g3" class="organ-highlight">
+                                <circle cx="230" cy="96" r="18" fill="#0EA5E9" fill-opacity="0.3"></circle>
+                                <circle class="organ-ring" cx="230" cy="96" r="18" fill="none" stroke="#0284C7" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+                                <circle class="organ-dot" cx="230" cy="96" r="5" fill="#0284C7"></circle>
+                            </g>
+                            <g id="organ-g4" class="organ-highlight">
+                                <circle cx="72" cy="150" r="21" fill="#7C3AED" fill-opacity="0.3"></circle>
+                                <circle class="organ-ring" cx="72" cy="150" r="21" fill="none" stroke="#6D28D9" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+                                <circle class="organ-dot" cx="72" cy="150" r="5" fill="#6D28D9"></circle>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- 설명 패널 -->
+                    <div class="space-y-2.5 w-full">
+                        <div id="organ-legend-row" class="flex flex-wrap gap-1.5">
+                            <!-- JS 렌더링 -->
+                        </div>
+                        <div class="rounded-2xl bg-orange-50 dark:bg-slate-700/60 border border-orange-200 dark:border-slate-600 p-3.5">
+                            <p id="organ-title" class="font-jua text-lg sm:text-xl text-orange-700 dark:text-orange-300">ㄱ · 어금니</p>
+                            <p id="organ-desc" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mt-1.5">혀뿌리를 여린입천장에 붙였다 떼며 <b>그, 크</b> 소리를 내요.</p>
+                            <div class="flex items-center gap-1.5 mt-2.5">
+                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">이 소리 글자</span>
+                                <div id="organ-chars" class="flex gap-1"></div>
+                            </div>
+                        </div>
+                        <p class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded-xl py-2 px-3 leading-relaxed">
+                            자음 카드를 누르면 그 소리가 나는 자리가 그림에서 켜져요.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <!-- 복합자음(쌍자음) 5개 -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm border-2 border-orange-200/80 dark:border-slate-700">
                 <div class="flex items-center gap-2 mb-4">
@@ -426,6 +551,50 @@
                 </div>
             </div>
 
+            <!-- 👄 모음 입 모양 표시 -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border-2 border-sky-200 dark:border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-sky-500 text-white text-xs font-bold px-3 py-1 rounded-full">👄 입 모양</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">모음마다 입 모양이 달라요</span>
+                    </div>
+                    <span id="lip-current-badge" class="text-xs font-bold bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 px-2.5 py-0.5 rounded-full">아 · 크게 벌림</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                    <!-- 정면 입 모양 그림 -->
+                    <div class="w-full">
+                        <svg id="lip-diagram" viewBox="0 0 200 140" class="w-full max-w-[260px] mx-auto block" role="img" aria-label="모음 발음 시 입 모양 그림">
+                            <!-- 윗입술 -->
+                            <path d="M36 68 Q60 40 100 50 Q140 40 164 68 Q132 60 100 62 Q68 60 36 68 Z" fill="#FB7185"></path>
+                            <!-- 아랫입술 -->
+                            <path d="M40 74 Q100 92 160 74 Q150 110 100 112 Q50 110 40 74 Z" fill="#F43F5E"></path>
+                            <!-- 입 안쪽(모음에 따라 크기가 바뀜) -->
+                            <g id="lip-opening-group">
+                                <ellipse cx="100" cy="74" rx="36" ry="16" fill="#4C0519"></ellipse>
+                                <rect x="66" y="57" width="68" height="9" rx="4" fill="#FFFFFF" opacity="0.95"></rect>
+                                <ellipse cx="100" cy="82" rx="20" ry="8" fill="#FB7185" opacity="0.75"></ellipse>
+                            </g>
+                        </svg>
+                        <p class="text-center text-[11px] font-bold text-slate-400 dark:text-slate-500 mt-1">정면에서 본 입 모양</p>
+                    </div>
+
+                    <!-- 설명 + 빠른 선택 -->
+                    <div class="space-y-2.5 w-full">
+                        <div class="rounded-2xl bg-sky-50 dark:bg-slate-700/60 border border-sky-200 dark:border-slate-600 p-3.5">
+                            <p id="lip-shape-name" class="font-jua text-xl sm:text-2xl text-sky-700 dark:text-sky-300">'아' · 크게 벌림</p>
+                            <p id="lip-shape-desc" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mt-1">입을 크게 벌리고 혀를 뒤쪽 아래에 두어요.</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">입 모양 미리 보기</p>
+                            <div id="lip-demo-row" class="flex flex-wrap gap-1.5">
+                                <!-- JS 렌더링 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- 기본모음 10개 (5열 그리드) -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-sm border-2 border-sky-100 dark:border-slate-700">
                 <div class="flex items-center gap-2 mb-4">
@@ -467,25 +636,40 @@
                 </div>
             </div>
 
-            <!-- 받침 넣기 토글 및 대표 받침 7종 선택 바 -->
+            <!-- 🧱 받침(종성) 블록 조립 -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm border-2 border-amber-200 dark:border-slate-700">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="text-xs sm:text-sm font-bold text-amber-700 dark:text-amber-300">
-                            <i class="fa-solid fa-layer-group"></i> 3단계(선택): 받침 넣기 확장
+                            <i class="fa-solid fa-layer-group"></i> 3단계: 받침(종성) 블록 조립
                         </span>
-                        <span id="selected-batchim-badge" class="hidden text-xs font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 px-2.5 py-0.5 rounded-full">
+                        <span id="selected-batchim-badge" class="text-xs font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 px-2.5 py-0.5 rounded-full">
                             받침: 없음
                         </span>
                     </div>
-                    <button id="btn-toggle-batchim" onclick="toggleBatchimMode()" class="btn-3d bg-amber-100 hover:bg-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-amber-900 dark:text-amber-300 font-jua text-sm px-4 py-1.5 rounded-full border border-amber-300 dark:border-slate-500">
-                        받침 넣기: OFF
+                    <button id="btn-toggle-batchim" onclick="toggleBatchimMode()" class="btn-3d bg-amber-400 text-slate-950 font-jua text-sm px-4 py-1.5 rounded-full border-2 border-amber-600">
+                        받침 넣기: ON
                     </button>
                 </div>
-                <!-- 대표 받침 선택 바 (토글 ON 시 노출) -->
-                <div id="batchim-selector-row" class="hidden grid grid-cols-4 sm:grid-cols-8 gap-2 mt-3 pt-3 border-t border-amber-100 dark:border-slate-700">
+
+                <!-- 조립 공식 미리보기 -->
+                <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-amber-50/80 dark:bg-slate-900/50 border border-amber-100 dark:border-slate-700 py-2 px-2">
+                    <span id="bq-cho" class="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/50 text-orange-600 dark:text-orange-300 flex items-center justify-center font-jua text-2xl">ㄱ</span>
+                    <span class="text-amber-500 font-bold">+</span>
+                    <span id="bq-jung" class="w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-300 flex items-center justify-center font-jua text-2xl">ㅏ</span>
+                    <span id="bq-plus-jong" class="hidden text-amber-500 font-bold">+</span>
+                    <span id="bq-jong" class="hidden w-10 h-10 rounded-xl bg-amber-200 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 flex items-center justify-center font-jua text-2xl">ㅇ</span>
+                    <span class="text-amber-500 font-bold">=</span>
+                    <span id="bq-result" class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-jua text-3xl border-2 border-emerald-300 dark:border-emerald-700">가</span>
+                </div>
+
+                <!-- 대표 받침 블록 선택 바 -->
+                <div id="batchim-selector-row" class="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-3">
                     <!-- JS 렌더링 -->
                 </div>
+                <p class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-700/60 rounded-xl py-1.5 px-3 mt-2 text-center">
+                    받침 블록을 누르면 완성 글자와 쓰기 카드가 바로 바뀌어요. <b>없음</b>을 고르면 받침 없는 글자가 돼요.
+                </p>
             </div>
 
             <!-- 중단: 좌측 세로 모음 배열(21개) + 우측 중앙 완성 글자/쓰기/낱말/동작동사 카드 -->
@@ -657,8 +841,8 @@
         ================================================================== -->
         <section id="section-game" class="space-y-5 hidden">
 
-            <!-- 상단 4대 모드 전환 바: 🎯 낱말 게임 · 🪟 커튼 암기 · 🎧 연속 듣기 · 🎙️ 자유 말하기 -->
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- 상단 6개 모드 전환 바: 🎯 낱말 게임 · 🪟 커튼 암기 · 🎧 연속 듣기 · 🎙️ 자유 말하기 · 🎧 귀 훈련 · 🪪 내 명찰 -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-3 sm:grid-cols-6 gap-2">
                 <button id="btn-gt-quiz" onclick="switchGameTabMode('quiz')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-rose-500 text-white border-white">
                     <span>🎯 낱말 게임</span>
                 </button>
@@ -670,6 +854,12 @@
                 </button>
                 <button id="btn-gt-free" onclick="switchGameTabMode('free')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-purple-300 dark:border-slate-600">
                     <span>🎙️ 자유 말하기</span>
+                </button>
+                <button id="btn-gt-ear" onclick="switchGameTabMode('ear')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-cyan-300 dark:border-slate-600">
+                    <span>🎧 귀 훈련</span>
+                </button>
+                <button id="btn-gt-name" onclick="switchGameTabMode('name')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-pink-50 hover:bg-pink-100 text-pink-700 border-pink-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-pink-300 dark:border-slate-600">
+                    <span>🪪 내 명찰</span>
                 </button>
             </div>
 
@@ -1067,6 +1257,155 @@
                     <div id="free-speech-history-wrap" class="hidden pt-2 border-t border-slate-100 dark:border-slate-700 space-y-2">
                         <p class="text-xs font-bold text-slate-500 dark:text-slate-400">방금 말한 글자 (누르면 다시 읽어 줘요)</p>
                         <div id="free-speech-history" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 4-F. 🎧 헷갈리는 소리 귀 훈련 퀴즈
+            ============================================================== -->
+            <div id="subview-ear" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border-2 border-cyan-200 dark:border-cyan-500/40 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="bg-cyan-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full shrink-0">🎧 귀 훈련</span>
+                            <h3 class="font-jua text-lg sm:text-xl text-cyan-700 dark:text-cyan-300 leading-tight">헷갈리는 소리를 귀로 구별해요!</h3>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400">점수</div>
+                            <div class="font-jua text-xl text-cyan-600 dark:text-cyan-300"><span id="ear-score">0</span>점</div>
+                        </div>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        소리를 잘 듣고 똑같은 글자를 골라 보세요. 한 라운드에 <b>10문제</b>예요.
+                    </p>
+                    <div id="ear-set-chips" class="flex gap-2 overflow-x-auto pb-1">
+                        <!-- JS 렌더링 -->
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-md border-2 border-cyan-200 dark:border-slate-700 flex flex-col items-center gap-3">
+                    <div class="w-full flex items-center justify-between text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">
+                        <span>문제 <span id="ear-question-num" class="text-cyan-600 dark:text-cyan-300 font-extrabold">1</span> / <span id="ear-question-total">10</span></span>
+                        <span>연속 <span id="ear-streak" class="text-orange-500 font-extrabold">0</span> · 최고 <span id="ear-best-streak" class="text-orange-500 font-extrabold">0</span></span>
+                    </div>
+
+                    <!-- 문제 듣기 큰 버튼 -->
+                    <button id="btn-ear-play" onclick="playEarQuestion()" class="btn-3d w-full max-w-sm bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white font-jua text-2xl py-5 rounded-3xl shadow-lg flex items-center justify-center gap-3 min-h-[76px]">
+                        <i class="fa-solid fa-volume-high text-3xl"></i>
+                        <span>🔊 문제 듣기</span>
+                    </button>
+                    <p id="ear-prompt" class="text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 text-center">버튼을 누르고 소리를 잘 들어 보세요!</p>
+
+                    <!-- 2~3지선다 큰 버튼 -->
+                    <div id="ear-choices" class="grid grid-cols-2 gap-3 w-full max-w-md">
+                        <!-- JS 렌더링 -->
+                    </div>
+
+                    <!-- 즉시 피드백 -->
+                    <div id="ear-feedback" class="hidden w-full max-w-md text-center font-jua text-lg sm:text-xl py-2.5 px-3 rounded-2xl"></div>
+
+                    <div class="flex items-center gap-2 w-full max-w-md">
+                        <button id="btn-ear-next" onclick="nextEarQuestion()" class="btn-3d flex-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-jua text-base py-3 rounded-2xl min-h-[48px]">
+                            다음 문제 ▶
+                        </button>
+                        <button onclick="resetEarRound()" class="btn-3d px-4 bg-white hover:bg-cyan-50 dark:bg-slate-700 dark:hover:bg-slate-600 border-2 border-cyan-200 dark:border-slate-600 text-cyan-700 dark:text-cyan-300 font-jua text-base py-3 rounded-2xl min-h-[48px]">
+                            처음부터
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 4-G. 🪪 내 이름 명찰 만들기 & 소리 듣기
+            ============================================================== -->
+            <div id="subview-name" class="hidden space-y-4">
+
+                <!-- 1) 명찰 미리보기 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-md border-2 border-pink-200 dark:border-pink-500/40 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="bg-pink-500 text-white text-xs font-extrabold px-2.5 py-0.5 rounded-full">🪪 내 명찰</span>
+                            <h3 class="font-jua text-lg sm:text-xl text-pink-600 dark:text-pink-300 leading-tight">내 이름 명찰을 만들어요</h3>
+                        </div>
+                        <span class="text-xs font-bold text-slate-500 dark:text-slate-400">한 번에 4글자까지</span>
+                    </div>
+
+                    <div id="name-badge-preview" class="name-tag-card relative mx-auto w-full max-w-md rounded-[28px] px-5 py-4 text-center shadow-lg border-4 border-white/80" style="background: linear-gradient(135deg,#FDE68A,#FCA5A5);">
+                        <div class="flex items-center justify-between">
+                            <span id="name-badge-icon" class="text-4xl leading-none select-none">🐣</span>
+                            <span class="text-[10px] sm:text-[11px] font-extrabold tracking-widest text-white/95 bg-black/15 px-2.5 py-0.5 rounded-full">우리 반 명찰</span>
+                        </div>
+                        <div id="name-badge-text" class="font-jua text-5xl sm:text-6xl text-white drop-shadow-md my-2 break-keep leading-tight">이름을 만들어요</div>
+                        <div class="text-[11px] font-bold text-white/90 tracking-wide">신나는 한글교실 · 한글 꿈나무</div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button onclick="speakNameBadge()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-base px-4 py-2.5 rounded-2xl flex items-center gap-1.5 min-h-[48px]">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>🔊 내 이름 들어보기</span>
+                        </button>
+                        <button onclick="removeNameSyllable()" class="btn-3d bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-jua text-base px-4 py-2.5 rounded-2xl flex items-center gap-1.5 min-h-[48px]">
+                            <i class="fa-solid fa-delete-left"></i>
+                            <span>한 글자 지우기</span>
+                        </button>
+                        <button onclick="clearNameBadge()" class="btn-3d bg-rose-50 hover:bg-rose-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-slate-600 font-jua text-base px-4 py-2.5 rounded-2xl min-h-[48px]">
+                            🧹 전체 지우기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2) 글자 블록으로 이름 만들기 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border-2 border-pink-100 dark:border-slate-700 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-pink-100 dark:bg-pink-900/40 text-pink-700 dark:text-pink-300 text-xs font-extrabold px-2.5 py-0.5 rounded-full">🧱 글자 블록</span>
+                        <span class="text-xs text-slate-500 dark:text-slate-400">초성 + 중성 + 받침을 골라 글자를 만들어요</span>
+                    </div>
+
+                    <div>
+                        <p class="text-[11px] font-bold text-orange-600 dark:text-orange-300 mb-1">1. 초성</p>
+                        <div id="name-cho-row" class="flex gap-1.5 overflow-x-auto pb-1"><!-- JS 렌더링 --></div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold text-sky-600 dark:text-sky-300 mb-1">2. 중성</p>
+                        <div id="name-jung-row" class="flex gap-1.5 overflow-x-auto pb-1"><!-- JS 렌더링 --></div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold text-amber-600 dark:text-amber-300 mb-1">3. 받침 (없어도 돼요)</p>
+                        <div id="name-jong-row" class="flex gap-1.5 overflow-x-auto pb-1"><!-- JS 렌더링 --></div>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-3 pt-1">
+                        <div class="flex items-center gap-1.5">
+                            <span id="name-syllable-preview" class="w-16 h-16 rounded-2xl bg-pink-50 dark:bg-slate-700 border-2 border-pink-200 dark:border-slate-600 flex items-center justify-center font-jua text-3xl text-slate-800 dark:text-white">가</span>
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">&larr; 만들 글자</span>
+                        </div>
+                        <button onclick="addNameSyllable()" class="btn-3d bg-pink-500 hover:bg-pink-600 text-white font-jua text-base sm:text-lg px-5 py-3 rounded-2xl flex items-center gap-1.5 min-h-[52px]">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>이름에 넣기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3) 직접 입력 · 이름 추천 · 색/그림 고르기 -->
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm border-2 border-pink-100 dark:border-slate-700 space-y-3">
+                    <div>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">직접 입력해도 돼요</p>
+                        <input id="name-input" type="text" maxlength="8" placeholder="예: 김하늘" autocomplete="off" class="w-full px-4 py-2.5 rounded-2xl bg-pink-50/70 dark:bg-slate-700 border border-pink-200 dark:border-slate-600 font-jua text-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-pink-400 min-h-[48px]">
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">이런 이름은 어때요?</p>
+                        <div id="name-preset-row" class="flex flex-wrap gap-2"><!-- JS 렌더링 --></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">명찰 색</p>
+                            <div id="name-color-row" class="flex flex-wrap gap-2"><!-- JS 렌더링 --></div>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">그림</p>
+                            <div id="name-icon-row" class="flex flex-wrap gap-1.5"><!-- JS 렌더링 --></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2101,6 +2440,7 @@
                 if (cc) cc.textContent = ch;
                 if (cs) cs.textContent = sound;
                 unlockPersonPart(ch);
+                highlightOrganByChar(ch);
             }
             speakKorean(text, consonantAudioMode === 'sound' ? 'char' : 'word');
             userProgress.conCount += 1;
@@ -2110,6 +2450,167 @@
                 lastRevealedGroup = gi;
                 renderConsonantCards();
             }
+        }
+
+        // =================================================================
+        // 7-B. 👄 발음 기관 · 혀 위치 그림 (자음 소리가 나는 자리)
+        // =================================================================
+        const ORGAN_INFO = [
+            {
+                key: '어금니',
+                title: 'ㄱ · ㅋ · ㄲ → 어금니',
+                chars: ['ㄱ', 'ㅋ', 'ㄲ'],
+                desc: "혀뿌리를 여린입천장(입천장 안쪽 물렁한 곳)에 붙였다 떼며 <b>그, 크, 끄</b> 소리를 내요. 입 안쪽 깊은 곳에서 나는 소리예요.",
+                color: 'orange'
+            },
+            {
+                key: '혓소리',
+                title: 'ㄴ · ㄷ · ㅌ · ㄹ → 혓소리',
+                chars: ['ㄴ', 'ㄷ', 'ㅌ', 'ㄹ'],
+                desc: "혀끝을 윗잇몸에 붙이거나 살짝 튕기며 <b>느, 드, 트, 르</b> 소리를 내요. 혀가 가장 많이 움직이는 소리예요.",
+                color: 'emerald'
+            },
+            {
+                key: '입술',
+                title: 'ㅁ · ㅂ · ㅍ → 입술',
+                chars: ['ㅁ', 'ㅂ', 'ㅍ'],
+                desc: "두 입술을 꼭 붙였다 떼며 <b>므, 브, 프</b> 소리를 내요. 거울을 보면 입술이 움직이는 게 보여요.",
+                color: 'rose'
+            },
+            {
+                key: '잇소리',
+                title: 'ㅅ · ㅈ · ㅊ → 잇소리',
+                chars: ['ㅅ', 'ㅈ', 'ㅊ'],
+                desc: "혀끝을 윗니 뒤에 가까이 두고 바람을 내보내며 <b>스, 즈, 츠</b> 소리를 내요. 이 사이로 바람이 새어 나가요.",
+                color: 'sky'
+            },
+            {
+                key: '목구멍',
+                title: 'ㅇ · ㅎ → 목구멍',
+                chars: ['ㅇ', 'ㅎ'],
+                desc: "목구멍을 열고 숨을 내보내며 <b>으, 흐</b> 소리를 내요. ㅇ은 목에서 소리가 울리는 소리예요.",
+                color: 'violet'
+            }
+        ];
+        const ORGAN_CHIP_CLS = {
+            orange: { on: 'bg-orange-500 text-white border-orange-600', off: 'bg-orange-50 hover:bg-orange-100 text-orange-700 border-orange-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-orange-300 dark:border-slate-600', dot: 'bg-orange-500' },
+            emerald: { on: 'bg-emerald-500 text-white border-emerald-600', off: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600', dot: 'bg-emerald-500' },
+            rose: { on: 'bg-rose-500 text-white border-rose-600', off: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-rose-300 dark:border-slate-600', dot: 'bg-rose-500' },
+            sky: { on: 'bg-sky-500 text-white border-sky-600', off: 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-300 dark:border-slate-600', dot: 'bg-sky-500' },
+            violet: { on: 'bg-violet-500 text-white border-violet-600', off: 'bg-violet-50 hover:bg-violet-100 text-violet-700 border-violet-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-violet-300 dark:border-slate-600', dot: 'bg-violet-500' }
+        };
+        let organFocusIndex = 0;
+
+        function getOrganIndexByChar(ch) {
+            const base = CHAR_TO_PERSON_BASE[ch];
+            if (!base) return -1;
+            return CONSONANT_GROUPS.findIndex(g => g.base === base);
+        }
+
+        function renderOrganLegend() {
+            const row = document.getElementById('organ-legend-row');
+            if (!row) return;
+            row.innerHTML = ORGAN_INFO.map((info, i) => {
+                const on = i === organFocusIndex;
+                const c = ORGAN_CHIP_CLS[info.color];
+                return `
+                    <button onclick="focusOrgan(${i})" aria-label="${info.key} 발음 위치 보기" class="btn-3d px-2.5 py-1.5 rounded-xl border-2 font-jua text-xs sm:text-sm flex items-center gap-1.5 ${on ? c.on : c.off}">
+                        <span class="w-2 h-2 rounded-full ${on ? 'bg-white' : c.dot}"></span>
+                        <span>${info.key}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function focusOrgan(idx, ch) {
+            if (idx < 0 || idx >= ORGAN_INFO.length) return;
+            organFocusIndex = idx;
+            ORGAN_INFO.forEach((_, i) => {
+                const g = document.getElementById(`organ-g${i}`);
+                if (g) g.classList.toggle('active', i === idx);
+            });
+            const info = ORGAN_INFO[idx];
+            const badge = document.getElementById('organ-current-badge');
+            const title = document.getElementById('organ-title');
+            const desc = document.getElementById('organ-desc');
+            const charsBox = document.getElementById('organ-chars');
+            if (badge) badge.textContent = `${ch || info.chars[0]} · ${info.key}`;
+            if (title) title.textContent = info.title;
+            if (desc) desc.innerHTML = info.desc;
+            if (charsBox) {
+                charsBox.innerHTML = info.chars.map(c => `<span class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-100 font-jua text-base flex items-center justify-center">${c}</span>`).join('');
+            }
+            renderOrganLegend();
+        }
+
+        function highlightOrganByChar(ch) {
+            const idx = getOrganIndexByChar(ch);
+            if (idx >= 0) focusOrgan(idx, ch);
+        }
+
+        // =================================================================
+        // 7-C. 👄 모음 입 모양 표시 (정면 입 그림)
+        // =================================================================
+        const LIP_SHAPES = {
+            'ㅏ': { sx: 1.16, sy: 1.26, sound: '아', shape: '크게 벌림', desc: '입을 크게 벌리고 혀는 뒤쪽 아래에 두어요.' },
+            'ㅑ': { sx: 1.10, sy: 1.34, sound: '야', shape: '크게 벌림', desc: "'아'와 비슷하지만 혀를 조금 더 올려요." },
+            'ㅓ': { sx: 0.92, sy: 0.86, sound: '어', shape: '편안히 벌림', desc: '입을 편안히 벌리고 혀는 뒤쪽 가운데에 두어요.' },
+            'ㅕ': { sx: 0.90, sy: 1.02, sound: '여', shape: '편안히 벌림', desc: "'어'와 비슷하지만 혀를 조금 더 올려요." },
+            'ㅗ': { sx: 0.54, sy: 0.92, sound: '오', shape: '동그랗게 오므림', desc: '입술을 동그랗게 오므리고 혀는 뒤쪽 위에 두어요.' },
+            'ㅛ': { sx: 0.58, sy: 1.06, sound: '요', shape: '동그랗게 오므림', desc: "'오'와 비슷하지만 혀를 조금 더 올려요." },
+            'ㅜ': { sx: 0.44, sy: 0.74, sound: '우', shape: '작게 오므림', desc: '입술을 작게 오므리고 혀는 뒤쪽 아래에 두어요.' },
+            'ㅠ': { sx: 0.46, sy: 0.88, sound: '유', shape: '작게 오므림', desc: "'우'와 비슷하지만 혀를 조금 더 올려요." },
+            'ㅡ': { sx: 1.02, sy: 0.34, sound: '으', shape: '평평하게', desc: '입을 옆으로 평평하게 벌리고 혀는 가운데에 두어요.' },
+            'ㅣ': { sx: 1.12, sy: 0.30, sound: '이', shape: '옆으로 길게', desc: '입을 옆으로 길게 벌리고 혀는 앞쪽 위에 두어요.' },
+            'ㅐ': { sx: 1.00, sy: 0.80, sound: '애', shape: '조금 크게 벌림', desc: "'아'에서 입을 조금 덜 벌려요." },
+            'ㅔ': { sx: 0.90, sy: 0.74, sound: '에', shape: '조금 벌림', desc: "'어'에서 입을 조금 덜 벌려요." },
+            'ㅒ': { sx: 1.00, sy: 0.92, sound: '얘', shape: '조금 크게 벌림', desc: "'야'에서 입을 조금 덜 벌려요." },
+            'ㅖ': { sx: 0.88, sy: 0.78, sound: '예', shape: '조금 벌림', desc: "'여'에서 입을 조금 덜 벌려요." },
+            'ㅘ': { sx: 0.66, sy: 0.98, sound: '와', shape: '오므리며 벌림', desc: "'오'처럼 시작해 '아'처럼 벌려요." },
+            'ㅙ': { sx: 0.66, sy: 0.92, sound: '왜', shape: '오므리며 벌림', desc: "'오'처럼 시작해 '애'처럼 벌려요." },
+            'ㅚ': { sx: 0.58, sy: 0.84, sound: '외', shape: '동그랗게 오므림', desc: "'오'처럼 동그랗게 오므려요." },
+            'ㅝ': { sx: 0.50, sy: 0.84, sound: '워', shape: '오므리며 벌림', desc: "'우'처럼 시작해 '어'처럼 벌려요." },
+            'ㅞ': { sx: 0.50, sy: 0.80, sound: '웨', shape: '오므리며 벌림', desc: "'우'처럼 시작해 '에'처럼 벌려요." },
+            'ㅟ': { sx: 0.56, sy: 0.66, sound: '위', shape: '오므려 옆으로', desc: "'우'처럼 오므리며 입꼬리를 옆으로 당겨요." },
+            'ㅢ': { sx: 0.98, sy: 0.42, sound: '의', shape: '평평하게', desc: "'으'처럼 평평하게 벌려요." }
+        };
+        const VOWEL_BY_SOUND = {};
+        [...BASIC_VOWELS, ...COMPLEX_VOWELS].forEach(v => { VOWEL_BY_SOUND[v.sound] = v.char; });
+
+        function renderLipDemoChips() {
+            const row = document.getElementById('lip-demo-row');
+            if (!row) return;
+            const demos = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅣ', 'ㅡ'];
+            row.innerHTML = demos.map(v => {
+                const info = LIP_SHAPES[v];
+                return `<button data-vowel="${v}" onclick="selectLipDemo('${v}')" aria-label="${info.sound} 입 모양 보기" class="btn-3d px-2.5 py-1.5 rounded-xl border-2 font-jua text-sm bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-300 dark:border-slate-600">${v} ${info.sound}</button>`;
+            }).join('');
+        }
+
+        function renderLipDiagram(vowel) {
+            const info = LIP_SHAPES[vowel];
+            if (!info) return;
+            const g = document.getElementById('lip-opening-group');
+            if (g) g.style.transform = `scale(${info.sx}, ${info.sy})`;
+            const nameEl = document.getElementById('lip-shape-name');
+            const descEl = document.getElementById('lip-shape-desc');
+            const badge = document.getElementById('lip-current-badge');
+            if (nameEl) nameEl.textContent = `'${info.sound}' · ${info.shape}`;
+            if (descEl) descEl.textContent = info.desc;
+            if (badge) badge.textContent = `${info.sound} · ${info.shape}`;
+            const row = document.getElementById('lip-demo-row');
+            if (row) {
+                row.querySelectorAll('button').forEach(btn => {
+                    const on = btn.dataset.vowel === vowel;
+                    btn.className = `btn-3d px-2.5 py-1.5 rounded-xl border-2 font-jua text-sm ${on ? 'bg-sky-500 text-white border-sky-600' : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-300 dark:border-slate-600'}`;
+                });
+            }
+        }
+
+        function selectLipDemo(vowel) {
+            renderLipDiagram(vowel);
+            const info = LIP_SHAPES[vowel];
+            if (info) speakKorean(info.sound, 'char');
         }
 
         const VOWEL_COMBINE_ITEMS = {
@@ -2163,6 +2664,7 @@
             renderVowelCombine();
             const item = getCurrentCombineItem();
             if (item) {
+                renderLipDiagram(item.vowel);
                 speakKorean(item.sound, 'char');
                 userProgress.vowCount += 1;
                 saveProgress();
@@ -2302,6 +2804,8 @@
             el.classList.remove('animate-pop');
             void el.offsetWidth;
             el.classList.add('animate-pop');
+            const vowelChar = VOWEL_BY_SOUND[sound];
+            if (vowelChar) renderLipDiagram(vowelChar);
             speakKorean(sound, 'char');
             userProgress.vowCount += 1;
             saveProgress();
@@ -2312,7 +2816,7 @@
         // =================================================================
         let selectedConsonant = 'ㄱ';
         let selectedVowel = 'ㅏ';
-        let batchimEnabled = false;
+        let batchimEnabled = true;
         let selectedBatchim = REPRESENTATIVE_BATCHIM[0]; // 없음
         let combineViewMode = 'char'; // 'char' | 'write'
         let streamInterval = null;
@@ -2355,11 +2859,12 @@
             row.innerHTML = REPRESENTATIVE_BATCHIM.map((b, idx) => {
                 const isSelected = b.jongIndex === selectedBatchim.jongIndex;
                 const cls = isSelected
-                    ? 'bg-amber-500 text-white border-amber-600 shadow'
+                    ? 'bg-amber-500 text-white border-amber-600 shadow-lg'
                     : 'bg-amber-50 hover:bg-amber-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border-amber-200 dark:border-slate-600';
                 return `
-                    <button onclick="selectBatchim(${idx})" class="btn-3d py-2 px-2 rounded-xl border-2 font-jua text-base sm:text-lg ${cls}">
-                        ${b.label}
+                    <button onclick="selectBatchim(${idx})" aria-label="받침 ${b.label} 선택" class="btn-3d py-1.5 px-1 rounded-2xl border-2 font-jua flex flex-col items-center justify-center leading-none ${cls}">
+                        <span class="text-xl sm:text-2xl">${b.char || '—'}</span>
+                        <span class="text-[10px] font-bold mt-0.5 opacity-80">${b.label}</span>
                     </button>
                 `;
             }).join('');
@@ -2438,6 +2943,24 @@
             } else {
                 batchimFormulaWrap.classList.add('hidden');
                 batchimFormulaWrap.classList.remove('flex');
+            }
+
+            // 받침 블록 조립 공식 업데이트
+            const hasJong = batchimEnabled && jongIdx > 0;
+            const bqCho = document.getElementById('bq-cho');
+            const bqJung = document.getElementById('bq-jung');
+            const bqPlusJong = document.getElementById('bq-plus-jong');
+            const bqJong = document.getElementById('bq-jong');
+            const bqResult = document.getElementById('bq-result');
+            if (bqCho && bqJung && bqResult) {
+                bqCho.innerText = selectedConsonant;
+                bqJung.innerText = selectedVowel;
+                if (bqPlusJong) bqPlusJong.classList.toggle('hidden', !hasJong);
+                if (bqJong) {
+                    bqJong.classList.toggle('hidden', !hasJong);
+                    if (hasJong) bqJong.innerText = selectedBatchim.char;
+                }
+                bqResult.innerText = syllable;
             }
 
             // 완성 글자 업데이트
@@ -3366,7 +3889,9 @@
                 quiz:    { on: 'bg-rose-500 text-white border-white', off: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-rose-300 dark:border-slate-600' },
                 curtain: { on: 'bg-emerald-500 text-white border-white', off: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600' },
                 listen:  { on: 'bg-amber-400 text-slate-900 border-white', off: 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-amber-300 dark:border-slate-600' },
-                free:    { on: 'bg-purple-600 text-white border-white', off: 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-purple-300 dark:border-slate-600' }
+                free:    { on: 'bg-purple-600 text-white border-white', off: 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-purple-300 dark:border-slate-600' },
+                ear:     { on: 'bg-cyan-500 text-white border-white', off: 'bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border-cyan-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-cyan-300 dark:border-slate-600' },
+                name:    { on: 'bg-pink-500 text-white border-white', off: 'bg-pink-50 hover:bg-pink-100 text-pink-700 border-pink-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-pink-300 dark:border-slate-600' }
             };
             const c = colors[mode][on ? 'on' : 'off'];
             return `mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight ${c}`;
@@ -3380,7 +3905,7 @@
             hideGameSpeechPanel();
             gameTabMode = mode;
 
-            ['quiz', 'curtain', 'listen', 'free'].forEach(k => {
+            ['quiz', 'curtain', 'listen', 'free', 'ear', 'name'].forEach(k => {
                 const view = document.getElementById(`subview-${k}`);
                 const btn = document.getElementById(`btn-gt-${k}`);
                 const on = k === mode;
@@ -3402,6 +3927,10 @@
                 syncListenBar();
             } else if (mode === 'free') {
                 renderFreeSpeechHistory();
+            } else if (mode === 'ear') {
+                initEarQuiz();
+            } else if (mode === 'name') {
+                initNameBadge();
             }
         }
 
@@ -4270,6 +4799,440 @@
         }
 
         // =================================================================
+        // =================================================================
+        // 9-F. 🎧 헷갈리는 소리 귀 훈련 퀴즈
+        // =================================================================
+        const EAR_SOUND_SETS = [
+            { id: 'giyeok', label: 'ㄱ · ㅋ · ㄲ', items: [
+                { char: 'ㄱ', sound: '그' }, { char: 'ㅋ', sound: '크' }, { char: 'ㄲ', sound: '끄' }
+            ] },
+            { id: 'dieut', label: 'ㄷ · ㅌ · ㄸ', items: [
+                { char: 'ㄷ', sound: '드' }, { char: 'ㅌ', sound: '트' }, { char: 'ㄸ', sound: '뜨' }
+            ] },
+            { id: 'bieup', label: 'ㅂ · ㅍ · ㅃ', items: [
+                { char: 'ㅂ', sound: '브' }, { char: 'ㅍ', sound: '프' }, { char: 'ㅃ', sound: '쁘' }
+            ] },
+            { id: 'siot', label: 'ㅅ · ㅆ', items: [
+                { char: 'ㅅ', sound: '스' }, { char: 'ㅆ', sound: '쓰' }
+            ] },
+            { id: 'jieut', label: 'ㅈ · ㅊ · ㅉ', items: [
+                { char: 'ㅈ', sound: '즈' }, { char: 'ㅊ', sound: '츠' }, { char: 'ㅉ', sound: '쯔' }
+            ] },
+            { id: 'a-eo', label: 'ㅏ · ㅓ', items: [
+                { char: 'ㅏ', sound: '아' }, { char: 'ㅓ', sound: '어' }
+            ] },
+            { id: 'o-u', label: 'ㅗ · ㅜ', items: [
+                { char: 'ㅗ', sound: '오' }, { char: 'ㅜ', sound: '우' }
+            ] },
+            { id: 'ae-e', label: 'ㅐ · ㅔ', items: [
+                { char: 'ㅐ', sound: '애' }, { char: 'ㅔ', sound: '에' }
+            ] },
+            { id: 'ya-yeo', label: 'ㅑ · ㅕ', items: [
+                { char: 'ㅑ', sound: '야' }, { char: 'ㅕ', sound: '여' }
+            ] }
+        ];
+        const EAR_ROUND_SIZE = 10;
+        let earQuiz = {
+            setId: 'all',
+            index: 0,
+            score: 0,
+            streak: 0,
+            bestStreak: 0,
+            correctCount: 0,
+            current: null,
+            answered: false,
+            finished: false,
+            timer: null
+        };
+
+        function renderEarSetChips() {
+            const row = document.getElementById('ear-set-chips');
+            if (!row) return;
+            const chips = [{ id: 'all', label: '🌈 전체 섞기' }].concat(EAR_SOUND_SETS.map(s => ({ id: s.id, label: s.label })));
+            row.innerHTML = chips.map(c => {
+                const on = earQuiz.setId === c.id;
+                const cls = on
+                    ? 'bg-cyan-500 text-white border-cyan-600 shadow'
+                    : 'bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border-cyan-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-cyan-200 dark:border-slate-600';
+                return `<button onclick="setEarSet('${c.id}')" class="btn-3d shrink-0 px-3 py-2 rounded-2xl border-2 font-jua text-xs sm:text-sm min-h-[44px] ${cls}">${c.label}</button>`;
+            }).join('');
+        }
+
+        function initEarQuiz() {
+            renderEarSetChips();
+            if (!earQuiz.current && !earQuiz.finished) startEarRound();
+            else updateEarScoreUI();
+        }
+
+        function setEarSet(id) {
+            earQuiz.setId = id;
+            renderEarSetChips();
+            startEarRound();
+        }
+
+        function startEarRound() {
+            clearTimeout(earQuiz.timer);
+            earQuiz.index = 0;
+            earQuiz.score = 0;
+            earQuiz.streak = 0;
+            earQuiz.bestStreak = 0;
+            earQuiz.correctCount = 0;
+            earQuiz.finished = false;
+            earQuiz.answered = false;
+            earQuiz.current = null;
+            buildEarQuestion();
+        }
+
+        function buildEarQuestion() {
+            clearTimeout(earQuiz.timer);
+            if (earQuiz.index >= EAR_ROUND_SIZE) {
+                finishEarRound();
+                return;
+            }
+            earQuiz.index += 1;
+
+            const set = earQuiz.setId === 'all'
+                ? EAR_SOUND_SETS[Math.floor(Math.random() * EAR_SOUND_SETS.length)]
+                : (EAR_SOUND_SETS.find(s => s.id === earQuiz.setId) || EAR_SOUND_SETS[0]);
+            const target = set.items[Math.floor(Math.random() * set.items.length)];
+            const options = shuffleList(set.items);
+
+            earQuiz.current = { set, target, options };
+            earQuiz.answered = false;
+
+            const numEl = document.getElementById('ear-question-num');
+            if (numEl) numEl.innerText = String(earQuiz.index);
+            const totalEl = document.getElementById('ear-question-total');
+            if (totalEl) totalEl.innerText = String(EAR_ROUND_SIZE);
+            const prompt = document.getElementById('ear-prompt');
+            if (prompt) prompt.textContent = '버튼을 누르고 소리를 잘 들어 보세요!';
+
+            const fb = document.getElementById('ear-feedback');
+            if (fb) {
+                fb.className = 'hidden w-full max-w-md text-center font-jua text-lg sm:text-xl py-2.5 px-3 rounded-2xl';
+                fb.innerText = '';
+            }
+
+            const grid = document.getElementById('ear-choices');
+            if (grid) {
+                grid.className = options.length === 2
+                    ? 'grid grid-cols-2 gap-3 w-full max-w-md'
+                    : 'grid grid-cols-3 gap-2.5 w-full max-w-md';
+                grid.innerHTML = options.map((opt, i) => `
+                    <button id="ear-choice-${i}" onclick="answerEar(${i})" aria-label="${opt.sound} 글자 고르기" class="btn-3d bg-white dark:bg-slate-700 hover:bg-cyan-50 dark:hover:bg-slate-600 border-2 border-cyan-200 dark:border-slate-600 rounded-3xl py-6 flex flex-col items-center justify-center gap-1 min-h-[104px]">
+                        <span class="font-jua text-4xl sm:text-5xl text-slate-800 dark:text-white leading-none">${opt.char}</span>
+                    </button>
+                `).join('');
+            }
+
+            const nextBtn = document.getElementById('btn-ear-next');
+            if (nextBtn) nextBtn.innerText = '다음 문제 ▶';
+
+            updateEarScoreUI();
+
+            // 새 문제가 나오면 잠깐 뒤에 자동으로 들려줘요
+            const token = earQuiz.current;
+            earQuiz.timer = setTimeout(() => {
+                if (!earQuiz.answered && earQuiz.current === token) speakKorean(token.target.sound, 'char');
+            }, 450);
+        }
+
+        function updateEarScoreUI() {
+            const scoreEl = document.getElementById('ear-score');
+            const streakEl = document.getElementById('ear-streak');
+            const bestEl = document.getElementById('ear-best-streak');
+            if (scoreEl) scoreEl.innerText = String(earQuiz.score);
+            if (streakEl) streakEl.innerText = String(earQuiz.streak);
+            if (bestEl) bestEl.innerText = String(earQuiz.bestStreak);
+        }
+
+        function playEarQuestion() {
+            if (earQuiz.finished) { startEarRound(); return; }
+            if (!earQuiz.current) return;
+            speakKorean(earQuiz.current.target.sound, 'char');
+        }
+
+        function answerEar(choiceIdx) {
+            if (earQuiz.answered || !earQuiz.current) return;
+            earQuiz.answered = true;
+            clearTimeout(earQuiz.timer);
+
+            const { target, options } = earQuiz.current;
+            const picked = options[choiceIdx];
+            const isCorrect = picked && picked.char === target.char;
+
+            options.forEach((opt, i) => {
+                const btn = document.getElementById(`ear-choice-${i}`);
+                if (!btn) return;
+                if (opt.char === target.char) {
+                    btn.className = 'btn-3d bg-emerald-500 text-white border-2 border-emerald-600 rounded-3xl py-6 flex flex-col items-center justify-center gap-1 min-h-[104px] animate-pop';
+                } else if (i === choiceIdx) {
+                    btn.className = 'btn-3d bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-200 border-2 border-rose-400 rounded-3xl py-6 flex flex-col items-center justify-center gap-1 min-h-[104px] animate-shake';
+                }
+            });
+
+            const fb = document.getElementById('ear-feedback');
+            if (isCorrect) {
+                earQuiz.score += 10;
+                earQuiz.correctCount += 1;
+                earQuiz.streak += 1;
+                earQuiz.bestStreak = Math.max(earQuiz.bestStreak, earQuiz.streak);
+                if (fb) {
+                    fb.className = 'w-full max-w-md text-center font-jua text-lg sm:text-xl py-2.5 px-3 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-2 border-emerald-300 dark:border-emerald-700';
+                    fb.innerText = earQuiz.streak >= 3 ? `🎉 정답! ${earQuiz.streak}연속!` : '🎉 정답이에요!';
+                }
+                speakKorean(earQuiz.streak >= 3 ? '정답! 연속 정답이에요!' : '정답이에요!', 'sentence');
+            } else {
+                earQuiz.streak = 0;
+                if (fb) {
+                    fb.className = 'w-full max-w-md text-center font-jua text-lg sm:text-xl py-2.5 px-3 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-200 border-2 border-rose-300 dark:border-rose-700';
+                    fb.innerText = `💪 정답은 ${target.char} (${target.sound})`;
+                }
+                speakKorean(`${target.sound}. 다시 들어 봐요.`, 'sentence');
+            }
+            if (fb) fb.classList.remove('hidden');
+            updateEarScoreUI();
+
+            earQuiz.timer = setTimeout(nextEarQuestion, isCorrect ? 1250 : 2300);
+        }
+
+        function nextEarQuestion() {
+            clearTimeout(earQuiz.timer);
+            if (earQuiz.finished) { startEarRound(); return; }
+            if (!earQuiz.answered) earQuiz.streak = 0; // 못 듣고 넘어감
+            buildEarQuestion();
+        }
+
+        function resetEarRound() {
+            startEarRound();
+        }
+
+        function finishEarRound() {
+            clearTimeout(earQuiz.timer);
+            earQuiz.finished = true;
+            earQuiz.current = null;
+
+            const grid = document.getElementById('ear-choices');
+            if (grid) {
+                grid.className = 'grid grid-cols-2 gap-3 w-full max-w-md';
+                grid.innerHTML = '';
+            }
+            const fb = document.getElementById('ear-feedback');
+            if (fb) {
+                fb.className = 'w-full max-w-md text-center font-jua text-lg sm:text-xl py-3 px-3 rounded-2xl bg-cyan-100 dark:bg-cyan-900/40 text-cyan-800 dark:text-cyan-200 border-2 border-cyan-300 dark:border-cyan-700';
+                fb.innerText = `🏁 라운드 끝! ${EAR_ROUND_SIZE}문제 중 ${earQuiz.correctCount}개 정답 · ${earQuiz.score}점`;
+                fb.classList.remove('hidden');
+            }
+            const prompt = document.getElementById('ear-prompt');
+            if (prompt) prompt.textContent = '잘 들었어요! 다시 도전해 볼까요?';
+            const nextBtn = document.getElementById('btn-ear-next');
+            if (nextBtn) nextBtn.innerText = '🔄 다시 도전';
+            const numEl = document.getElementById('ear-question-num');
+            if (numEl) numEl.innerText = String(EAR_ROUND_SIZE);
+            updateEarScoreUI();
+            speakKorean(earQuiz.correctCount >= 8 ? '정말 잘했어요!' : '수고했어요! 다시 도전해 볼까요?', 'sentence');
+        }
+
+        // =================================================================
+        // 9-G. 🪪 내 이름 명찰 만들기 & 소리 듣기
+        // =================================================================
+        const NAME_BADGE_KEY = 'hangul_name_badge_v1';
+        const NAME_BADGE_COLORS = [
+            { name: '살구', bg: 'linear-gradient(135deg,#FDE68A,#FCA5A5)' },
+            { name: '하늘', bg: 'linear-gradient(135deg,#BAE6FD,#A5B4FC)' },
+            { name: '민트', bg: 'linear-gradient(135deg,#A7F3D0,#5EEAD4)' },
+            { name: '핑크', bg: 'linear-gradient(135deg,#FBCFE8,#F9A8D4)' },
+            { name: '보라', bg: 'linear-gradient(135deg,#DDD6FE,#C4B5FD)' },
+            { name: '주황', bg: 'linear-gradient(135deg,#FED7AA,#FDBA74)' }
+        ];
+        const NAME_BADGE_ICONS = ['🐣', '🐻', '🦊', '🐼', '🌟', '🚀', '🌸', '⚽'];
+        const NAME_PRESETS = ['지마', '로마', '김하늘', '하늘', '민수'];
+        let nameBadgeState = { name: '', colorIdx: 0, iconIdx: 0 };
+        let nameCho = 'ㄱ';
+        let nameJung = 'ㅏ';
+        let nameJong = 0;
+
+        function loadNameBadge() {
+            try {
+                const raw = localStorage.getItem(NAME_BADGE_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (typeof saved.name === 'string') nameBadgeState.name = Array.from(saved.name.replace(/[^\uAC00-\uD7A3]/g, '')).slice(0, 4).join('');
+                if (Number.isInteger(saved.colorIdx)) nameBadgeState.colorIdx = Math.max(0, Math.min(NAME_BADGE_COLORS.length - 1, saved.colorIdx));
+                if (Number.isInteger(saved.iconIdx)) nameBadgeState.iconIdx = Math.max(0, Math.min(NAME_BADGE_ICONS.length - 1, saved.iconIdx));
+            } catch (e) { /* 저장된 명찰이 없거나 깨졌어요 */ }
+        }
+
+        function saveNameBadge() {
+            try { localStorage.setItem(NAME_BADGE_KEY, JSON.stringify(nameBadgeState)); } catch (e) { /* 저장 공간이 없어도 화면은 그대로 동작해요 */ }
+        }
+
+        function renderNameBadge() {
+            const card = document.getElementById('name-badge-preview');
+            const text = document.getElementById('name-badge-text');
+            const icon = document.getElementById('name-badge-icon');
+            const color = NAME_BADGE_COLORS[nameBadgeState.colorIdx] || NAME_BADGE_COLORS[0];
+            if (card) card.style.background = color.bg;
+            if (icon) icon.textContent = NAME_BADGE_ICONS[nameBadgeState.iconIdx] || NAME_BADGE_ICONS[0];
+            if (text) {
+                if (nameBadgeState.name) {
+                    text.className = 'font-jua text-5xl sm:text-6xl text-white drop-shadow-md my-2 break-keep leading-tight';
+                    text.textContent = nameBadgeState.name;
+                } else {
+                    text.className = 'font-jua text-2xl sm:text-3xl text-white/90 drop-shadow-md my-3 break-keep leading-tight';
+                    text.textContent = '이름을 만들어요';
+                }
+            }
+        }
+
+        function renderNameBuilder() {
+            const choRow = document.getElementById('name-cho-row');
+            if (choRow) {
+                choRow.innerHTML = CHOSUNG_LIST.map(c => {
+                    const on = c === nameCho;
+                    return `<button onclick="setNameCho('${c}')" aria-label="초성 ${c}" class="name-chip-btn btn-3d shrink-0 rounded-xl border-2 font-jua text-xl ${on ? 'bg-orange-500 text-white border-orange-600' : 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-slate-700 dark:text-orange-200 dark:border-slate-600'}">${c}</button>`;
+                }).join('');
+            }
+            const jungRow = document.getElementById('name-jung-row');
+            if (jungRow) {
+                jungRow.innerHTML = JUNGSUNG_LIST.map(v => {
+                    const on = v === nameJung;
+                    return `<button onclick="setNameJung('${v}')" aria-label="중성 ${v}" class="name-chip-btn btn-3d shrink-0 rounded-xl border-2 font-jua text-xl ${on ? 'bg-sky-500 text-white border-sky-600' : 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-slate-700 dark:text-sky-200 dark:border-slate-600'}">${v}</button>`;
+                }).join('');
+            }
+            const jongRow = document.getElementById('name-jong-row');
+            if (jongRow) {
+                jongRow.innerHTML = REPRESENTATIVE_BATCHIM.map(b => {
+                    const on = b.jongIndex === nameJong;
+                    return `<button onclick="setNameJong(${b.jongIndex})" aria-label="받침 ${b.label}" class="name-chip-btn btn-3d shrink-0 rounded-xl border-2 font-jua text-base ${on ? 'bg-amber-500 text-white border-amber-600' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-slate-700 dark:text-amber-200 dark:border-slate-600'}">${b.char || '없음'}</button>`;
+                }).join('');
+            }
+            updateNameSyllablePreview();
+        }
+
+        function updateNameSyllablePreview() {
+            const el = document.getElementById('name-syllable-preview');
+            if (el) el.textContent = combineHangul(nameCho, nameJung, nameJong);
+        }
+
+        function setNameCho(c) { nameCho = c; renderNameBuilder(); }
+        function setNameJung(v) { nameJung = v; renderNameBuilder(); }
+        function setNameJong(jongIndex) { nameJong = jongIndex; renderNameBuilder(); }
+
+        function addNameSyllable() {
+            if (Array.from(nameBadgeState.name).length >= 4) {
+                showToast('명찰은 4글자까지 만들 수 있어요!');
+                return;
+            }
+            const syl = combineHangul(nameCho, nameJung, nameJong);
+            nameBadgeState.name += syl;
+            renderNameBadge();
+            speakKorean(syl, 'char');
+            saveNameBadge();
+        }
+
+        function removeNameSyllable() {
+            const chars = Array.from(nameBadgeState.name);
+            if (!chars.length) return;
+            chars.pop();
+            nameBadgeState.name = chars.join('');
+            const input = document.getElementById('name-input');
+            if (input) input.value = nameBadgeState.name;
+            renderNameBadge();
+            saveNameBadge();
+        }
+
+        function clearNameBadge() {
+            nameBadgeState.name = '';
+            const input = document.getElementById('name-input');
+            if (input) input.value = '';
+            renderNameBadge();
+            saveNameBadge();
+        }
+
+        function speakNameBadge() {
+            if (!nameBadgeState.name) {
+                showToast('이름을 먼저 만들어 보세요!');
+                speakKorean('이름을 먼저 만들어 보세요', 'sentence');
+                return;
+            }
+            speakKorean(nameBadgeState.name, 'word');
+        }
+
+        function applyNameInput(raw) {
+            const cleaned = Array.from((raw || '').replace(/[^\uAC00-\uD7A3]/g, '')).slice(0, 4).join('');
+            nameBadgeState.name = cleaned;
+            const input = document.getElementById('name-input');
+            if (input && input.value !== cleaned) input.value = cleaned;
+            renderNameBadge();
+            saveNameBadge();
+        }
+
+        function applyNamePreset(name) {
+            nameBadgeState.name = name;
+            const input = document.getElementById('name-input');
+            if (input) input.value = name;
+            renderNameBadge();
+            saveNameBadge();
+            speakKorean(name, 'word');
+        }
+
+        function setNameColor(idx) {
+            nameBadgeState.colorIdx = idx;
+            renderNameBadge();
+            renderNameColorRow();
+            saveNameBadge();
+        }
+
+        function setNameIcon(idx) {
+            nameBadgeState.iconIdx = idx;
+            renderNameBadge();
+            renderNameIconRow();
+            saveNameBadge();
+        }
+
+        function renderNamePresets() {
+            const row = document.getElementById('name-preset-row');
+            if (!row) return;
+            row.innerHTML = NAME_PRESETS.map(n => `
+                <button onclick="applyNamePreset('${n}')" class="btn-3d px-3 py-2 rounded-xl border-2 bg-pink-50 hover:bg-pink-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-pink-700 dark:text-pink-200 border-pink-200 dark:border-slate-600 font-jua text-sm min-h-[44px]">${n}</button>
+            `).join('');
+        }
+
+        function renderNameColorRow() {
+            const row = document.getElementById('name-color-row');
+            if (!row) return;
+            row.innerHTML = NAME_BADGE_COLORS.map((c, i) => {
+                const on = i === nameBadgeState.colorIdx;
+                return `<button onclick="setNameColor(${i})" aria-label="명찰 색 ${c.name}" title="${c.name}" class="w-9 h-9 rounded-full border-4 ${on ? 'border-slate-700 dark:border-white scale-110' : 'border-white dark:border-slate-600'} shadow transition" style="background:${c.bg};"></button>`;
+            }).join('');
+        }
+
+        function renderNameIconRow() {
+            const row = document.getElementById('name-icon-row');
+            if (!row) return;
+            row.innerHTML = NAME_BADGE_ICONS.map((ic, i) => {
+                const on = i === nameBadgeState.iconIdx;
+                return `<button onclick="setNameIcon(${i})" aria-label="그림 ${ic}" class="w-11 h-11 rounded-xl border-2 text-xl flex items-center justify-center ${on ? 'bg-pink-100 dark:bg-pink-900/40 border-pink-400 scale-105' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600'} transition">${ic}</button>`;
+            }).join('');
+        }
+
+        function initNameBadge() {
+            loadNameBadge();
+            renderNameBadge();
+            renderNameBuilder();
+            renderNamePresets();
+            renderNameColorRow();
+            renderNameIconRow();
+            const input = document.getElementById('name-input');
+            if (input && !input.dataset.bound) {
+                input.dataset.bound = '1';
+                input.value = nameBadgeState.name;
+                input.addEventListener('input', (e) => { if (e.isComposing) return; applyNameInput(e.target.value); });
+                input.addEventListener('compositionend', (e) => applyNameInput(e.target.value));
+            }
+        }
+
         // 10. 초기화 (페이지 로드 시 실행)
         // =================================================================
         window.onload = function() {
@@ -4283,7 +5246,10 @@
             }
 
             renderConsonantCards();
+            focusOrgan(0);
             renderVowelCards();
+            renderLipDemoChips();
+            renderLipDiagram('ㅏ');
             renderCombineControls();
             initWritingCanvas();
             updateCombinedResult(false, false);
