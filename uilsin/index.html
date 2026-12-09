@@ -2292,9 +2292,15 @@
       const dates = getMWFDatesForMonth(ym);
       const monthLabel = `${parseInt(ym.slice(5), 10)}월`;
 
+      const firstDayDuty = dates.length > 0 ? (state.absentPlanData[ym][dates[0].dateStr] || {}) : {};
+      const monthDutyNames = [firstDayDuty.duty1, firstDayDuty.duty2].filter(Boolean);
+      const dutyButtonText = monthDutyNames.length > 0
+        ? `🟡 당번: ${monthDutyNames.join(' · ')}`
+        : '🟡 당번배정';
+
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('결석예정 등록 (월·수·금)', '당번 일괄적용 · 셀 터치로 회원 선택')}
+          ${renderSubHeader('결석예정 등록 (월·수·금)', '월간 당번배정 · 셀 터치로 결석예정 선택')}
 
           <div class="p-2.5 flex flex-col gap-2 flex-1">
             <!-- 상단 월 선택 & 당번배정 버튼 -->
@@ -2302,8 +2308,8 @@
               <div class="flex items-center gap-1.5">
                 <input type="month" value="${ym}" onchange="state.absentPlanYm=this.value; state.absentPlanSelectedDate=getInitialSelectedDate(this.value); ensureMonthData(this.value); render();" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-black text-slate-800 bg-slate-50" />
               </div>
-              <button type="button" onclick="openDutyAssignPicker('${ym}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs active:scale-95">
-                🟡 당번배정
+              <button type="button" onclick="openDutyAssignPicker('${ym}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs active:scale-95 truncate max-w-[60%]">
+                ${escapeHtml(dutyButtonText)}
               </button>
             </div>
 
@@ -2326,30 +2332,6 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <!-- 노란색 당번 1행 -->
-                  <tr class="bg-amber-100">
-                    <td class="sticky left-0 z-10 bg-amber-300 text-slate-950 font-black py-1.5 border border-slate-300">당번</td>
-                    ${dates.map(d => {
-                      const val = state.absentPlanData[ym][d.dateStr]?.duty1 || '';
-                      return `
-                        <td onclick="openMemberPicker('${ym}', '${d.dateStr}', 'duty1')" class="cursor-pointer py-1.5 px-1 border border-slate-300 font-black text-slate-900 hover:bg-amber-200">
-                          ${escapeHtml(val) || '<span class="text-amber-600/50">-</span>'}
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
-                  <!-- 노란색 당번 2행 -->
-                  <tr class="bg-amber-100">
-                    <td class="sticky left-0 z-10 bg-amber-300 text-slate-950 font-black py-1.5 border border-slate-300">당번</td>
-                    ${dates.map(d => {
-                      const val = state.absentPlanData[ym][d.dateStr]?.duty2 || '';
-                      return `
-                        <td onclick="openMemberPicker('${ym}', '${d.dateStr}', 'duty2')" class="cursor-pointer py-1.5 px-1 border border-slate-300 font-black text-slate-900 hover:bg-amber-200">
-                          ${escapeHtml(val) || '<span class="text-amber-600/50">-</span>'}
-                        </td>
-                      `;
-                    }).join('')}
-                  </tr>
                   <!-- 결석예정 1~15행 -->
                   ${Array.from({ length: ABSENT_PLAN_MAX_ROWS }, (_, rIdx) => `
                     <tr>
