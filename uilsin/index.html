@@ -1243,23 +1243,24 @@
             ctx.textAlign = 'left';
             ctx.fillText(`T${t.tableNo}`, x + 19, y + (rowH + 9) / 2);
 
-            const teamAText = (t.teamA || []).map(p => `${p.alias}`).join(' · ');
-            const teamBText = (t.teamB || []).map(p => `${p.alias}`).join(' · ');
+            const teamAText = (t.teamA || []).map(p => `${p.alias}`).join('·');
+            const teamBText = (t.teamB || []).map(p => `${p.alias}`).join('·');
 
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '900 15px "Noto Sans KR", sans-serif';
-            ctx.textAlign = 'right';
-            ctx.fillText(teamAText, x + colW / 2 - 14, y + (rowH + 11) / 2);
-
-            ctx.fillStyle = '#ea580c';
-            ctx.font = '900 12px "Noto Sans KR", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('VS', x + colW / 2, y + (rowH + 10) / 2);
-
+            let tx = x + 64;
             ctx.fillStyle = '#0f172a';
             ctx.font = '900 15px "Noto Sans KR", sans-serif';
             ctx.textAlign = 'left';
-            ctx.fillText(teamBText, x + colW / 2 + 14, y + (rowH + 11) / 2);
+            ctx.fillText(teamAText, tx, y + (rowH + 11) / 2);
+            tx += ctx.measureText(teamAText).width + 6;
+
+            ctx.fillStyle = '#ea580c';
+            ctx.font = '900 12px "Noto Sans KR", sans-serif';
+            ctx.fillText('VS', tx, y + (rowH + 10) / 2);
+            tx += ctx.measureText('VS').width + 6;
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '900 15px "Noto Sans KR", sans-serif';
+            ctx.fillText(teamBText, tx, y + (rowH + 11) / 2);
 
             const refT = refsAll.find(r => r.table === t.tableNo);
             if (refT) {
@@ -1879,12 +1880,14 @@
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     ${rObj.tables.map(t => `
-                      <div class="flex items-center justify-between bg-slate-50 rounded-lg px-1.5 py-1 text-[11px]">
-                        <span class="font-black text-blue-700 w-5 shrink-0">T${t.tableNo}</span>
-                        <span class="font-black text-slate-900 flex-1 text-right truncate">${t.teamA.map(p => `${p.alias}`).join('·')}</span>
-                        <span class="px-1 text-[9px] font-black text-orange-600">VS</span>
-                        <span class="font-black text-slate-900 flex-1 text-left truncate">${t.teamB.map(p => `${p.alias}`).join('·')}</span>
-                        ${(() => { const r = refereePlan(rObj).find(x => x.table === t.tableNo); return r ? `<span class="w-[23px] h-[23px] rounded-full border-2 border-blue-600 bg-white text-blue-700 text-[12px] font-black flex items-center justify-center shrink-0 ml-1">${escapeHtml(r.alias)}</span>` : ''; })()}
+                      <div class="flex items-center justify-between bg-slate-50 rounded-lg px-1.5 py-1 text-[11px] gap-1">
+                        <div class="flex items-center min-w-0 flex-1">
+                          <span class="font-black text-blue-700 w-5 shrink-0">T${t.tableNo}</span>
+                          <span class="font-black text-slate-900 shrink-0">${t.teamA.map(p => `${p.alias}`).join('·')}</span>
+                          <span class="px-1 text-[9px] font-black text-orange-600 shrink-0">VS</span>
+                          <span class="font-black text-slate-900 truncate">${t.teamB.map(p => `${p.alias}`).join('·')}</span>
+                        </div>
+                        ${(() => { const r = refereePlan(rObj).find(x => x.table === t.tableNo); return r ? `<span class="w-[23px] h-[23px] rounded-full border-2 border-blue-600 bg-white text-blue-700 text-[12px] font-black flex items-center justify-center shrink-0">${escapeHtml(r.alias)}</span>` : ''; })()}
                       </div>
                     `).join('')}
                   </div>
