@@ -875,10 +875,13 @@
         ================================================================== -->
         <section id="section-game" class="space-y-5 hidden">
 
-            <!-- 상단 6개 모드 전환 바: 🎯 낱말 게임 · 🪟 커튼 암기 · 🎧 연속 듣기 · 🎙️ 자유 말하기 · 🎧 귀 훈련 · 🪪 내 명찰 -->
-            <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-3 sm:grid-cols-6 gap-2">
+            <!-- 상단 7개 모드 전환 바: 🎯 낱말 게임 · 🧩 퍼즐 낱말 · 🪟 커튼 암기 · 🎧 연속 듣기 · 🎙️ 자유 말하기 · 🎧 귀 훈련 · 🪪 내 명찰 -->
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-2.5 shadow-sm border-2 border-rose-200 dark:border-rose-500/40 grid grid-cols-4 sm:grid-cols-7 gap-2">
                 <button id="btn-gt-quiz" onclick="switchGameTabMode('quiz')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-rose-500 text-white border-white">
                     <span>🎯 낱말 게임</span>
+                </button>
+                <button id="btn-gt-puzzle" onclick="switchGameTabMode('puzzle')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-300 dark:border-slate-600">
+                    <span>🧩 퍼즐 낱말</span>
                 </button>
                 <button id="btn-gt-curtain" onclick="switchGameTabMode('curtain')" class="mode-btn btn-3d font-jua text-sm sm:text-base py-2.5 px-1.5 rounded-2xl border-2 flex items-center justify-center gap-1 leading-tight bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600">
                     <span>🪟 커튼 암기</span>
@@ -1441,6 +1444,52 @@
                             <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">그림</p>
                             <div id="name-icon-row" class="flex flex-wrap gap-1.5"><!-- JS 렌더링 --></div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =============================================================
+                 4-H. 🧩 퍼즐 낱말 완성하기 (1: 뒷글자 / 2: 앞글자)
+            ============================================================== -->
+            <div id="subview-puzzle" class="hidden space-y-4">
+                <div class="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 shadow-md border-2 border-sky-200 dark:border-sky-500/40 space-y-4">
+                    <div class="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-700/70 p-1.5 rounded-2xl">
+                        <button id="btn-pz-mode-1" onclick="setPuzzleMode(1)" class="btn-3d py-2.5 px-3 rounded-xl font-jua text-sm sm:text-base bg-sky-500 text-white shadow-sm transition">
+                            🧩 낱말 완성하기(1) · 뒷글자
+                        </button>
+                        <button id="btn-pz-mode-2" onclick="setPuzzleMode(2)" class="btn-3d py-2.5 px-3 rounded-xl font-jua text-sm sm:text-base text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-600 transition">
+                            🧩 낱말 완성하기(2) · 앞글자
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span id="pz-progress" class="font-bold text-slate-700 dark:text-slate-200">[ 문제 : 1 ] 그림에 알맞은 낱말을 완성하세요.</span>
+                        <span id="pz-score" class="bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 font-extrabold px-3 py-1 rounded-full text-xs">맞힌 문제: 0 / 10</span>
+                    </div>
+                    <div class="flex flex-col items-center justify-center py-2 gap-2">
+                        <button onclick="speakPuzzleWord()" aria-label="힌트 소리 듣기" class="group cursor-pointer flex flex-col items-center gap-1">
+                            <span id="pz-emoji" class="text-7xl sm:text-8xl leading-none select-none group-hover:scale-105 transition">🎒</span>
+                            <span class="text-xs font-bold text-sky-600 dark:text-sky-300 bg-sky-50 dark:bg-slate-700 px-3 py-1 rounded-full">🔊 힌트 듣기</span>
+                        </button>
+                    </div>
+                    <div class="flex justify-center">
+                        <svg viewBox="0 0 360 136" class="w-full max-w-[340px] h-auto select-none">
+                            <path d="M 38 18 L 88 18 C 88 6 112 6 112 18 L 178 18 L 178 52 C 194 52 194 84 178 84 L 178 118 L 38 118 L 38 84 C 22 84 22 52 38 52 Z"
+                                  fill="currentColor" class="text-white dark:text-slate-700" stroke="#0284c7" stroke-width="3.5" stroke-linejoin="round"/>
+                            <path d="M 178 18 L 244 18 C 244 6 268 6 268 18 L 330 18 L 330 52 C 314 52 314 84 330 84 L 330 118 L 178 118 L 178 84 C 194 84 194 52 178 52 Z"
+                                  fill="currentColor" class="text-white dark:text-slate-700" stroke="#0284c7" stroke-width="3.5" stroke-linejoin="round"/>
+                            <text id="pz-slot-0" x="108" y="84" text-anchor="middle" font-size="52" font-weight="800" fill="#1d4ed8">가</text>
+                            <text id="pz-slot-1" x="254" y="84" text-anchor="middle" font-size="52" font-weight="800" fill="#1d4ed8"></text>
+                        </svg>
+                    </div>
+                    <p id="pz-feedback" class="text-center text-sm font-bold min-h-[20px] text-slate-500 dark:text-slate-400"></p>
+                    <div id="pz-choices" class="grid grid-cols-2 gap-3 max-w-xs mx-auto"></div>
+                    <div class="flex justify-center gap-2 pt-1">
+                        <button id="btn-pz-next" onclick="nextPuzzleQuestion()" class="hidden btn-3d bg-sky-500 hover:bg-sky-600 text-white font-jua text-base px-6 py-2.5 rounded-2xl">
+                            다음 문제 ▶
+                        </button>
+                        <button onclick="startPuzzleRound()" class="btn-3d bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-jua text-sm px-4 py-2.5 rounded-2xl">
+                            🔄 새 문제 풀기
+                        </button>
                     </div>
                 </div>
             </div>
@@ -3961,6 +4010,7 @@
         function gameTabBtnClass(mode, on) {
             const colors = {
                 quiz:    { on: 'bg-rose-500 text-white border-white', off: 'bg-rose-50 hover:bg-rose-100 text-rose-700 border-rose-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-rose-300 dark:border-slate-600' },
+                puzzle:  { on: 'bg-sky-500 text-white border-white', off: 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-sky-300 dark:border-slate-600' },
                 curtain: { on: 'bg-emerald-500 text-white border-white', off: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-emerald-300 dark:border-slate-600' },
                 listen:  { on: 'bg-amber-400 text-slate-900 border-white', off: 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-amber-300 dark:border-slate-600' },
                 free:    { on: 'bg-purple-600 text-white border-white', off: 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-purple-300 dark:border-slate-600' },
@@ -3979,7 +4029,7 @@
             hideGameSpeechPanel();
             gameTabMode = mode;
 
-            ['quiz', 'curtain', 'listen', 'free', 'ear', 'name'].forEach(k => {
+            ['quiz', 'puzzle', 'curtain', 'listen', 'free', 'ear', 'name'].forEach(k => {
                 const view = document.getElementById(`subview-${k}`);
                 const btn = document.getElementById(`btn-gt-${k}`);
                 const on = k === mode;
@@ -3990,6 +4040,8 @@
             if (mode === 'quiz') {
                 renderWordStudyChips();
                 renderWordStudyGrid();
+            } else if (mode === 'puzzle') {
+                initPuzzleGame();
             } else if (mode === 'curtain') {
                 renderCurtainChips();
                 if (!curtainState) startCurtainRound(curtainPool());
@@ -5402,6 +5454,153 @@
     document.body.insertBefore(bar, document.body.firstChild);
   }
 })();
+
+// =================================================================
+// 9-H. 🧩 퍼즐 낱말 완성하기 (1: 뒷글자 / 2: 앞글자)
+// =================================================================
+let pzMode = 1; // 1 = 뒷글자 맞히기, 2 = 앞글자 맞히기
+let pzQuestions = [];
+let pzIndex = 0;
+let pzScore = 0;
+let pzSolved = false;
+let pzInited = false;
+
+function makeSyllableDistractors(targetChar) {
+    const code = targetChar.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return ['가', '나', '다', targetChar];
+    const cho = Math.floor(code / (21 * 28));
+    const jung = Math.floor((code % (21 * 28)) / 28);
+    const jong = code % 28;
+    const pool = [0, 2, 4, 6, 8, 12, 13, 17, 19, 20].filter(j => j !== jung);
+    for (let i = pool.length - 1; i > 0; i--) {
+        const r = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[r]] = [pool[r], pool[i]];
+    }
+    const opts = [targetChar];
+    for (const j of pool.slice(0, 3)) {
+        opts.push(String.fromCharCode(0xAC00 + (cho * 21 + j) * 28 + jong));
+    }
+    for (let i = opts.length - 1; i > 0; i--) {
+        const r = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[r]] = [opts[r], opts[i]];
+    }
+    return opts;
+}
+
+function initPuzzleGame() {
+    if (!pzInited) {
+        pzInited = true;
+        startPuzzleRound();
+    } else {
+        renderPuzzleQuestion();
+    }
+}
+
+function setPuzzleMode(mode) {
+    pzMode = mode;
+    const b1 = document.getElementById('btn-pz-mode-1');
+    const b2 = document.getElementById('btn-pz-mode-2');
+    const onCls = 'btn-3d py-2.5 px-3 rounded-xl font-jua text-sm sm:text-base bg-sky-500 text-white shadow-sm transition';
+    const offCls = 'btn-3d py-2.5 px-3 rounded-xl font-jua text-sm sm:text-base text-slate-600 dark:text-slate-300 hover:bg-white/70 dark:hover:bg-slate-600 transition';
+    if (b1) b1.className = mode === 1 ? onCls : offCls;
+    if (b2) b2.className = mode === 2 ? onCls : offCls;
+    startPuzzleRound();
+}
+
+function startPuzzleRound() {
+    const twoCharWords = (typeof WORD_DB !== 'undefined' ? WORD_DB : []).filter(w => w && w.word && w.word.length === 2);
+    const shuffled = [...twoCharWords];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const r = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[r]] = [shuffled[r], shuffled[i]];
+    }
+    pzQuestions = shuffled.slice(0, 10).map(item => {
+        const blankIdx = pzMode === 1 ? 1 : 0;
+        const answerChar = item.word[blankIdx];
+        return {
+            word: item.word,
+            emoji: item.emoji || '🔤',
+            blankIdx,
+            answerChar,
+            choices: makeSyllableDistractors(answerChar)
+        };
+    });
+    pzIndex = 0;
+    pzScore = 0;
+    renderPuzzleQuestion();
+}
+
+function renderPuzzleQuestion() {
+    const q = pzQuestions[pzIndex];
+    if (!q) return;
+    pzSolved = false;
+    const prog = document.getElementById('pz-progress');
+    const scoreEl = document.getElementById('pz-score');
+    const emojiEl = document.getElementById('pz-emoji');
+    const slot0 = document.getElementById('pz-slot-0');
+    const slot1 = document.getElementById('pz-slot-1');
+    const fb = document.getElementById('pz-feedback');
+    const nextBtn = document.getElementById('btn-pz-next');
+    const choicesEl = document.getElementById('pz-choices');
+
+    if (prog) prog.textContent = `[ 문제 : ${pzIndex + 1} / ${pzQuestions.length} ] 그림에 알맞은 낱말을 완성하세요.`;
+    if (scoreEl) scoreEl.textContent = `맞힌 문제: ${pzScore} / ${pzQuestions.length}`;
+    if (emojiEl) emojiEl.textContent = q.emoji;
+    if (slot0) slot0.textContent = q.blankIdx === 0 ? '' : q.word[0];
+    if (slot1) slot1.textContent = q.blankIdx === 1 ? '' : q.word[1];
+    if (fb) fb.textContent = '';
+    if (nextBtn) nextBtn.classList.add('hidden');
+
+    if (choicesEl) {
+        choicesEl.innerHTML = q.choices.map((ch, i) => `
+            <button onclick="selectPuzzleChoice('${ch}', this)" class="btn-3d bg-slate-100 hover:bg-sky-50 dark:bg-slate-700 dark:hover:bg-slate-600 border-2 border-slate-300 dark:border-slate-500 rounded-2xl py-4 text-4xl font-extrabold text-slate-800 dark:text-white cursor-pointer transition">
+                ${ch}
+            </button>
+        `).join('');
+    }
+}
+
+function selectPuzzleChoice(ch, btnEl) {
+    if (pzSolved) return;
+    const q = pzQuestions[pzIndex];
+    if (!q) return;
+    const fb = document.getElementById('pz-feedback');
+    if (ch === q.answerChar) {
+        pzSolved = true;
+        pzScore += 1;
+        const slot = document.getElementById(`pz-slot-${q.blankIdx}`);
+        if (slot) slot.textContent = ch;
+        if (btnEl) {
+            btnEl.className = 'btn-3d bg-emerald-500 border-2 border-emerald-600 rounded-2xl py-4 text-4xl font-extrabold text-white transition';
+        }
+        const scoreEl = document.getElementById('pz-score');
+        if (scoreEl) scoreEl.textContent = `맞힌 문제: ${pzScore} / ${pzQuestions.length}`;
+        if (fb) fb.innerHTML = `<span class="text-emerald-600 dark:text-emerald-300">🎉 정답이에요! "${q.word}" 완성!</span>`;
+        const nextBtn = document.getElementById('btn-pz-next');
+        if (nextBtn && pzIndex < pzQuestions.length - 1) nextBtn.classList.remove('hidden');
+        speakKorean(q.word, 'word');
+    } else {
+        if (btnEl) {
+            btnEl.className = 'btn-3d bg-rose-100 dark:bg-rose-900/50 border-2 border-rose-400 rounded-2xl py-4 text-4xl font-extrabold text-rose-600 dark:text-rose-300 transition';
+        }
+        if (fb) fb.innerHTML = `<span class="text-rose-500">아쉬워요! 다시 한번 골라 볼까요?</span>`;
+        speakKorean(ch, 'char');
+    }
+}
+
+function nextPuzzleQuestion() {
+    if (pzIndex < pzQuestions.length - 1) {
+        pzIndex += 1;
+        renderPuzzleQuestion();
+    } else {
+        startPuzzleRound();
+    }
+}
+
+function speakPuzzleWord() {
+    const q = pzQuestions[pzIndex];
+    if (q) speakKorean(q.word, 'word');
+}
 </script>
     </body>
 </html>
