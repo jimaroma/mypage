@@ -5057,9 +5057,9 @@
         const NAME_BADGE_ICONS = ['🐣', '🐻', '🦊', '🐼', '🌟', '🚀', '🌸', '⚽'];
         const NAME_PRESETS = ['지마', '로마', '김하늘', '하늘', '민수'];
         let nameBadgeState = { name: '', colorIdx: 0, iconIdx: 0 };
-        let nameCho = 'ㄱ';
-        let nameJung = 'ㅏ';
-        let nameJong = 0;
+        let nameCho = null;
+        let nameJung = null;
+        let nameJong = null;
 
         function loadNameBadge() {
             try {
@@ -5121,7 +5121,17 @@
 
         function updateNameSyllablePreview() {
             const el = document.getElementById('name-syllable-preview');
-            if (el) el.textContent = combineHangul(nameCho, nameJung, nameJong);
+            if (!el) return;
+            if (nameCho && nameJung) {
+                el.textContent = combineHangul(nameCho, nameJung, nameJong ?? 0);
+                el.classList.remove('text-slate-400', 'dark:text-slate-500');
+                el.classList.add('text-slate-800', 'dark:text-white');
+            } else {
+                const partial = (nameCho || '') + (nameJung || '');
+                el.textContent = partial || '?';
+                el.classList.remove('text-slate-800', 'dark:text-white');
+                el.classList.add('text-slate-400', 'dark:text-slate-500');
+            }
         }
 
         function setNameCho(c) { nameCho = c; renderNameBuilder(); }
@@ -5129,22 +5139,33 @@
         function setNameJong(jongIndex) { nameJong = jongIndex; renderNameBuilder(); }
 
         function speakNamePreviewSyllable() {
-            const el = document.getElementById('name-syllable-preview');
-            if (!el) return;
-            const syl = el.textContent.trim();
+            if (!nameCho || !nameJung) {
+                showToast('초성과 중성을 먼저 골라 주세요!');
+                return;
+            }
+            const syl = combineHangul(nameCho, nameJung, nameJong ?? 0);
             if (syl) speakKorean(syl, 'char');
         }
 
         function addNameSyllable() {
+            if (!nameCho || !nameJung) {
+                showToast('초성과 중성을 먼저 골라 주세요!');
+                return;
+            }
             if (Array.from(nameBadgeState.name).length >= 4) {
                 showToast('명찰은 4글자까지 만들 수 있어요!');
                 return;
             }
-            const syl = combineHangul(nameCho, nameJung, nameJong);
+            const syl = combineHangul(nameCho, nameJung, nameJong ?? 0);
             nameBadgeState.name += syl;
             renderNameBadge();
             speakKorean(syl, 'char');
             saveNameBadge();
+            // 한 글자 반영 뒤 다시 선택 초기화
+            nameCho = null;
+            nameJung = null;
+            nameJong = null;
+            renderNameBuilder();
         }
 
         function removeNameSyllable() {
