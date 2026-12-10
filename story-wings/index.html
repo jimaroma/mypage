@@ -1578,7 +1578,11 @@
           }
         }
       });
-      if (data && typeof data.__storyIndex === 'number' && data.__storyIndex >= 0 && data.__storyIndex < STORIES.length) {
+      if (data && typeof data.__storyId === 'string') {
+        var byId = -1;
+        for (var si = 0; si < STORIES.length; si++) { if (STORIES[si].id === data.__storyId) { byId = si; break; } }
+        if (byId >= 0) state.storyIndex = byId;
+      } else if (data && typeof data.__storyIndex === 'number' && data.__storyIndex >= 0 && data.__storyIndex < STORIES.length) {
         state.storyIndex = data.__storyIndex;
       }
       if (data && typeof data.__cut === 'number' && data.__cut >= 0 && data.__cut < cutCount) {
@@ -1594,6 +1598,7 @@
       var out = {};
       STORIES.forEach(function (s) { out[s.id] = state.texts[s.id]; });
       out.__storyIndex = state.storyIndex;
+      out.__storyId = curStory().id;
       out.__cut = state.cut;
       out.__auto = state.autoMade;
       out.__savedAt = new Date().toISOString();
