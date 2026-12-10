@@ -113,6 +113,7 @@
   h1 .ko { display: block; font-size: 17px; color: var(--sky-dk); margin-top: 3px; letter-spacing: 0; }
   .chrome-note {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    width: fit-content; max-width: 100%;
     margin: 9px 0 0; padding: 6px 10px;
     background: #FFFFFFCC; border: 1px dashed #CFE6F5; border-radius: 999px;
     font-size: 11.5px; color: #3E6F8C; font-weight: 700; line-height: 1.35;
@@ -199,8 +200,7 @@
     position: relative; border-radius: 13px; overflow: hidden; background: #F6EFE3;
     aspect-ratio: 1 / 1; width: 100%;
   }
-  body.mode-focus .fig { aspect-ratio: 1 / 1; max-height: 46vh; }
-  body.mode-focus .fig img { height: 100%; }
+  body.mode-focus .fig { width: min(100%, 46vh); margin: 0 auto; }
   .fig img { width: 100%; height: 100%; object-fit: cover; }
   body.mode-all .fig { aspect-ratio: 4 / 3; }
 
@@ -277,7 +277,7 @@
     background: #FFFFFF22; color: #fff; font-size: 17px; font-weight: 900;
   }
   .movie-fig {
-    background: #000; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 40px #00000066;
+    background: #2A2118; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 40px #00000066;
     aspect-ratio: 1 / 1; max-height: 56vh; display: flex; align-items: center; justify-content: center;
   }
   .movie-fig img { width: 100%; height: 100%; object-fit: contain; }
@@ -554,6 +554,12 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function withJosa(word, withBatchim, withoutBatchim) {
+    var last = String(word).trim().slice(-1);
+    var code = last.charCodeAt(0);
+    var hasBatchim = (code >= 0xAC00 && code <= 0xD7A3) ? ((code - 0xAC00) % 28 !== 0) : false;
+    return word + (hasBatchim ? withBatchim : withoutBatchim);
+  }
 
   /* ---------------- 저장 ---------------- */
   function loadStore() {
@@ -729,23 +735,45 @@
 
   var playQueue = [];
   var playPos = 0;
-  function speakText(text, onend, onstart) {
+  var speakWatchdog = null;
+  function speakText(text, onend) {
     if (!synth) { toast('이 브라우저는 읽어주기를 지원하지 않아요. Chrome에서 열어 주세요.'); return false; }
     synth.cancel();
+    clearTimeout(speakWatchdog);
+    var done = false;
+    var finish = function () {
+      if (done) return;
+      done = true;
+      clearTimeout(speakWatchdog);
+      var f = onend;
+      onend = null;
+      if (f) f();
+    };
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
     u.rate = 0.94;
     u.pitch = 1.04;
     var v = koVoice || pickVoice();
     if (v) u.voice = v;
-    u.onstart = function () { if (onstart) onstart(); };
-    u.onend = function () { if (onend) onend(); };
-    u.onerror = function () { if (onend) onend(); };
+    u.onstart = function () { guard(2500 + text.length * 240); };
+    u.onend = finish;
+    u.onerror = finish;
+    // 음성이 소리 없이 끊기는 브라우저를 위한 안전장치
+    var guard = function (ms) {
+      clearTimeout(speakWatchdog);
+      speakWatchdog = setTimeout(function () {
+        if (done) return;
+        if (synth.speaking && !synth.pending) { guard(5000); return; }
+        finish();
+      }, ms);
+    };
+    guard(2500 + text.length * 240);
     synth.speak(u);
     return true;
   }
   function stopAllSpeech() {
     if (synth) synth.cancel();
+    clearTimeout(speakWatchdog);
     playQueue = [];
     clearSpeaking();
     if (focusSpeakBtn) { focusSpeakBtn.classList.remove('on'); focusSpeakBtn.textContent = '🔊 읽어주기'; focusSpeakBtn = null; }
@@ -944,7 +972,7 @@
     state.cut = 0;
     fillStoryUI();
     saveStore(true);
-    toast('📖 ' + curStory().title + '을 펼쳤어요.');
+    toast('📖 ' + withJosa(curStory().title, '을', '를') + ' 펼쳤어요.');
   });
 
   el.playAll.addEventListener('click', playAll);
