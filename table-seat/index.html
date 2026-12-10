@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>🪑 단골식당 실시간 좌석판</title>
+  <link rel="icon" type="image/png" sizes="128x128" href="jnr-logo.png" />
+  <link rel="apple-touch-icon" href="jnr-logo.png" />
+  <link rel="canonical" href="https://jimaroma.github.io/mypage/table-seat/" />
+  <meta name="color-scheme" content="light only" />
+  <meta name="theme-color" content="#1E63C8" />
+  <meta name="description" content="사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 손님용 링크로 현황 공유." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="🪑 단골식당 실시간 좌석판" />
+  <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 카메라 AI 자동 감지 · 손님용 읽기 전용 링크 공유" />
+  <meta property="og:url" content="https://jimaroma.github.io/mypage/table-seat/" />
+  <meta property="og:image" content="https://jimaroma.github.io/mypage/table-seat/sample.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root{
+      --blue-d:#0F4C9C;
+      --blue:#1E63C8;
+      --blue-l:#3B8FE8;
+      --sky:#DBEAFE;
+      --ink:#0F2A4A;
+      --ink-soft:#33506E;
+      --paper:#FFFFFF;
+      --floor:#EFF4FA;
+      --line:#C7D8EC;
+      --sit:#22B14C;          /* 착석 = 초록불 */
+      --sit-d:#14803A;
+      --idle:#C4738C;         /* 빈자리 = 차분한 로즈 */
+      --idle-d:#8E3F5C;
+      --amber:#F59E0B;
+      --danger:#DC2626;
+      --seatsz:30px;
+    }
+    *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body{ height:100%; margin:0; }
+    body{
+      font-family:"Pretendard",system-ui,-apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+      background:#0F2A4A; color:var(--ink); overflow:hidden;
+      -webkit-text-size-adjust:100%; text-size-adjust:100%; overscroll-behavior:none;
+    }
+    #app{
+      max-width:760px; margin:0 auto; height:100dvh; height:100svh;
+      display:flex; flex-direction:column; background:var(--floor);
+      position:relative; overflow:hidden;
+    }
+
+    /* ---------- header ---------- */
+    header{
+      flex:none; background:linear-gradient(160deg,#2C86E8 0%,var(--blue) 45%,var(--blue-d) 100%);
+      color:#fff; padding:calc(8px + env(safe-area-inset-top)) 12px 10px;
+      display:flex; align-items:center; gap:10px;
+      box-shadow:0 2px 8px rgba(15,42,74,.18); position:relative; z-index:5;
+    }
+    .logo{
+      width:38px; height:38px; border-radius:50%; background:#fff; object-fit:cover; flex:none;
+      box-shadow:0 1px 4px rgba(0,0,0,.22); border:2px solid rgba(255,255,255,.85);
+    }
+    .titlewrap{ flex:1; min-width:0; display:flex; flex-direction:column; }
+    .titlerow{ display:flex; align-items:center; gap:6px; min-width:0; }
+    #shopTitle{
+      margin:0; font-size:26px; line-height:1.05; font-weight:900; letter-spacing:.6px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+      text-shadow:0 1px 2px rgba(0,0,0,.28);
+    }
+    .hint{ font-size:10px; opacity:.92; line-height:1.2; margin-top:2px; font-weight:600; letter-spacing:.2px; }
+    #editTitle{
+      flex:none; border:0; background:rgba(255,255,255,.18); color:#fff; width:26px; height:26px;
+      border-radius:8px; font-size:13px; line-height:1; display:grid; place-items:center; cursor:pointer;
+    }
+    #editTitle:active{ background:rgba(255,255,255,.34); }
+    .rt{ display:flex; gap:8px; align-items:center; flex:none; }
+    .roundbtn{
+      width:38px; height:38px; border-radius:50%; border:0; cursor:pointer; background:#8B2FB8; color:#fff;
+      font-size:18px; line-height:1; display:grid; place-items:center; box-shadow:0 2px 6px rgba(0,0,0,.2);
+    }
+    .roundbtn:active{ transform:scale(.95); }
+    .guest-tag{ font-size:11px; font-weight:800; background:#FEF9C3; color:#7C4A03; border-radius:999px; padding:5px 10px; white-space:nowrap; }
+
+    /* ---------- status ---------- */
+    .stats{ flex:none; display:flex; gap:6px; padding:8px 10px 6px; background:#fff; border-bottom:1px solid var(--line); }
+    .stat{ flex:1; min-width:0; background:var(--sky); border-radius:10px; padding:5px 8px; text-align:center; }
+    .stat b{ display:block; font-size:19px; font-weight:900; color:var(--blue-d); line-height:1.15; letter-spacing:-.2px; }
+    .stat span{ display:block; font-size:10px; font-weight:700; color:#3A5B7E; letter-spacing:.1px; }
+    .stat.time{ flex:1.35; background:#F1F5F9; }
+    .stat.time b{ font-size:12px; letter-spacing:0; font-variant-numeric:tabular-nums; color:#334155; }
+    .stat.time span{ font-size:9.5px; }
+
+    /* ---------- tabs ---------- */
+    .tabs{ flex:none; display:flex; gap:5px; padding:8px 10px 4px; }
+    .tabs button{
+      flex:1; border:1.5px solid var(--line); background:#fff; color:#33506E; border-radius:10px;
+      padding:8px 2px; font-size:12.5px; font-weight:800; font-family:inherit; cursor:pointer; transition:.15s;
+      white-space:nowrap;
+    }
+    .tabs button.on{ background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 2px 6px rgba(30,99,200,.28); }
+    .legend{ flex:none; display:flex; gap:12px; align-items:center; justify-content:center; padding:2px 10px 6px; font-size:11px; font-weight:700; color:#40607F; }
+    .legend i{ width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:4px; vertical-align:-1px; }
+    .legend .ls{ background:var(--sit); }
+    .legend .li{ background:var(--idle); }
+
+    /* ---------- floor ---------- */
+    #floorWrap{ flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; position:relative; }
+    #floor{
+      position:relative; width:100%; min-height:100%;
+      background-image:radial-gradient(#CBD9E8 1px, transparent 1px);
+      background-size:20px 20px; background-position:0 0; touch-action:pan-y;
+    }
+    body.edit #floor{ background-image:radial-gradient(#A9C1DC 1px, transparent 1px); }
+
+    .tbl{ position:absolute; user-select:none; -webkit-user-select:none; touch-action:pan-y; }
+    body.edit .tbl{ touch-action:none; cursor:grab; }
+    body.edit .tbl.dragging{ cursor:grabbing; z-index:40; }
+    .tbl.dragging{ filter:drop-shadow(0 8px 14px rgba(15,42,74,.3)); }
+
+    .body{
+      position:absolute; border-radius:12px; background:#FFF7E8; border:2px solid #E3B65B;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      box-shadow:0 1px 3px rgba(15,42,74,.14); cursor:pointer; overflow:hidden;
+    }
+    .body .num{ font-size:18px; font-weight:900; color:#8A5A08; line-height:1; letter-spacing:-.5px; }
+    .body .cnt{ font-size:9px; font-weight:800; color:#A9772A; line-height:1.2; margin-top:1px; }
+    body.edit .body{ cursor:grab; }
+    .tbl.full .body{ background:#E9FBEF; border-color:#7FD1A0; }
+    .tbl.full .body .num{ color:#0F7A37; }
+    .tbl.full .body .cnt{ color:#2E8F58; }
+    .tbl.empty .body{ background:#FBEAF0; border-color:#E3A9BE; }
+    .tbl.empty .body .num{ color:#9C3B5C; }
+    .tbl.empty .body .cnt{ color:#B05576; }
+
+    .seat{
+      position:absolute; width:var(--seatsz); height:var(--seatsz); border-radius:50%; border:0; padding:0; margin:0;
+      cursor:pointer; display:grid; place-items:center; background:var(--idle); color:#fff;
+      box-shadow:0 1px 3px rgba(15,42,74,.22), inset 0 -2px 0 rgba(0,0,0,.12);
+      transition:background .12s ease, transform .1s ease; touch-action:manipulation;
+    }
+    .seat svg{ width:66%; height:66%; display:block; }
+    .seat.occ{ background:var(--sit); box-shadow:0 1px 3px rgba(15,42,74,.22), inset 0 -2px 0 rgba(0,0,0,.16), 0 0 0 2px rgba(34,177,76,.18); }
+    .seat:active{ transform:scale(.92); }
+    body.edit .seat{ cursor:default; }
+
+    .tbl.sel{ outline:3px dashed var(--blue-l); outline-offset:3px; border-radius:14px; }
+    .tbl.flash .seat{ animation:pop .34s ease; }
+    @keyframes pop{ 0%{transform:scale(.72);} 55%{transform:scale(1.12);} 100%{transform:scale(1);} }
+    .tbl.add{ animation:drop .3s ease; }
+    @keyframes drop{ from{ opacity:0; transform:translateY(-8px) scale(.9);} to{ opacity:1; transform:none;} }
+
+    /* ---------- action bar ---------- */
+    .actionbar{
+      flex:none; background:#fff; border-top:1px solid var(--line);
+      padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      display:flex; flex-direction:column; gap:6px;
+      box-shadow:0 -2px 8px rgba(15,42,74,.08); position:relative; z-index:6;
+    }
+    .abrow{ display:flex; gap:8px; }
+    .btn{
+      border:0; border-radius:11px; padding:11px 10px; font-family:inherit; font-size:14px; font-weight:800;
+      cursor:pointer; letter-spacing:-.2px; display:flex; align-items:center; justify-content:center; gap:5px; transition:transform .08s;
+    }
+    .btn:active{ transform:scale(.97); }
+    .btn.share{ background:#8B2FB8; color:#fff; flex:1.2; box-shadow:0 2px 6px rgba(139,47,184,.28); }
+    .btn.clear{ background:#EEF2F7; color:#33506E; }
+    .btn.add{ background:var(--blue); color:#fff; flex:1.1; box-shadow:0 2px 6px rgba(30,99,200,.3); }
+    .btn.restore{ background:#EEF2F7; color:#33506E; font-size:13px; }
+    .snaprow{ display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:#40607F; }
+    .snaprow select{ font-family:inherit; font-size:12px; font-weight:700; color:#1E3A8A; border:1.5px solid var(--line); background:#fff; border-radius:8px; padding:5px 8px; }
+    .tip{ font-size:10.5px; color:#5A7794; font-weight:600; }
+
+    /* ---------- selection panel ---------- */
+    #sel{
+      position:absolute; left:8px; right:8px; bottom:8px; z-index:20; background:#fff;
+      border:2px solid var(--blue-l); border-radius:14px; padding:8px 10px;
+      box-shadow:0 8px 22px rgba(15,42,74,.24); display:flex; flex-direction:column; gap:7px;
+    }
+    #sel.hidden{ display:none; }
+    .sel-head{ font-size:12.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:6px; }
+    .sel-head b{ color:var(--blue); font-size:15px; }
+    .sel-head .x{ margin-left:auto; border:0; background:#EEF2F7; border-radius:8px; width:26px; height:26px; font-size:13px; cursor:pointer; color:#33506E; }
+    .sel-row{ display:flex; gap:6px; align-items:center; }
+    .seg{ display:flex; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; }
+    .seg button{ border:0; background:#fff; font-family:inherit; font-size:12.5px; font-weight:800; color:#33506E; padding:8px 10px; cursor:pointer; }
+    .seg button + button{ border-left:1.5px solid var(--line); }
+    .seg button.on{ background:var(--blue); color:#fff; }
+    .sel-row .btn{ padding:9px 12px; font-size:12.5px; }
+    .sel-row .rot{ background:#E0F2FE; color:#075985; }
+    .sel-row .del{ margin-left:auto; background:#FEE2E2; color:#B91C1C; }
+
+    footer{ flex:none; text-align:center; font-size:10px; font-weight:700; letter-spacing:.4px; color:#7A93AD; padding:5px 0 6px; background:var(--floor); }
+    #toast{
+      position:fixed; left:50%; bottom:88px; transform:translate(-50%,14px); background:rgba(15,42,74,.94);
+      color:#fff; font-size:13px; font-weight:700; padding:10px 16px; border-radius:999px; opacity:0;
+      pointer-events:none; transition:.22s; z-index:80; max-width:88vw; text-align:center;
+    }
+    #toast.show{ opacity:1; transform:translate(-50%,0); }
+
+    .modal{ position:fixed; inset:0; background:rgba(9,24,42,.55); display:grid; place-items:center; z-index:90; padding:20px; }
+    .modal.hidden{ display:none; }
+    .modal-card{ background:#fff; border-radius:16px; padding:16px; width:100%; max-width:340px; box-shadow:0 14px 36px rgba(0,0,0,.3); display:flex; flex-direction:column; gap:10px; }
+    .modal-card h3{ margin:0; font-size:16px; font-weight:900; color:var(--ink); }
+    .modal-card p{ margin:0; font-size:13px; line-height:1.5; color:var(--ink-soft); font-weight:600; white-space:pre-line; }
+    .modal-card input{ font-family:inherit; font-size:16px; font-weight:700; color:var(--ink); border:2px solid var(--line); border-radius:10px; padding:10px 12px; width:100%; }
+    .modal-card input:focus{ outline:none; border-color:var(--blue-l); }
+    .modal-btns{ display:flex; gap:8px; }
+    .modal-btns button{ flex:1; border:0; border-radius:10px; padding:11px; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; }
+    .modal-btns .cancel{ background:#EEF2F7; color:#33506E; }
+    .modal-btns .ok{ background:var(--blue); color:#fff; }
+    .modal-btns .ok.warn{ background:var(--danger); }
+
+    #addMenu{ position:absolute; z-index:30; background:#fff; border:2px solid var(--blue-l); border-radius:14px; padding:8px; display:flex; gap:8px; box-shadow:0 10px 26px rgba(15,42,74,.26); }
+    #addMenu.hidden{ display:none; }
+    #addMenu button{ border:0; border-radius:10px; background:var(--sky); color:var(--blue-d); font-family:inherit; font-size:13px; font-weight:800; padding:10px 12px; cursor:pointer; }
+    #addMenu button:active{ background:#BFDBFE; }
+
+    .ownerlink{ display:block; text-align:center; font-size:11.5px; font-weight:700; color:#5A7794; padding:6px 0 2px; text-decoration:underline; background:none; border:0; width:100%; font-family:inherit; cursor:pointer; }
+
+    /* ================= camera panel ================= */
+    #camPanel{ flex:1; min-height:0; display:none; flex-direction:column; overflow-y:auto; background:#0B1B2E; }
+    body.cam #camPanel{ display:flex; }
+    body.cam #floorWrap{ display:none; }
+    body.cam .actionbar{ display:none; }
+    body.cam .legend{ display:none; }
+    .cam-stage{
+      position:relative; width:100%; aspect-ratio:4/3; background:#08111C; overflow:hidden; flex:none;
+      touch-action:none;
+    }
+    #camVideo, #camCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+    #camVideo{ object-fit:cover; background:#000; }
+    #camCanvas{ z-index:2; }
+    .cam-placeholder{
+      position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; gap:8px;
+      align-items:center; justify-content:center; color:#9FB6CC; font-size:12.5px; font-weight:700;
+      text-align:center; padding:16px; background:linear-gradient(160deg,#0D2036,#071320);
+    }
+    .cam-placeholder .big{ font-size:34px; }
+    .cam-placeholder.hidden{ display:none; }
+    .cam-hud{
+      position:absolute; left:8px; top:8px; z-index:4; display:flex; gap:6px; align-items:center;
+      font-size:11px; font-weight:800; color:#fff; background:rgba(9,24,42,.62);
+      padding:5px 9px; border-radius:999px; backdrop-filter:blur(3px);
+    }
+    .cam-hud .dot{ width:8px; height:8px; border-radius:50%; background:#64748B; }
+    .cam-hud.live .dot{ background:#22C55E; animation:blink 1.2s infinite; }
+    @keyframes blink{ 50%{ opacity:.35; } }
+    .cam-tools{ flex:none; display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px 4px; }
+    .cam-tools button, .cam-tools label{
+      flex:1 1 auto; border:0; border-radius:10px; padding:10px 8px; font-family:inherit;
+      font-size:12px; font-weight:800; cursor:pointer;
+      background:#173255; color:#DCEAFA; display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap;
+    }
+    .cam-tools button.on{ background:#22B14C; color:#fff; }
+    .cam-tools button:active, .cam-tools label:active{ transform:scale(.97); }
+    .cam-tools .filebtn{ position:relative; overflow:hidden; }
+    .cam-note{ flex:none; padding:2px 12px 4px; font-size:10.5px; line-height:1.45; color:#8FA9C2; font-weight:600; }
+    .cam-note b{ color:#C7DDEF; }
+    .cam-status{ flex:none; padding:0 12px 6px; font-size:11.5px; font-weight:700; color:#A9C3DA; min-height:16px; }
+    .cam-status.err{ color:#FCA5A5; }
+    .roi-box{ flex:none; border-top:1px solid #1E3A5C; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:#0E2137; }
+    .roi-head{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; color:#DCEAFA; margin-bottom:6px; }
+    .roi-head button{ margin-left:auto; border:0; border-radius:8px; background:#1E4C7D; color:#DCEAFA; font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 9px; cursor:pointer; }
+    .roi-chips{ display:flex; flex-wrap:wrap; gap:5px; }
+    .roi-chip{
+      border:1.5px solid #2C5A8C; background:#122C49; color:#BFD6EA; border-radius:999px;
+      font-family:inherit; font-size:11.5px; font-weight:800; padding:6px 10px; cursor:pointer;
+    }
+    .roi-chip.has{ background:#123B2A; border-color:#2E8B57; color:#A7E8C0; }
+    .roi-chip.on{ background:#F59E0B; border-color:#F59E0B; color:#3B2500; }
+    .roi-tip{ font-size:10.5px; color:#7E9AB3; font-weight:600; margin-top:6px; line-height:1.4; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="logo" src="jnr-logo.png" alt="JNR" />
+    <div class="titlewrap">
+      <div class="titlerow">
+        <h1 id="shopTitle">HOMAC</h1>
+        <button id="editTitle" type="button" aria-label="가게 이름 바꾸기" title="가게 이름 바꾸기">✎</button>
+      </div>
+      <div class="hint" id="subHint">🪑 실시간 좌석 현황판 · 가운데를 누르면 테이블 전체</div>
+    </div>
+    <div class="rt">
+      <span class="guest-tag" id="guestTag" hidden>👀 읽기 전용</span>
+      <button class="roundbtn" id="btnShareTop" type="button" aria-label="손님용 공유" title="손님용 공유">🔗</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="좌석 현황 요약">
+    <div class="stat"><b id="statTables">0</b><span>여유 테이블</span></div>
+    <div class="stat"><b id="statSeats">0</b><span>빈 좌석</span></div>
+    <div class="stat time"><b id="statTime">-</b><span>마지막 업데이트</span></div>
+  </section>
+
+  <div class="tabs" id="tabs">
+    <button type="button" data-mode="operate" class="on" aria-pressed="true">🖐 운영</button>
+    <button type="button" data-mode="edit" aria-pressed="false">✏️ 배치 편집</button>
+    <button type="button" data-mode="cam" aria-pressed="false">📷 카메라 감지</button>
+  </div>
+
+  <div class="legend">
+    <span><i class="ls"></i>착석</span>
+    <span><i class="li"></i>빈자리</span>
+    <span id="legendExtra"></span>
+  </div>
+
+  <div id="floorWrap">
+    <div id="floor" aria-live="off"></div>
+  </div>
+
+  <!-- ============ 카메라 감지 ============ -->
+  <section id="camPanel" aria-label="카메라 자동 감지">
+    <div class="cam-stage" id="camStage">
+      <video id="camVideo" playsinline muted autoplay></video>
+      <canvas id="camCanvas"></canvas>
+      <div class="cam-hud" id="camHud"><span class="dot"></span><span id="camHudText">대기</span></div>
+      <div class="cam-placeholder" id="camPlaceholder">
+        <span class="big">📷</span>
+        <span>카메라를 켜거나 <b>샘플 화면</b>으로 바로 확인해 보세요</span>
+      </div>
+    </div>
+    <div class="cam-tools">
+      <button type="button" id="camStart">📷 카메라 켜기</button>
+      <button type="button" id="camSwitch" title="전·후면 전환">🔄 전환</button>
+      <button type="button" id="camSample">🖼 샘플 화면</button>
+      <label class="filebtn" for="camFile">📁 사진<input type="file" id="camFile" accept="image/*" hidden /></label>
+      <button type="button" id="camSim">🎬 모의 감지</button>
+    </div>
+    <div class="cam-note">
+      🔒 <b>영상은 저장·전송되지 않고 이 기기 안에서만 판정합니다.</b> 사람(COCO-SSD)만 찾고 얼굴은 인식하지 않습니다.
+    </div>
+    <div class="cam-status" id="camStatus">카메라를 켜면 AI가 사람을 찾아 착석을 자동으로 표시합니다.</div>
+    <div class="roi-box">
+      <div class="roi-head">
+        <span>🎯 테이블 구역 맞추기</span>
+        <button type="button" id="roiAuto">전체 자동 배치</button>
+      </div>
+      <div class="roi-chips" id="roiChips"></div>
+      <div class="roi-tip">테이블을 고른 뒤 영상 위를 끌어 구역을 그리면, 그 구역에 사람이 있으면 착석으로 바뀝니다. (구역을 그리지 않은 테이블은 그대로 둡니다)</div>
+    </div>
+  </section>
+
+  <div id="sel" class="hidden">
+    <div class="sel-head">
+      <span>테이블 <b id="selNum">1</b></span>
+      <span id="selCap">4인석</span>
+      <button class="x" id="selClose" type="button" aria-label="선택 해제">✕</button>
+    </div>
+    <div class="sel-row">
+      <div class="seg" id="capSeg">
+        <button type="button" data-cap="2">2인</button>
+        <button type="button" data-cap="4">4인</button>
+        <button type="button" data-cap="6">6인</button>
+      </div>
+      <button class="btn rot" id="btnRot" type="button">↔ 회전</button>
+      <button class="btn del" id="btnDel" type="button">🗑 삭제</button>
+    </div>
+  </div>
+
+  <div class="actionbar" id="actionbar">
+    <div class="abrow" id="abOperate">
+      <button class="btn share" id="btnShare" type="button">🔗 손님용 공유</button>
+      <button class="btn clear" id="btnClear" type="button">🧹 전체 비우기</button>
+    </div>
+    <div class="abrow" id="abEdit" hidden>
+      <button class="btn add" id="btnAdd" type="button">➕ 테이블 추가</button>
+      <button class="btn restore" id="btnRestore" type="button">↩️ 기본 배치 복원</button>
+      <button class="btn clear" id="btnClear2" type="button">🧹 비우기</button>
+    </div>
+    <div class="snaprow" id="snapRow" hidden>
+      <span>격자 스냅</span>
+      <select id="snapSel">
+        <option value="0">없음</option>
+        <option value="10">10px</option>
+        <option value="20">20px</option>
+      </select>
+      <span class="tip">테이블을 손가락으로 끌어 옮기세요</span>
+    </div>
+    <button class="ownerlink" id="ownerLink" type="button" hidden>🔑 사장님이신가요? 편집 화면으로 열기</button>
+  </div>
+
+  <footer>Copyright © JIMAROMA</footer>
+</div>
+
+<div id="addMenu" class="hidden">
+  <button type="button" data-cap="2">2인석</button>
+  <button type="button" data-cap="4">4인석</button>
+  <button type="button" data-cap="6">6인석</button>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal-card">
+    <h3 id="mTitle">확인</h3>
+    <p id="mMsg"></p>
+    <input id="mInput" type="text" maxlength="24" />
+    <div class="modal-btns">
+      <button type="button" class="cancel" id="mCancel">취소</button>
+      <button type="button" class="ok" id="mOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"SoftwareApplication",
+  "name":"단골식당 실시간 좌석판",
+  "applicationCategory":"BusinessApplication",
+  "operatingSystem":"Web",
+  "url":"https://jimaroma.github.io/mypage/table-seat/",
+  "description":"식당·주점 사장님용 실시간 좌석 현황판. 좌석 한 자리씩 토글, 테이블 가운데를 눌러 전체 착석·비우기, 드래그&드롭 자유 배치, 카메라 AI 사람 감지로 자동 동기화, 손님용 읽기 전용 링크 공유.",
+  "author":{"@type":"Person","name":"정암 서병태","alternateName":"JIMAROMA"},
+  "offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}
+}
+</script>
+
+<script>
+(function(){
+  'use strict';
+
+  var R = 30, GAP = 4;
+  var LS_KEY = 'jimaroma.tableSeat.v1';
+  var PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.6" r="4.1" fill="currentColor"/><path d="M3.6 22c.5-4.6 4.1-7.3 8.4-7.3s7.9 2.7 8.4 7.3z" fill="currentColor"/></svg>';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var floor = $('floor'), floorWrap = $('floorWrap');
+
+  var state = { title: 'HOMAC', updatedAt: Date.now(), tables: [] };
+  var guest = false, editing = false, mode = 'operate', selectedId = null, snap = 0;
+  var drag = null, toastTimer = null;
+
+  /* ================= geometry ================= */
+  function bodySize(cap, o){
+    var base = cap === 2 ? [48,30] : (cap === 4 ? [76,32] : [112,32]);
+    var bw = base[0], bh = base[1];
+    if(o === 'v'){ var t = bw; bw = bh; bh = t; }
+    return { bw: bw, bh: bh };
+  }
+  function dims(cap, o){
+    var bs = bodySize(cap, o), bw = bs.bw, bh = bs.bh;
+    var n = cap / 2, along = n * (R + GAP) - GAP, W, H;
+    if(o === 'h'){ W = Math.max(bw, along); H = bh + 2 * (R + GAP); }
+    else { W = bw + 2 * (R + GAP); H = Math.max(bh, along); }
+    var seats = [], startX = (W - along) / 2, startY = (H - along) / 2, i;
+    for(i = 0; i < n; i++){
+      if(o === 'h'){
+        seats.push({ x: startX + i * (R + GAP), y: 0 });
+        seats.push({ x: startX + i * (R + GAP), y: H - R });
+      } else {
+        seats.push({ x: 0, y: startY + i * (R + GAP) });
+        seats.push({ x: W - R, y: startY + i * (R + GAP) });
+      }
+    }
+    return { W: W, H: H, bw: bw, bh: bh, bx: (W - bw) / 2, by: (H - bh) / 2, seats: seats };
+  }
+
+  /* ================= state ================= */
+  function newSeats(cap){ var a = [], i; for(i = 0; i < cap; i++) a.push(false); return a; }
+
+  function defaultTables(width){
+    var d = dims(4, 'h');
+    var W = width || floor.clientWidth || 380;
+    var gap = Math.max(10, (W - 3 * d.W) / 4);
+    var rows = [3,3,2,1,2], num = 1, out = [], r, i;
+    for(r = 0; r < rows.length; r++){
+      for(i = 0; i < rows[r]; i++){
+        out.push({
+          num: num++, x: Math.round(gap + i * (d.W + gap)), y: Math.round(10 + r * (d.H + 16)),
+          cap: 4, o: 'h', seats: newSeats(4), roi: null
+        });
+      }
+    }
+    return out;
+  }
+
+  function getT(num){
+    for(var i = 0; i < state.tables.length; i++) if(state.tables[i].num === num) return state.tables[i];
+    return null;
+  }
+  function floorW(){ return floor.clientWidth || 360; }
+  function floorH(){ return floor.clientHeight || 480; }
+
+  function clampTable(t){
+    if(!floor.clientWidth) return;
+    var d = dims(t.cap, t.o);
+    t.x = Math.min(Math.max(0, Math.round(t.x)), Math.max(0, Math.round(floorW() - d.W)));
+    t.y = Math.min(Math.max(0, Math.round(t.y)), Math.max(0, Math.round(floorH() - d.H)));
+  }
+
+  function save(){
+    if(guest) return;
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  /* ================= render ================= */
+  function render(){
+    if(floor.clientWidth) state.tables.forEach(clampTable);
+    floor.innerHTML = '';
+    state.tables.forEach(function(t){
+      var d = dims(t.cap, t.o);
+      var tbl = document.createElement('div');
+      tbl.className = 'tbl' + (t.o === 'v' ? ' vert' : '');
+      tbl.dataset.id = String(t.num);
+      tbl.style.left = t.x + 'px'; tbl.style.top = t.y + 'px';
+      tbl.style.width = d.W + 'px'; tbl.style.height = d.H + 'px';
+
+      var body = document.createElement('div');
+      body.className = 'body'; body.dataset.id = String(t.num);
+      body.style.left = d.bx + 'px'; body.style.top = d.by + 'px';
+      body.style.width = d.bw + 'px'; body.style.height = d.bh + 'px';
+      body.setAttribute('role', 'button'); body.setAttribute('tabindex', '0');
+      body.innerHTML = '<span class="num">' + t.num + '</span><span class="cnt"></span>';
+      tbl.appendChild(body);
+
+      for(var i = 0; i < t.cap; i++){
+        var s = d.seats[i];
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seat' + (t.seats[i] ? ' occ' : '');
+        b.dataset.id = String(t.num); b.dataset.seat = String(i);
+        b.style.left = s.x + 'px'; b.style.top = s.y + 'px';
+        b.innerHTML = PERSON;
+        b.setAttribute('aria-label', '테이블 ' + t.num + ' ' + (i + 1) + '번 자리 ' + (t.seats[i] ? '착석' : '빈자리'));
+        tbl.appendChild(b);
+      }
+      if(selectedId === t.num && editing) tbl.classList.add('sel');
+      floor.appendChild(tbl);
+    });
+    state.tables.forEach(paintTable);
+    updateStats(); fitHeight(); renderSel();
+  }
+
+  function countOcc(t){ var n = 0, i; for(i = 0; i < t.cap; i++) if(t.seats[i]) n++; return n; }
+
+  function paintTable(t){
+    var el = floor.querySelector('.tbl[data-id="' + t.num + '"]');
+    if(!el) return;
+    var occ = countOcc(t);
+    el.classList.toggle('full', occ === t.cap && t.cap > 0);
+    el.classList.toggle('empty', occ === 0);
+    var cnt = el.querySelector('.body .cnt');
+    if(cnt) cnt.textContent = occ + '/' + t.cap;
+    el.querySelectorAll('.seat').forEach(function(b){
+      var i = +b.dataset.seat;
+      b.classList.toggle('occ', !!t.seats[i]);
+      b.setAttribute('aria-label', '테이블 ' + t.num + ' ' + (i + 1) + '번 자리 ' + (t.seats[i] ? '착석' : '빈자리'));
+    });
+  }
+
+  function fitHeight(){
+    if(!floorWrap.clientWidth) return;
+    var bottom = 0;
+    state.tables.forEach(function(t){ bottom = Math.max(bottom, t.y + dims(t.cap, t.o).H); });
+    floor.style.height = Math.max(floorWrap.clientHeight, bottom + 24) + 'px';
+  }
+
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function fmtTime(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+      pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+  function hms(ts){
+    var d = new Date(ts);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function updateStats(){
+    var freeTables = 0, freeSeats = 0;
+    state.tables.forEach(function(t){
+      var free = 0;
+      t.seats.forEach(function(s){ if(!s) free++; });
+      freeSeats += free;
+      if(free > 0) freeTables++;
+    });
+    $('statTables').textContent = String(freeTables);
+    $('statSeats').textContent = String(freeSeats);
+    $('statTime').textContent = fmtTime(state.updatedAt);
+  }
+  function bump(){ state.updatedAt = Date.now(); $('statTime').textContent = fmtTime(state.updatedAt); }
+
+  /* ================= toggling ================= */
+  function toggleSeat(num, idx){
+    var t = getT(num); if(!t) return;
+    t.seats[idx] = !t.seats[idx];
+    paintTable(t); bump(); updateStats(); save();
+    if(navigator.vibrate){ try{ navigator.vibrate(8); }catch(e){} }
+  }
+
+  function toggleTable(num){
+    var t = getT(num); if(!t) return;
+    var allOcc = countOcc(t) === t.cap, i;
+    for(i = 0; i < t.cap; i++) t.seats[i] = !allOcc;
+    paintTable(t);
+    var el = floor.querySelector('.tbl[data-id="' + num + '"]');
+    if(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    bump(); updateStats(); save();
+    toast('테이블 ' + num + ' · ' + (allOcc ? '전체 비우기' : '전체 착석'));
+    if(navigator.vibrate){ try{ navigator.vibrate([10,30,10]); }catch(e){} }
+  }
+
+  function setTableOcc(num, on){
+    var t = getT(num); if(!t) return false;
+    var changed = false, i;
+    for(i = 0; i < t.cap; i++){ if(!!t.seats[i] !== !!on){ t.seats[i] = !!on; changed = true; } }
+    if(!changed) return false;
+    paintTable(t);
+    var el = floor.querySelector('.tbl[data-id="' + num + '"]');
+    if(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    bump(); updateStats(); save();
+    return true;
+  }
+
+  /* ================= selection / edit tools ================= */
+  function select(num){
+    selectedId = num;
+    floor.querySelectorAll('.tbl').forEach(function(el){
+      el.classList.toggle('sel', editing && +el.dataset.id === num);
+    });
+    renderSel();
+    if(typeof camDraw !== 'undefined') camDraw.updateChips();
+  }
+
+  function renderSel(){
+    var box = $('sel');
+    var t = (selectedId !== null) ? getT(selectedId) : null;
+    if(!editing || !t){ box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    $('selNum').textContent = String(t.num);
+    $('selCap').textContent = t.cap + '인석 · ' + (t.o === 'h' ? '가로' : '세로');
+    Array.prototype.forEach.call($('capSeg').children, function(b){
+      b.classList.toggle('on', +b.dataset.cap === t.cap);
+    });
+    $('btnRot').textContent = t.o === 'h' ? '↕ 세로로' : '↔ 가로로';
+  }
+
+  function setMode(m){
+    mode = m;
+    editing = (m === 'edit');
+    document.body.classList.toggle('edit', editing);
+    document.body.classList.toggle('cam', m === 'cam');
+    Array.prototype.forEach.call($('tabs').children, function(b){
+      var on = b.dataset.mode === m;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('abOperate').hidden = editing;
+    $('abEdit').hidden = !editing;
+    $('snapRow').hidden = !editing;
+    $('legendExtra').textContent = editing ? '· 끌어서 이동' : '';
+    if(!editing){ selectedId = null; hideAddMenu(); }
+    if(m === 'cam'){
+      $('subHint').textContent = '📷 카메라가 사람을 찾아 착석을 자동 표시';
+      renderSel();
+      cam.enter();
+    } else {
+      $('subHint').textContent = '🪑 실시간 좌석 현황판 · 가운데를 누르면 테이블 전체';
+      cam.leave();
+      render();
+    }
+  }
+
+  function addTable(cap){
+    var d = dims(cap, 'h');
+    var spot = findSpot(d.W, d.H);
+    var maxNum = 0;
+    state.tables.forEach(function(t){ if(t.num > maxNum) maxNum = t.num; });
+    var t = { num: maxNum + 1, x: spot.x, y: spot.y, cap: cap, o: 'h', seats: newSeats(cap), roi: null };
+    state.tables.push(t);
+    bump(); save(); render();
+    var el = floor.querySelector('.tbl[data-id="' + t.num + '"]');
+    if(el) el.classList.add('add');
+    select(t.num);
+    toast(cap + '인석 테이블 ' + t.num + '을(를) 놓았어요');
+  }
+
+  function findSpot(w, h){
+    var W = floorW(), step = 20, x, y, pad = 6, spot = null;
+    for(y = 8; y + h <= Math.max(floorH(), h + 8); y += step){
+      for(x = 8; x + w <= W; x += step){
+        var hit = state.tables.some(function(t){
+          var d = dims(t.cap, t.o);
+          return !(x + w + pad <= t.x || t.x + d.W + pad <= x || y + h + pad <= t.y || t.y + d.H + pad <= y);
+        });
+        if(!hit){ spot = { x: x, y: y }; break; }
+      }
+      if(spot) break;
+    }
+    if(!spot){
+      var maxY = 0;
+      state.tables.forEach(function(t){ maxY = Math.max(maxY, t.y + dims(t.cap, t.o).H); });
+      spot = { x: 8, y: maxY + 16 };
+    }
+    return spot;
+  }
+
+  function removeSelected(){
+    if(selectedId === null) return;
+    var t = getT(selectedId); if(!t) return;
+    confirmBox('테이블 ' + t.num + ' 삭제', '이 테이블과 좌석 상태가 함께 사라집니다.', function(){
+      state.tables = state.tables.filter(function(x){ return x.num !== t.num; });
+      selectedId = null; bump(); save(); render(); toast('테이블 ' + t.num + '을(를) 삭제했어요');
+    }, '삭제', true);
+  }
+
+  function rotateSelected(){
+    var t = getT(selectedId); if(!t) return;
+    var d0 = dims(t.cap, t.o);
+    var cx = t.x + d0.W / 2, cy = t.y + d0.H / 2;
+    t.o = (t.o === 'h') ? 'v' : 'h';
+    var d1 = dims(t.cap, t.o);
+    t.x = Math.round(cx - d1.W / 2); t.y = Math.round(cy - d1.H / 2);
+    bump(); save(); render();
+  }
+
+  function setCap(cap){
+    var t = getT(selectedId); if(!t || t.cap === cap) return;
+    var keep = t.seats.slice(), seats = newSeats(cap), i;
+    for(i = 0; i < Math.min(keep.length, cap); i++) seats[i] = keep[i];
+    t.cap = cap; t.seats = seats;
+    bump(); save(); render();
+  }
+
+  /* ================= share ================= */
+  function b64encode(str){
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function b64decode(str){
+    var s = str.replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length % 4) s += '=';
+    return decodeURIComponent(escape(atob(s)));
+  }
+  function shareUrl(){
+    var payload = { v: 1, t: state.title, u: state.updatedAt, b: state.tables.map(function(t){
+      var mask = 0, i;
+      for(i = 0; i < t.cap; i++) if(t.seats[i]) mask |= (1 << i);
+      return [t.num, Math.round(t.x), Math.round(t.y), t.cap, t.o === 'v' ? 1 : 0, mask];
+    })};
+    return location.origin + location.pathname + '?mode=guest&s=' + b64encode(JSON.stringify(payload));
+  }
+  function loadGuestFromUrl(){
+    var q = new URLSearchParams(location.search);
+    if(q.get('mode') !== 'guest' || !q.get('s')) return false;
+    try{
+      var p = JSON.parse(b64decode(q.get('s')));
+      var tables = (p.b || []).map(function(a){
+        var cap = +a[3] || 4, mask = +a[5] || 0, seats = [], i;
+        for(i = 0; i < cap; i++) seats.push(!!(mask & (1 << i)));
+        return { num: +a[0], x: +a[1], y: +a[2], cap: cap, o: (+a[4] ? 'v' : 'h'), seats: seats, roi: null };
+      }).filter(function(t){ return t.num > 0 && t.cap >= 2 && t.cap <= 8; });
+      if(!tables.length) return false;
+      state = { title: (p.t || 'HOMAC').slice(0,24), updatedAt: +p.u || Date.now(), tables: tables };
+      return true;
+    }catch(e){ return false; }
+  }
+  function doShare(){
+    var url = shareUrl();
+    var title = state.title + ' 실시간 좌석 현황';
+    if(navigator.share){
+      navigator.share({ title: title, text: '지금 좌석 현황입니다 · ' + fmtTime(state.updatedAt), url: url })
+        .catch(function(err){ if(!err || err.name !== 'AbortError') copyUrl(url); });
+      return;
+    }
+    copyUrl(url);
+  }
+  function copyUrl(url){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(function(){ toast('손님용 링크를 복사했어요 · 카톡에 붙여넣기'); })
+        .catch(function(){ showUrlBox(url); });
+    } else showUrlBox(url);
+  }
+  function showUrlBox(url){
+    openModal({ title:'손님용 링크', msg:'아래 주소를 복사해 손님께 보내세요.', input:true, value:url, readonly:true, ok:'닫기', onOk:closeModal });
+  }
+
+  /* ================= toast / modal ================= */
+  function toast(msg){
+    var el = $('toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1900);
+  }
+  var modalCb = null;
+  function openModal(opt){
+    $('mTitle').textContent = opt.title || '확인';
+    var msg = $('mMsg'); msg.textContent = opt.msg || ''; msg.hidden = !opt.msg;
+    var inp = $('mInput'); inp.hidden = !opt.input;
+    if(opt.input){ inp.value = opt.value || ''; inp.readOnly = !!opt.readonly; }
+    $('mCancel').textContent = opt.cancel || '취소';
+    $('mCancel').hidden = !!opt.hideCancel;
+    var ok = $('mOk'); ok.textContent = opt.ok || '확인'; ok.classList.toggle('warn', !!opt.warn);
+    modalCb = opt.onOk || null;
+    $('modal').classList.remove('hidden');
+    if(opt.input && !opt.readonly) setTimeout(function(){ inp.focus(); inp.select(); }, 60);
+  }
+  function closeModal(){ $('modal').classList.add('hidden'); modalCb = null; }
+  function confirmBox(title, msg, cb, okLabel, warn){
+    openModal({ title:title, msg:msg, ok:okLabel || '확인', warn:!!warn, onOk:function(){ closeModal(); cb(); } });
+  }
+  $('mOk').addEventListener('click', function(){ if(modalCb) modalCb(); else closeModal(); });
+  $('mCancel').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function(e){ if(e.target === $('modal')) closeModal(); });
+  $('mInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(modalCb) modalCb(); } });
+
+  /* ================= add menu ================= */
+  function showAddMenu(){
+    var m = $('addMenu'), btn = $('btnAdd'), r = btn.getBoundingClientRect();
+    m.classList.remove('hidden');
+    var mw = m.offsetWidth || 220;
+    m.style.left = Math.min(Math.max(8, r.left + r.width / 2 - mw / 2), window.innerWidth - mw - 8) + 'px';
+    m.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+  }
+  function hideAddMenu(){ $('addMenu').classList.add('hidden'); }
+
+  /* ================= floor events ================= */
+  floor.addEventListener('click', function(e){
+    if(guest) return;
+    var seat = e.target.closest ? e.target.closest('.seat') : null;
+    var body = e.target.closest ? e.target.closest('.body') : null;
+    if(seat){
+      if(editing){ select(+seat.dataset.id); return; }
+      toggleSeat(+seat.dataset.id, +seat.dataset.seat); return;
+    }
+    if(body){
+      if(editing){ select(+body.dataset.id); return; }
+      toggleTable(+body.dataset.id); return;
+    }
+    if(editing) select(null);
+  });
+
+  floor.addEventListener('pointerdown', function(e){
+    if(!editing || guest) return;
+    var el = e.target.closest ? e.target.closest('.tbl') : null;
+    if(!el) return;
+    var t = getT(+el.dataset.id); if(!t) return;
+    drag = { el:el, t:t, pid:e.pointerId, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, moved:false };
+    el.classList.add('dragging');
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    select(t.num);
+    e.preventDefault();
+  });
+  floor.addEventListener('pointermove', function(e){
+    if(!drag || e.pointerId !== drag.pid) return;
+    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if(!drag.moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) drag.moved = true;
+    if(!drag.moved) return;
+    var d = dims(drag.t.cap, drag.t.o);
+    var nx = drag.ox + dx, ny = drag.oy + dy;
+    nx = Math.min(Math.max(0, nx), Math.max(0, floorW() - d.W));
+    ny = Math.min(Math.max(0, ny), Math.max(0, floorH() - d.H));
+    drag.t.x = Math.round(nx); drag.t.y = Math.round(ny);
+    drag.el.style.left = drag.t.x + 'px'; drag.el.style.top = drag.t.y + 'px';
+    e.preventDefault();
+  }, { passive:false });
+
+  function endDrag(e){
+    if(!drag) return;
+    var d = drag, moved = d.moved;
+    d.el.classList.remove('dragging');
+    try{ d.el.releasePointerCapture(d.pid); }catch(err){}
+    drag = null;
+    if(!moved) return;
+    if(snap > 0){ d.t.x = Math.round(d.t.x / snap) * snap; d.t.y = Math.round(d.t.y / snap) * snap; }
+    clampTable(d.t);
+    d.el.style.left = d.t.x + 'px'; d.el.style.top = d.t.y + 'px';
+    bump(); updateStats(); fitHeight(); save();
+    if(e) e.preventDefault();
+  }
+  floor.addEventListener('pointerup', endDrag);
+  floor.addEventListener('pointercancel', endDrag);
+
+  $('tabs').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    setMode(b.dataset.mode);
+  });
+
+  $('editTitle').addEventListener('click', function(){
+    if(guest) return;
+    openModal({
+      title:'가게 이름 바꾸기', msg:'상단에 크게 보일 이름입니다. (예: 🍺 HOMAC)',
+      input:true, value:state.title, ok:'저장',
+      onOk:function(){
+        var v = $('mInput').value.trim(); if(!v){ closeModal(); return; }
+        state.title = v.slice(0,24); $('shopTitle').textContent = state.title;
+        bump(); save(); closeModal(); toast('가게 이름을 바꿨어요');
+      }
+    });
+  });
+
+  $('btnShare').addEventListener('click', doShare);
+  $('btnShareTop').addEventListener('click', doShare);
+
+  function clearAll(){
+    var occupied = 0;
+    state.tables.forEach(function(t){ occupied += countOcc(t); });
+    if(!occupied){ toast('이미 모든 자리가 비어 있어요'); return; }
+    confirmBox('전체 비우기', '모든 좌석을 빈자리로 돌립니다.\n테이블 배치는 그대로 남습니다.', function(){
+      state.tables.forEach(function(t){ t.seats = newSeats(t.cap); });
+      bump(); save(); render(); toast('모든 좌석을 비웠어요');
+    }, '비우기', true);
+  }
+  $('btnClear').addEventListener('click', clearAll);
+  $('btnClear2').addEventListener('click', clearAll);
+
+  $('btnAdd').addEventListener('click', function(e){
+    e.stopPropagation();
+    if($('addMenu').classList.contains('hidden')) showAddMenu(); else hideAddMenu();
+  });
+  $('addMenu').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    hideAddMenu(); addTable(+b.dataset.cap);
+  });
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('#addMenu') && !e.target.closest('#btnAdd')) hideAddMenu();
+  });
+
+  $('btnRestore').addEventListener('click', function(){
+    confirmBox('기본 배치 복원', '테이블을 처음 배치(4인석 11개)로 되돌립니다.\n지금까지 옮긴 위치와 좌석 상태는 사라집니다.', function(){
+      state.tables = defaultTables(floorW()); selectedId = null;
+      bump(); save(); render(); toast('기본 배치로 되돌렸어요');
+    }, '복원', true);
+  });
+
+  $('selClose').addEventListener('click', function(){ select(null); });
+  $('capSeg').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    setCap(+b.dataset.cap);
+  });
+  $('btnRot').addEventListener('click', rotateSelected);
+  $('btnDel').addEventListener('click', removeSelected);
+
+  $('snapSel').addEventListener('change', function(){
+    snap = +this.value || 0;
+    toast(snap ? '격자 ' + snap + 'px에 맞춰 놓습니다' : '격자 스냅 꺼짐');
+  });
+  $('ownerLink').addEventListener('click', function(){ location.href = location.origin + location.pathname; });
+
+  var rt = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){
+      if(mode === 'cam') cam.resize(); else render();
+    }, 160);
+  });
+
+  /* =========================================================
+     📷 카메라 AI 자동 감지
+     ========================================================= */
+  var cam = {
+    model:null, loading:false, stream:null, facing:'environment',
+    src:null,            // 'video' | 'img' | 'sim' | null
+    img:null,            // 샘플 / 업로드 이미지
+    sim:null,            // 모의 감지 상태
+    timer:null, raf:null, busy:false, last:null,
+    roiSel:null, draw:null, running:false
+  };
+
+  var camVideo = $('camVideo'), camCanvas = $('camCanvas'), camStage = $('camStage');
+
+  function camStatus(msg, isErr){
+    var el = $('camStatus');
+    el.textContent = msg || '';
+    el.classList.toggle('err', !!isErr);
+  }
+  function hud(msg, live){
+    $('camHudText').textContent = msg;
+    $('camHud').classList.toggle('live', !!live);
+  }
+  function placeholder(show, html){
+    var p = $('camPlaceholder');
+    p.classList.toggle('hidden', !show);
+    if(html) p.innerHTML = html;
+  }
+
+  function loadScript(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement('script');
+      s.src = src; s.async = true;
+      s.onload = function(){ res(); };
+      s.onerror = function(){ rej(new Error('script load failed: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureModel(){
+    if(cam.model) return cam.model;
+    if(cam.loading) throw new Error('loading');
+    cam.loading = true;
+    try{
+      camStatus('🧠 AI 모델(tfjs) 불러오는 중…');
+      if(!window.tf){
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+      }
+      camStatus('🧠 사람 인식 모델(COCO-SSD) 불러오는 중…');
+      if(!window.cocoSsd){
+        await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js');
+      }
+      if(window.tf && tf.ready) await tf.ready();
+      cam.model = await cocoSsd.load({ base:'lite_mobilenet_v2' });
+      cam.loading = false;
+      camStatus('✅ AI 준비 완료 · 사람을 찾아 자동으로 착석을 표시합니다.');
+      return cam.model;
+    }catch(e){
+      cam.loading = false;
+      camStatus('⚠️ AI 모델을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.', true);
+      throw e;
+    }
+  }
+
+  /* ---- source ---- */
+  function stagesize(w, h){
+    camStage.style.aspectRatio = w + ' / ' + h;
+    cam.resize();
+  }
+
+  async function startCamera(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      camStatus('이 브라우저에서는 카메라를 쓸 수 없습니다. 샘플 화면으로 확인해 보세요.', true);
+      return;
+    }
+    stopSource();
+    camStatus('📷 카메라 권한을 확인하는 중…');
+    try{
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio:false,
+        video:{ facingMode: cam.facing === 'user' ? 'user' : { ideal:'environment' }, width:{ ideal:1280 }, height:{ ideal:960 } }
+      });
+      cam.stream = stream;
+      camVideo.srcObject = stream;
+      await camVideo.play().catch(function(){});
+      cam.src = 'video';
+      camVideo.style.display = 'block';
+      cam.img = null;
+      placeholder(false);
+      hud('카메라 · 준비', false);
+      $('camStart').textContent = '⏹ 카메라 끄기';
+      $('camStart').classList.add('on');
+      var vw = camVideo.videoWidth || 4, vh = camVideo.videoHeight || 3;
+      stagesize(vw, vh);
+      camStatus('📷 카메라 연결됨. AI가 사람을 찾아 착석을 자동으로 표시합니다.');
+      startScan();
+    }catch(e){
+      $('camStart').textContent = '📷 카메라 켜기';
+      $('camStart').classList.remove('on');
+      var m = (e && e.name) ? e.name : '';
+      if(m === 'NotAllowedError') camStatus('카메라 권한이 거부되었습니다. 주소창의 자물쇠 → 카메라 허용으로 바꿔 주세요.', true);
+      else if(m === 'NotFoundError' || m === 'OverconstrainedError') camStatus('카메라를 찾지 못했습니다. 샘플 화면·사진으로 확인해 보세요.', true);
+      else camStatus('카메라를 열 수 없습니다(' + m + '). 샘플 화면으로 확인해 보세요.', true);
+      placeholder(true, '<span class="big">📷</span><span>카메라를 열 수 없어요 · <b>샘플 화면</b>으로 확인해 보세요</span>');
+    }
+  }
+
+  function stopCamera(){
+    if(cam.stream){
+      cam.stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+      cam.stream = null;
+    }
+    camVideo.srcObject = null;
+    if(cam.src === 'video'){ cam.src = null; }
+    $('camStart').textContent = '📷 카메라 켜기';
+    $('camStart').classList.remove('on');
+  }
+
+  function stopSource(){
+    stopCamera();
+    cam.img = null;
+    cam.src = null;
+    camVideo.style.display = 'none';
+    stopScan();
+    cam.last = null;
+    placeholder(true, '<span class="big">📷</span><span>카메라를 켜거나 <b>샘플 화면</b>으로 바로 확인해 보세요</span>');
+    hud('대기', false);
+    camDraw.render();
+  }
+
+  function loadImage(url){
+    return new Promise(function(res, rej){
+      var img = new Image();
+      img.onload = function(){ res(img); };
+      img.onerror = function(){ rej(new Error('image load failed')); };
+      img.src = url;
+    });
+  }
+
+  async function useSample(){
+    stopSource();
+    camStatus('🖼 샘플 매장 사진으로 사람을 찾아봅니다…');
+    try{
+      var img = await loadImage('sample.jpg');
+      cam.img = img; cam.src = 'img';
+      placeholder(false);
+      stagesize(img.naturalWidth, img.naturalHeight);
+      camVideo.style.display = 'none';
+      camStage.style.backgroundImage = 'none';
+      $('camSample').classList.add('on');
+      var found = await detectNow();
+      camStatus(found + '명을 찾았습니다. 초록 구역(테이블)에 사람이 보이면 착석으로 자동 표시합니다.');
+      hud('샘플 사진 · 사람 ' + found + '명', found > 0);
+    }catch(e){
+      camStatus('샘플 사진을 불러오지 못했습니다.', true);
+    }
+  }
+
+  async function useFile(file){
+    stopSource();
+    var url = URL.createObjectURL(file);
+    try{
+      var img = await loadImage(url);
+      cam.img = img; cam.src = 'img';
+      placeholder(false);
+      stagesize(img.naturalWidth, img.naturalHeight);
+      $('camFileWrap') && $('camFileWrap').classList.add('on');
+      var found = await detectNow();
+      camStatus(found + '명을 찾았습니다. (사진은 기기 밖으로 나가지 않습니다)');
+      hud('사진 · 사람 ' + found + '명', found > 0);
+    }catch(e){
+      camStatus('사진을 열지 못했습니다.', true);
+    }
+  }
+
+  function startSim(){
+    stopSource();
+    cam.src = 'sim';
+    placeholder(false);
+    camVideo.style.display = 'none';
+    stagesize(4, 3);
+    $('camSim').classList.add('on');
+    cam.sim = {
+      t: 0,
+      people: [
+        { x:0.16, y:0.55, vx:0.0022, ph:0.0 },
+        { x:0.38, y:0.62, vx:-0.0016, ph:1.7 },
+        { x:0.62, y:0.52, vx:0.0019, ph:3.1 },
+        { x:0.80, y:0.66, vx:-0.0024, ph:4.4 },
+        { x:0.50, y:0.30, vx:0.0012, ph:2.2 }
+      ]
+    };
+    hud('모의 감지 · 데모', true);
+    camStatus('🎬 모의 감지: 사람이 테이블 구역에 들어가면 2초 뒤 착석으로 바뀝니다. (카메라 없이 동작 확인용)');
+    startScan();
+    camDraw.loop();
+  }
+
+  /* ---- roi ---- */
+  function ensureRois(){
+    var W = floorW(), H = floorH();
+    var some = state.tables.some(function(t){ return !!t.roi; });
+    if(some) return;
+    state.tables.forEach(function(t){
+      var d = dims(t.cap, t.o);
+      t.roi = [
+        Math.max(0, t.x / W), Math.max(0, t.y / H),
+        Math.min(1, d.W / W), Math.min(1, d.H / H)
+      ].map(function(v){ return Math.round(v * 1000) / 1000; });
+    });
+    save();
+  }
+
+  /* ---- detection ---- */
+  function activeSource(){
+    if(cam.src === 'video' && camVideo.readyState >= 2) return camVideo;
+    if(cam.src === 'img' && cam.img) return cam.img;
+    return null;
+  }
+  function srcSize(src){
+    return src === camVideo ? [camVideo.videoWidth, camVideo.videoHeight] : [cam.img.naturalWidth, cam.img.naturalHeight];
+  }
+
+  async function detectNow(){
+    var src = activeSource();
+    if(!src) return 0;
+    try{
+      var model = await ensureModel();
+      var preds = await model.detect(src, 20, 0.4);
+      var sz = srcSize(src);
+      var persons = preds.filter(function(p){ return p.class === 'person'; }).map(function(p){
+        return { x:p.bbox[0] / sz[0], y:p.bbox[1] / sz[1], w:p.bbox[2] / sz[0], h:p.bbox[3] / sz[1], s:p.score };
+      });
+      cam.last = persons;
+      applyPersons(persons);
+      camDraw.render();
+      return persons.length;
+    }catch(e){
+      return -1;
+    }
+  }
+
+  function simPersons(){
+    var s = cam.sim; if(!s) return [];
+    return s.people.map(function(p){
+      var bob = Math.sin(s.t * 0.05 + p.ph) * 0.004;
+      return { x: p.x - 0.045, y: p.y - 0.30 + bob, w: 0.09, h: 0.30, s: 0.9 };
+    });
+  }
+
+  function inRoi(b, r){
+    var cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if(cx >= r[0] && cx <= r[0] + r[2] && cy >= r[1] && cy <= r[1] + r[3]) return true;
+    // 중심이 밖이어도 박스 겹침이 크면 인정
+    var x1 = Math.max(b.x, r[0]), y1 = Math.max(b.y, r[1]);
+    var x2 = Math.min(b.x + b.w, r[0] + r[2]), y2 = Math.min(b.y + b.h, r[1] + r[3]);
+    if(x2 <= x1 || y2 <= y1) return false;
+    var inter = (x2 - x1) * (y2 - y1);
+    var union = b.w * b.h + r[2] * r[3] - inter;
+    return union > 0 && (inter / union) >= 0.35;
+  }
+
+  function applyPersons(persons){
+    var changed = 0;
+    state.tables.forEach(function(t){
+      if(!t.roi) return;
+      var n = 0;
+      persons.forEach(function(b){ if(inRoi(b, t.roi)) n++; });
+      var st = t._stab || (t._stab = { hit:0, miss:0 });
+      if(n > 0){
+        st.hit++; st.miss = 0;
+        if(st.hit >= 2 && countOcc(t) < t.cap){ if(setTableOcc(t.num, true)) changed++; }
+      } else {
+        st.miss++; st.hit = 0;
+        if(st.miss >= 3 && countOcc(t) > 0){ if(setTableOcc(t.num, false)) changed++; }
+      }
+    });
+    if(changed) hud((cam.src === 'sim' ? '모의 감지' : '자동 감지') + ' · 방금 ' + changed + '개 테이블 갱신', true);
+  }
+
+  function tick(){
+    if(cam.src === 'sim'){
+      var persons = simPersons();
+      cam.last = persons;
+      applyPersons(persons);
+      camDraw.render();
+      return;
+    }
+    detectNow().then(function(n){
+      if(n >= 0) hud((cam.src === 'video' ? '카메라' : '사진') + ' · 사람 ' + n + '명', n > 0);
+    });
+  }
+
+  function startScan(){
+    stopScan();
+    cam.running = true;
+    cam.timer = setInterval(tick, 1200);
+    tick();
+  }
+  function stopScan(){
+    cam.running = false;
+    if(cam.timer){ clearInterval(cam.timer); cam.timer = null; }
+    if(cam.raf){ cancelAnimationFrame(cam.raf); cam.raf = null; }
+  }
+
+  /* ---- overlay drawing ---- */
+  var camDraw = {
+    ctx:null, dpr:1,
+    init:function(){
+      camDraw.ctx = camCanvas.getContext('2d');
+    },
+    resize:function(){
+      var w = camStage.clientWidth || 300, h = camStage.clientHeight || 225;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      camCanvas.width = Math.round(w * dpr);
+      camCanvas.height = Math.round(h * dpr);
+      camDraw.dpr = dpr;
+      camDraw.render();
+    },
+    render:function(){
+      var ctx = camDraw.ctx; if(!ctx) return;
+      var w = camStage.clientWidth || 300, h = camStage.clientHeight || 225, dpr = camDraw.dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if(cam.src === 'sim') camDraw.simScene(ctx, w, h);
+
+      // ROI
+      state.tables.forEach(function(t){
+        if(!t.roi) return;
+        var r = t.roi, x = r[0] * w, y = r[1] * h, ww = r[2] * w, hh = r[3] * h;
+        var hit = cam.last ? cam.last.some(function(b){ return inRoi(b, r); }) : false;
+        var sel = cam.roiSel === t.num;
+        ctx.lineWidth = sel ? 3 : 2;
+        ctx.setLineDash(sel ? [] : [6, 5]);
+        ctx.strokeStyle = sel ? '#F59E0B' : (hit ? '#22C55E' : 'rgba(147,197,253,.85)');
+        ctx.fillStyle = hit ? 'rgba(34,197,94,.16)' : 'rgba(59,130,246,.10)';
+        ctx.beginPath();
+        if(ctx.roundRect) ctx.roundRect(x, y, ww, hh, 8); else ctx.rect(x, y, ww, hh);
+        ctx.fill(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = sel ? '#F59E0B' : (hit ? '#22C55E' : 'rgba(191,219,254,.95)');
+        ctx.font = '700 ' + (sel ? 13 : 11) + 'px system-ui,sans-serif';
+        ctx.fillText('T' + t.num, x + 5, y + (sel ? 16 : 14));
+      });
+
+      // 사람 박스
+      if(cam.last){
+        cam.last.forEach(function(b){
+          ctx.strokeStyle = 'rgba(52,211,153,.95)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(b.x * w, b.y * h, b.w * w, b.h * h);
+        });
+      }
+
+      // 그리는 중
+      if(cam.draw){
+        var d = cam.draw;
+        ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 3; ctx.setLineDash([]);
+        ctx.strokeRect(Math.min(d.x0, d.x1) * w, Math.min(d.y0, d.y1) * h, Math.abs(d.x1 - d.x0) * w, Math.abs(d.y1 - d.y0) * h);
+      }
+    },
+    simScene:function(ctx, w, h){
+      var g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#132B45'); g.addColorStop(1, '#0A1728');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(120,170,220,.12)'; ctx.lineWidth = 1;
+      for(var x = 0; x < w; x += w / 12){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for(var y = 0; y < h; y += h / 9){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      var s = cam.sim; if(!s) return;
+      ctx.fillStyle = 'rgba(90,140,190,.22)';
+      ctx.fillRect(w * 0.10, h * 0.62, w * 0.80, h * 0.03);
+      s.people.forEach(function(p){
+        var bob = Math.sin(s.t * 0.05 + p.ph) * 0.004;
+        var px = p.x * w, py = (p.y + bob) * h;
+        ctx.fillStyle = 'rgba(226,240,255,.92)';
+        ctx.beginPath(); ctx.arc(px, py - 0.22 * h, h * 0.035, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(px - h * 0.055, py);
+        ctx.lineTo(px - h * 0.045, py - 0.17 * h);
+        ctx.lineTo(px + h * 0.045, py - 0.17 * h);
+        ctx.lineTo(px + h * 0.055, py);
+        ctx.closePath(); ctx.fill();
+      });
+    },
+    loop:function(){
+      if(cam.src !== 'sim') return;
+      var s = cam.sim;
+      if(s){
+        s.t += 0.6;
+        s.people.forEach(function(p){
+          p.x += p.vx * 0.45;
+          if(p.x < 0.10 || p.x > 0.90) p.vx *= -1;
+        });
+      }
+      camDraw.render();
+      cam.raf = requestAnimationFrame(camDraw.loop);
+    },
+    updateChips:function(){
+      var box = $('roiChips');
+      if(!box) return;
+      box.innerHTML = '';
+      state.tables.forEach(function(t){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'roi-chip' + (t.roi ? ' has' : '') + (cam.roiSel === t.num ? ' on' : '');
+        b.textContent = 'T' + t.num + (t.roi ? ' ✓' : '');
+        b.addEventListener('click', function(){
+          cam.roiSel = (cam.roiSel === t.num) ? null : t.num;
+          camDraw.updateChips();
+          camDraw.render();
+          camStatus(cam.roiSel ? ('테이블 ' + t.num + ' 구역을 그리려면 영상 위를 끌어 주세요.') : '구역 그리기를 취소했습니다.');
+        });
+        box.appendChild(b);
+      });
+    }
+  };
+
+  /* stage drag → ROI */
+  function stagePoint(e){
+    var r = camStage.getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))
+    };
+  }
+  camStage.addEventListener('pointerdown', function(e){
+    if(!cam.src) return;
+    var p = stagePoint(e);
+    if(cam.roiSel === null){
+      // 구역 선택: 탭한 곳에 있는 ROI 고르기
+      var hit = null;
+      state.tables.forEach(function(t){
+        var r = t.roi;
+        if(r && p.x >= r[0] && p.x <= r[0] + r[2] && p.y >= r[1] && p.y <= r[1] + r[3]) hit = t.num;
+      });
+      cam.roiSel = hit;
+      camDraw.updateChips();
+      camDraw.render();
+      if(hit) camStatus('테이블 ' + hit + ' 구역을 선택했습니다. 끌면 다시 그릴 수 있습니다.');
+      return;
+    }
+    cam.draw = { x0:p.x, y0:p.y, x1:p.x, y1:p.y, pid:e.pointerId };
+    try{ camStage.setPointerCapture(e.pointerId); }catch(err){}
+    e.preventDefault();
+  });
+  camStage.addEventListener('pointermove', function(e){
+    if(!cam.draw || e.pointerId !== cam.draw.pid) return;
+    var p = stagePoint(e);
+    cam.draw.x1 = p.x; cam.draw.y1 = p.y;
+    camDraw.render();
+    e.preventDefault();
+  }, { passive:false });
+  function stageUp(e){
+    if(!cam.draw) return;
+    var d = cam.draw; cam.draw = null;
+    var t = getT(cam.roiSel);
+    if(t){
+      var x = Math.min(d.x0, d.x1), y = Math.min(d.y0, d.y1);
+      var w = Math.abs(d.x1 - d.x0), h = Math.abs(d.y1 - d.y0);
+      if(w > 0.04 && h > 0.04){
+        t.roi = [ +x.toFixed(3), +y.toFixed(3), +w.toFixed(3), +h.toFixed(3) ];
+        t._stab = { hit:0, miss:0 };
+        save();
+        camStatus('테이블 ' + t.num + ' 구역을 저장했습니다.');
+      } else {
+        t.roi = null; save();
+        camStatus('구역이 너무 작아 지웠습니다. 다시 그려 주세요.');
+      }
+      camDraw.updateChips(); camDraw.render();
+    }
+    try{ camStage.releasePointerCapture(d.pid); }catch(err){}
+    if(e) e.preventDefault();
+  }
+  camStage.addEventListener('pointerup', stageUp);
+  camStage.addEventListener('pointercancel', stageUp);
+
+  /* camera buttons */
+  $('camStart').addEventListener('click', function(){
+    if(cam.src === 'video'){ stopSource(); camStatus('카메라를 껐습니다.'); }
+    else startCamera();
+  });
+  $('camSwitch').addEventListener('click', function(){
+    cam.facing = cam.facing === 'user' ? 'environment' : 'user';
+    if(cam.src === 'video') startCamera();
+    else toast((cam.facing === 'user' ? '전면' : '후면') + ' 카메라로 설정');
+  });
+  $('camSample').addEventListener('click', useSample);
+  $('camSim').addEventListener('click', startSim);
+  $('camFile').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(f) useFile(f);
+    e.target.value = '';
+  });
+  $('roiAuto').addEventListener('click', function(){
+    state.tables.forEach(function(t){
+      var d = dims(t.cap, t.o), W = floorW(), H = floorH();
+      t.roi = [ +(t.x / W).toFixed(3), +(t.y / H).toFixed(3), +(d.W / W).toFixed(3), +(d.H / H).toFixed(3) ];
+      t._stab = { hit:0, miss:0 };
+    });
+    save(); camDraw.updateChips(); camDraw.render();
+    toast('테이블 위치 그대로 구역을 잡았어요');
+    camStatus('테이블 위치에 맞춰 구역을 자동으로 잡았습니다. 필요하면 하나씩 끌어 맞추세요.');
+  });
+
+  cam.enter = function(){
+    ensureRois();
+    camDraw.init();
+    camDraw.updateChips();
+    camDraw.resize();
+    if(!cam.src && !cam.model) camStatus('카메라를 켜거나 샘플 화면으로 확인해 보세요. (AI 모델은 처음 한 번만 내려받습니다)');
+    if(cam.src === 'video') startScan();
+  };
+  cam.leave = function(){
+    stopSource();
+    camStatus('카메라를 켜면 AI가 사람을 찾아 착석을 자동으로 표시합니다.');
+    $('camSample').classList.remove('on');
+    $('camSim').classList.remove('on');
+  };
+  cam.resize = camDraw.resize;
+
+  /* ================= boot ================= */
+  function boot(){
+    var isGuest = loadGuestFromUrl();
+    if(isGuest){
+      guest = true;
+      $('guestTag').hidden = false;
+      $('editTitle').style.display = 'none';
+      $('tabs').style.display = 'none';
+      $('actionbar').style.display = 'none';
+      $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
+      document.title = '🪑 ' + state.title + ' 좌석 현황 (읽기 전용)';
+      document.body.classList.add('guest');
+    } else {
+      var raw = null;
+      try{ raw = localStorage.getItem(LS_KEY); }catch(e){}
+      if(raw){
+        try{
+          var s = JSON.parse(raw);
+          if(s && Array.isArray(s.tables) && s.tables.length){
+            state = {
+              title: s.title || 'HOMAC', updatedAt: s.updatedAt || Date.now(),
+              tables: s.tables.map(function(t){
+                var cap = Math.max(2, Math.min(8, t.cap || 4)), seats = newSeats(cap);
+                (t.seats || []).forEach(function(v, i){ if(i < cap) seats[i] = !!v; });
+                return { num: t.num, x: t.x | 0, y: t.y | 0, cap: cap, o: t.o === 'v' ? 'v' : 'h', seats: seats,
+                         roi: Array.isArray(t.roi) && t.roi.length === 4 ? t.roi : null };
+              })
+            };
+          }
+        }catch(e){}
+      }
+      if(!state.tables.length){
+        state.tables = defaultTables(floor.clientWidth);
+        state.title = 'HOMAC';
+        state.updatedAt = Date.now();
+      }
+      $('ownerLink').hidden = true;
+    }
+    $('shopTitle').textContent = state.title;
+    setMode('operate');
+    if(guest){
+      render();
+      $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
