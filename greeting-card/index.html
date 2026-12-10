@@ -140,7 +140,7 @@
     padding:12px 10px; border-radius:14px; cursor:pointer;
     border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
     font-size:13px; font-weight:700; font-family:inherit; text-align:left;
-    line-height:1.25;
+    line-height:1.25; word-break:keep-all;
   }
   .cat .e{ font-size:16px; }
   .cat.active{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent-deep); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -174,10 +174,11 @@
   .themes{ display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
   .theme-chip{
     cursor:pointer; border:1.5px solid var(--line); background:var(--chip);
-    border-radius:12px; padding:5px 3px 6px; display:flex; flex-direction:column; align-items:center; gap:4px;
-    font-family:inherit; font-size:9.5px; font-weight:800; color:var(--ink-soft); line-height:1.15;
-    text-align:center;
+    border-radius:12px; padding:5px 2px 6px; display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-family:inherit; font-size:9px; font-weight:800; color:var(--ink-soft); line-height:1.2;
+    text-align:center; word-break:keep-all; overflow-wrap:break-word; min-height:56px; justify-content:flex-start;
   }
+  .theme-chip > span:last-child{ display:block; }
   .theme-chip .sw{ width:100%; height:26px; border-radius:8px; border:1px solid rgba(0,0,0,.06); }
   .theme-chip.active{ border-color:var(--accent); color:var(--accent-deep); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
   .range-row{ display:flex; align-items:center; gap:10px; }
@@ -391,7 +392,7 @@ const RELS = {
   club:    { label: '동호회 · 모임',   salutation: '모임 가족 여러분께',    suffix: ' 여러분께',   closes: [
     '다음 모임에서 만나요!', '이번 주도 즐겁게 지내요.', '회원님들 모두 건강하세요.', '함께라서 늘 즐거워요.', '다음 라운드에서 봬요!'
   ]},
-  teacher: { label: '선생님 · 선배',   salutation: '선생님께',             suffix: '께',          closes: [
+  teacher: { label: '선생님 · 선배',   salutation: '선생님께',             suffix: ' 님께',       closes: [
     '늘 감사드립니다.', '그동안 가르쳐 주셔서 고맙습니다.', '선생님 덕분입니다.', '오래오래 건강하세요.', '제자로 있는 게 늘 자랑스럽습니다.'
   ]},
   family:  { label: '가족 · 아이',     salutation: '우리 가족에게',         suffix: '에게',        closes: [
@@ -753,13 +754,10 @@ const THEMES = {
     draw(ctx, W, H) {
       ctx.fillStyle = lin(ctx, 0, 0, W * 0.2, H, [[0, '#FCF4E8'], [0.55, '#F3E1CC'], [1, '#E4C8AC']]);
       ctx.fillRect(0, 0, W, H);
-      // 창빛
+      // 창빛 (부드러운 빛 번짐)
       ctx.save();
-      ctx.globalAlpha = 0.5;
-      ctx.fillStyle = lin(ctx, W * 0.1, 0, W * 0.8, H * 0.7, [[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
-      ctx.beginPath();
-      ctx.moveTo(-40, 0); ctx.lineTo(W * 0.52, 0); ctx.lineTo(W * 0.86, H * 0.72); ctx.lineTo(-40, H * 0.42);
-      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = rad(ctx, W * 0.16, H * 0.02, 20, W * 0.78, [[0, 'rgba(255,255,255,.72)'], [0.45, 'rgba(255,255,255,.3)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(0, 0, W, H);
       ctx.restore();
       // 테이블
       ctx.fillStyle = lin(ctx, 0, H * 0.78, 0, H, [[0, '#C79E7A'], [1, '#B08A66']]);
@@ -770,38 +768,42 @@ const THEMES = {
         ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * 0.3, y + 5, W * 0.7, y - 5, W, y + 2); ctx.stroke();
       }
-      // 컵 그림자
-      const cx = W * 0.845, cy = H * 0.885;
+      // 컵
+      const cx = W * 0.805, cy = H * 0.855;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(0.88, 0.88);
       ctx.fillStyle = 'rgba(96,64,44,.16)';
-      ctx.beginPath(); ctx.ellipse(cx - 6, cy + 108, 178, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(-6, 108, 178, 30, 0, 0, Math.PI * 2); ctx.fill();
       // 받침
-      ctx.fillStyle = lin(ctx, cx - 170, cy + 60, cx + 170, cy + 100, [[0, '#FFFDF8'], [1, '#E8DBC8']]);
-      ctx.beginPath(); ctx.ellipse(cx - 6, cy + 100, 172, 34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = lin(ctx, -170, 60, 170, 100, [[0, '#FFFDF8'], [1, '#E8DBC8']]);
+      ctx.beginPath(); ctx.ellipse(-6, 100, 172, 34, 0, 0, Math.PI * 2); ctx.fill();
       // 손잡이
       ctx.strokeStyle = '#F5EFE4'; ctx.lineWidth = 22; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.arc(cx + 106, cy + 34, 44, -1.15, 1.15); ctx.stroke();
-      // 컵 몸통
+      ctx.beginPath(); ctx.arc(106, 34, 44, -1.15, 1.15); ctx.stroke();
+      // 몸통
       ctx.beginPath();
-      ctx.moveTo(cx - 124, cy - 44);
-      ctx.bezierCurveTo(cx - 118, cy + 44, cx - 92, cy + 78, cx - 10, cy + 80);
-      ctx.bezierCurveTo(cx + 72, cy + 78, cx + 100, cy + 44, cx + 106, cy - 44);
+      ctx.moveTo(-124, -44);
+      ctx.bezierCurveTo(-118, 44, -92, 78, -10, 80);
+      ctx.bezierCurveTo(72, 78, 100, 44, 106, -44);
       ctx.closePath();
-      ctx.fillStyle = lin(ctx, cx - 110, cy - 40, cx + 110, cy + 70, [[0, '#FFFDF8'], [0.6, '#F8F1E5'], [1, '#EADDCB']]);
+      ctx.fillStyle = lin(ctx, -110, -40, 110, 70, [[0, '#FFFDF8'], [0.6, '#F8F1E5'], [1, '#EADDCB']]);
       ctx.fill();
       // 커피 표면
-      ctx.beginPath(); ctx.ellipse(cx - 9, cy - 44, 115, 30, 0, 0, Math.PI * 2);
-      ctx.fillStyle = lin(ctx, cx - 120, cy - 70, cx + 110, cy - 20, [[0, '#7A5237'], [1, '#5A3A26']]);
+      ctx.beginPath(); ctx.ellipse(-9, -44, 115, 30, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lin(ctx, -120, -70, 110, -20, [[0, '#7A5237'], [1, '#5A3A26']]);
       ctx.fill();
-      ctx.beginPath(); ctx.ellipse(cx - 42, cy - 50, 44, 11, -0.2, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.ellipse(-42, -50, 44, 11, -0.2, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(255,240,220,.22)'; ctx.fill();
       // 김
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-      [[-52, 0.5], [4, 1], [58, 0.7]].forEach(([dx, s], i) => {
+      [[-52, 0.5], [4, 1], [58, 0.7]].forEach(([dx, s]) => {
         ctx.beginPath();
-        ctx.moveTo(cx + dx, cy - 76);
-        ctx.bezierCurveTo(cx + dx - 26 * s, cy - 132, cx + dx + 30 * s, cy - 176, cx + dx - 8 * s, cy - 226);
+        ctx.moveTo(dx, -76);
+        ctx.bezierCurveTo(dx - 26 * s, -132, dx + 30 * s, -176, dx - 8 * s, -226);
         ctx.stroke();
       });
+      ctx.restore();
       // 원두
       const r = rng(23);
       for (let i = 0; i < 5; i++) {
@@ -831,9 +833,9 @@ const THEMES = {
       ctx.fillRect(0, 0, W, H);
       // 은하수
       ctx.save();
-      ctx.translate(W * 0.5, H * 0.5); ctx.rotate(-0.52);
-      ctx.fillStyle = lin(ctx, -W * 0.7, 0, W * 0.7, 0, [[0, 'rgba(220,225,255,0)'], [0.5, 'rgba(220,225,255,.12)'], [1, 'rgba(220,225,255,0)']]);
-      ctx.fillRect(-W * 0.7, -120, W * 1.4, 240);
+      ctx.translate(W * 0.5, H * 0.5); ctx.rotate(-0.52); ctx.scale(1, 0.17);
+      ctx.fillStyle = rad(ctx, 0, 0, 40, W * 0.8, [[0, 'rgba(214,224,255,.20)'], [0.5, 'rgba(214,224,255,.10)'], [1, 'rgba(214,224,255,0)']]);
+      ctx.beginPath(); ctx.arc(0, 0, W * 0.8, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       // 별
       const r = rng(7);
@@ -849,15 +851,16 @@ const THEMES = {
         }
       }
       // 달
-      const mx = W * 0.18, my = H * 0.18;
-      ctx.fillStyle = rad(ctx, mx, my, 6, 210, [[0, 'rgba(255,246,210,.5)'], [1, 'rgba(255,246,210,0)']]);
-      ctx.beginPath(); ctx.arc(mx, my, 200, 0, Math.PI * 2); ctx.fill();
-      ctx.save();
-      ctx.beginPath(); ctx.arc(mx, my, 74, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFF4CE'; ctx.fill();
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.beginPath(); ctx.arc(mx + 34, my - 24, 64, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      const mx = W * 0.18, my = H * 0.17;
+      ctx.fillStyle = rad(ctx, mx, my, 6, 230, [[0, 'rgba(255,246,210,.42)'], [1, 'rgba(255,246,210,0)']]);
+      ctx.beginPath(); ctx.arc(mx, my, 220, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(mx, my, 72, 0, Math.PI * 2);
+      ctx.fillStyle = rad(ctx, mx - 18, my - 22, 8, 96, [[0, '#FFFDF2'], [0.62, '#FFF6D6'], [1, '#F4E0AC']]);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(206,186,138,.4)';
+      [[16, -20, 17], [-24, 8, 12], [4, 32, 9], [34, 18, 7]].forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(mx + dx, my + dy, r, 0, Math.PI * 2); ctx.fill();
+      });
       // 별자리
       const cons = [[0.62, 0.12], [0.71, 0.17], [0.79, 0.13], [0.86, 0.21], [0.93, 0.15]];
       ctx.strokeStyle = 'rgba(215,225,255,.35)'; ctx.lineWidth = 1.6;
@@ -889,12 +892,13 @@ const THEMES = {
       ctx.fillRect(0, 0, W, H);
       // 가지
       ctx.strokeStyle = '#9E6B5E'; ctx.lineCap = 'round';
-      ctx.lineWidth = 13;
-      ctx.beginPath(); ctx.moveTo(-40, H * 0.1); ctx.bezierCurveTo(W * 0.16, H * 0.14, W * 0.26, H * 0.24, W * 0.36, H * 0.2);
-      ctx.bezierCurveTo(W * 0.44, H * 0.17, W * 0.48, H * 0.1, W * 0.56, H * 0.08); ctx.stroke();
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(W * 0.2, H * 0.16); ctx.quadraticCurveTo(W * 0.22, H * 0.26, W * 0.18, H * 0.33); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(W * 0.4, H * 0.17); ctx.quadraticCurveTo(W * 0.44, H * 0.27, W * 0.47, H * 0.3); ctx.stroke();
+      ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(-40, H * 0.075); ctx.bezierCurveTo(W * 0.12, H * 0.1, W * 0.24, H * 0.155, W * 0.34, H * 0.135);
+      ctx.bezierCurveTo(W * 0.42, H * 0.12, W * 0.46, H * 0.06, W * 0.54, H * 0.045); ctx.stroke();
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.moveTo(W * 0.17, H * 0.115); ctx.quadraticCurveTo(W * 0.175, H * 0.16, W * 0.15, H * 0.19); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W * 0.33, H * 0.135); ctx.quadraticCurveTo(W * 0.36, H * 0.085, W * 0.39, H * 0.065); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W * 0.44, H * 0.085); ctx.quadraticCurveTo(W * 0.47, H * 0.035, W * 0.5, H * 0.022); ctx.stroke();
       const flower = (x, y, s, rot) => {
         ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
         for (let i = 0; i < 5; i++) {
@@ -909,7 +913,7 @@ const THEMES = {
         ctx.fillStyle = '#F3B23F'; ctx.fill();
         ctx.restore();
       };
-      [[0.09, 0.12, 1.25], [0.19, 0.2, 1.05], [0.29, 0.19, 0.9], [0.37, 0.14, 1.1], [0.47, 0.1, 0.85], [0.18, 0.33, 0.75], [0.47, 0.3, 0.7], [0.55, 0.07, 0.9], [0.24, 0.27, 0.6]]
+      [[0.07, 0.075, 1.2], [0.15, 0.13, 0.95], [0.24, 0.152, 0.8], [0.31, 0.128, 1.05], [0.4, 0.078, 0.8], [0.47, 0.052, 0.92], [0.545, 0.045, 0.78], [0.155, 0.19, 0.68], [0.39, 0.062, 0.55]]
         .forEach(([x, y, s], i) => flower(x * W, y * H, s, i * 0.7));
       // 꽃잎
       const r = rng(31);
@@ -957,7 +961,7 @@ const THEMES = {
       cloud(W * 0.52, H * 0.93, 1.6, 0.45);
       // 새
       ctx.strokeStyle = 'rgba(80,110,160,.42)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      [[W * 0.36, H * 0.3, 1], [W * 0.43, H * 0.26, 0.8], [W * 0.5, H * 0.33, 0.6]].forEach(([x, y, s]) => {
+      [[W * 0.3, H * 0.1, 1], [W * 0.37, H * 0.075, 0.8], [W * 0.44, H * 0.115, 0.6]].forEach(([x, y, s]) => {
         ctx.beginPath();
         ctx.moveTo(x - 20 * s, y);
         ctx.quadraticCurveTo(x - 8 * s, y - 11 * s, x, y);
@@ -973,28 +977,45 @@ const THEMES = {
     frame1: 'rgba(70,110,145,.28)', frame2: 'rgba(70,110,145,.13)',
     veil0: 'rgba(255,255,255,.55)', veil1: 'rgba(255,255,255,0)',
     draw(ctx, W, H) {
-      ctx.fillStyle = lin(ctx, 0, 0, W * 0.3, H, [[0, '#F7FBFF'], [0.55, '#E3EFF9'], [1, '#CFE1EF']]);
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.35, H, [[0, '#F9FCFF'], [0.5, '#E7F1FA'], [1, '#D3E4F2']]);
       ctx.fillRect(0, 0, W, H);
-      // 창틀
-      ctx.strokeStyle = 'rgba(255,255,255,.85)';
-      ctx.lineWidth = 26;
-      ctx.beginPath();
-      ctx.moveTo(0, H * 0.16); ctx.lineTo(W, H * 0.16);
-      ctx.moveTo(W * 0.5, 0); ctx.lineTo(W * 0.5, H * 0.16);
-      ctx.stroke();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(120,155,185,.3)';
-      ctx.beginPath(); ctx.moveTo(0, H * 0.155); ctx.lineTo(W, H * 0.155); ctx.stroke();
-      // 서리
-      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      // 창밖 하늘 빛
+      ctx.fillStyle = rad(ctx, W * 0.52, H * 0.04, 10, W * 0.55, [[0, 'rgba(255,255,255,.85)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(0, 0, W, H);
+
+      // 창틀 : 위·좌·우 가장자리
+      ctx.fillStyle = lin(ctx, 0, 0, 0, H * 0.07, [[0, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,.55)']]);
+      ctx.fillRect(0, 0, W, H * 0.055);
+      ctx.fillStyle = 'rgba(126,160,190,.22)';
+      ctx.fillRect(0, H * 0.055, W, 3);
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.075, 0, [[0, 'rgba(255,255,255,.92)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(0, 0, W * 0.075, H);
+      ctx.fillStyle = lin(ctx, W, 0, W - W * 0.075, 0, [[0, 'rgba(255,255,255,.92)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(W - W * 0.075, 0, W * 0.075, H);
+      ctx.strokeStyle = 'rgba(120,155,185,.18)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(W * 0.05, 0); ctx.lineTo(W * 0.05, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W - W * 0.05, 0); ctx.lineTo(W - W * 0.05, H); ctx.stroke();
+
+      // 창틀 위 눈더미
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      [[0.1, 0.028, 130, 34], [0.34, 0.02, 160, 28], [0.62, 0.03, 140, 32], [0.88, 0.022, 150, 30]].forEach(([x, y, rx, ry]) => {
+        ctx.beginPath(); ctx.ellipse(x * W, y * H, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // 서리 결정 (가장자리)
       const r = rng(53);
-      for (let i = 0; i < 70; i++) {
-        ctx.beginPath(); ctx.arc(r() * W, r() * H * 0.14, 1 + r() * 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      for (let i = 0; i < 90; i++) {
+        const edge = r();
+        const x = edge < 0.5 ? r() * W * 0.09 : W - r() * W * 0.09;
+        const y = r() * H;
+        ctx.beginPath(); ctx.arc(x, y, 1 + r() * 3.2, 0, Math.PI * 2); ctx.fill();
       }
-      // 눈송이
+
+      // 눈송이 (가장자리만)
       const flake = (x, y, s, a) => {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,255,255,.95)';
-        ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
         for (let i = 0; i < 6; i++) {
           ctx.save(); ctx.rotate((i / 6) * Math.PI * 2);
           ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -22 * s); ctx.stroke();
@@ -1004,29 +1025,53 @@ const THEMES = {
         ctx.beginPath(); ctx.arc(0, 0, 2.6 * s, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
         ctx.restore();
       };
-      flake(W * 0.14, H * 0.09, 1.5, 0.2);
-      flake(W * 0.33, H * 0.06, 1.0, 0.9);
-      flake(W * 0.66, H * 0.11, 1.2, 0.5);
-      flake(W * 0.87, H * 0.055, 0.8, 1.2);
-      flake(W * 0.93, H * 0.9, 1.1, 0.3);
-      flake(W * 0.06, H * 0.86, 0.9, 0.8);
-      // 촛불 온기
-      const lx = W * 0.9, ly = H * 0.95;
-      ctx.fillStyle = rad(ctx, lx, ly, 10, 300, [[0, 'rgba(255,206,130,.55)'], [1, 'rgba(255,206,130,0)']]);
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = lin(ctx, lx - 110, ly - 90, lx + 110, ly + 110, [[0, '#FFF6E2'], [1, '#F2E3CB']]);
-      roundRect(ctx, lx - 42, ly - 74, 84, 96, 10); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(lx, ly - 74, 42, 12, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFBF0'; ctx.fill();
-      ctx.fillStyle = 'rgba(255,198,110,.95)';
-      ctx.beginPath(); ctx.moveTo(lx, ly - 138); ctx.quadraticCurveTo(lx + 20, ly - 104, lx, ly - 84);
-      ctx.quadraticCurveTo(lx - 20, ly - 104, lx, ly - 138); ctx.fill();
-      // 눈 언덕
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      flake(W * 0.075, H * 0.2, 1.45, 0.2);
+      flake(W * 0.16, H * 0.1, 0.95, 0.9);
+      flake(W * 0.86, H * 0.14, 1.15, 0.5);
+      flake(W * 0.94, H * 0.32, 0.85, 1.2);
+      flake(W * 0.055, H * 0.58, 0.8, 0.3);
+      flake(W * 0.95, H * 0.66, 1.0, 0.85);
+      flake(W * 0.05, H * 0.78, 0.9, 0.6);
+
+      // 눈 언덕 (아래)
+      ctx.fillStyle = 'rgba(255,255,255,.86)';
       ctx.beginPath();
-      ctx.moveTo(-20, H + 20); ctx.lineTo(-20, H * 0.96);
-      ctx.bezierCurveTo(W * 0.3, H * 0.92, W * 0.5, H * 1.0, W * 0.72, H * 0.97);
+      ctx.moveTo(-20, H + 20); ctx.lineTo(-20, H * 0.955);
+      ctx.bezierCurveTo(W * 0.26, H * 0.915, W * 0.56, H * 1.0, W * 0.8, H * 0.965);
+      ctx.lineTo(W + 20, H * 0.98); ctx.lineTo(W + 20, H + 20); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(210,228,242,.55)';
+      ctx.beginPath();
+      ctx.moveTo(-20, H + 20); ctx.lineTo(-20, H * 0.985);
+      ctx.bezierCurveTo(W * 0.3, H * 0.955, W * 0.7, H * 1.02, W + 20, H * 0.975);
       ctx.lineTo(W + 20, H + 20); ctx.closePath(); ctx.fill();
+
+      // 등불 (왼쪽 아래, 따뜻한 온기)
+      const lx = W * 0.155, ly = H * 0.915;
+      ctx.fillStyle = rad(ctx, lx, ly - 40, 8, 250, [[0, 'rgba(255,196,112,.5)'], [0.5, 'rgba(255,196,112,.18)'], [1, 'rgba(255,196,112,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(lx, ly); ctx.scale(1.22, 1.22); ctx.translate(-lx, -ly);
+      // 등 손잡이
+      ctx.strokeStyle = 'rgba(96,120,140,.75)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(lx, ly - 74, 20, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lx - 34, ly - 74); ctx.lineTo(lx + 34, ly - 74); ctx.stroke();
+      // 유리 몸통
+      ctx.beginPath();
+      ctx.moveTo(lx - 32, ly - 70); ctx.lineTo(lx + 32, ly - 70);
+      ctx.lineTo(lx + 26, ly + 34); ctx.quadraticCurveTo(lx, ly + 46, lx - 26, ly + 34); ctx.closePath();
+      ctx.fillStyle = lin(ctx, lx - 32, ly - 70, lx + 32, ly + 40, [[0, 'rgba(255,240,205,.95)'], [1, 'rgba(255,206,132,.95)']]);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120,140,155,.6)'; ctx.lineWidth = 3; ctx.stroke();
+      // 촛불
+      ctx.fillStyle = 'rgba(255,246,220,.95)';
+      roundRect(ctx, lx - 9, ly - 22, 18, 40, 4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,170,70,.95)';
+      ctx.beginPath(); ctx.moveTo(lx, ly - 58); ctx.quadraticCurveTo(lx + 13, ly - 34, lx, ly - 24);
+      ctx.quadraticCurveTo(lx - 13, ly - 34, lx, ly - 58); ctx.fill();
+      // 받침
+      ctx.fillStyle = 'rgba(110,132,148,.8)';
+      roundRect(ctx, lx - 40, ly + 40, 80, 12, 6); ctx.fill();
+      ctx.restore();
     }
   },
 
@@ -1089,46 +1134,54 @@ const THEMES = {
     name: '노을 지는 강가', emoji: '🌇', sw: 'linear-gradient(160deg,#FFD8A8,#F79B7A 55%,#7A5C9E)',
     ink: '#FFF6E6', sub: '#FFDCC2', accent: '#FFC08C',
     frame1: 'rgba(255,246,230,.4)', frame2: 'rgba(255,246,230,.16)',
-    veil0: 'rgba(58,32,58,.35)', veil1: 'rgba(58,32,58,0)', shadow: 'rgba(30,10,30,.45)',
+    veil0: 'rgba(58,32,58,.32)', veil1: 'rgba(58,32,58,0)', shadow: 'rgba(30,10,30,.45)',
     draw(ctx, W, H) {
-      ctx.fillStyle = lin(ctx, 0, 0, 0, H, [[0, '#F9D2A6'], [0.3, '#F7A87E'], [0.55, '#E58A7C'], [0.78, '#8C6C9E'], [1, '#4B3F73']]);
+      const hz = H * 0.84;
+      ctx.fillStyle = lin(ctx, 0, 0, 0, hz, [[0, '#F9D2A6'], [0.28, '#F4A681'], [0.58, '#DE8687'], [0.82, '#9C7398'], [1, '#6C5A93']]);
+      ctx.fillRect(0, 0, W, hz + 4);
+      // 해 (지평선에 걸린 노을)
+      const sx = W * 0.5, sy = H * 0.812;
+      ctx.fillStyle = rad(ctx, sx, sy, 10, W * 0.5, [[0, 'rgba(255,238,186,.95)'], [0.26, 'rgba(255,206,150,.5)'], [1, 'rgba(255,190,140,0)']]);
       ctx.fillRect(0, 0, W, H);
-      const sx = W * 0.5, sy = H * 0.6;
-      ctx.fillStyle = rad(ctx, sx, sy, 10, W * 0.45, [[0, 'rgba(255,236,180,.95)'], [0.28, 'rgba(255,205,150,.5)'], [1, 'rgba(255,190,140,0)']]);
-      ctx.fillRect(0, 0, W, H);
-      ctx.beginPath(); ctx.arc(sx, sy, 96, 0, Math.PI * 2);
-      ctx.fillStyle = lin(ctx, sx - 90, sy - 90, sx + 90, sy + 90, [[0, '#FFF9E4'], [1, '#FFD08A']]);
+      ctx.beginPath(); ctx.arc(sx, sy, 82, 0, Math.PI * 2);
+      ctx.fillStyle = lin(ctx, sx - 80, sy - 80, sx + 80, sy + 80, [[0, '#FFFBEA'], [1, '#FFD08A']]);
       ctx.fill();
-      // 구름 띠
-      ctx.fillStyle = 'rgba(120,74,86,.28)';
-      [[0.2, 0.36, 190, 12], [0.66, 0.28, 240, 10], [0.42, 0.2, 160, 8]].forEach(([x, y, w, h]) => {
-        roundRect(ctx, x * W - w / 2, y * H - h / 2, w, h, h / 2); ctx.fill();
-      });
+      // 옅은 구름 띠
+      const wisp = (x, y, w, a) => {
+        ctx.save(); ctx.translate(x * W, y * H); ctx.scale(1, 0.1);
+        ctx.fillStyle = rad(ctx, 0, 0, 0, w * 0.5, [[0, 'rgba(255,226,204,' + a + ')'], [0.55, 'rgba(255,220,198,' + (a * 0.45).toFixed(2) + ')'], [1, 'rgba(255,220,198,0)']]);
+        ctx.beginPath(); ctx.arc(0, 0, w * 0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      wisp(0.24, 0.13, 640, 0.6);
+      wisp(0.74, 0.19, 720, 0.45);
+      wisp(0.46, 0.085, 520, 0.4);
+      wisp(0.86, 0.33, 520, 0.32);
       // 물
-      ctx.fillStyle = lin(ctx, 0, H * 0.7, 0, H, [[0, 'rgba(120,92,150,.55)'], [1, 'rgba(52,44,86,.85)']]);
-      ctx.fillRect(0, H * 0.7, W, H * 0.3);
-      // 반짝임
+      ctx.fillStyle = lin(ctx, 0, hz, 0, H, [[0, 'rgba(150,110,160,.62)'], [0.45, 'rgba(96,74,128,.85)'], [1, 'rgba(48,42,82,.95)']]);
+      ctx.fillRect(0, hz, W, H - hz);
+      // 수면 반짝임
       const r = rng(97);
-      for (let i = 0; i < 44; i++) {
-        const y = H * 0.71 + r() * H * 0.27;
-        const w = 30 + r() * 130;
-        ctx.fillStyle = 'rgba(255,214,160,' + (0.15 + r() * 0.5).toFixed(2) + ')';
-        roundRect(ctx, sx - w / 2 + (r() - 0.5) * 120, y, w, 3 + r() * 4, 3);
+      for (let i = 0; i < 40; i++) {
+        const y = hz + 8 + r() * (H - hz - 14);
+        const w = 26 + r() * 110;
+        ctx.fillStyle = 'rgba(255,214,160,' + (0.12 + r() * 0.42).toFixed(2) + ')';
+        roundRect(ctx, sx - w / 2 + (r() - 0.5) * 150, y, w, 3 + r() * 3.5, 2);
         ctx.fill();
       }
       // 산 실루엣
-      ctx.fillStyle = 'rgba(58,44,80,.72)';
+      ctx.fillStyle = 'rgba(56,42,78,.78)';
       ctx.beginPath();
-      ctx.moveTo(-20, H * 0.72);
-      ctx.bezierCurveTo(W * 0.14, H * 0.63, W * 0.24, H * 0.7, W * 0.34, H * 0.72);
-      ctx.lineTo(W * 0.34, H * 0.72); ctx.lineTo(-20, H * 0.72); ctx.closePath(); ctx.fill();
+      ctx.moveTo(-20, hz + 2);
+      ctx.bezierCurveTo(W * 0.08, hz - H * 0.055, W * 0.18, hz - H * 0.02, W * 0.28, hz + 2);
+      ctx.closePath(); ctx.fill();
       ctx.beginPath();
-      ctx.moveTo(W * 0.66, H * 0.71);
-      ctx.bezierCurveTo(W * 0.78, H * 0.6, W * 0.9, H * 0.68, W + 20, H * 0.65);
-      ctx.lineTo(W + 20, H * 0.72); ctx.closePath(); ctx.fill();
+      ctx.moveTo(W * 0.7, hz + 2);
+      ctx.bezierCurveTo(W * 0.8, hz - H * 0.08, W * 0.92, hz - H * 0.03, W + 20, hz + 2);
+      ctx.closePath(); ctx.fill();
       // 새
-      ctx.strokeStyle = 'rgba(60,40,60,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      [[W * 0.26, H * 0.3, 1], [W * 0.33, H * 0.25, 0.75]].forEach(([x, y, s]) => {
+      ctx.strokeStyle = 'rgba(62,42,64,.62)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      [[W * 0.3, H * 0.075, 1], [W * 0.37, H * 0.105, 0.75]].forEach(([x, y, s]) => {
         ctx.beginPath();
         ctx.moveTo(x - 22 * s, y); ctx.quadraticCurveTo(x - 9 * s, y - 12 * s, x, y);
         ctx.quadraticCurveTo(x + 9 * s, y - 12 * s, x + 22 * s, y); ctx.stroke();
@@ -1173,19 +1226,31 @@ const PUNCT_HEAD = /^[.,!?~·)\]}”’%]/;
 
 function wrapText(c, text, maxW) {
   const out = [];
-  String(text).split('\n').forEach((par) => {
-    if (!par.trim()) { out.push(''); return; }
-    let line = '';
-    for (const ch of par) {
-      const test = line + ch;
-      if (line && c.measureText(test).width > maxW) {
-        if (PUNCT_HEAD.test(ch)) { out.push(test); line = ''; continue; }
-        out.push(line);
-        line = (ch === ' ') ? '' : ch;
-      } else {
-        line = test;
-      }
+  const breakWord = (word) => {
+    let buf = '';
+    for (const ch of word) {
+      const test = buf + ch;
+      if (buf && c.measureText(test).width > maxW) { out.push(buf); buf = ch; }
+      else buf = test;
     }
+    return buf;
+  };
+  String(text).split('\n').forEach((par) => {
+    const p = par.replace(/\s+$/, '');
+    if (!p.trim()) { out.push(''); return; }
+    const words = p.split(/\s+/);
+    let line = '';
+    words.forEach((w) => {
+      const cand = line ? line + ' ' + w : w;
+      if (!line) {
+        line = c.measureText(w).width > maxW ? breakWord(w) : w;
+      } else if (c.measureText(cand).width <= maxW) {
+        line = cand;
+      } else {
+        out.push(line);
+        line = c.measureText(w).width > maxW ? breakWord(w) : w;
+      }
+    });
     if (line) out.push(line);
   });
   return out;
@@ -1247,13 +1312,14 @@ function renderCard() {
     const paras = bodyParas.map((p) => wrapText(ctx, p, maxW));
     const lines = paras.reduce((n, p) => n + p.length, 0);
     const lh = size * 1.72;
-    const gaps = Math.max(0, paras.filter(p => p.length).length - 1) * size * 0.62;
+    const gapK = size < 30 ? 0.46 : 0.6;
+    const gaps = Math.max(0, paras.filter(p => p.length).length - 1) * size * gapK;
     return { paras, lines, height: lines * lh + gaps, lh };
   };
 
   const titleLH = titleSize * 1.4;
-  const topPad = 168;
-  const bottomPad = 150;
+  const topPad = 158;
+  const bottomPad = 144;
   const avail = H - topPad - bottomPad;
   const salH = salutation ? salSize * 1.9 : 0;
   const divH = 52;
@@ -1323,7 +1389,7 @@ function renderCard() {
       y += bm.lh;
     });
     drawn++;
-    if (drawn < paraCount) y += bodySize * 0.62;
+    if (drawn < paraCount) y += bodySize * (bodySize < 30 ? 0.46 : 0.6);
   });
 
   // 보내는 사람
@@ -1362,13 +1428,23 @@ function currentSeason() {
 function seasonThemeName() {
   return { spring: 'blossom', summer: 'cloud', autumn: 'autumn', winter: 'snow' }[currentSeason()];
 }
+function todayParts() {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const get = (t) => (parts.find((p) => p.type === t) || {}).value;
+    return { y: get('year'), m: get('month'), d: get('day') };
+  } catch (e) {
+    const n = new Date();
+    return { y: String(n.getFullYear()), m: String(n.getMonth() + 1).padStart(2, '0'), d: String(n.getDate()).padStart(2, '0') };
+  }
+}
 function buildSalutation() {
   const rel = RELS[state.rel] || RELS.none;
   const name = (state.name || '').trim();
   if (name) return name + rel.suffix;
   if (rel.salutation) return rel.salutation;
-  const d = new Date();
-  return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+  const t = todayParts();
+  return t.y + '. ' + Number(t.m) + '. ' + Number(t.d) + '.';
 }
 
 const pick = (arr, skip) => {
@@ -1399,7 +1475,8 @@ function generateText(silent) {
     title = pick(pool.titles, lastName.title);
     const lead = pick(pool.leads);
     const wish = pick(pool.wishes);
-    const close = (rel.closes.length && Math.random() < 0.55)
+    const relCloseOK = ['morning', 'cheer', 'thanks', 'night'].includes(catKey);
+    const close = (relCloseOK && rel.closes.length && Math.random() < 0.5)
       ? pick(rel.closes)
       : pick(pool.closes);
     body = lead + ' ' + wish + ' ' + close;
@@ -1431,10 +1508,9 @@ function toast(msg) {
 }
 
 function makeFileName() {
-  const d = new Date();
-  const p = (n) => String(n).padStart(2, '0');
+  const t = todayParts();
   const catLabel = state.cat === 'season' ? '계절안부' : CATS[state.cat].label.replace(/\s|·/g, '');
-  return '안부카드_' + catLabel + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.png';
+  return '안부카드_' + catLabel + '_' + t.y + t.m + t.d + '.png';
 }
 
 function canvasToBlob() {
@@ -1458,10 +1534,11 @@ async function saveCard(silent) {
     const a = document.createElement('a');
     a.href = url;
     a.download = makeFileName();
+    a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => { a.remove(); }, 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
     if (!silent) toast('📥 카드 이미지를 저장했어요');
     return blob;
   } catch (e) {
