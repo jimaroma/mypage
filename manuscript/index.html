@@ -172,6 +172,7 @@
       linear-gradient(45deg,transparent 47.6%,var(--red) 47.6%,var(--red) 52.4%,transparent 52.4%),
       linear-gradient(-45deg,transparent 47.6%,var(--red) 47.6%,var(--red) 52.4%,transparent 52.4%);}
   .cell.sp{background:rgba(180,120,80,.05);}
+  .cell.caret{box-shadow:inset 0 0 0 2px var(--accent), inset -1px -1px 0 0 var(--grid);background:rgba(140,59,46,.10);}
   /* 채점 표시 */
   .cell.ok .circ{opacity:.55;}
   .cell.bad{background:var(--red-soft);}
@@ -626,7 +627,7 @@
     $('answerLine').textContent='';
     $('dictResult').innerHTML='';
     $('dictStamp').classList.add('hidden');
-    buildChips(); refreshSentence(); paintDict();
+    buildChips(); refreshSentence(); markCaret(-1); paintDict();
   }
 
   function items(){ return SETS[D.key].items; }
@@ -649,12 +650,21 @@
     if(tip){ /* 팁은 채점 뒤에 보여 줍니다 */ }
   }
 
+  let caretCell = -1;
+  function markCaret(pos){
+    caretCell = pos;
+    dictCells.forEach((r, idx)=> r.el.classList.toggle('caret', idx === pos));
+  }
   function focusCell(i){
-    const len = Array.from($('dictInput').value).length;
-    const pos = Math.min(i, len);
     const input = $('dictInput');
-    input.focus();
-    try{ input.setSelectionRange(pos,pos); }catch(e){}
+    const len = Array.from(input.value).length;
+    const pos = Math.min(i, len);
+    try{ input.focus({ preventScroll: true }); }catch(e){ try{ input.focus(); }catch(e2){} }
+    const put = ()=>{ try{ input.setSelectionRange(pos,pos); }catch(e){} };
+    put();
+    requestAnimationFrame(put);
+    setTimeout(put, 30);
+    markCaret(pos);
   }
 
   /* ─────────── 받아쓰기 그리기 ─────────── */
@@ -693,6 +703,7 @@
       }
       r.el.classList.remove('title','name','indent','body');
     }
+    if(caretCell >= 0 && caretCell < COL) dictCells[caretCell].el.classList.add('caret');
     const used = chars.filter(ch=>ch !== undefined).length;
     $('cellCount').textContent = `${used} / ${COL}칸`;
     if(used > COL) $('cellCount').textContent = `${used} / ${COL}칸 — 원고지를 넘었어요!`;
@@ -801,6 +812,7 @@
     const score = Math.max(0, Math.round(res.ok / Math.max(1, denom) * 100));
     D.marks = marks; D.markAns = markAns; D.score = score; D.scores[D.i] = score; D.text = typedRaw;
     $('dictInput').value = typedRaw;
+    markCaret(-1);
     paintDict();
 
     /* 빨간 도장 */
@@ -862,6 +874,7 @@
     if(arr.length > COL){ v = arr.slice(0, COL).join(''); toast('원고지는 200칸까지 쓸 수 있어요.'); }
     if(v !== dictInput.value){ dictInput.value = v; }
     D.text = v;
+    caretCell = dictInput.selectionStart;
     if(D.marks){ D.marks = null; D.markAns = null; D.score = null; $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden'); }
     paintDict();
   });
@@ -872,7 +885,7 @@
   $('clearBtn').addEventListener('click', ()=>{
     dictInput.value=''; D.text=''; D.marks=null; D.markAns=null; D.score=null;
     $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
-    paintDict(); dictInput.focus();
+    markCaret(-1); paintDict(); dictInput.focus();
   });
   $('gradeBtn').addEventListener('click', grade);
   $('playNormal').addEventListener('click', ()=> speak(1));
@@ -896,7 +909,7 @@
     D.i = next;
     D.text=''; dictInput.value='';
     $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
-    refreshSentence(); paintDict();
+    markCaret(-1); refreshSentence(); paintDict();
     if('speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
   }
   $('prevBtn').addEventListener('click', ()=> move(-1));
