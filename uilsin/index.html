@@ -250,7 +250,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.7-stable';
+    const APP_VERSION = 'v2.4.8-stable';
     const MAX_MEMBERS = 33;
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -1488,7 +1488,7 @@
       render();
     }
 
-    async function syncToCloud(manual = false) {
+    async function syncToCloud(manual = false, successMsg = '') {
       // 전송 전 항상 33칸 고정 슬롯 정규화
       const fullMembers = Array.from({ length: MAX_MEMBERS }, (_, i) => {
         const m = state.members[i] || {};
@@ -1540,7 +1540,7 @@
         }).catch(() => {});
 
         state.cloudStatus = 'connected';
-        if (manual) showToast('💾 저장 및 구글 시트 실시간 공유 완료!');
+        if (manual) showToast(successMsg || '💾 저장 및 구글 시트 실시간 공유 완료!');
         // 저장 직후 1.5초 뒤 시트에서 최신 상태를 재확인해 PC-모바일 일치 검증
         setTimeout(() => {
           syncFromCloud(false);
@@ -2587,10 +2587,46 @@
       showToast('↻ 전원 출석 및 라운드 제외 초기화 완료');
     }
 
+    // 결석체크에서 '전라운드 결석'으로 표시한 회원을 결석예정(기준일) 명단에 자동으로 올린다.
+    // - 이미 그 날짜 결석예정에 있는 회원은 건너뛴다(중복 방지).
+    // - 당번 칸은 건드리지 않고 결석 1~15번 빈 칸부터 차례로 채운다(칸이 없으면 넘치지 않고 건너뜀).
+    function syncAttendanceAbsentsToPlan() {
+      const dateStr = String(state.absentPlanSelectedDate || '').trim();
+      const result = { dateStr, label: '', added: [], skipped: 0 };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return result;
+      const ym = dateStr.slice(0, 7);
+      ensureMonthData(ym);
+      const entry = state.absentPlanData?.[ym]?.[dateStr];
+      if (!entry) return result;
+      if (!Array.isArray(entry.absents)) entry.absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
+      const normalize = s => String(s || '').replace(/\s+/g, '');
+      const already = new Set(entry.absents.map(normalize).filter(Boolean));
+      const dateObj = getMWFDatesForMonth(ym).find(d => d.dateStr === dateStr);
+      result.label = dateObj ? `${parseInt(ym.slice(5), 10)}월 ${dateObj.shortLabel}` : dateStr;
+      state.members.filter(m => m.name && !m.present).forEach(m => {
+        const key = normalize(m.name);
+        if (!key || already.has(key)) return;
+        const emptyIdx = entry.absents.findIndex(v => !normalize(v));
+        if (emptyIdx < 0) { result.skipped += 1; return; }
+        entry.absents[emptyIdx] = String(m.name).trim();
+        already.add(key);
+        result.added.push(String(m.name).trim());
+      });
+      return result;
+    }
+
     function confirmAttendanceAndGenerate() {
+      const planSync = syncAttendanceAbsentsToPlan();
       saveLocalState();
       generateSchedule(true);
-      syncToCloud(true);
+      let saveMsg = '';
+      if (planSync.added.length > 0) {
+        saveMsg = `📋 결석 ${planSync.added.length}명을 ${planSync.label} 결석예정에 올리고 저장했습니다.`;
+        if (planSync.skipped > 0) saveMsg += ` (결석 칸이 꽉 차 ${planSync.skipped}명은 올리지 못했습니다)`;
+      } else if (planSync.skipped > 0) {
+        saveMsg = `⚠️ 결석예정 칸이 꽉 차 ${planSync.skipped}명을 올리지 못했습니다.`;
+      }
+      syncToCloud(true, saveMsg);
       navigate('match');
     }
 
