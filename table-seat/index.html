@@ -929,6 +929,13 @@
     pollOnce();
     clearInterval(pollTimer);
     pollTimer = setInterval(pollOnce, 3000);
+    if(!startLive.bound){
+      startLive.bound = true;
+      // 숨겼다가 다시 연 직후에는 바로 한 번 확인한다(배경 탭은 타이머가 잠깐 쉰다)
+      document.addEventListener('visibilitychange', function(){
+        if(!document.hidden && guest && pollTimer) pollOnce();
+      });
+    }
   }
   function pollOnce(){
     if(pollBusy || !syncOn() || !room) return;
