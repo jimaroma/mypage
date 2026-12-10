@@ -850,7 +850,7 @@
 
     var rec = new SR();
     rec.lang = 'ko-KR';
-    rec.continuous = true;
+    rec.continuous = false;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
 
@@ -862,17 +862,20 @@
 
     btn.classList.add('rec');
     btn.textContent = '⏹ 그만 말하기';
-    toast('🎤 듣고 있어요. 그림을 보며 이야기해 보세요.');
+    toast('🎤 듣고 있어요. 한 문장씩 편하게 말해 보세요.');
 
     rec.onresult = function (e) {
-      var interim = '';
-      for (var i = e.resultIndex; i < e.results.length; i++) {
+      var finalPart = '';
+      var interimPart = '';
+      for (var i = 0; i < e.results.length; i++) {
         var r = e.results[i];
-        if (r.isFinal) recFinal += r[0].transcript;
-        else interim += r[0].transcript;
+        var t = (r && r[0] && r[0].transcript) ? r[0].transcript : '';
+        if (r.isFinal) finalPart += t + ' ';
+        else interimPart += t;
       }
-      var merged = (recBaseText ? recBaseText + ' ' : '') + recFinal;
-      ta.value = (merged + interim).replace(/\s+/g, ' ').trim();
+      var spoken = (finalPart + interimPart).replace(/\s+/g, ' ').trim();
+      var merged = recBaseText ? (spoken ? recBaseText + ' ' + spoken : recBaseText) : spoken;
+      ta.value = merged;
       curTexts()[parseInt(ta.getAttribute('data-ta'), 10)] = ta.value;
       updateProgress();
       autosave();
