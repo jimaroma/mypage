@@ -227,8 +227,9 @@
       position:relative; width:100%; aspect-ratio:4/3; background:#08111C; overflow:hidden; flex:none;
       touch-action:none;
     }
-    #camVideo, #camCanvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+    #camVideo, #camCanvas, #camStill{ position:absolute; inset:0; width:100%; height:100%; display:block; }
     #camVideo{ object-fit:cover; background:#000; }
+    #camStill{ object-fit:cover; background:#08111C; display:none; }
     #camCanvas{ z-index:2; }
     .cam-placeholder{
       position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; gap:8px;
@@ -314,6 +315,7 @@
   <section id="camPanel" aria-label="카메라 자동 감지">
     <div class="cam-stage" id="camStage">
       <video id="camVideo" playsinline muted autoplay></video>
+      <img id="camStill" alt="감지 화면" />
       <canvas id="camCanvas"></canvas>
       <div class="cam-hud" id="camHud"><span class="dot"></span><span id="camHudText">대기</span></div>
       <div class="cam-placeholder" id="camPlaceholder">
@@ -488,8 +490,12 @@
     for(var i = 0; i < state.tables.length; i++) if(state.tables[i].num === num) return state.tables[i];
     return null;
   }
-  function floorW(){ return floor.clientWidth || 360; }
-  function floorH(){ return floor.clientHeight || 480; }
+  function floorW(){ return floor.clientWidth || board.w || 360; }
+  function floorH(){ return floor.clientHeight || board.h || 480; }
+  var board = { w:360, h:480 };
+  function snapBoard(){
+    if(floor.clientWidth > 0 && floor.clientHeight > 0){ board.w = floor.clientWidth; board.h = floor.clientHeight; }
+  }
 
   function clampTable(t){
     if(!floor.clientWidth) return;
@@ -505,6 +511,7 @@
 
   /* ================= render ================= */
   function render(){
+    snapBoard();
     if(floor.clientWidth) state.tables.forEach(clampTable);
     floor.innerHTML = '';
     state.tables.forEach(function(t){
@@ -964,7 +971,7 @@
     roiSel:null, draw:null, running:false
   };
 
-  var camVideo = $('camVideo'), camCanvas = $('camCanvas'), camStage = $('camStage');
+  var camVideo = $('camVideo'), camCanvas = $('camCanvas'), camStage = $('camStage'), camStill = $('camStill');
 
   function camStatus(msg, isErr){
     var el = $('camStatus');
@@ -1039,6 +1046,7 @@
       await camVideo.play().catch(function(){});
       cam.src = 'video';
       camVideo.style.display = 'block';
+      camStill.style.display = 'none';
       cam.img = null;
       placeholder(false);
       hud('카메라 · 준비', false);
@@ -1075,6 +1083,9 @@
     cam.img = null;
     cam.src = null;
     camVideo.style.display = 'none';
+    camStill.style.display = 'none';
+    if(cam.imgUrl){ try{ URL.revokeObjectURL(cam.imgUrl); }catch(e){} cam.imgUrl = null; }
+    camStill.removeAttribute('src');
     stopScan();
     cam.last = null;
     placeholder(true, '<span class="big">📷</span><span>카메라를 켜거나 <b>샘플 화면</b>으로 바로 확인해 보세요</span>');
@@ -1093,17 +1104,20 @@
 
   async function useSample(){
     stopSource();
+    $('camSample').classList.add('on');
+    $('camSim').classList.remove('on');
     camStatus('🖼 샘플 매장 사진으로 사람을 찾아봅니다…');
     placeholder(true, '<span class="big">🧠</span><span>AI가 사진 속 사람을 찾는 중…<br>처음 한 번만 모델을 내려받습니다</span>');
     try{
       var img = await loadImage('sample.jpg');
-      cam.img = img; cam.src = 'img';
+      cam.img = img; cam.imgUrl = 'sample.jpg'; cam.src = 'img';
       placeholder(false);
-      stagesize(img.naturalWidth, img.naturalHeight);
+      camStill.src = 'sample.jpg';
+      camStill.style.display = 'block';
       camVideo.style.display = 'none';
-      camStage.style.backgroundImage = 'none';
+      stagesize(img.naturalWidth, img.naturalHeight);
       $('camSample').classList.add('on');
-      var found = await detectNow();
+      var found = await detectNow(true);
       camStatus(found + '명을 찾았습니다. 초록 구역(테이블)에 사람이 보이면 착석으로 자동 표시합니다.');
       hud('샘플 사진 · 사람 ' + found + '명', found > 0);
     }catch(e){
@@ -1116,11 +1130,13 @@
     var url = URL.createObjectURL(file);
     try{
       var img = await loadImage(url);
-      cam.img = img; cam.src = 'img';
+      cam.img = img; cam.imgUrl = url; cam.src = 'img';
       placeholder(false);
+      camStill.src = url;
+      camStill.style.display = 'block';
+      camVideo.style.display = 'none';
       stagesize(img.naturalWidth, img.naturalHeight);
-      $('camFileWrap') && $('camFileWrap').classList.add('on');
-      var found = await detectNow();
+      var found = await detectNow(true);
       camStatus(found + '명을 찾았습니다. (사진은 기기 밖으로 나가지 않습니다)');
       hud('사진 · 사람 ' + found + '명', found > 0);
     }catch(e){
@@ -1133,6 +1149,7 @@
     cam.src = 'sim';
     placeholder(false);
     camVideo.style.display = 'none';
+    camStill.style.display = 'none';
     stagesize(4, 3);
     $('camSim').classList.add('on');
     cam.sim = {
@@ -1153,9 +1170,12 @@
 
   /* ---- roi ---- */
   function ensureRois(){
-    var W = floorW(), H = floorH();
+    var W = board.w, H = board.h;
     var some = state.tables.some(function(t){ return !!t.roi; });
-    if(some) return;
+    var bad = state.tables.some(function(t){
+      var r = t.roi; return r && (r[0] + r[2] > 1.02 || r[1] + r[3] > 1.02);
+    });
+    if(some && !bad) return;
     state.tables.forEach(function(t){
       var d = dims(t.cap, t.o);
       t.roi = [
@@ -1176,18 +1196,18 @@
     return src === camVideo ? [camVideo.videoWidth, camVideo.videoHeight] : [cam.img.naturalWidth, cam.img.naturalHeight];
   }
 
-  async function detectNow(){
+  async function detectNow(force){
     var src = activeSource();
     if(!src) return 0;
     try{
       var model = await ensureModel();
-      var preds = await model.detect(src, 20, 0.4);
+      var preds = await model.detect(src, 30, 0.35);
       var sz = srcSize(src);
       var persons = preds.filter(function(p){ return p.class === 'person'; }).map(function(p){
         return { x:p.bbox[0] / sz[0], y:p.bbox[1] / sz[1], w:p.bbox[2] / sz[0], h:p.bbox[3] / sz[1], s:p.score };
       });
       cam.last = persons;
-      applyPersons(persons);
+      applyPersons(persons, !!force);
       camDraw.render();
       return persons.length;
     }catch(e){
@@ -1215,7 +1235,7 @@
     return union > 0 && (inter / union) >= 0.35;
   }
 
-  function applyPersons(persons){
+  function applyPersons(persons, force){
     var changed = 0;
     state.tables.forEach(function(t){
       if(!t.roi) return;
@@ -1224,10 +1244,10 @@
       var st = t._stab || (t._stab = { hit:0, miss:0 });
       if(n > 0){
         st.hit++; st.miss = 0;
-        if(st.hit >= 2 && countOcc(t) < t.cap){ if(setTableOcc(t.num, true)) changed++; }
+        if((force || st.hit >= 2) && countOcc(t) < t.cap){ if(setTableOcc(t.num, true)) changed++; }
       } else {
         st.miss++; st.hit = 0;
-        if(st.miss >= 3 && countOcc(t) > 0){ if(setTableOcc(t.num, false)) changed++; }
+        if((force || st.miss >= 3) && countOcc(t) > 0){ if(setTableOcc(t.num, false)) changed++; }
       }
     });
     if(changed) hud((cam.src === 'sim' ? '모의 감지' : '자동 감지') + ' · 방금 ' + changed + '개 테이블 갱신', true);
@@ -1448,7 +1468,7 @@
   });
   $('roiAuto').addEventListener('click', function(){
     state.tables.forEach(function(t){
-      var d = dims(t.cap, t.o), W = floorW(), H = floorH();
+      var d = dims(t.cap, t.o), W = board.w, H = board.h;
       t.roi = [ +(t.x / W).toFixed(3), +(t.y / H).toFixed(3), +(d.W / W).toFixed(3), +(d.H / H).toFixed(3) ];
       t._stab = { hit:0, miss:0 };
     });
