@@ -786,7 +786,7 @@ function artOpen(id, sky){
   </defs>
   <rect width="1000" height="620" fill="url(#ky${id})"/>`;
 }
-const artClose = (id)=>`<rect width="1000" height="620" filter="url(#fg${id})" opacity=".05" style="mix-blend-mode:multiply"/></svg>`;
+const artClose = (id)=>`<rect width="1000" height="620" filter="url(#fg${id})" opacity=".07" style="mix-blend-mode:multiply"/></svg>`;
 
 /* 물감 번짐 · 부드러운 능선 */
 const wsh = (id,x,y,rx,ry,c,o=.45,k='a',rot=0)=>
@@ -1425,7 +1425,7 @@ ILLUS[24] = () => { const id=24; return artOpen(id, ['#E2F0F7','#D8EBF3','#CFE6F
        <path d="M740 470 q 40 -9 80 0"/>
      </g>`
   /* 물개 바위 */
-  + `<g transform="translate(806 500)">
+  + `<g transform="translate(150 1290) scale(.92)">
        <path d="M-150 116 q 24 -92 126 -92 q 104 0 156 92z" fill="#8F9198" opacity=".9"/>
        <path d="M-150 116 q 24 -92 126 -92 q 104 0 156 92z" fill="url(#rock${id})" opacity=".45"/>
        <g fill="#6E7078">
@@ -1798,7 +1798,7 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
       for(let i=0;i<img.data.length;i+=4){
         const v = 192 + Math.random()*60;
         img.data[i] = img.data[i+1] = img.data[i+2] = v;
-        img.data[i+3] = Math.random()*20;
+        img.data[i+3] = Math.random()*26;
       }
       g.putImageData(img,0,0);
     }
@@ -2043,20 +2043,24 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
       cloudSoft(c, W*.55, H*.1, .8, .45);
       cloudSoft(c, W*.85, H*.2, .55, .35);
       ridge(c, H*.5, 22, '212,224,190', '228,236,208', .45, 6);
-      const g = c.createLinearGradient(0,H*.58,0,H);
-      g.addColorStop(0,'rgba(196,216,170,.95)'); g.addColorStop(1,'rgba(182,204,154,.95)');
-      c.fillStyle = g; c.fillRect(0,H*.58,W,H*.42);
-      wash(c, W*.5, H*.9, W*.9, H*.14, '253,243,236', .5);
+      ridge(c, H*.575, 16, '198,216,174', '214,228,192', .45, 11);
+      const g = c.createLinearGradient(0,H*.6,0,H);
+      g.addColorStop(0,'rgba(196,216,170,.92)'); g.addColorStop(1,'rgba(180,202,152,.95)');
+      c.fillStyle = g; c.fillRect(0,H*.6,W,H*.4);
+      wash(c, W*.5, H*.66, W*.7, H*.05, '236,242,222', .45);
+      wash(c, W*.5, H*.9, W*.9, H*.13, '252,242,236', .45);
       const pet = ['rgba(242,186,192,.9)','rgba(247,206,140,.9)','rgba(196,186,216,.9)','rgba(232,196,168,.9)','rgba(255,248,238,.95)'];
       const cor = ['rgba(250,232,168,.95)','rgba(228,164,96,.9)','rgba(240,226,206,.95)','rgba(246,214,160,.95)','rgba(244,196,120,.95)'];
       const R = rng(5);
-      for(let i=0;i<11;i++){
-        const x = W*(.05 + i*.09) + R()*W*.03;
-        const y = H*(.9 + (i%3)*.028);
-        bloom(c, x, y, 1.7 + R()*.7, pet[i%pet.length], cor[i%cor.length]);
+      /* 아래 가장자리 */
+      for(let i=0;i<12;i++){
+        const x = W*(.03 + i*.085) + R()*W*.03;
+        const y = H*(.975 + (i%2)*.014);
+        bloom(c, x, y, 1.7 + R()*.8, pet[i%pet.length], cor[i%cor.length]);
       }
-      for(let i=0;i<5;i++) bloom(c, W*(.08+i*.05), H*.8, 1.2, pet[(i+2)%5], cor[(i+1)%5]);
-      for(let i=0;i<4;i++) bloom(c, W*(.76+i*.06), H*.82, 1.3, pet[(i+3)%5], cor[i%5]);
+      /* 양옆 가장자리 */
+      for(let i=0;i<5;i++) bloom(c, W*(.02 + i*.022), H*(.86 + i*.026), 1.5, pet[(i+2)%5], cor[(i+1)%5]);
+      for(let i=0;i<5;i++) bloom(c, W*(.98 - i*.022), H*(.88 + i*.025), 1.5, pet[(i+3)%5], cor[i%5]);
       c.save(); c.strokeStyle = 'rgba(140,164,120,.5)'; c.lineWidth = 3; c.lineCap = 'round';
       for(let i=0;i<26;i++){
         const x = R()*W, y = H*(.62+R()*.3);
@@ -2222,43 +2226,69 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
 
     /* 학교 · 아침 교실 창가 */
     school(c){
-      c.fillStyle = lin(c,0,0,0,H,[[0,'#FBF4E4'],[.45,'#F7EDDA'],[.75,'#F2E5CE'],[1,'#EDDFC4']]);
+      c.fillStyle = lin(c,0,0,0,H,[[0,'#FCF6E7'],[.45,'#F8EFDD'],[.74,'#F3E7D2'],[1,'#EEDFC6']]);
       c.fillRect(0,0,W,H);
-      /* 창문 빛 */
+      /* 창으로 들어오는 빛 */
+      wash(c, W*.8, H*.2, W*.3, H*.22, '255,244,206', .5);
+      wash(c, W*.62, H*.34, W*.24, H*.16, '255,240,198', .3);
+      c.save(); c.translate(W*.62, H*.5); c.rotate(.34);
+      wash(c, 0, 0, W*.2, H*.22, '255,246,214', .26);
+      wash(c, 0, H*.12, W*.16, H*.12, '255,246,214', .2);
+      c.restore();
+      /* 창틀 — 가는 선 */
       c.save();
-      c.globalAlpha = .5; c.fillStyle = 'rgba(255,241,196,.9)';
-      c.beginPath(); c.moveTo(W*.62,H*.08); c.lineTo(W*.95,H*.08); c.lineTo(W*.78,H*.92); c.lineTo(W*.42,H*.92); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(196,168,128,.4)'; c.lineWidth = 7; c.lineJoin = 'round';
+      const wx = W*.66, wy = H*.09, ww = W*.27, wh = H*.34;
+      c.strokeRect(wx, wy, ww, wh);
+      c.lineWidth = 5;
+      c.beginPath();
+      c.moveTo(wx + ww*.5, wy); c.lineTo(wx + ww*.5, wy + wh);
+      c.moveTo(wx, wy + wh*.46); c.lineTo(wx + ww, wy + wh*.46);
+      c.stroke();
+      c.globalAlpha = .5; c.fillStyle = 'rgba(255,250,232,.55)';
+      c.fillRect(wx + 4, wy + 4, ww - 8, wh - 8);
       c.restore();
-      wash(c, W*.72, H*.2, W*.28, H*.2, '255,243,206', .45);
-      /* 창틀 */
-      c.save(); c.strokeStyle = 'rgba(196,170,132,.55)'; c.lineWidth = 12;
-      c.strokeRect(W*.6, H*.06, W*.36, H*.5);
-      c.lineWidth = 8;
-      c.beginPath(); c.moveTo(W*.78, H*.06); c.lineTo(W*.78, H*.56); c.moveTo(W*.6, H*.32); c.lineTo(W*.96, H*.32); c.stroke();
+      /* 창밖 나뭇가지 */
+      c.save(); c.globalAlpha = .3; c.strokeStyle = 'rgba(150,150,120,.9)'; c.lineWidth = 3; c.lineCap='round';
+      c.beginPath(); c.moveTo(wx + ww*.12, wy + wh*.9); c.quadraticCurveTo(wx + ww*.3, wy + wh*.6, wx + ww*.42, wy + wh*.3); c.stroke();
       c.restore();
-      /* 책상 */
-      const t = c.createLinearGradient(0,H*.68,0,H);
-      t.addColorStop(0,'rgba(214,183,140,.55)'); t.addColorStop(.08,'rgba(208,176,132,.85)'); t.addColorStop(1,'rgba(200,166,120,.92)');
-      c.fillStyle = t; c.fillRect(0,H*.68,W,H*.32);
-      wash(c, W*.5, H*.7, W*.7, H*.03, '255,248,232', .45);
-      /* 공책 · 연필 */
-      c.save(); c.translate(W*.19, H*.87); c.rotate(-.06);
-      c.fillStyle = 'rgba(253,248,238,.95)'; c.fillRect(-76,-46,152,84);
-      c.strokeStyle = 'rgba(160,190,210,.55)'; c.lineWidth = 2;
-      for(let i=1;i<4;i++){ c.beginPath(); c.moveTo(-58,-46+i*19); c.lineTo(58,-46+i*19); c.stroke(); }
-      c.fillStyle = 'rgba(206,138,120,.75)'; c.fillRect(-76,-46,10,84);
+      /* 책상 — 부드러운 나무 결 */
+      const t = c.createLinearGradient(0, H*.69, 0, H);
+      t.addColorStop(0, 'rgba(232,201,163,0)');
+      t.addColorStop(.06, 'rgba(228,196,156,.75)');
+      t.addColorStop(.5, 'rgba(220,186,144,.9)');
+      t.addColorStop(1, 'rgba(210,175,132,.95)');
+      c.fillStyle = t; c.fillRect(0, H*.69, W, H*.31);
+      wash(c, W*.5, H*.71, W*.75, H*.035, '255,249,234', .5);
+      /* 나무 결 */
+      c.save(); c.globalAlpha = .12; c.strokeStyle = '#8A6A46'; c.lineWidth = 2.4;
+      for(let i=0;i<7;i++){
+        const y = H*(.75 + i*.035);
+        c.beginPath();
+        c.moveTo(0, y);
+        c.bezierCurveTo(W*.3, y-8, W*.6, y+10, W, y-4);
+        c.stroke();
+      }
       c.restore();
-      c.save(); c.translate(W*.4, H*.92); c.rotate(-.32);
-      c.fillStyle = 'rgba(240,201,132,.95)'; c.fillRect(-8,-52,16,86);
-      c.fillStyle = 'rgba(204,146,124,.9)'; c.beginPath(); c.moveTo(-8,-52); c.lineTo(0,-70); c.lineTo(8,-52); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(90,78,66,.85)'; c.beginPath(); c.moveTo(-8,34); c.lineTo(0,52); c.lineTo(8,34); c.closePath(); c.fill();
+      /* 공책 (왼쪽 아래) */
+      c.save(); c.translate(W*.12, H*.93); c.rotate(-.08);
+      c.fillStyle = 'rgba(253,249,240,.92)'; c.fillRect(-64, -40, 128, 72);
+      c.strokeStyle = 'rgba(160,190,210,.45)'; c.lineWidth = 2;
+      for(let i=1;i<4;i++){ c.beginPath(); c.moveTo(-48,-40+i*16); c.lineTo(48,-40+i*16); c.stroke(); }
+      c.fillStyle = 'rgba(206,138,120,.6)'; c.fillRect(-64,-40,9,72);
+      c.restore();
+      /* 연필 (오른쪽 아래) */
+      c.save(); c.translate(W*.9, H*.94); c.rotate(-.34);
+      c.fillStyle = 'rgba(238,198,128,.9)'; c.fillRect(-7, -46, 14, 76);
+      c.fillStyle = 'rgba(204,146,124,.85)'; c.beginPath(); c.moveTo(-7,-46); c.lineTo(0,-62); c.lineTo(7,-46); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(96,84,70,.8)'; c.beginPath(); c.moveTo(-7,30); c.lineTo(0,46); c.lineTo(7,30); c.closePath(); c.fill();
       c.restore();
       /* 햇살 먼지 */
       const R = rng(9);
-      c.save(); c.fillStyle = 'rgba(255,246,220,.9)';
-      for(let i=0;i<22;i++){
-        c.globalAlpha = .2+R()*.35;
-        c.beginPath(); c.arc(W*(.55+R()*.32), H*(.25+R()*.5), 1.4+R()*2.2, 0, 7); c.fill();
+      c.save(); c.fillStyle = 'rgba(255,248,226,.9)';
+      for(let i=0;i<20;i++){
+        c.globalAlpha = .18+R()*.3;
+        c.beginPath(); c.arc(W*(.58+R()*.3), H*(.26+R()*.46), 1.4+R()*2, 0, 7); c.fill();
       }
       c.restore();
       texture(c);
