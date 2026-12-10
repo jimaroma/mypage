@@ -406,7 +406,7 @@
     '.dark .wm-root{--bg:#0F172A;--panel:#172033;--card:#1E293B;--line:#3A4B66;--word:#1C3355;--wordb:#3B82F6;' +
     '--text:#E6EDF7;--muted:#94A3B8;--okbg:#06281A;--badbg:#3A1015;}' +
     '.wm-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}' +
-    '.wm-root button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;' +
+    ':where(.wm-root) button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;' +
     '-webkit-appearance:none;appearance:none;}' +
     '.wm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;}' +
     '.wm-title{font-size:16px;line-height:1.2;}' +
@@ -462,16 +462,16 @@
     'color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;}' +
     '.wm-cards{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}' +
     '@media (max-width:359px){.wm-cards{grid-template-columns:repeat(3,1fr);}}' +
-    '.wm-bar{display:flex;align-items:center;gap:6px;margin-top:10px;}' +
+    '.wm-bar{display:flex;align-items:center;gap:8px;margin-top:10px;}' +
     ".wm-score{font-family:'Noto Sans KR',sans-serif;font-size:10.5px;font-weight:800;" +
-    'color:var(--muted);white-space:nowrap;line-height:1.15;text-align:center;flex:0 0 auto;}' +
+    'color:var(--muted);white-space:nowrap;line-height:1.15;text-align:center;flex:0 0 auto;min-width:56px;}' +
     '.wm-score b{display:block;font-size:16px;color:var(--accent);}' +
     '.wm-btn{font-size:13px;font-weight:800;border-radius:14px;padding:11px 12px;min-height:44px;' +
-    'transition:transform .08s,box-shadow .08s;}' +
+    'white-space:nowrap;transition:transform .08s,box-shadow .08s;}' +
     '.wm-btn.primary{flex:1 1 auto;background:var(--accent);color:#fff;font-size:15px;' +
     'box-shadow:0 3px 0 var(--accent2);}' +
     '.wm-btn.primary:active{transform:translateY(3px);box-shadow:none;}' +
-    '.wm-btn.ghost{flex:0 0 auto;background:var(--card);border:1.5px solid var(--line);color:var(--muted);}' +
+    '.wm-btn.ghost{flex:0 0 auto;background:var(--card);border:1.5px solid var(--line);color:var(--muted);padding:11px 14px;}' +
     '.wm-btn.green{flex:1 1 auto;background:#16A34A;color:#fff;font-size:15px;box-shadow:0 3px 0 #15803D;}' +
     '.wm-btn.green:active{transform:translateY(3px);box-shadow:none;}' +
     '.wm-btn:disabled{opacity:.42;box-shadow:none;}' +
