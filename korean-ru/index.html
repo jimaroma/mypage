@@ -1332,7 +1332,11 @@ function startQuiz(total){
         sent[kw.idx] = '＿＿＿' + tail;
         const others = words.filter(w => w !== kw.clean);
         shuffle(others);
-        const opts = [kw.clean, others[0], others[1], others[2]];
+        /* 같은 어말(해요·합니다 등) 보기를 뒤로 밀어 서로 바꿔도 말이 되는 보기를 줄인다 */
+        const endCls = w => /(습니다|ㅂ니다)$/.test(w) ? 2 : /요$/.test(w) ? 1 : 0;
+        const ac = endCls(kw.clean);
+        const ordered = others.filter(w => endCls(w) !== ac).concat(others.filter(w => endCls(w) === ac));
+        const opts = [kw.clean, ordered[0], ordered[1], ordered[2]];
         shuffle(opts);
         q = { type:'blank', line:pick.line, text:sent.join(' '), options:opts, answer:kw.clean };
       }
