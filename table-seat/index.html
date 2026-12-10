@@ -890,17 +890,22 @@
     if(!room) room = loadRoom();
     pushBusy = true; pushAgain = false;
     setSync('sending');
-    var body = '';
+    var body = '', ctrl = null;
     try{ body = JSON.stringify({ room: room, data: shareData() }); }catch(e){ pushBusy = false; return; }
-    fetch(SYNC_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: body })
+    try{ if(window.AbortController) ctrl = new AbortController(); }catch(e){}
+    var opt = { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: body };
+    if(ctrl) opt.signal = ctrl.signal;
+    var to = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 15000);
+    fetch(SYNC_ENDPOINT, opt)
       .then(function(r){ return r.json(); })
       .then(function(j){
+        clearTimeout(to);
         pushBusy = false;
         if(j && j.ok){ setSync('ok'); }
         else { setSync('err'); pushAgain = true; }
         if(pushAgain){ pushAgain = false; schedulePush(1500); }
       })
-      .catch(function(){ pushBusy = false; setSync('err'); pushAgain = false; });
+      .catch(function(){ clearTimeout(to); pushBusy = false; setSync('err'); schedulePush(4000); });
   }
   function realtimeUrl(){
     return location.origin + location.pathname + '?mode=guest&room=' + encodeURIComponent(room || loadRoom());
@@ -937,26 +942,41 @@
       });
     }
   }
+  /* 손님 읽기는 script 태그(JSONP)로 받는다 — 교차 출처 문제도 없고, 응답이 없으면 시간 초과로 끊고 다시 시도한다 */
+  var jsonpSeq = 0;
+  function jsonpGet(url, cb){
+    var name = '__tsSeat' + (++jsonpSeq) + '_' + Math.floor(Math.random() * 1e6);
+    var s = document.createElement('script'), finished = false, to = null;
+    function done(obj){
+      if(finished) return; finished = true;
+      clearTimeout(to);
+      try{ delete window[name]; }catch(e){ window[name] = undefined; }
+      if(s.parentNode) s.parentNode.removeChild(s);
+      cb(obj);
+    }
+    window[name] = function(obj){ done(obj || null); };
+    s.onerror = function(){ done(null); };
+    to = setTimeout(function(){ done(null); }, 10000);
+    s.src = url + '&callback=' + name;
+    (document.head || document.documentElement).appendChild(s);
+  }
   function pollOnce(){
     if(pollBusy || !syncOn() || !room) return;
     pollBusy = true;
     var url = SYNC_ENDPOINT + '?room=' + encodeURIComponent(room) + '&t=' + Date.now();
-    fetch(url, { cache: 'no-store' })
-      .then(function(r){ return r.json(); })
-      .then(function(j){
-        pollBusy = false;
-        if(j && j.ok && j.data){
-          setLive('ok', +j.updatedAt || Date.now());
-          var sig = JSON.stringify(j.data);
-          if(sig !== lastSig){
-            lastSig = sig;
-            var st = fromShareData(j.data);
-            if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
-          }
-        } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
-        else { setLive('err'); }
-      })
-      .catch(function(){ pollBusy = false; setLive('err'); });
+    jsonpGet(url, function(j){
+      pollBusy = false;
+      if(j && j.ok && j.data){
+        setLive('ok', +j.updatedAt || Date.now());
+        var sig = JSON.stringify(j.data);
+        if(sig !== lastSig){
+          lastSig = sig;
+          var st = fromShareData(j.data);
+          if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
+        }
+      } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
+      else { setLive('err'); }
+    });
   }
   function applyRemote(st){
     state = st;
