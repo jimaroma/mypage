@@ -2168,15 +2168,15 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
       g.addColorStop(0,'rgba(186,208,168,.95)'); g.addColorStop(1,'rgba(170,196,152,.95)');
       c.fillStyle = g; c.fillRect(0,H*.56,W,H*.44);
       wash(c, W*.5, H*.9, W*1.0, H*.15, '240,248,234', .45);
-      /* 멀리 사슴 */
-      c.save(); c.translate(W*.84, H*.6); c.scale(1.05,1.05); c.globalAlpha = .5;
-      c.fillStyle = 'rgba(150,132,108,.9)';
-      c.beginPath(); c.ellipse(0,0,34,20,0,0,7); c.fill();
-      c.beginPath(); c.moveTo(22,-8); c.quadraticCurveTo(30,-34,24,-52); c.lineTo(34,-52); c.quadraticCurveTo(38,-30,32,-6); c.closePath(); c.fill();
-      c.beginPath(); c.ellipse(34,-56,10,7,-.3,0,7); c.fill();
-      c.strokeStyle = 'rgba(150,132,108,.9)'; c.lineWidth=3; c.lineCap='round';
-      c.beginPath(); c.moveTo(30,-62); c.lineTo(26,-76); c.moveTo(34,-63); c.lineTo(40,-74); c.stroke();
-      [[-22,14],[-10,14],[16,14],[26,14]].forEach(([x,y])=>{ c.beginPath(); c.moveTo(x,y); c.lineTo(x,y+26); c.stroke(); });
+      /* 멀리 숲 — 물빛에 잠긴 나무들 */
+      c.save(); c.globalAlpha = .42;
+      [[.6,.56,.85],[.67,.555,.65],[.73,.56,.95],[.9,.55,.7]].forEach(([x,y,s])=>{
+        c.strokeStyle = 'rgba(140,150,120,.8)'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(W*x, H*y+40); c.lineTo(W*x, H*y); c.stroke();
+        wash(c, W*x, H*y, 60*s, 44*s, '150,168,126', .5);
+        wash(c, W*x-26*s, H*y+14*s, 40*s, 30*s, '162,178,138', .4);
+        wash(c, W*x+26*s, H*y+10*s, 38*s, 28*s, '146,164,122', .4);
+      });
       c.restore();
       /* 토끼 */
       c.save(); c.translate(W*.13, H*.64); c.globalAlpha = .55;
@@ -2410,12 +2410,12 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.miterLimit = 2;
-    ctx.shadowColor = `rgba(${o.halo},${ha*.6})`;
-    ctx.shadowBlur = Math.max(12, o.size*.62);
-    ctx.strokeStyle = `rgba(${o.halo},${ha*.78})`;
-    ctx.lineWidth = Math.max(2.4, o.size*(o.haloW == null ? .09 : o.haloW));
+    ctx.shadowColor = `rgba(${o.halo},${ha*.4})`;
+    ctx.shadowBlur = Math.max(5, o.size*.24);
+    ctx.strokeStyle = `rgba(${o.halo},${ha*.72})`;
+    ctx.lineWidth = Math.max(2.2, o.size*(o.haloW == null ? .075 : o.haloW));
     ctx.strokeText(text, x, y);
-    ctx.shadowBlur = Math.max(6, o.size*.22);
+    ctx.shadowBlur = 0;
     ctx.fillStyle = o.fill;
     ctx.fillText(text, x, y);
     ctx.restore();
@@ -2500,7 +2500,7 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
     /* ── 지은이 ── */
     if(author){
       y += 10;
-      haloText('— ' + author, W - MARGIN, y, { size:34, kind:'author', fill:st.sub, halo:st.halo, haloA:.6, align:'right', haloW:.12 });
+      haloText('— ' + author, W - MARGIN, y, { size:34, kind:'author', fill:st.ink, halo:st.halo, haloA:.5, align:'right', haloW:.09 });
       y += 22;
     }
 
@@ -2523,7 +2523,8 @@ ILLUS[26] = () => { const id=26; return artOpen(id, ['#F6E4C7','#F0D6B2','#E8C79
     const first = BODY_BOTTOM - (f.lines.length - 1) * step;
 
     /* 구분선은 본문이 제목 가까이 올라오지 않았을 때만 */
-    if(first - f.size*1.2 > top - 30) drawRule(top - 34, st);
+    const ruleY = (author ? y - 22 : y + 4) + 30;
+    if(first - f.size*1.2 > ruleY + 20) drawRule(ruleY, st);
 
     f.lines.forEach((l,i)=>{
       if(!l) return;
