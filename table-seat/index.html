@@ -960,23 +960,39 @@
     s.src = url + '&callback=' + name;
     (document.head || document.documentElement).appendChild(s);
   }
+  function handlePoll(j){
+    if(j && j.ok && j.data){
+      setLive('ok', +j.updatedAt || Date.now());
+      var sig = JSON.stringify(j.data);
+      if(sig !== lastSig){
+        lastSig = sig;
+        var st = fromShareData(j.data);
+        if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
+      }
+    } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
+    else { setLive('err'); }
+  }
   function pollOnce(){
     if(pollBusy || !syncOn() || !room) return;
     pollBusy = true;
-    var url = SYNC_ENDPOINT + '?room=' + encodeURIComponent(room) + '&t=' + Date.now();
-    jsonpGet(url, function(j){
-      pollBusy = false;
-      if(j && j.ok && j.data){
-        setLive('ok', +j.updatedAt || Date.now());
-        var sig = JSON.stringify(j.data);
-        if(sig !== lastSig){
-          lastSig = sig;
-          var st = fromShareData(j.data);
-          if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
-        }
-      } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
-      else { setLive('err'); }
-    });
+    var done = false, ctrl = null, to = null, fb = false;
+    function finish(j){
+      if(done) return;
+      done = true; clearTimeout(to); pollBusy = false;
+      handlePoll(j);
+    }
+    function fallback(){
+      if(done || fb) return;
+      fb = true;
+      jsonpGet(SYNC_ENDPOINT + '?room=' + encodeURIComponent(room) + '&t=' + Date.now(), finish);
+    }
+    var opt = { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ get: true, room: room }) };
+    try{ if(window.AbortController){ ctrl = new AbortController(); opt.signal = ctrl.signal; } }catch(e){}
+    to = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} fallback(); }, 9000);
+    fetch(SYNC_ENDPOINT, opt)
+      .then(function(r){ return r.json(); })
+      .then(function(j){ finish(j); })
+      .catch(function(){ if(!done) fallback(); });
   }
   function applyRemote(st){
     state = st;
