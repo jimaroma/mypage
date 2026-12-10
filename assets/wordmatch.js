@@ -489,7 +489,7 @@
     'background:var(--card);border:2px solid var(--line);box-shadow:0 1px 3px rgba(21,43,75,.07);min-width:0;}' +
     '.wm-col.ok{border-color:#22C55E;background:var(--okbg);}' +
     '.wm-col.bad{border-color:#EF4444;background:var(--badbg);}' +
-    '.wm-word{width:100%;min-height:46px;border-radius:10px;background:var(--word);border:2px solid var(--wordb);' +
+    '.wm-word{width:100%;min-height:50px;border-radius:10px;background:var(--word);border:2px solid var(--wordb);' +
     'color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;' +
     'padding:3px 1px;line-height:1.05;gap:0;overflow:hidden;}' +
     '.wm-word:active{transform:scale(.97);}' +
