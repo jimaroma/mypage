@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>🪑 단골식당 실시간 좌석판</title>
+  <title>식당 좌석 실시간 감지 시스템</title>
   <link rel="icon" type="image/png" sizes="128x128" href="jnr-logo.png" />
   <link rel="apple-touch-icon" href="jnr-logo.png" />
   <link rel="canonical" href="https://jimaroma.github.io/mypage/table-seat/" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#1E63C8" />
-  <meta name="description" content="사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 손님용 링크로 현황 공유." />
+  <meta name="description" content="식당 좌석 실시간 감지 시스템. 사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 카메라 탭에서 감지 결과와 좌석판을 한 화면에 나란히 보며 바로 확인. 손님용 링크로 현황 공유." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="🪑 단골식당 실시간 좌석판" />
-  <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 사진 한 장으로 테이블 자동 배치 · 카메라 AI 자동 감지 · 손님용 읽기 전용 링크 공유" />
+  <meta property="og:title" content="식당 좌석 실시간 감지 시스템" />
+  <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 사진 한 장으로 테이블 자동 배치 · 카메라 AI 자동 감지(감지 결과를 미니 좌석판으로 한 화면에서 확인) · 손님용 읽기 전용 링크 공유" />
   <meta property="og:url" content="https://jimaroma.github.io/mypage/table-seat/" />
   <meta property="og:image" content="https://jimaroma.github.io/mypage/table-seat/sample.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -65,7 +65,7 @@
     #shopTitle{
       margin:0; font-size:26px; line-height:1.05; font-weight:900; letter-spacing:.6px;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-      text-shadow:0 1px 2px rgba(0,0,0,.28);
+      text-shadow:0 1px 2px rgba(0,0,0,.28); min-width:0; flex:0 1 auto;
     }
     .hint{ font-size:10px; opacity:.92; line-height:1.2; margin-top:2px; font-weight:600; letter-spacing:.2px; }
     #editTitle{
@@ -289,6 +289,41 @@
     .roi-chip.on{ background:#F59E0B; border-color:#F59E0B; color:#3B2500; }
     .roi-tip{ font-size:10.5px; color:#7E9AB3; font-weight:600; margin-top:6px; line-height:1.4; }
 
+    /* ================= 카메라 탭 안의 실시간 미니 좌석판(분할 보기) ================= */
+    .mini-board{ flex:none; border-top:1px solid #1E3A5C; background:#0C1F35; padding:7px 10px 8px; }
+    .mb-head{ display:flex; align-items:center; gap:6px; margin-bottom:6px; min-width:0; }
+    .mb-head .mb-dot{ width:7px; height:7px; border-radius:50%; background:#3B5A7A; flex:none; }
+    .mb-head.live .mb-dot{ background:#22C55E; animation:blink 1.2s infinite; }
+    .mb-head b{ font-size:12px; font-weight:900; color:#DCEAFA; letter-spacing:.2px; white-space:nowrap; }
+    .mb-head .mb-sub{ margin-left:auto; font-size:10.5px; font-weight:800; color:#9FB6CC; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto; text-align:right; }
+    .mb-head.live .mb-sub{ color:#A7E8C0; }
+    .mb-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:5px; }
+    .mb-tbl{
+      border-radius:9px; border:1.5px solid #23496F; background:#122C49; padding:4px 5px 5px;
+      display:flex; flex-direction:column; gap:3px; transition:border-color .15s, box-shadow .15s, background .15s;
+    }
+    .mb-tbl .mb-top{ display:flex; align-items:center; gap:3px; line-height:1; min-width:0; }
+    .mb-tbl .mb-num{ font-size:11px; font-weight:900; color:#C7DDEF; letter-spacing:.2px; }
+    .mb-tbl .mb-cam{ font-size:9px; line-height:1; opacity:0; transition:opacity .15s; }
+    .mb-tbl .mb-cnt{ margin-left:auto; font-size:10px; font-weight:900; color:#8FA9C2; font-variant-numeric:tabular-nums; }
+    .mb-tbl .mb-seats{ display:flex; flex-wrap:wrap; gap:2px; min-height:8px; }
+    .mb-tbl .mb-seats i{ display:block; border-radius:50%; background:var(--idle); box-shadow:inset 0 -1px 0 rgba(0,0,0,.2); }
+    .mb-tbl .mb-seats i.on{ background:var(--sit); box-shadow:0 0 0 1px rgba(34,177,76,.35); }
+    .mb-tbl.empty{ border-color:#4A3A50; }
+    .mb-tbl.full{ border-color:#2E8B57; background:#123323; }
+    .mb-tbl.full .mb-cnt{ color:#7DE0A2; }
+    .mb-tbl.full .mb-seats i.on{ background:#2DD36B; }
+    /* 카메라가 지금 이 테이블 구역에서 사람을 보고 있음 */
+    .mb-tbl.hot{ border-color:#22C55E; background:#123B2A; box-shadow:0 0 0 2px rgba(34,197,94,.28); animation:mbHot 1.4s ease-in-out infinite; }
+    .mb-tbl.hot .mb-cam{ opacity:1; }
+    .mb-tbl.hot .mb-num{ color:#A7E8C0; }
+    .mb-tbl.hot .mb-cnt{ color:#4ADE80; }
+    @keyframes mbHot{ 50%{ box-shadow:0 0 0 4px rgba(34,197,94,.34); } }
+    .mb-tbl.mb-pop{ animation:mbPop .52s ease; }
+    @keyframes mbPop{ 0%{ transform:scale(.9); } 55%{ transform:scale(1.06); } 100%{ transform:none; } }
+    .mini-note{ margin:6px 0 0; font-size:10px; font-weight:700; color:#7E9AB3; line-height:1.4; }
+    .mini-note b{ color:#C7DDEF; }
+
     /* ================= 📷 사진 배치 ================= */
     .btn.photo{
       width:100%; background:linear-gradient(135deg,#7C3AED 0%,#4F46E5 100%); color:#fff;
@@ -361,7 +396,7 @@
     <img class="logo" src="jnr-logo.png" alt="JNR" />
     <div class="titlewrap">
       <div class="titlerow">
-        <h1 id="shopTitle">HOMAC</h1>
+        <h1 id="shopTitle">식당 좌석 실시간 감지 시스템</h1>
         <button id="editTitle" type="button" aria-label="가게 이름 바꾸기" title="가게 이름 바꾸기">✎</button>
       </div>
       <div class="hint" id="subHint">🪑 실시간 좌석 현황판 · 가운데를 누르면 테이블 전체</div>
@@ -417,6 +452,15 @@
       🔒 <b>영상은 저장·전송되지 않고 이 기기 안에서만 판정합니다.</b> 사람(COCO-SSD)만 찾고 얼굴은 인식하지 않습니다.
     </div>
     <div class="cam-status" id="camStatus">카메라를 켜면 AI가 사람을 찾아 착석을 자동으로 표시합니다.</div>
+    <div class="mini-board" id="miniBoard" aria-label="실시간 미니 좌석 현황판">
+      <div class="mb-head" id="mbHead">
+        <span class="mb-dot"></span>
+        <b>🪑 실시간 좌석 현황</b>
+        <span class="mb-sub" id="mbSub">-</span>
+      </div>
+      <div class="mb-grid" id="mbGrid"></div>
+      <p class="mini-note">구역 안에 <b>사람이 보이는 만큼</b> 좌석이 초록불로 바뀝니다 · <b>📷</b>는 지금 카메라가 보고 있는 테이블</p>
+    </div>
     <div class="roi-box">
       <div class="roi-head">
         <span>🎯 테이블 구역 맞추기</span>
@@ -535,11 +579,11 @@
 {
   "@context":"https://schema.org",
   "@type":"SoftwareApplication",
-  "name":"단골식당 실시간 좌석판",
+  "name":"식당 좌석 실시간 감지 시스템",
   "applicationCategory":"BusinessApplication",
   "operatingSystem":"Web",
   "url":"https://jimaroma.github.io/mypage/table-seat/",
-  "description":"식당·주점 사장님용 실시간 좌석 현황판. 좌석 한 자리씩 토글, 테이블 가운데를 눌러 전체 착석·비우기, 드래그&드롭 자유 배치, 테이블 사진 한 장으로 식탁·의자를 찾아 자동 배치, 카메라 AI 사람 감지로 자동 동기화, 손님용 읽기 전용 링크 공유.",
+  "description":"식당·주점 사장님용 실시간 좌석 감지 시스템. 좌석 한 자리씩 토글, 테이블 가운데를 눌러 전체 착석·비우기, 드래그&드롭 자유 배치, 테이블 사진 한 장으로 식탁·의자를 찾아 자동 배치, 카메라 AI 사람 감지로 자동 동기화(카메라 탭의 미니 좌석판에서 한 화면 확인), 손님용 읽기 전용 링크 공유.",
   "author":{"@type":"Person","name":"정암 서병태","alternateName":"JIMAROMA"},
   "offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}
 }
@@ -552,6 +596,13 @@
   var R = 32, GAP = 4;
   var CAP_MIN = 1, CAP_MAX = 10, COLL_M = 6;   // COLL_M = 테이블 사이 최소 여백(px)
   var LS_KEY = 'jimaroma.tableSeat.v1';
+  var DEFAULT_TITLE = '식당 좌석 실시간 감지 시스템';   // 앱 기본 이름(저장된 옛 기본값 'HOMAC'은 이 이름으로 바뀐다)
+  /* 예전 기본 이름이 저장돼 있으면 새 기본 이름으로 보여 준다. 직접 고친 이름은 그대로 둔다. */
+  function normTitle(t){
+    t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+    if(!t || t === 'HOMAC') return DEFAULT_TITLE;
+    return t.slice(0, 24);
+  }
   window.__camErrs = [];
   window.addEventListener('error', function(e){
     try{ window.__camErrs.push(e.message || ('resource ' + (e.target && (e.target.src || e.target.tagName)))); }catch(x){}
@@ -564,7 +615,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var floor = $('floor'), floorWrap = $('floorWrap');
 
-  var state = { title: 'HOMAC', updatedAt: Date.now(), tables: [] };
+  var state = { title: DEFAULT_TITLE, updatedAt: Date.now(), tables: [] };
   var guest = false, editing = false, mode = 'operate', selectedId = null, snap = 0, newCap = 4;
   var drag = null, toastTimer = null;
 
@@ -783,8 +834,21 @@
     $('statTables').textContent = String(freeTables);
     $('statSeats').textContent = String(freeSeats);
     $('statTime').textContent = fmtTime(state.updatedAt);
+    if(mini && mini.sync) mini.sync();
   }
   function bump(){ state.updatedAt = Date.now(); $('statTime').textContent = fmtTime(state.updatedAt); }
+
+  /* 제목이 길어도 잘리지 않게 헤더 폭에 맞춰 글자 크기를 줄인다 */
+  function fitTitle(){
+    var el = $('shopTitle');
+    if(!el || !el.clientWidth) return;
+    var size = 26;
+    el.style.fontSize = size + 'px';
+    while(size > 13 && el.scrollWidth > el.clientWidth + 1){
+      size -= 1;
+      el.style.fontSize = size + 'px';
+    }
+  }
 
   /* ================= toggling ================= */
   function toggleSeat(num, idx){
@@ -810,6 +874,23 @@
     var t = getT(num); if(!t) return false;
     var changed = false, i;
     for(i = 0; i < t.cap; i++){ if(!!t.seats[i] !== !!on){ t.seats[i] = !!on; changed = true; } }
+    if(!changed) return false;
+    paintTable(t);
+    var el = floor.querySelector('.tbl[data-id="' + num + '"]');
+    if(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    bump(); updateStats(); save();
+    return true;
+  }
+
+  /* 카메라가 구역 안에서 센 사람 수만큼만 좌석을 채운다(0 ~ cap). 앞자리부터 채운다. */
+  function setSeatCount(num, k){
+    var t = getT(num); if(!t) return false;
+    k = Math.max(0, Math.min(t.cap, k | 0));
+    var changed = false, i;
+    for(i = 0; i < t.cap; i++){
+      var v = i < k;
+      if(!!t.seats[i] !== v){ t.seats[i] = v; changed = true; }
+    }
     if(!changed) return false;
     paintTable(t);
     var el = floor.querySelector('.tbl[data-id="' + num + '"]');
@@ -1019,13 +1100,13 @@
         return { num: +a[0], x: +a[1], y: +a[2], cap: cap, o: (+a[4] ? 'v' : 'h'), seats: seats, roi: null };
       }).filter(function(t){ return t.num > 0 && t.cap >= 1 && t.cap <= 10; });
       if(!tables.length) return false;
-      state = { title: (p.t || 'HOMAC').slice(0,24), updatedAt: +p.u || Date.now(), tables: tables };
+      state = { title: normTitle(p.t), updatedAt: +p.u || Date.now(), tables: tables };
       return true;
     }catch(e){ return false; }
   }
   function doShare(){
     var url = shareUrl();
-    var title = state.title + ' 실시간 좌석 현황';
+    var title = state.title;
     if(navigator.share){
       navigator.share({ title: title, text: '지금 좌석 현황입니다 · ' + fmtTime(state.updatedAt), url: url })
         .catch(function(err){ if(!err || err.name !== 'AbortError') copyUrl(url); });
@@ -1186,11 +1267,11 @@
   $('editTitle').addEventListener('click', function(){
     if(guest) return;
     openModal({
-      title:'가게 이름 바꾸기', msg:'상단에 크게 보일 이름입니다. (예: 🍺 HOMAC)',
+      title:'가게 이름 바꾸기', msg:'상단에 크게 보일 이름입니다. (예: 🍺 우리 동네 식당)',
       input:true, value:state.title, ok:'저장',
       onOk:function(){
         var v = $('mInput').value.trim(); if(!v){ closeModal(); return; }
-        state.title = v.slice(0,24); $('shopTitle').textContent = state.title;
+        state.title = v.slice(0,24); $('shopTitle').textContent = state.title; fitTitle();
         bump(); save(); closeModal(); toast('가게 이름을 바꿨어요');
       }
     });
@@ -1241,6 +1322,7 @@
     rt = setTimeout(function(){
       if(mode === 'cam') cam.resize();
       else { render(); if(!guest && normalizeLayout()) render(); }
+      fitTitle();
     }, 160);
   });
 
@@ -1401,6 +1483,7 @@
     placeholder(true, '<span class="big">📷</span><span>카메라를 켜거나 <b>샘플 화면</b>으로 바로 확인해 보세요</span>');
     hud('대기', false);
     camDraw.render();
+    if(typeof mini !== 'undefined') mini.sync();
   }
 
   function loadImage(url){
@@ -1555,13 +1638,15 @@
       var st = t._stab || (t._stab = { hit:0, miss:0 });
       if(n > 0){
         st.hit++; st.miss = 0;
-        if((force || st.hit >= 2) && countOcc(t) < t.cap){ if(setTableOcc(t.num, true)) changed++; }
+        /* 구역 안에 들어온 사람 수(최대 이 테이블 좌석 수)만큼만 착석 */
+        if((force || st.hit >= 2) && setSeatCount(t.num, n)) changed++;
       } else {
         st.miss++; st.hit = 0;
-        if(!force && st.miss >= 3 && countOcc(t) > 0){ if(setTableOcc(t.num, false)) changed++; }
+        if(!force && st.miss >= 3 && countOcc(t) > 0){ if(setSeatCount(t.num, 0)) changed++; }
       }
     });
     if(changed) hud((cam.src === 'sim' ? '모의 감지' : '자동 감지') + ' · 방금 ' + changed + '개 테이블 갱신', true);
+    if(mini && mini.sync) mini.sync();
   }
 
   function tick(){
@@ -1799,6 +1884,7 @@
     camDraw.updateChips();
     requestAnimationFrame(function(){ camDraw.resize(); });
     camDraw.resize();
+    if(mini && mini.sync) mini.sync();
     if(!cam.src && !cam.model) camStatus('카메라를 켜거나 샘플 화면으로 확인해 보세요. (AI 모델은 처음 한 번만 내려받습니다)');
     if(cam.src === 'video') startScan();
   };
@@ -1812,6 +1898,74 @@
   if(window.ResizeObserver){
     new ResizeObserver(function(){ if(mode === 'cam') camDraw.resize(); }).observe(camStage);
   }
+
+  /* =========================================================
+     🪑 카메라 탭 안의 실시간 미니 좌석판 (분할 보기)
+     카메라 화면과 같은 화면에서, AI가 채운 좌석이 바로바로 보인다.
+     ========================================================= */
+  var mini = {
+    grid:null, sig:'', prev:null,
+    /* 이 테이블 구역 안에서 지금 몇 명을 보고 있는지 */
+    hotOf:function(t){
+      if(!t.roi || !cam.last) return 0;
+      var n = 0;
+      cam.last.forEach(function(b){ if(inRoi(b, t.roi)) n++; });
+      return n;
+    },
+    sync:function(){
+      var g = mini.grid || $('mbGrid');
+      if(!g) return;
+      mini.grid = g;
+      var sig = '', total = 0, occ = 0;
+      state.tables.forEach(function(t){
+        var o = countOcc(t);
+        total += t.cap; occ += o;
+        sig += t.num + ':' + t.cap + ':' + t.seats.map(function(v){ return v ? 1 : 0; }).join('') + ':' + Math.min(mini.hotOf(t), 9) + '|';
+      });
+      if(sig !== mini.sig){ mini.sig = sig; mini.build(); }
+      var sub = $('mbSub');
+      if(sub){
+        var ppl = cam.last ? cam.last.length : 0;
+        sub.textContent = occ + '/' + total + '석' + (cam.src ? ' · 👤' + ppl : '');
+      }
+      var head = $('mbHead');
+      if(head) head.classList.toggle('live', !!cam.src);
+    },
+    build:function(){
+      var g = mini.grid; if(!g) return;
+      var prev = mini.prev || {}, now = {};
+      g.innerHTML = '';
+      state.tables.forEach(function(t){
+        var occ = countOcc(t), hot = mini.hotOf(t);
+        now[t.num] = occ;
+        var cell = document.createElement('div');
+        cell.className = 'mb-tbl';
+        if(occ === 0) cell.classList.add('empty');
+        if(t.cap > 0 && occ >= t.cap) cell.classList.add('full');
+        if(hot > 0) cell.classList.add('hot');
+        if(prev[t.num] != null && prev[t.num] !== occ) cell.classList.add('mb-pop');
+
+        var top = document.createElement('div'); top.className = 'mb-top';
+        var num = document.createElement('span'); num.className = 'mb-num'; num.textContent = 'T' + t.num;
+        var badge = document.createElement('span'); badge.className = 'mb-cam'; badge.textContent = '📷';
+        var cnt = document.createElement('span'); cnt.className = 'mb-cnt'; cnt.textContent = occ + '/' + t.cap;
+        top.appendChild(num); top.appendChild(badge); top.appendChild(cnt);
+
+        var seats = document.createElement('div'); seats.className = 'mb-seats';
+        var sz = t.cap <= 5 ? 8 : (t.cap <= 8 ? 7 : 6);
+        for(var i = 0; i < t.cap; i++){
+          var dot = document.createElement('i');
+          dot.style.width = sz + 'px'; dot.style.height = sz + 'px';
+          if(t.seats[i]) dot.className = 'on';
+          seats.appendChild(dot);
+        }
+        cell.appendChild(top); cell.appendChild(seats);
+        cell.setAttribute('aria-label', '테이블 ' + t.num + ' ' + occ + '석 착석' + (hot > 0 ? ' · 카메라 감지 중' : ''));
+        g.appendChild(cell);
+      });
+      mini.prev = now;
+    }
+  };
 
   /* =========================================================
      📷 사진으로 테이블 자동 배치 (COCO-SSD 온디바이스)
@@ -2188,6 +2342,13 @@
     get cam(){ return cam; },
     get mode(){ return mode; },
     get edit(){ return editing; },
+    get title(){ return state.title; },
+    get mini(){
+      return state.tables.map(function(t){
+        return { num:t.num, cap:t.cap, occ:countOcc(t), hot:mini.hotOf(t), seats:t.seats.map(function(v){ return !!v; }) };
+      });
+    },
+    get people(){ return cam.last ? cam.last.length : 0; },
     get rois(){ return state.tables.map(function(t){ return { num:t.num, roi:t.roi }; }); },
     get rects(){
       return state.tables.map(function(t){
@@ -2223,7 +2384,7 @@
       $('actionbar').style.display = 'none';
       $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
       $('btnShareTop').hidden = true;
-      document.title = '🪑 ' + state.title + ' 좌석 현황 (읽기 전용)';
+      document.title = state.title + ' (읽기 전용)';
       var ol = document.createElement('button');
       ol.type = 'button';
       ol.className = 'ownerlink';
@@ -2240,7 +2401,7 @@
           var s = JSON.parse(raw);
           if(s && Array.isArray(s.tables) && s.tables.length){
             state = {
-              title: s.title || 'HOMAC', updatedAt: s.updatedAt || Date.now(),
+              title: normTitle(s.title), updatedAt: s.updatedAt || Date.now(),
               tables: s.tables.map(function(t){
                 var cap = Math.max(1, Math.min(10, t.cap || 4)), seats = newSeats(cap);
                 (t.seats || []).forEach(function(v, i){ if(i < cap) seats[i] = !!v; });
@@ -2253,12 +2414,13 @@
       }
       if(!state.tables.length){
         state.tables = defaultTables(floor.clientWidth);
-        state.title = 'HOMAC';
+        state.title = DEFAULT_TITLE;
         state.updatedAt = Date.now();
       }
       $('ownerLink').hidden = true;
     }
     $('shopTitle').textContent = state.title;
+    fitTitle();
     buildCapChips();
     setMode('operate');
     if(!guest && normalizeLayout()) render();
