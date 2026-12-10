@@ -763,13 +763,9 @@
     el.board.style.setProperty('--gap', S.bombs > 9 ? '7px' : (S.bombs > 6 ? '8px' : '10px'));
     el.board.setAttribute('aria-label', '복불복 폭탄 보드 · 폭탄 ' + S.bombs + '개 중 꽝 ' + S.booms + '개');
 
-    var fillers = shape.cols * shape.rows - S.bombs;
-    var before = Math.round(fillers / 2);
-    var i;
+    var tilesMade = [];
 
-    for (i = 0; i < before; i++) el.board.appendChild(makeFiller());
-
-    for (i = 0; i < S.bombs; i++) {
+    for (var i = 0; i < S.bombs; i++) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tile';
@@ -778,16 +774,15 @@
       b.setAttribute('aria-label', (i + 1) + '번 폭탄');
       b.innerHTML = BOMB_SVG + SAFE_SVG + BOOM_SVG;
       el.board.appendChild(b);
+      tilesMade.push(b);
     }
 
-    for (i = before; i < fillers; i++) el.board.appendChild(makeFiller());
-  }
-
-  function makeFiller() {
-    var f = document.createElement('span');
-    f.className = 'filler';
-    f.setAttribute('aria-hidden', 'true');
-    return f;
+    /* 마지막 줄이 덜 차면 가운데로 맞춘다 */
+    var lastRow = S.bombs % shape.cols;
+    if (lastRow > 0) {
+      var startCol = Math.floor((shape.cols - lastRow) / 2) + 1;
+      if (startCol > 1) tilesMade[S.bombs - lastRow].style.gridColumnStart = String(startCol);
+    }
   }
 
   function tiles() {
