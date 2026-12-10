@@ -1818,7 +1818,7 @@
      ========================================================= */
   var photo = {
     img:null, url:null, items:null, chairs:[], busy:false, prev:null, mode:'replace',
-    undoCb:null, timer:null
+    undoCb:null, timer:null, job:0, srcName:''
   };
 
   function psStatus(msg, kind){
@@ -1828,6 +1828,7 @@
   }
 
   function psReset(keepMode){
+    photo.job++;                 // 진행 중인 분석 결과는 버린다
     if(photo.url && photo.url.indexOf('blob:') === 0){ try{ URL.revokeObjectURL(photo.url); }catch(e){} }
     photo.img = null; photo.url = null; photo.items = null; photo.chairs = []; photo.busy = false;
     $('psPreview').hidden = true;
@@ -1847,7 +1848,6 @@
     $('photoSheet').classList.remove('hidden');
   }
   function closePhotoSheet(){
-    if(photo.busy) return;
     $('photoSheet').classList.add('hidden');
     psReset();
   }
@@ -1987,11 +1987,13 @@
   async function photoFromUrl(url, name){
     if(photo.busy) return;
     photo.busy = true;
+    var job = ++photo.job;
     $('psApply').hidden = true;
     $('psBtns').hidden = true;
     psStatus('🖼 사진을 여는 중…');
     try{
       var img = await loadImage(url);
+      if(job !== photo.job) return;
       photo.img = img; photo.url = url; photo.srcName = name || '';
       photo.items = null; photo.chairs = [];
       $('psPreview').hidden = false;
@@ -2001,24 +2003,28 @@
       $('psRetry').hidden = false;
       drawPreview();
       photo.busy = false;
-      await analyzePhoto();
+      await analyzePhoto(job);
     }catch(e){
       photo.busy = false;
+      if(photo.job !== job) return;
       $('psBtns').hidden = false;
       $('psApply').hidden = true;
       psStatus('⚠️ 사진을 열지 못했어요. 다른 사진으로 다시 시도해 주세요.', 'err');
     }
   }
 
-  async function analyzePhoto(){
+  async function analyzePhoto(jobIn){
     if(!photo.img || photo.busy) return;
     photo.busy = true;
+    var job = jobIn || photo.job;
     $('psApply').hidden = true;
     $('psBtns').hidden = true;
     psStatus('🧠 AI가 사진에서 식탁과 의자를 찾는 중…');
     try{
       var model = await modelReady();
+      if(job !== photo.job) return;
       var preds = await model.detect(photo.img, 30, 0.25);
+      if(job !== photo.job) return;
       var iw = photo.img.naturalWidth || 1, ih = photo.img.naturalHeight || 1;
       var tRaw = [], cRaw = [];
       (preds || []).forEach(function(p){
@@ -2078,6 +2084,7 @@
       psStatus('식탁 ' + items.length + '개(총 ' + seats + '석)를 찾았어요. 놓는 방법을 고르고 [배치하기]를 눌러 주세요.', 'ok');
     }catch(e){
       photo.busy = false;
+      if(job !== photo.job) return;
       $('psApply').hidden = true;
       $('psBtns').hidden = false;
       $('psMode').hidden = true;
