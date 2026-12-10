@@ -495,15 +495,15 @@
     box-shadow:0 -4px 18px rgba(30,58,138,.09);
     padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
   }
-  .tabs{ max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+  .tabs{ max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr); gap:3px; }
   .tab{
     background:transparent; border-radius:14px; padding:6px 2px 5px;
     display:flex; flex-direction:column; align-items:center; gap:1px; color:#475569;
     transition:background .15s, color .15s;
   }
   .tab .ti{ font-size:21px; line-height:1; }
-  .tab .tk{ font-size:11px; font-weight:900; }
-  .tab .tr{ font-size:8.5px; font-weight:600; opacity:.85; }
+  .tab .tk{ font-size:10px; font-weight:900; white-space:nowrap; }
+  .tab .tr{ font-size:8px; font-weight:600; opacity:.85; white-space:nowrap; }
   .tab.on{ background:#EEF4FF; color:#1D4ED8; }
 
   /* ===== 모달 ===== */
@@ -949,7 +949,8 @@ const TABS = [
   { id:'role',  emoji:'🎤', ko:'역할극', ru:'Роли' },
   { id:'quiz',  emoji:'🎯', ko:'퀴즈',  ru:'Игра' },
   { id:'jamo',  emoji:'🔤', ko:'자모',  ru:'Буквы' },
-  { id:'words', emoji:'🃏', ko:'낱말',  ru:'Слова' }
+  { id:'words', emoji:'🃏', ko:'낱말',  ru:'Слова' },
+  { id:'sent',  emoji:'🧩', ko:'문장', ru:'Фразы' }
 ];
 
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
@@ -1039,6 +1040,7 @@ function buildTabs(){
 function setTab(id){
   if(state.tab === id){ return; }
   hardStop();
+  try{ if(window.SB) SB.stop(); }catch(e){}
   state.tab = id;
   state.set = 0;
   if(id === 'quiz'){ quiz = null; }
@@ -1070,7 +1072,7 @@ function setTheme(i){
 function updateBars(){
   tabsEl.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
   themeBar.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', +b.dataset.theme === state.theme));
-  themeBar.style.display = (state.tab === 'jamo' || state.tab === 'words') ? 'none' : 'flex';
+  themeBar.style.display = (state.tab === 'jamo' || state.tab === 'words' || state.tab === 'sent') ? 'none' : 'flex';
 }
 
 /* ===== 메인 렌더 ===== */
@@ -1080,7 +1082,13 @@ function render(){
   else if(state.tab === 'role') renderRole();
   else if(state.tab === 'quiz') renderQuiz();
   else if(state.tab === 'jamo') renderJamoTab();
+  else if(state.tab === 'sent') renderSentTab();
   else renderWordsTab();
+}
+/* 🧩 문장 만들기 탭 — 공통 모듈(SB)이 화면을 채운다 */
+function renderSentTab(){
+  screen.innerHTML = '<div id="sb-root"></div>';
+  if(window.SB) SB.paint('sb-root');
 }
 function curTheme(){ return DATA[state.theme]; }
 function curSet(){
@@ -2419,5 +2427,640 @@ init();
   }
 })();
 </script>
-    </body>
+    <style id="sb-style">
+/* ===== 🧩 문장 만들기 (누가 · 무엇을 · 어떻게) — 두 앱 공통 모듈 ===== */
+#sb-root{ font-family:'Noto Sans KR','Noto Sans',system-ui,sans-serif; color:#0F172A; }
+#sb-root *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+#sb-root button{ font-family:inherit; cursor:pointer; border:none; }
+#sb-root .sb-head{
+  display:flex; align-items:center; gap:9px;
+  background:linear-gradient(135deg,#4F46E5 0%,#7C3AED 60%,#A855F7 100%);
+  color:#fff; border-radius:18px; padding:9px 13px; box-shadow:0 4px 0 #4C1D95;
+}
+#sb-root .sb-head .hi{ font-size:22px; }
+#sb-root .sb-head b{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:17px; line-height:1.1; display:block; }
+#sb-root .sb-head span{ font-size:10.5px; font-weight:700; opacity:.95; }
+#sb-root .sb-modes{ display:flex; gap:5px; background:#E8EFFB; border-radius:15px; padding:4px; margin:10px 0; }
+#sb-root .sb-modes button{ flex:1; border-radius:11px; padding:8px 2px; font-size:11px; font-weight:900; color:#3B4A60; background:transparent; line-height:1.2; }
+#sb-root .sb-modes button.on{ background:#fff; color:#4338CA; box-shadow:0 2px 7px rgba(79,70,229,.25); }
+#sb-root .sb-cols{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+#sb-root .sb-card{
+  background:#fff; border-radius:16px; border:3px solid #DBEAFE; padding:6px 3px 8px;
+  text-align:center; box-shadow:0 3px 0 #E2E8F0; display:flex; flex-direction:column;
+  align-items:center; gap:2px; position:relative; min-width:0;
+}
+#sb-root .sb-card.c1{ border-color:#93C5FD; }
+#sb-root .sb-card.c2{ border-color:#FDBA74; }
+#sb-root .sb-card.c3{ border-color:#6EE7B7; }
+#sb-root .sb-cl{ font-size:9px; font-weight:900; padding:2px 7px; border-radius:999px; color:#fff; letter-spacing:-.2px; white-space:nowrap; }
+#sb-root .c1 .sb-cl{ background:#2563EB; }
+#sb-root .c2 .sb-cl{ background:#EA580C; }
+#sb-root .c3 .sb-cl{ background:#059669; }
+#sb-root .sb-ico{ font-size:31px; line-height:1.15; margin-top:1px; }
+#sb-root .sb-ko{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:14px; color:#0F172A; line-height:1.15; word-break:keep-all; }
+#sb-root .sb-cyr{ font-size:9.5px; color:#7C3AED; font-weight:800; line-height:1.15; word-break:break-word; }
+#sb-root .sb-tr{ font-size:10.5px; color:#475569; font-weight:700; line-height:1.15; word-break:break-word; }
+#sb-root .sb-spk{ margin-top:3px; width:38px; height:30px; border-radius:10px; background:#EEF2FF; border:2px solid #C7D2FE; font-size:14px; line-height:1; }
+#sb-root .sb-spk:active{ transform:translateY(2px); }
+#sb-root .sb-dice{
+  position:absolute; top:-9px; right:-6px; width:26px; height:26px; border-radius:50%;
+  background:#FDE047; border:2px solid #fff; font-size:13px; line-height:1;
+  box-shadow:0 2px 5px rgba(0,0,0,.18);
+}
+#sb-root .sb-sentbox{
+  margin-top:11px; background:#fff; border:3px solid #C7D2FE; border-radius:18px;
+  padding:10px 9px 11px; box-shadow:0 4px 0 #E0E7FF;
+}
+#sb-root .sb-sko{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:18px; line-height:1.4; text-align:center; word-break:keep-all; }
+#sb-root .sb-sko .p1{ color:#1D4ED8; }
+#sb-root .sb-sko .p2{ color:#C2410C; }
+#sb-root .sb-sko .p3{ color:#047857; }
+#sb-root .sb-str{ margin-top:5px; text-align:center; font-size:12.5px; font-weight:800; color:#6D28D9; line-height:1.3; }
+#sb-root .sb-str .flag{ font-size:13px; margin-right:3px; }
+#sb-root .sb-acts{ display:flex; gap:5px; margin-top:9px; }
+#sb-root .sb-acts button{ flex:1; height:44px; border-radius:13px; font-size:12px; font-weight:900; color:#fff; line-height:1.15; padding:0 2px; }
+#sb-root .sb-acts .sb-micbtn{ flex:1.5; font-size:11.5px; }
+#sb-root .sb-b1{ background:#2563EB; box-shadow:0 3px 0 #1E3A8A; }
+#sb-root .sb-b2{ background:#059669; box-shadow:0 3px 0 #065F46; }
+#sb-root .sb-b3{ background:#7C3AED; box-shadow:0 3px 0 #4C1D95; }
+#sb-root .sb-acts button:active, #sb-root .sb-pager button:active, #sb-root .sb-opt:active{ transform:translateY(2px); box-shadow:none; }
+#sb-root .sb-srbox{ margin-top:8px; }
+#sb-root .sb-listen{ display:flex; align-items:center; gap:6px; background:#FEF9C3; border:2px solid #FDE68A; border-radius:12px; padding:8px 10px; font-size:11.5px; font-weight:800; color:#854D0E; }
+#sb-root .sb-dot{ width:9px; height:9px; border-radius:50%; background:#EF4444; animation:sbBlink .8s infinite; flex:0 0 auto; }
+@keyframes sbBlink{ 0%,100%{ opacity:1; } 50%{ opacity:.15; } }
+#sb-root .sb-heard{ background:#F1F5F9; border-radius:12px; padding:8px 10px; margin-top:6px; }
+#sb-root .sb-heard .lb{ font-size:10px; font-weight:800; color:#64748B; }
+#sb-root .sb-heard .tx{ font-size:12.5px; font-weight:800; color:#0F172A; margin-top:2px; }
+#sb-root .sb-vd{ margin-top:6px; font-size:12.5px; font-weight:900; border-radius:12px; padding:8px 10px; }
+#sb-root .sb-vd.ok{ background:#DCFCE7; color:#166534; }
+#sb-root .sb-vd.mid{ background:#FEF3C7; color:#92400E; }
+#sb-root .sb-vd.no{ background:#FEE2E2; color:#991B1B; }
+#sb-root .sb-pager{ display:flex; align-items:center; gap:5px; margin-top:10px; }
+#sb-root .sb-pager button{ flex:1; height:44px; border-radius:13px; background:#fff; border:2px solid #DBEAFE; color:#1E3A8A; font-weight:900; font-size:12px; box-shadow:0 3px 0 #E2E8F0; padding:0 2px; }
+#sb-root .sb-pager button:disabled{ opacity:.35; box-shadow:none; }
+#sb-root .sb-pager .sb-no{ flex:0 0 auto; font-size:11.5px; font-weight:900; color:#475569; padding:0 3px; }
+#sb-root .sb-qbar{ display:flex; align-items:center; gap:7px; background:#EEF2FF; border-radius:13px; padding:7px 11px; font-size:11.5px; font-weight:800; color:#3730A3; }
+#sb-root .sb-qbar b{ font-size:15px; color:#1D4ED8; }
+#sb-root .sb-qbar .sb-streak{ margin-left:auto; background:#FEF3C7; color:#92400E; border-radius:999px; padding:2px 8px; font-size:10.5px; font-weight:900; }
+#sb-root .sb-qsent{
+  margin-top:8px; background:#fff; border:3px dashed #A5B4FC; border-radius:16px;
+  padding:13px 8px; text-align:center; font-family:'Jua','Noto Sans KR',sans-serif;
+  font-size:17.5px; line-height:1.55; color:#0F172A;
+}
+#sb-root .sb-blank{ display:inline-block; min-width:58px; padding:0 8px; margin:0 2px; border-bottom:4px solid #4F46E5; color:#4F46E5; }
+#sb-root .sb-qask{ text-align:center; font-size:11.5px; font-weight:800; color:#64748B; margin:9px 0 7px; }
+#sb-root .sb-opts{ display:grid; grid-template-columns:1fr; gap:6px; }
+#sb-root .sb-opt{ display:flex; align-items:center; gap:9px; width:100%; background:#fff; border:3px solid #E2E8F0; border-radius:14px; padding:7px 10px; text-align:left; box-shadow:0 3px 0 #E8EEF7; }
+#sb-root .sb-opt .oi{ font-size:23px; line-height:1; flex:0 0 auto; }
+#sb-root .sb-opt .otx{ min-width:0; }
+#sb-root .sb-opt .ok{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:15.5px; display:block; line-height:1.15; }
+#sb-root .sb-opt .ot{ font-size:10px; color:#64748B; font-weight:700; display:block; line-height:1.2; }
+#sb-root .sb-opt.correct{ border-color:#34D399; background:#ECFDF5; }
+#sb-root .sb-opt.wrong{ border-color:#FCA5A5; background:#FEF2F2; opacity:.85; }
+#sb-root .sb-fb{ margin-top:8px; font-size:12.5px; font-weight:900; border-radius:12px; padding:9px 11px; display:none; }
+#sb-root .sb-fb.show{ display:block; }
+#sb-root .sb-fb.ok{ background:#DCFCE7; color:#166534; }
+#sb-root .sb-fb.no{ background:#FEE2E2; color:#991B1B; }
+#sb-root .sb-next{ width:100%; height:44px; margin-top:8px; border-radius:13px; background:#4F46E5; color:#fff; font-size:13px; font-weight:900; box-shadow:0 3px 0 #3730A3; }
+#sb-root .sb-hint{ text-align:center; font-size:10.5px; font-weight:700; color:#64748B; margin:7px 0 0; }
+#sb-root .sb-free-bar{ display:flex; gap:6px; margin-top:9px; }
+#sb-root .sb-free-bar button{ flex:1; height:40px; border-radius:12px; background:#FEF9C3; border:2px solid #FDE68A; color:#854D0E; font-size:11.5px; font-weight:900; box-shadow:0 3px 0 #F3E3A0; }
+/* 앱 자체 다크모드(한글교실)에서 글자·상자만 어둡게 — 카드 색은 그대로 */
+html.dark #sb-root .sb-sentbox,
+html.dark #sb-root .sb-qsent,
+html.dark #sb-root .sb-opt{ background:#1E293B; }
+html.dark #sb-root .sb-sko,
+html.dark #sb-root .sb-qsent,
+html.dark #sb-root .sb-opt .ok{ color:#F1F5F9; }
+html.dark #sb-root .sb-card{ background:#1E293B; }
+html.dark #sb-root .sb-ko{ color:#F8FAFC; }
+html.dark #sb-root .sb-tr{ color:#CBD5E1; }
+html.dark #sb-root .sb-spk{ background:#334155; border-color:#475569; }
+html.dark #sb-root .sb-opt .ot{ color:#94A3B8; }
+html.dark #sb-root .sb-heard{ background:#334155; }
+html.dark #sb-root .sb-heard .tx{ color:#F1F5F9; }
+html.dark #sb-root .sb-pager button{ background:#334155; border-color:#475569; color:#E2E8F0; box-shadow:none; }
+html.dark #sb-root .sb-modes{ background:#0F172A; }
+html.dark #sb-root .sb-modes button.on{ background:#4338CA; color:#fff; }
+</style>
+<script>
+/* =========================================================================
+   🧩 문장 만들기 — 누가 + 무엇을 + 어떻게
+   러시아 한국어교실 / 신나는 한글교실 공통 모듈 (CFG.lang: 'ru' | 'en')
+   ========================================================================= */
+(function(){
+  'use strict';
+
+  var CFG = { lang:'ru', who:'누가 · Кто', what:'무엇을 · Что', how:'어떻게 · Как', tr:'러시아어', trFlag:'🇷🇺' };
+
+  /* ---- 문장 세트 20개 (초등 실생활 + 영상 사례) ----
+     who  : 주어(조사 포함) / cyr 키릴 발음 / ru·en 뜻 / icon / first(1인칭)
+     what : 목적어(조사 포함)
+     how  : 서술어 — ru3·ru1(3인칭·1인칭), en3·enBase(3인칭·원형)              */
+  var SETS = [
+    { who:{ko:'할머니께서', cyr:'хальмониккесо', ru:'Бабушка',   en:'Grandma',        icon:'👵'},
+      what:{ko:'옷을',      cyr:'осиль',          ru:'одежду',    en:'clothes',        icon:'👕'},
+      how:{ko:'꿰매요',     cyr:'кквэмэё',        ru3:'шьёт',     ru1:'шью',  en3:'sews',  enBase:'sew',   icon:'🧵'} },
+
+    { who:{ko:'엄마가',     cyr:'оммага',         ru:'Мама',      en:'Mom',            icon:'👩'},
+      what:{ko:'바나나 껍질을', cyr:'панана ккёпчирыль', ru:'банановую кожуру', en:'a banana peel', icon:'🍌'},
+      how:{ko:'버려요',     cyr:'порёё',          ru3:'выбрасывает', ru1:'выбрасываю', en3:'throws away', enBase:'throw away', icon:'🗑️'} },
+
+    { who:{ko:'영희가',     cyr:'ёнхига',         ru:'Ёнхи',      en:'Younghee',       icon:'👧'},
+      what:{ko:'인형을',    cyr:'инхёныль',       ru:'куклу',     en:'a doll',         icon:'🧸'},
+      how:{ko:'안아요',     cyr:'анаё',           ru3:'обнимает', ru1:'обнимаю', en3:'hugs', enBase:'hug', icon:'🤗'} },
+
+    { who:{ko:'영희가',     cyr:'ёнхига',         ru:'Ёнхи',      en:'Younghee',       icon:'👧'},
+      what:{ko:'인형을',    cyr:'инхёныль',       ru:'куклу',     en:'a doll',         icon:'🧸'},
+      how:{ko:'만들어요',   cyr:'мандыроё',       ru3:'мастерит', ru1:'мастерю', en3:'makes', enBase:'make', icon:'🎨'} },
+
+    { who:{ko:'동생이',     cyr:'тонсэнни',       ru:'Малыш',     en:'The little one', icon:'👦'},
+      what:{ko:'우유를',    cyr:'уюрыль',         ru:'молоко',    en:'milk',           icon:'🥛'},
+      how:{ko:'마셔요',     cyr:'масёё',          ru3:'пьёт',     ru1:'пью',  en3:'drinks', enBase:'drink', icon:'😋'} },
+
+    { who:{ko:'친구가',     cyr:'чхингуга',       ru:'Друг',      en:'My friend',      icon:'🧒'},
+      what:{ko:'공을',      cyr:'конъыль',        ru:'мяч',       en:'the ball',       icon:'⚽'},
+      how:{ko:'차요',       cyr:'чхаё',           ru3:'пинает',   ru1:'пинаю', en3:'kicks', enBase:'kick', icon:'🦶'} },
+
+    { who:{ko:'아빠가',     cyr:'аппага',         ru:'Папа',      en:'Dad',            icon:'👨'},
+      what:{ko:'요리를',    cyr:'ёрирыль',        ru:'еду',       en:'food',           icon:'🍳'},
+      how:{ko:'해요',       cyr:'хэё',            ru3:'готовит',  ru1:'готовлю', en3:'cooks', enBase:'cook', icon:'👨‍🍳'} },
+
+    { who:{ko:'선생님이',   cyr:'сонсэнними',     ru:'Учитель',   en:'The teacher',    icon:'👩‍🏫'},
+      what:{ko:'책을',      cyr:'чхэгыль',        ru:'книгу',     en:'a book',         icon:'📖'},
+      how:{ko:'읽어요',     cyr:'ильгоё',         ru3:'читает',   ru1:'читаю', en3:'reads', enBase:'read', icon:'📚'} },
+
+    { who:{ko:'할아버지께서', cyr:'харабоджиккесо', ru:'Дедушка', en:'Grandpa',        icon:'👴'},
+      what:{ko:'신문을',    cyr:'синмуныль',      ru:'газету',    en:'a newspaper',    icon:'📰'},
+      how:{ko:'읽어요',     cyr:'ильгоё',         ru3:'читает',   ru1:'читаю', en3:'reads', enBase:'read', icon:'📚'} },
+
+    { who:{ko:'오빠가',     cyr:'оппага',         ru:'Старший брат', en:'My big brother', icon:'🧑'},
+      what:{ko:'자전거를',  cyr:'чаджонгорыль',   ru:'на велосипеде', en:'a bike',     icon:'🚲'},
+      how:{ko:'타요',       cyr:'тхаё',           ru3:'катается', ru1:'катаюсь', en3:'rides', enBase:'ride', icon:'💨'} },
+
+    { who:{ko:'누나가',     cyr:'нунага',         ru:'Старшая сестра', en:'My big sister', icon:'👩‍🦰'},
+      what:{ko:'피아노를',  cyr:'пхианорыль',     ru:'на пианино', en:'the piano',     icon:'🎹'},
+      how:{ko:'쳐요',       cyr:'чхёё',           ru3:'играет',   ru1:'играю', en3:'plays', enBase:'play', icon:'🎵'} },
+
+    { who:{ko:'고양이가',   cyr:'коянъига',       ru:'Кошка',     en:'The cat',        icon:'🐱'},
+      what:{ko:'생선을',    cyr:'сэнсоныль',      ru:'рыбу',      en:'fish',           icon:'🐟'},
+      how:{ko:'먹어요',     cyr:'могоё',          ru3:'ест',      ru1:'ем',   en3:'eats', enBase:'eat', icon:'🍴'} },
+
+    { who:{ko:'강아지가',   cyr:'канъаджига',     ru:'Щенок',     en:'The puppy',      icon:'🐶'},
+      what:{ko:'꼬리를',    cyr:'ккорирыль',      ru:'хвостом',   en:'its tail',       icon:'🦴'},
+      how:{ko:'흔들어요',   cyr:'хындыроё',       ru3:'виляет',   ru1:'виляю', en3:'wags', enBase:'wag', icon:'🌀'} },
+
+    { who:{ko:'새가',       cyr:'сэга',           ru:'Птичка',    en:'The bird',       icon:'🐦'},
+      what:{ko:'노래를',    cyr:'норэрыль',       ru:'песню',     en:'a song',         icon:'🎶'},
+      how:{ko:'불러요',     cyr:'пуллоё',         ru3:'поёт',     ru1:'пою',  en3:'sings', enBase:'sing', icon:'🎤'} },
+
+    { who:{ko:'나는',       cyr:'нанын',          ru:'Я',         en:'I',              icon:'🙋', first:1},
+      what:{ko:'손을',      cyr:'соныль',         ru:'руки',      en:'my hands',       icon:'🙌'},
+      how:{ko:'씻어요',     cyr:'ссисоё',         ru3:'моет',     ru1:'мою',  en3:'washes', enBase:'wash', icon:'🧼'} },
+
+    { who:{ko:'엄마가',     cyr:'оммага',         ru:'Мама',      en:'Mom',            icon:'👩'},
+      what:{ko:'국을',      cyr:'кугыль',         ru:'суп',       en:'soup',           icon:'🍲'},
+      how:{ko:'끓여요',     cyr:'ккырёё',         ru3:'варит',    ru1:'варю', en3:'cooks', enBase:'cook', icon:'🔥'} },
+
+    { who:{ko:'친구가',     cyr:'чхингуга',       ru:'Друг',      en:'My friend',      icon:'🧒'},
+      what:{ko:'그림을',    cyr:'кыримыль',       ru:'картину',   en:'a picture',      icon:'🖼️'},
+      how:{ko:'그려요',     cyr:'кырёё',          ru3:'рисует',   ru1:'рисую', en3:'draws', enBase:'draw', icon:'🖌️'} },
+
+    { who:{ko:'할머니께서', cyr:'хальмониккесо',  ru:'Бабушка',   en:'Grandma',        icon:'👵'},
+      what:{ko:'꽃을',      cyr:'ккочхыль',       ru:'цветы',     en:'flowers',        icon:'🌷'},
+      how:{ko:'가꿔요',     cyr:'какквэё',        ru3:'выращивает', ru1:'выращиваю', en3:'grows', enBase:'grow', icon:'🌱'} },
+
+    { who:{ko:'아빠가',     cyr:'аппага',         ru:'Папа',      en:'Dad',            icon:'👨'},
+      what:{ko:'자동차를',  cyr:'чадончхарыль',   ru:'машину',    en:'the car',        icon:'🚗'},
+      how:{ko:'씻어요',     cyr:'ссисоё',         ru3:'моет',     ru1:'мою',  en3:'washes', enBase:'wash', icon:'🚿'} },
+
+    { who:{ko:'동생이',     cyr:'тонсэнни',       ru:'Малыш',     en:'The little one', icon:'👶'},
+      what:{ko:'블록을',    cyr:'пыллогыль',      ru:'башню из кубиков', en:'a block tower', icon:'🧱'},
+      how:{ko:'쌓아요',     cyr:'ссааё',          ru3:'строит',   ru1:'строю', en3:'builds', enBase:'build', icon:'🏗️'} }
+  ];
+
+  var st = {
+    mode:'practice', i:0, auto:true,
+    quiz:null, qi:0, score:0, qn:0, streak:0, best:0,
+    free:{ w:0, o:0, v:0 }
+  };
+  var root = null;
+
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+  /* ================= 음성 (Web Speech) ================= */
+  var voices = [];
+  function loadVoices(){ try{ voices = window.speechSynthesis.getVoices() || []; }catch(e){} }
+  if('speechSynthesis' in window){ loadVoices(); try{ window.speechSynthesis.onvoiceschanged = loadVoices; }catch(e){} }
+  function pickVoice(lang){
+    var want = lang.toLowerCase();
+    var base = want.split('-')[0];
+    var exact = null, loose = null;
+    for(var i=0;i<voices.length;i++){
+      var vl = String(voices[i].lang || '').toLowerCase().replace('_','-');
+      if(vl === want && !exact) exact = voices[i];
+      if(vl.indexOf(base) === 0 && !loose) loose = voices[i];
+    }
+    return exact || loose;
+  }
+  function say(text, lang){
+    return new Promise(function(res){
+      if(!text) return res();
+      if(!('speechSynthesis' in window)) return res();
+      try{ window.speechSynthesis.cancel(); }catch(e){}
+      var u;
+      try{ u = new SpeechSynthesisUtterance(text); }catch(e){ return res(); }
+      var full = lang === 'ru' ? 'ru-RU' : (lang === 'en' ? 'en-US' : 'ko-KR');
+      u.lang = full;
+      var v = pickVoice(full);
+      if(v) u.voice = v;
+      u.rate = lang === 'ko' ? 0.82 : 0.9;
+      u.pitch = 1.02;
+      var done = false;
+      var fin = function(){ if(done) return; done = true; res(); };
+      u.onend = fin; u.onerror = fin;
+      try{ window.speechSynthesis.speak(u); }catch(e){ return fin(); }
+      setTimeout(fin, Math.max(2400, Math.round(text.length * 330) + 900));
+    });
+  }
+  function stopSpeech(){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+
+  /* ================= 효과음 ================= */
+  var actx = null;
+  function unlockSound(){
+    try{
+      if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === 'suspended') actx.resume();
+    }catch(e){}
+  }
+  function tone(freq, t0, dur, type, vol){
+    if(!actx) return;
+    try{
+      var o = actx.createOscillator(), g = actx.createGain(), now = actx.currentTime;
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, now + t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.20, now + t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(now + t0); o.stop(now + t0 + dur + 0.03);
+    }catch(e){}
+  }
+  function sfx(ok){
+    unlockSound();
+    if(ok){ tone(660,0,0.12); tone(880,0.11,0.13); tone(1180,0.22,0.20); }
+    else { tone(240,0,0.16,'square',0.13); tone(170,0.14,0.2,'square',0.12); }
+  }
+
+  /* ================= 음성인식 ================= */
+  var SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var rec = null, micOn = false, heard = '', verdict = '', micNote = '', micTarget = '';
+  function normSr(s){
+    return String(s || '').replace(/[\s.,!?~·…,:;'"“”‘’\-–—()\[\]{}]/g,'').toLowerCase();
+  }
+  function similarity(a, b){
+    var x = normSr(a), y = normSr(b);
+    if(!x || !y) return 0;
+    if(x === y) return 1;
+    var m = x.length, n = y.length, prev = [], cur = [], i, j;
+    for(j=0;j<=n;j++) prev[j] = j;
+    for(i=1;i<=m;i++){
+      cur[0] = i;
+      for(j=1;j<=n;j++){
+        cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1] + (x[i-1] === y[j-1] ? 0 : 1));
+      }
+      prev = cur.slice();
+    }
+    return 1 - prev[n] / Math.max(m, n);
+  }
+  function micPaint(){
+    var btn = document.getElementById('sb-mic');
+    if(btn){
+      btn.classList.toggle('on', micOn);
+      btn.textContent = micOn ? '🎙️ 듣고 있어요…' : '🎤 따라 말하기';
+    }
+    var box = document.getElementById('sb-srbox');
+    if(!box) return;
+    var h = '';
+    if(micOn) h += '<div class="sb-listen"><span class="sb-dot"></span>듣고 있어요… 한국어로 말해 보세요</div>';
+    if(heard){
+      h += '<div class="sb-heard"><div class="lb">' + (micOn ? '💬 듣는 중…' : '💬 내가 말한 문장') + '</div>' +
+           '<div class="tx">“' + esc(heard) + '”</div></div>';
+    }
+    if(verdict === 'ok') h += '<div class="sb-vd ok">👏 정확해요! 잘했어요</div>';
+    else if(verdict === 'mid') h += '<div class="sb-vd mid">👍 거의 맞았어요!</div>';
+    else if(verdict === 'no') h += '<div class="sb-vd no">🔄 다시 한 번 말해 볼까요?</div>';
+    if(micNote) h += '<div class="sb-hint" style="color:#B91C1C;margin-top:6px">' + esc(micNote) + '</div>';
+    box.innerHTML = h;
+  }
+  function micStop(){
+    micOn = false;
+    try{ if(rec){ rec.onresult = null; rec.onerror = null; rec.onend = null; rec.abort(); } }catch(e){}
+    rec = null;
+  }
+  function micListen(text){
+    if(!text) return;
+    stopSpeech();
+    micStop();
+    micTarget = text; heard = ''; verdict = ''; micNote = '';
+    if(!SRC){
+      micNote = '이 브라우저에서는 음성인식을 지원하지 않아요 (크롬 권장)';
+      micPaint();
+      return;
+    }
+    var r;
+    try{ r = new SRC(); }catch(e){ micNote = '음성인식을 시작하지 못했어요'; micPaint(); return; }
+    rec = r;
+    r.lang = 'ko-KR';
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.continuous = false;
+    micOn = true;
+    micPaint();
+    r.onresult = function(ev){
+      var txt = '', fin = false;
+      for(var i = ev.resultIndex; i < ev.results.length; i++){
+        txt += ev.results[i][0].transcript;
+        if(ev.results[i].isFinal) fin = true;
+      }
+      heard = (txt || '').trim();
+      if(fin){
+        micOn = false;
+        var sc = similarity(heard, micTarget);
+        verdict = sc >= 0.85 ? 'ok' : (sc >= 0.5 ? 'mid' : 'no');
+        if(verdict === 'ok'){ sfx(true); } 
+        micPaint();
+      } else {
+        micPaint();
+      }
+    };
+    r.onerror = function(ev){
+      micOn = false;
+      var e = ev && ev.error;
+      if(e === 'not-allowed' || e === 'service-not-allowed') micNote = '마이크 사용을 허용해 주세요';
+      else if(e === 'no-speech') micNote = '소리가 들리지 않았어요. 다시 말해 보세요';
+      else if(e === 'aborted') micNote = '';
+      else micNote = '잠시 후 다시 말해 보세요 (' + esc(e || 'error') + ')';
+      micPaint();
+    };
+    r.onend = function(){ micOn = false; micPaint(); };
+    try{ r.start(); }catch(e){ micOn = false; micNote = '음성인식을 시작하지 못했어요'; micPaint(); }
+  }
+
+  /* ================= 문장 만들기 ================= */
+  function verbOf(s){ return s.who.first ? { ru:s.how.ru1, en:s.how.enBase } : { ru:s.how.ru3, en:s.how.en3 }; }
+  function koOf(s){ return s.who.ko + ' ' + s.what.ko + ' ' + s.how.ko; }
+  function trOf(s){
+    var v = verbOf(s);
+    if(CFG.lang === 'ru') return s.who.ru + ' ' + v.ru + ' ' + s.what.ru;
+    return s.who.en + ' ' + v.en + ' ' + s.what.en;
+  }
+  function partTr(p){ return CFG.lang === 'ru' ? p.ru : p.en; }
+  function partCyr(p){ return CFG.lang === 'ru' ? p.cyr : ''; }
+
+  var POOL = { who:[], what:[], how:[] };
+  (function(){
+    var seen = { who:{}, what:{}, how:{} };
+    SETS.forEach(function(s){
+      ['who','what','how'].forEach(function(k){
+        if(!seen[k][s[k].ko]){ seen[k][s[k].ko] = 1; POOL[k].push(s[k]); }
+      });
+    });
+  })();
+  function freeSet(){ return { who:POOL.who[st.free.w], what:POOL.what[st.free.o], how:POOL.how[st.free.v] }; }
+  function currentSet(){ return st.mode === 'free' ? freeSet() : SETS[st.i]; }
+
+  /* ---- 카드 ---- */
+  function card(kind, part, cls, extra){
+    var cyr = partCyr(part);
+    return '<div class="sb-card ' + cls + '">' +
+      (extra || '') +
+      '<div class="sb-cl">' + (kind === 'who' ? CFG.who : kind === 'what' ? CFG.what : CFG.how) + '</div>' +
+      '<div class="sb-ico">' + part.icon + '</div>' +
+      '<div class="sb-ko">' + esc(part.ko) + '</div>' +
+      (cyr ? '<div class="sb-cyr">' + esc(cyr) + '</div>' : '') +
+      '<div class="sb-tr">' + esc(partTr(part)) + '</div>' +
+      '<button class="sb-spk" onclick="SB.sayPart(\'' + kind + '\')" aria-label="듣기">🔊</button>' +
+    '</div>';
+  }
+  function sentenceBody(s, withMic){
+    var tr = trOf(s);
+    return '<div class="sb-sentbox">' +
+      '<div class="sb-sko"><span class="p1">' + esc(s.who.ko) + '</span> ' +
+        '<span class="p2">' + esc(s.what.ko) + '</span> ' +
+        '<span class="p3">' + esc(s.how.ko) + '</span>.</div>' +
+      '<div class="sb-str"><span class="flag">' + CFG.trFlag + '</span>' + esc(tr) + '.</div>' +
+      '<div class="sb-acts">' +
+        '<button class="sb-b1" onclick="SB.saySent()">🔊 한국어</button>' +
+        '<button class="sb-b3" onclick="SB.sayTr()">' + CFG.trFlag + ' ' + CFG.tr + '</button>' +
+        '<button class="sb-b2 sb-micbtn" id="sb-mic" onclick="SB.mic()">🎤 따라 말하기</button>' +
+      '</div>' +
+      (withMic ? '<div class="sb-srbox" id="sb-srbox"></div>' : '') +
+    '</div>';
+  }
+
+  /* ---- 연습 모드 ---- */
+  function practiceHtml(){
+    var s = SETS[st.i];
+    return '<div class="sb-cols">' +
+        card('who', s.who, 'c1') + card('what', s.what, 'c2') + card('how', s.how, 'c3') +
+      '</div>' +
+      sentenceBody(s, true) +
+      '<div class="sb-pager">' +
+        '<button onclick="SB.goto(-1)"' + (st.i === 0 ? ' disabled' : '') + '>◀ 이전</button>' +
+        '<span class="sb-no">' + (st.i + 1) + ' / ' + SETS.length + '</span>' +
+        '<button onclick="SB.goto(1)"' + (st.i === SETS.length - 1 ? ' disabled' : '') + '>다음 ▶</button>' +
+        '<button onclick="SB.random()" style="flex:0 0 52px">🎲</button>' +
+      '</div>' +
+      '<div class="sb-hint">🔊 를 눌러 낱말과 문장을 듣고, 🎤 로 따라 말해 보세요</div>';
+  }
+
+  /* ---- 자유 조합 모드 ---- */
+  function freeHtml(){
+    var s = freeSet();
+    return '<div class="sb-cols">' +
+        card('who', s.who, 'c1', '<button class="sb-dice" onclick="SB.roll(\'who\')" aria-label="바꾸기">🎲</button>') +
+        card('what', s.what, 'c2', '<button class="sb-dice" onclick="SB.roll(\'what\')" aria-label="바꾸기">🎲</button>') +
+        card('how', s.how, 'c3', '<button class="sb-dice" onclick="SB.roll(\'how\')" aria-label="바꾸기">🎲</button>') +
+      '</div>' +
+      sentenceBody(s, true) +
+      '<div class="sb-free-bar">' +
+        '<button onclick="SB.rollAll()">🎲 카드 모두 섞기</button>' +
+      '</div>' +
+      '<div class="sb-hint">카드 위 🎲 를 눌러 <b>누가·무엇을·어떻게</b>를 하나씩 바꿔 보세요. 뜻도 함께 바뀝니다.</div>';
+  }
+
+  /* ---- 문장 완성하기(퀴즈) 모드 ---- */
+  var SLOTS = ['who', 'what', 'how'];
+  function newQuiz(){
+    var idx = rnd(SETS.length);
+    if(SETS.length > 1 && idx === st.qi) idx = (idx + 1) % SETS.length;
+    st.qi = idx;
+    var s = SETS[idx];
+    var slot = SLOTS[st.qn % 3];
+    var opts = [s[slot]];
+    var pool = shuffle(POOL[slot].slice());
+    for(var i = 0; i < pool.length && opts.length < 3; i++){
+      var p = pool[i];
+      if(p.ko === s[slot].ko) continue;
+      var dup = false;
+      for(var k = 0; k < opts.length; k++){ if(opts[k].ko === p.ko) dup = true; }
+      if(!dup) opts.push(p);
+    }
+    // 정답이 항상 3번째에 오지 않도록 섞기
+    var correct = s[slot];
+    shuffle(opts);
+    st.quiz = { s:s, slot:slot, opts:opts, correct:correct, done:false, wrong:{}, tries:0 };
+  }
+  function quizHtml(){
+    if(!st.quiz) newQuiz();
+    var q = st.quiz, s = q.s;
+    var tok = function(k){
+      if(k === q.slot) return '<span class="sb-blank">?</span>';
+      return esc(s[k].ko);
+    };
+    var optsHtml = '';
+    for(var i = 0; i < q.opts.length; i++){
+      var o = q.opts[i];
+      var cls = '';
+      if(q.done && o.ko === q.correct.ko) cls = ' correct';
+      else if(q.wrong[o.ko]) cls = ' wrong';
+      optsHtml += '<button class="sb-opt' + cls + '" onclick="SB.pick(' + i + ')">' +
+        '<span class="oi">' + o.icon + '</span>' +
+        '<span class="otx"><span class="ok">' + esc(o.ko) + '</span>' +
+        '<span class="ot">' + esc(partTr(o)) + '</span></span>' +
+      '</button>';
+    }
+    var fb = '';
+    if(q.done) fb = '<div class="sb-fb show ok">🎉 정답! “' + esc(koOf(s)) + '”</div>';
+    else if(q.tries > 0) fb = '<div class="sb-fb show no">🔄 다시 한 번 골라 볼까요?</div>';
+    else fb = '<div class="sb-fb"></div>';
+    var badge = st.streak >= 5 ? '👑 ' + st.streak + '연속!' : (st.streak >= 3 ? '🔥 ' + st.streak + '연속!' : (st.best ? '🏅 최고 ' + st.best : ''));
+    return '<div class="sb-qbar">정답 <b>' + st.score + '</b> / 문제 <b>' + (st.qn + (q.done ? 0 : 1)) + '</b>' +
+        (badge ? '<span class="sb-streak">' + badge + '</span>' : '') + '</div>' +
+      '<div class="sb-qsent">' + tok('who') + ' ' + tok('what') + ' ' + tok('how') + '.</div>' +
+      '<div class="sb-qask">빈칸에 들어갈 <b>' + (q.slot === 'who' ? CFG.who : q.slot === 'what' ? CFG.what : CFG.how) + '</b> 카드를 골라요!</div>' +
+      '<div class="sb-opts" id="sb-opts">' + optsHtml + '</div>' +
+      fb +
+      (q.done ? '<button class="sb-next" onclick="SB.nextQuiz()">다음 문제 ▶</button>' : '') +
+      '<div class="sb-hint">맞히면 점수가 올라가고, 틀려도 다시 고를 수 있어요</div>';
+  }
+
+  /* ================= 렌더 ================= */
+  function paint(){
+    if(!root) return;
+    var body = st.mode === 'practice' ? practiceHtml() : (st.mode === 'free' ? freeHtml() : quizHtml());
+    root.innerHTML =
+      '<div class="sb-head"><span class="hi">🧩</span><div>' +
+        '<b>문장 만들기</b><span>누가 · 무엇을 · 어떻게</span>' +
+      '</div></div>' +
+      '<div class="sb-modes">' +
+        '<button class="' + (st.mode === 'practice' ? 'on' : '') + '" onclick="SB.setMode(\'practice\')">📖 연습</button>' +
+        '<button class="' + (st.mode === 'quiz' ? 'on' : '') + '" onclick="SB.setMode(\'quiz\')">🧩 문장 완성</button>' +
+        '<button class="' + (st.mode === 'free' ? 'on' : '') + '" onclick="SB.setMode(\'free\')">🎲 자유 조합</button>' +
+      '</div>' + body;
+    if(st.mode !== 'quiz'){ micPaint(); }
+  }
+
+  /* ================= 공개 API ================= */
+  var SB = {
+    paint: function(rootId){
+      root = document.getElementById(rootId || 'sb-root');
+      if(root) paint();
+    },
+    setMode: function(m){
+      if(st.mode === m) return;
+      micStop(); stopSpeech();
+      st.mode = m;
+      if(m === 'quiz'){ st.score = 0; st.qn = 0; st.streak = 0; newQuiz(); }
+      paint();
+    },
+    goto: function(d){
+      micStop(); stopSpeech();
+      var n = SETS.length;
+      st.i = (st.i + d + n) % n;
+      paint();
+      if(st.auto) say(koOf(SETS[st.i]), 'ko');
+    },
+    random: function(){
+      micStop(); stopSpeech();
+      var n = SETS.length;
+      if(n > 1){ var r = rnd(n - 1); st.i = r >= st.i ? r + 1 : r; }
+      paint();
+      if(st.auto) say(koOf(SETS[st.i]), 'ko');
+    },
+    sayPart: function(kind){
+      var s = currentSet();
+      say(s[kind].ko, 'ko');
+    },
+    saySent: function(){
+      say(koOf(currentSet()), 'ko');
+    },
+    sayTr: function(){
+      say(trOf(currentSet()), CFG.lang);
+    },
+    mic: function(){
+      micListen(koOf(currentSet()));
+    },
+    roll: function(kind){
+      stopSpeech(); micStop();
+      var k = kind === 'who' ? 'w' : kind === 'what' ? 'o' : 'v';
+      var pool = POOL[kind];
+      if(pool.length > 1){ var r = rnd(pool.length - 1); st.free[k] = r >= st.free[k] ? r + 1 : r; }
+      paint();
+    },
+    rollAll: function(){
+      stopSpeech(); micStop();
+      st.free.w = rnd(POOL.who.length);
+      st.free.o = rnd(POOL.what.length);
+      st.free.v = rnd(POOL.how.length);
+      paint();
+    },
+    freeToPractice: function(){
+      var s = freeSet();
+      var found = -1;
+      for(var i = 0; i < SETS.length; i++){
+        if(SETS[i].who.ko === s.who.ko && SETS[i].what.ko === s.what.ko && SETS[i].how.ko === s.how.ko){ found = i; break; }
+      }
+      if(found >= 0){ st.i = found; }
+      st.mode = 'practice';
+      paint();
+      say(koOf(currentSet()), 'ko');
+    },
+    pick: function(i){
+      var q = st.quiz;
+      if(!q || q.done) return;
+      var o = q.opts[i];
+      if(q.wrong[o.ko]) return;
+      if(o.ko === q.correct.ko){
+        q.done = true;
+        st.score++; st.qn++;
+        st.streak++;
+        if(st.streak > st.best) st.best = st.streak;
+        sfx(true);
+        paint();
+        say(koOf(q.s), 'ko');
+      } else {
+        q.wrong[o.ko] = 1;
+        q.tries++;
+        st.streak = 0;
+        sfx(false);
+        paint();
+      }
+    },
+    nextQuiz: function(){
+      stopSpeech(); micStop();
+      newQuiz();
+      paint();
+    },
+    stop: function(){
+      micStop(); stopSpeech();
+    }
+  };
+  window.SB = SB;
+})();
+</script>
+
+</body>
 </html>
