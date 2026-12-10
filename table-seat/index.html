@@ -288,6 +288,71 @@
     .roi-chip.has{ background:#123B2A; border-color:#2E8B57; color:#A7E8C0; }
     .roi-chip.on{ background:#F59E0B; border-color:#F59E0B; color:#3B2500; }
     .roi-tip{ font-size:10.5px; color:#7E9AB3; font-weight:600; margin-top:6px; line-height:1.4; }
+
+    /* ================= 📷 사진 배치 ================= */
+    .btn.photo{
+      width:100%; background:linear-gradient(135deg,#7C3AED 0%,#4F46E5 100%); color:#fff;
+      font-size:13.5px; letter-spacing:-.2px; box-shadow:0 2px 8px rgba(79,70,229,.3);
+    }
+    #abPhoto[hidden]{ display:none !important; }
+
+    .undobar{
+      position:fixed; left:50%; transform:translateX(-50%); z-index:78;
+      bottom:calc(96px + env(safe-area-inset-bottom)); max-width:92vw;
+      display:flex; align-items:center; gap:10px; background:#0F2A4A; color:#fff;
+      border-radius:999px; padding:8px 10px 8px 15px; font-size:12px; font-weight:800;
+      box-shadow:0 8px 22px rgba(0,0,0,.3);
+    }
+    .undobar.hidden{ display:none; }
+    .undobar span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .undobar button{
+      flex:none; border:0; border-radius:999px; background:#FCD34D; color:#3B2500;
+      font-family:inherit; font-size:12px; font-weight:900; padding:7px 12px; cursor:pointer;
+    }
+    .undobar button:active{ transform:scale(.95); }
+
+    .sheet{ position:fixed; inset:0; z-index:95; display:flex; align-items:flex-end; justify-content:center; background:rgba(9,24,42,.6); }
+    .sheet.hidden{ display:none; }
+    .sheet-card{
+      width:100%; max-width:470px; max-height:93dvh; max-height:93svh; overflow-y:auto;
+      background:#fff; border-radius:18px 18px 0 0; padding:14px 14px calc(14px + env(safe-area-inset-bottom));
+      display:flex; flex-direction:column; gap:10px; box-shadow:0 -8px 30px rgba(0,0,0,.32);
+    }
+    .sheet-head{ display:flex; align-items:center; gap:8px; }
+    .sheet-head h3{ margin:0; font-size:16.5px; font-weight:900; color:var(--ink); letter-spacing:-.3px; }
+    .sheet-head .x{ margin-left:auto; flex:none; border:0; background:#EEF2F7; border-radius:9px; width:30px; height:30px; font-size:14px; color:#33506E; cursor:pointer; }
+    .sheet-desc{ margin:0; font-size:12.5px; line-height:1.5; color:var(--ink-soft); font-weight:600; }
+    .ps-picks{ display:flex; flex-direction:column; gap:8px; }
+    .ps-picks[hidden]{ display:none; }
+    .ps-pick{
+      display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+      border:2px solid var(--line); background:#F8FBFF; border-radius:12px; padding:11px 12px;
+      font-family:inherit; cursor:pointer;
+    }
+    .ps-pick:active{ transform:scale(.99); }
+    .ps-pick .ico{ font-size:20px; flex:none; line-height:1; }
+    .ps-pick b{ display:block; font-size:14px; font-weight:900; color:var(--blue-d); }
+    .ps-pick em{ display:block; font-style:normal; font-size:11px; font-weight:700; color:#5A7794; margin-top:2px; }
+    .ps-preview{ position:relative; border-radius:12px; overflow:hidden; background:#0B1B2E; }
+    .ps-preview[hidden]{ display:none; }
+    .ps-preview canvas{ display:block; width:100%; height:auto; }
+    .ps-badge{
+      position:absolute; left:8px; top:8px; z-index:2; background:rgba(9,24,42,.74); color:#fff;
+      font-size:11.5px; font-weight:800; border-radius:999px; padding:5px 10px; backdrop-filter:blur(3px);
+    }
+    .ps-mode{ display:flex; align-items:center; gap:8px; }
+    .ps-mode[hidden]{ display:none; }
+    .ps-mode .clabel{ flex:none; font-size:11px; font-weight:800; color:#40607F; }
+    .ps-status{ font-size:12px; font-weight:700; color:#33506E; min-height:15px; line-height:1.45; }
+    .ps-status.err{ color:#B91C1C; }
+    .ps-status.ok{ color:#0F7A37; }
+    .ps-btns{ display:flex; gap:8px; }
+    .ps-btns[hidden]{ display:none; }
+    .ps-btns button{ flex:1; border:0; border-radius:11px; padding:12px 8px; font-family:inherit; font-size:13.5px; font-weight:900; cursor:pointer; }
+    .ps-btns .ps-cancel{ background:#EEF2F7; color:#33506E; }
+    .ps-btns .ps-apply{ background:var(--blue); color:#fff; box-shadow:0 2px 6px rgba(30,99,200,.3); }
+    .ps-btns button:active{ transform:scale(.98); }
+    .ps-note{ margin:0; font-size:10.5px; font-weight:600; color:#7A93AD; line-height:1.4; }
   </style>
 </head>
 <body>
@@ -393,6 +458,9 @@
       <button class="btn restore" id="btnRestore" type="button">↩️ 기본 배치</button>
       <button class="btn clear" id="btnClear2" type="button">🧹 비우기</button>
     </div>
+    <div class="abrow" id="abPhoto" hidden>
+      <button class="btn photo" id="btnPhoto" type="button">📷 사진으로 테이블 자동 배치</button>
+    </div>
     <div class="snaprow" id="snapRow" hidden>
       <span>격자 스냅</span>
       <select id="snapSel">
@@ -409,6 +477,47 @@
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+
+<div id="undoBar" class="undobar hidden">
+  <span id="undoMsg">📷 사진 배치</span>
+  <button id="undoBtn" type="button">↩️ 되돌리기</button>
+</div>
+
+<!-- ============ 📷 사진으로 테이블 배치 ============ -->
+<div id="photoSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="psTitle">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h3 id="psTitle">📷 사진으로 테이블 배치</h3>
+      <button class="x" id="psClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-desc">매장이나 거실 테이블이 찍힌 사진을 올리면 AI가 식탁과 의자를 찾아 테이블을 자동으로 놓아 드립니다.</p>
+    <div class="ps-picks" id="psPicks">
+      <label class="ps-pick" for="photoFile">
+        <span class="ico">📁</span>
+        <span><b>내 사진 올리기</b><em>카메라로 찍거나 갤러리에서 고르기</em></span>
+        <input type="file" id="photoFile" accept="image/*" hidden />
+      </label>
+      <button class="ps-pick" id="photoSample" type="button">
+        <span class="ico">🖼</span>
+        <span><b>샘플 사진 테스트</b><em>매장 식탁 사진으로 바로 확인</em></span>
+      </button>
+    </div>
+    <div class="ps-preview" id="psPreview" hidden>
+      <canvas id="psCanvas"></canvas>
+      <div class="ps-badge" id="psBadge"></div>
+    </div>
+    <div class="ps-mode" id="psMode" hidden>
+      <span class="clabel">놓는 방법</span>
+      <div class="chips" id="psModeChips"></div>
+    </div>
+    <div class="ps-status" id="psStatus" aria-live="polite"></div>
+    <div class="ps-btns" id="psBtns" hidden>
+      <button class="ps-cancel" id="psRetry" type="button">🔄 다시 고르기</button>
+      <button class="ps-apply" id="psApply" type="button">✅ 배치하기</button>
+    </div>
+    <p class="ps-note">🔒 사진은 기기 밖으로 전송되지 않고 이 브라우저 안에서만 분석합니다. 식탁·의자만 찾고 사람은 분석하지 않습니다.</p>
+  </div>
+</div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="modal-card">
@@ -744,6 +853,7 @@
     });
     $('abOperate').hidden = editing;
     $('abEdit').hidden = !editing;
+    $('abPhoto').hidden = !editing;
     $('capPick').hidden = !editing;
     $('snapRow').hidden = !editing;
     $('legendExtra').textContent = editing ? '· 끌어서 이동' : '';
@@ -1703,6 +1813,360 @@
     new ResizeObserver(function(){ if(mode === 'cam') camDraw.resize(); }).observe(camStage);
   }
 
+  /* =========================================================
+     📷 사진으로 테이블 자동 배치 (COCO-SSD 온디바이스)
+     ========================================================= */
+  var photo = {
+    img:null, url:null, items:null, chairs:[], busy:false, prev:null, mode:'replace',
+    undoCb:null, timer:null
+  };
+
+  function psStatus(msg, kind){
+    var el = $('psStatus'); if(!el) return;
+    el.textContent = msg || '';
+    el.className = 'ps-status' + (kind ? ' ' + kind : '');
+  }
+
+  function psReset(keepMode){
+    if(photo.url && photo.url.indexOf('blob:') === 0){ try{ URL.revokeObjectURL(photo.url); }catch(e){} }
+    photo.img = null; photo.url = null; photo.items = null; photo.chairs = []; photo.busy = false;
+    $('psPreview').hidden = true;
+    $('psBtns').hidden = true;
+    $('psMode').hidden = true;
+    $('psPicks').hidden = false;
+    $('psBadge').textContent = '';
+    $('photoFile').value = '';
+    psStatus('');
+    if(!keepMode) setPhotoMode(state.tables.length ? 'replace' : 'add');
+  }
+
+  function openPhotoSheet(){
+    if(guest || !editing) return;
+    psReset();
+    buildModeChips();
+    $('photoSheet').classList.remove('hidden');
+  }
+  function closePhotoSheet(){
+    if(photo.busy) return;
+    $('photoSheet').classList.add('hidden');
+    psReset();
+  }
+
+  function buildModeChips(){
+    var box = $('psModeChips');
+    box.innerHTML = '';
+    [{ k:'replace', t:'🔄 현재 배치 교체' }, { k:'add', t:'➕ 기존에 이어 추가' }].forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button'; b.dataset.mode = o.k; b.textContent = o.t;
+      b.addEventListener('click', function(){ setPhotoMode(o.k); });
+      box.appendChild(b);
+    });
+    setPhotoMode(state.tables.length ? (photo.mode || 'replace') : 'add');
+  }
+  function setPhotoMode(k){
+    photo.mode = (k === 'add') ? 'add' : 'replace';
+    var box = $('psModeChips'); if(!box) return;
+    Array.prototype.forEach.call(box.children, function(b){
+      var on = b.dataset.mode === photo.mode;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* 모델이 이미 로드 중이면 끝날 때까지 기다린다(카메라 탭과 공유) */
+  async function modelReady(){
+    if(cam.model) return cam.model;
+    if(cam.loading){
+      for(var i = 0; i < 120; i++){
+        await new Promise(function(r){ setTimeout(r, 250); });
+        if(cam.model) return cam.model;
+        if(!cam.loading) break;
+      }
+    }
+    return await ensureModel();
+  }
+
+  /* ---- 유틸 ---- */
+  function boxGap(c, t){
+    var cx = c.x + c.w / 2, cy = c.y + c.h / 2;
+    var dx = Math.max(t.x - cx, 0, cx - (t.x + t.w));
+    var dy = Math.max(t.y - cy, 0, cy - (t.y + t.h));
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+  function iou(a, b){
+    var x1 = Math.max(a.x, b.x), y1 = Math.max(a.y, b.y);
+    var x2 = Math.min(a.x + a.w, b.x + b.w), y2 = Math.min(a.y + a.h, b.y + b.h);
+    if(x2 <= x1 || y2 <= y1) return 0;
+    var inter = (x2 - x1) * (y2 - y1);
+    return inter / (a.w * a.h + b.w * b.h - inter);
+  }
+  function dedupe(list, th){
+    var out = [];
+    list.slice().sort(function(a, b){ return b.s - a.s; }).forEach(function(b){
+      for(var i = 0; i < out.length; i++) if(iou(out[i], b) > th) return;
+      out.push(b);
+    });
+    return out;
+  }
+  function sizeCap(tb){
+    var sz = Math.max(tb.w, tb.h);
+    if(sz < 0.12) return 2;
+    if(sz > 0.40) return 6;
+    return 4;
+  }
+  function bboxOf(list){
+    var x1 = 1, y1 = 1, x2 = 0, y2 = 0;
+    list.forEach(function(b){
+      x1 = Math.min(x1, b.x); y1 = Math.min(y1, b.y);
+      x2 = Math.max(x2, b.x + b.w); y2 = Math.max(y2, b.y + b.h);
+    });
+    return { x:x1, y:y1, w:Math.max(0.01, x2 - x1), h:Math.max(0.01, y2 - y1) };
+  }
+  function clusterBoxes(list, th){
+    var n = list.length, seen = [], groups = [], i, j, k;
+    for(i = 0; i < n; i++){
+      if(seen[i]) continue;
+      var g = [i]; seen[i] = true;
+      for(k = 0; k < g.length; k++){
+        var a = list[g[k]], acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+        for(j = 0; j < n; j++){
+          if(seen[j]) continue;
+          var b = list[j], cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+          if(Math.abs(cx - acx) <= th && Math.abs(cy - acy) <= th){ seen[j] = true; g.push(j); }
+        }
+      }
+      groups.push(g.map(function(ix){ return list[ix]; }));
+    }
+    return groups;
+  }
+
+  /* ---- 미리보기 그리기 ---- */
+  function drawPreview(){
+    var cv = $('psCanvas');
+    if(!photo.img || !cv) return;
+    var img = photo.img;
+    var card = document.querySelector('#photoSheet .sheet-card');
+    var maxW = Math.min(440, ((card && card.clientWidth) || 360) - 28);
+    var sc = maxW / (img.naturalWidth || maxW);
+    var w = Math.max(120, Math.round((img.naturalWidth || maxW) * sc));
+    var h = Math.round((img.naturalHeight || maxW * 0.75) * sc);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    (photo.chairs || []).forEach(function(c){
+      ctx.strokeStyle = 'rgba(244,114,182,.9)';
+      ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(c.x * w, c.y * h, c.w * w, c.h * h);
+    });
+    ctx.setLineDash([]);
+
+    (photo.items || []).forEach(function(it, i){
+      var b = it.box;
+      ctx.fillStyle = 'rgba(34,197,94,.16)';
+      ctx.fillRect(b.x * w, b.y * h, b.w * w, b.h * h);
+      ctx.strokeStyle = '#22C55E'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(b.x * w, b.y * h, b.w * w, b.h * h);
+      var label = (i + 1) + ' · ' + it.cap + '석';
+      ctx.font = '800 11px system-ui,sans-serif';
+      var lw = ctx.measureText(label).width + 10;
+      var lx = Math.max(2, Math.min(w - lw - 2, b.x * w));
+      var ly = Math.max(2, b.y * h - 17);
+      ctx.fillStyle = 'rgba(9,24,42,.8)';
+      if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(lx, ly, lw, 15, 4); ctx.fill(); }
+      else ctx.fillRect(lx, ly, lw, 15);
+      ctx.fillStyle = '#BBF7D0';
+      ctx.fillText(label, lx + 5, ly + 11);
+    });
+  }
+
+  /* ---- 사진 열기 → 분석 ---- */
+  async function photoFromUrl(url, name){
+    if(photo.busy) return;
+    photo.busy = true;
+    $('psApply').hidden = true;
+    $('psBtns').hidden = true;
+    psStatus('🖼 사진을 여는 중…');
+    try{
+      var img = await loadImage(url);
+      photo.img = img; photo.url = url; photo.srcName = name || '';
+      photo.items = null; photo.chairs = [];
+      $('psPreview').hidden = false;
+      $('psBadge').textContent = '';
+      $('psPicks').hidden = true;
+      $('psMode').hidden = false;
+      $('psRetry').hidden = false;
+      drawPreview();
+      photo.busy = false;
+      await analyzePhoto();
+    }catch(e){
+      photo.busy = false;
+      psStatus('⚠️ 사진을 열지 못했어요. 다른 사진으로 다시 시도해 주세요.', 'err');
+    }
+  }
+
+  async function analyzePhoto(){
+    if(!photo.img || photo.busy) return;
+    photo.busy = true;
+    $('psApply').hidden = true;
+    $('psBtns').hidden = true;
+    psStatus('🧠 AI가 사진에서 식탁과 의자를 찾는 중…');
+    try{
+      var model = await modelReady();
+      var preds = await model.detect(photo.img, 30, 0.25);
+      var iw = photo.img.naturalWidth || 1, ih = photo.img.naturalHeight || 1;
+      var tRaw = [], cRaw = [];
+      (preds || []).forEach(function(p){
+        var n = { x:p.bbox[0] / iw, y:p.bbox[1] / ih, w:p.bbox[2] / iw, h:p.bbox[3] / ih, s:p.score || 0 };
+        if(p.class === 'dining table') tRaw.push(n);
+        else if(p.class === 'chair') cRaw.push(n);
+      });
+      var tables = dedupe(tRaw, 0.55);
+      var chairs = dedupe(cRaw, 0.7);
+      photo.chairs = chairs;
+
+      var items = [], used = chairs.map(function(){ return false; });
+      tables.forEach(function(tb){
+        var cnt = 0;
+        chairs.forEach(function(c, ci){
+          if(used[ci]) return;
+          if(boxGap(c, tb) <= 0.09){ used[ci] = true; cnt++; }
+        });
+        items.push({
+          nx: tb.x + tb.w / 2, ny: tb.y + tb.h / 2,
+          o: (tb.w >= tb.h * 0.9) ? 'h' : 'v',
+          cap: cnt > 0 ? Math.min(10, cnt) : sizeCap(tb),
+          box: tb
+        });
+      });
+
+      /* 식탁을 못 찾고 의자만 여러 개 잡혔을 때: 가까운 의자끼리 한 테이블로 묶는다 */
+      if(!items.length && chairs.length >= 2){
+        clusterBoxes(chairs, 0.15).forEach(function(g){
+          if(g.length < 2) return;
+          var bb = bboxOf(g);
+          items.push({
+            nx: bb.x + bb.w / 2, ny: bb.y + bb.h / 2,
+            o: (bb.w >= bb.h * 0.9) ? 'h' : 'v',
+            cap: Math.min(10, g.length), box: bb
+          });
+        });
+      }
+
+      items = items.slice(0, 14);
+      photo.items = items;
+      drawPreview();
+      photo.busy = false;
+
+      if(!items.length){
+        $('psBtns').hidden = true;
+        $('psApply').hidden = true;
+        psStatus('사진에서 식탁이나 의자를 찾지 못했어요. 테이블이 잘 보이게 찍은 사진으로 다시 시도해 주세요. (지금 배치는 그대로 둡니다)', 'err');
+        return;
+      }
+      var seats = items.reduce(function(a, b){ return a + b.cap; }, 0);
+      $('psBadge').textContent = '식탁 ' + items.length + '개 · ' + seats + '석';
+      $('psBtns').hidden = false;
+      $('psApply').hidden = false;
+      $('psMode').hidden = false;
+      psStatus('식탁 ' + items.length + '개(총 ' + seats + '석)를 찾았어요. 놓는 방법을 고르고 [배치하기]를 눌러 주세요.', 'ok');
+    }catch(e){
+      photo.busy = false;
+      $('psApply').hidden = true;
+      $('psBtns').hidden = true;
+      psStatus('⚠️ AI 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.', 'err');
+    }
+  }
+
+  /* ---- 찾은 테이블을 좌석판에 놓기 ---- */
+  function applyPhotoLayout(){
+    if(!photo.items || !photo.items.length) return;
+    var prev = JSON.parse(JSON.stringify(state.tables));
+    if(photo.mode === 'replace'){ state.tables = []; selectedId = null; }
+    var maxNum = 0;
+    state.tables.forEach(function(t){ if(t.num > maxNum) maxNum = t.num; });
+    var W = floorW(), M = 8;
+    var iw = photo.img.naturalWidth || 4, ih = photo.img.naturalHeight || 3;
+    var LH = Math.max(floorH() - 2 * M, 240, Math.round((W - 2 * M) * (ih / iw) * 0.8));
+    var placed = 0, seats = 0;
+
+    photo.items.forEach(function(it){
+      var cap = Math.max(CAP_MIN, Math.min(CAP_MAX, it.cap | 0));
+      var d = dims(cap, it.o);
+      var t = { num: maxNum + 1, x: 0, y: 0, cap: cap, o: it.o, seats: newSeats(cap), roi: null };
+      var tx = M + it.nx * (W - 2 * M) - d.W / 2;
+      var ty = M + it.ny * LH - d.H / 2;
+      tx = Math.round(Math.max(0, Math.min(W - d.W, tx)));
+      ty = Math.round(Math.max(0, ty));
+      var spot = isFreeRect(tx, ty, d.W, d.H) ? { x:tx, y:ty } : freeSpotNear(t, tx, ty);
+      if(!spot) spot = { x:8, y: maxBottom() + 16 };
+      t.x = spot.x; t.y = spot.y;
+      state.tables.push(t);
+      maxNum++; placed++; seats += cap;
+    });
+
+    if(!placed){
+      state.tables = prev;
+      psStatus('놓을 자리를 찾지 못했어요. 테이블을 몇 개 지우고 다시 시도해 주세요.', 'err');
+      render();
+      return;
+    }
+
+    photo.prev = prev;
+    bump(); save(); render();
+    floorWrap.scrollTop = 0;
+    $('photoSheet').classList.add('hidden');
+    psReset();
+    toast('사진에서 테이블 ' + placed + '개(총 ' + seats + '석)를 찾아 배치했어요. 어긋난 곳은 끌어서 다듬어 주세요!');
+    showUndo('📷 사진 배치 · 테이블 ' + placed + '개 · ' + seats + '석');
+  }
+
+  function undoPhoto(){
+    if(!photo.prev) return;
+    state.tables = photo.prev;
+    photo.prev = null;
+    selectedId = null;
+    bump(); save(); render();
+    hideUndo();
+    toast('사진 배치를 되돌려 원래 배치로 돌아왔습니다');
+  }
+
+  function showUndo(msg){
+    $('undoMsg').textContent = msg;
+    $('undoBar').classList.remove('hidden');
+    clearTimeout(photo.timer);
+    photo.timer = setTimeout(hideUndo, 20000);
+  }
+  function hideUndo(){
+    $('undoBar').classList.add('hidden');
+    clearTimeout(photo.timer);
+    photo.timer = null;
+  }
+
+  /* ---- 사진 배치 버튼·시트 이벤트 ---- */
+  $('btnPhoto').addEventListener('click', function(e){ e.stopPropagation(); openPhotoSheet(); });
+  $('psClose').addEventListener('click', closePhotoSheet);
+  $('photoSheet').addEventListener('click', function(e){ if(e.target === $('photoSheet')) closePhotoSheet(); });
+  $('psRetry').addEventListener('click', function(){
+    if(photo.busy) return;
+    psReset(true);
+    $('photoSheet').classList.remove('hidden');
+    buildModeChips();
+  });
+  $('psApply').addEventListener('click', applyPhotoLayout);
+  $('photoSample').addEventListener('click', function(){ photoFromUrl('sample.jpg', 'sample.jpg'); });
+  $('photoFile').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!f) return;
+    if(f.type && f.type.indexOf('image/') !== 0){ psStatus('사진 파일만 올릴 수 있어요.', 'err'); return; }
+    photoFromUrl(URL.createObjectURL(f), f.name);
+  });
+  $('undoBtn').addEventListener('click', function(){ undoPhoto(); });
+
   /* 테스트·디버그용(화면에는 영향 없음) */
   window.__ts = {
     get state(){ return state; },
@@ -1717,7 +2181,20 @@
       });
     },
     get overlaps(){ return overlapCount(); },
-    dims: dims
+    dims: dims,
+    photo: {
+      get items(){ return photo.items; },
+      get chairs(){ return photo.chairs; },
+      get mode(){ return photo.mode; },
+      get busy(){ return photo.busy; },
+      get open(){ return !$('photoSheet').classList.contains('hidden'); },
+      get prev(){ return photo.prev; },
+      openSheet: openPhotoSheet, closeSheet: closePhotoSheet,
+      sample: function(){ return photoFromUrl('sample.jpg', 'sample.jpg'); },
+      file: function(f){ return photoFromUrl(URL.createObjectURL(f), f && f.name); },
+      detect: async function(url){ photo.busy = false; await photoFromUrl(url, url); return { items: photo.items, chairs: photo.chairs }; },
+      apply: applyPhotoLayout, undo: undoPhoto, setMode: setPhotoMode, hiddenUndo: hideUndo
+    }
   };
 
   /* ================= boot ================= */
