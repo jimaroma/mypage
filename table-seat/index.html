@@ -931,19 +931,26 @@
     if(!syncOn() || !room) return;
     $('liveBar').hidden = false;
     setLive('none');
-    pollOnce();
-    clearInterval(pollTimer);
-    pollTimer = setInterval(pollOnce, 3000);
+    liveStep = 0;
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollOnce, 400);
     if(!startLive.bound){
       startLive.bound = true;
-      // 숨겼다가 다시 연 직후에는 바로 한 번 확인한다(배경 탭은 타이머가 잠깐 쉰다)
+      // 숨겼다가 다시 열면 바로 한 번 확인한다(배경 탭은 타이머가 잠깐 쉰다)
       document.addEventListener('visibilitychange', function(){
-        if(!document.hidden && guest && pollTimer) pollOnce();
+        if(!document.hidden && guest && pollTimer){ liveStep = 0; pollOnce(); }
       });
     }
   }
+  /* 잠시 응답이 없을 때는 간격을 늘렸다가(최대 15초) 회복되면 3초로 돌아온다 */
+  function nextPoll(ok){
+    liveStep = ok ? 0 : Math.min(liveStep + 1, 3);
+    var wait = ok ? 3000 : [0, 4000, 8000, 15000][liveStep];
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(pollOnce, wait);
+  }
   /* 손님 읽기는 script 태그(JSONP)로 받는다 — 교차 출처 문제도 없고, 응답이 없으면 시간 초과로 끊고 다시 시도한다 */
-  var jsonpSeq = 0;
+  var jsonpSeq = 0, liveStep = 0;
   function jsonpGet(url, cb){
     var name = '__tsSeat' + (++jsonpSeq) + '_' + Math.floor(Math.random() * 1e6);
     var s = document.createElement('script'), finished = false, to = null;
@@ -956,11 +963,11 @@
     }
     window[name] = function(obj){ done(obj || null); };
     s.onerror = function(){ done(null); };
-    to = setTimeout(function(){ done(null); }, 10000);
+    to = setTimeout(function(){ done(null); }, 8000);
     s.src = url + '&callback=' + name;
     (document.head || document.documentElement).appendChild(s);
   }
-  function handlePoll(j){
+  function handlePoll(j, ok){
     if(j && j.ok && j.data){
       setLive('ok', +j.updatedAt || Date.now());
       var sig = JSON.stringify(j.data);
@@ -969,8 +976,11 @@
         var st = fromShareData(j.data);
         if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
       }
-    } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
-    else { setLive('err'); }
+      return true;
+    }
+    if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); return true; }
+    setLive('err');
+    return false;
   }
   function pollOnce(){
     if(pollBusy || !syncOn() || !room) return;
@@ -979,7 +989,7 @@
     function finish(j){
       if(done) return;
       done = true; clearTimeout(to); pollBusy = false;
-      handlePoll(j);
+      nextPoll(handlePoll(j));
     }
     function fallback(){
       if(done || fb) return;
@@ -988,7 +998,7 @@
     }
     var opt = { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify({ get: true, room: room }) };
     try{ if(window.AbortController){ ctrl = new AbortController(); opt.signal = ctrl.signal; } }catch(e){}
-    to = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} fallback(); }, 9000);
+    to = setTimeout(function(){ try{ if(ctrl) ctrl.abort(); }catch(e){} fallback(); }, 7000);
     fetch(SYNC_ENDPOINT, opt)
       .then(function(r){ return r.json(); })
       .then(function(j){ finish(j); })
