@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>신나는 한글교실 v2 - 자음·모음·쓰기·낱말놀이</title>
+    <title>신나는 한글교실 v2 - 자음·모음·쓰기·낱말놀이·그림 매칭</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="canonical" href="https://jimaroma.github.io/mypage/hangeul/">
-    <meta name="description" content="자음·모음부터 쓰기·낱말놀이·문장 만들기(누가·무엇을·어떻게)까지, 보고 듣고 쓰고 말하는 초등 한글 학습 앱입니다.">
+    <meta name="description" content="자음·모음부터 쓰기·낱말놀이·낱말-그림 매칭·문장 만들기(누가·무엇을·어떻게)까지, 보고 듣고 쓰고 말하는 초등 한글 학습 앱입니다.">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -26,6 +26,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- Font Awesome 6 CDN -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- 🧩 낱말-그림 매칭 공용 모듈 -->
+    <script src="../assets/wordmatch.js?v=1"></script>
 
     <script>
         // 페이지 렌더링 전 인앱 브라우저 감지 시 즉시 외부 크롬/브라우저로 자동 실행
@@ -267,22 +270,25 @@
                 </div>
             </div>
 
-            <!-- 5대 메인 메뉴 탭 (모듈별 컬러 코딩: 오렌지 / 스카이블루 / 앰버 / 로즈 / 인디고) -->
-            <nav class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-2.5 mt-2.5">
+            <!-- 6대 메인 메뉴 탭 (모듈별 컬러 코딩: 오렌지 / 스카이블루 / 앰버 / 로즈 / 인디고 / 에메랄드) -->
+            <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 mt-2.5">
                 <button id="tab-consonants" onclick="switchTab('consonants')" class="tab-btn btn-3d bg-orange-500 text-white font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-white flex items-center justify-center gap-1.5">
-                    <span>1. 자음 학습</span>
+                    <span>1. 자음</span>
                 </button>
                 <button id="tab-vowels" onclick="switchTab('vowels')" class="tab-btn btn-3d bg-white/90 dark:bg-slate-700 text-sky-700 dark:text-sky-300 font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-transparent flex items-center justify-center gap-1.5">
-                    <span>2. 모음 학습</span>
+                    <span>2. 모음</span>
                 </button>
                 <button id="tab-combine" onclick="switchTab('combine')" class="tab-btn btn-3d bg-white/90 dark:bg-slate-700 text-amber-800 dark:text-amber-300 font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-transparent flex items-center justify-center gap-1.5">
-                    <span>3. 자음·모음 조합</span>
+                    <span>3. 자모 조합</span>
                 </button>
                 <button id="tab-game" onclick="switchTab('game')" class="tab-btn btn-3d bg-white/90 dark:bg-slate-700 text-rose-700 dark:text-rose-300 font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-transparent flex items-center justify-center gap-1.5">
-                    <span>🎮 4. 낱말·게임</span>
+                    <span>🎮 4. 낱말 놀이</span>
                 </button>
                 <button id="tab-sentence" onclick="switchTab('sentence')" class="tab-btn btn-3d bg-white/90 dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-transparent flex items-center justify-center gap-1.5">
                     <span>🧩 5. 문장 만들기</span>
+                </button>
+                <button id="tab-matching" onclick="switchTab('matching')" class="tab-btn btn-3d bg-white/90 dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 font-jua text-sm sm:text-base py-1.5 px-2 rounded-xl border-2 border-transparent flex items-center justify-center gap-1.5">
+                    <span>🖼️ 6. 그림 매칭</span>
                 </button>
             </nav>
         </div>
@@ -1509,6 +1515,13 @@
             <div id="sb-root"></div>
         </section>
 
+        <!-- =================================================================
+             [메뉴 6] 🖼️ 낱말-그림 매칭 — 에메랄드 테마
+        ================================================================== -->
+        <section id="section-matching" class="space-y-5 hidden">
+            <div id="wm-root"></div>
+        </section>
+
     </main>
 
     <!-- 하단 푸터 -->
@@ -2344,7 +2357,8 @@
                 vowels:     { active: 'bg-sky-500 text-white border-white',    inactive: 'bg-white/90 dark:bg-slate-700 text-sky-700 dark:text-sky-300 border-transparent' },
                 combine:    { active: 'bg-amber-500 text-slate-950 border-white', inactive: 'bg-white/90 dark:bg-slate-700 text-amber-800 dark:text-amber-300 border-transparent' },
                 game:       { active: 'bg-rose-500 text-white border-white',   inactive: 'bg-white/90 dark:bg-slate-700 text-rose-700 dark:text-rose-300 border-transparent' },
-                sentence:   { active: 'bg-indigo-500 text-white border-white', inactive: 'bg-white/90 dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 border-transparent' }
+                sentence:   { active: 'bg-indigo-500 text-white border-white', inactive: 'bg-white/90 dark:bg-slate-700 text-indigo-700 dark:text-indigo-300 border-transparent' },
+                matching:   { active: 'bg-emerald-500 text-white border-white', inactive: 'bg-white/90 dark:bg-slate-700 text-emerald-700 dark:text-emerald-300 border-transparent' }
             };
 
             Object.keys(tabConfig).forEach(sec => {
@@ -2366,6 +2380,22 @@
             }
             if (tabName === 'sentence' && window.SB) {
                 window.SB.paint('sb-root');
+            }
+            // 🖼️ 낱말-그림 매칭: 탭을 열 때 모듈을 그린다(상태는 유지됨)
+            if (window.WordMatch) {
+                if (tabName === 'matching') {
+                    window.WordMatch.mount(document.getElementById('wm-root'), {
+                        key: 'hangeul',
+                        hint: 'en',
+                        hintLabel: 'A a 영어',
+                        hintDefault: false,
+                        sub: '낱말을 듣고 알맞은 그림 카드를 찾아보세요',
+                        trayHint: '끌어다 놓거나 눌러서 넣기',
+                        foot2: 'Tap a word to hear it. Drag a card into the box, or tap a card and then a box.'
+                    });
+                } else {
+                    window.WordMatch.stop();
+                }
             }
         }
 

@@ -283,10 +283,11 @@
   .result .best{ font-size:12px; color:#64748B; margin-top:6px; font-weight:700; }
 
   /* ===== 도감 ===== */
-  .subtabs{ display:flex; gap:8px; margin-bottom:12px; }
+  .subtabs{ display:flex; gap:6px; margin-bottom:12px; }
   .subtab{
-    flex:1; height:46px; border-radius:14px; background:#fff; border:2px solid #E2EBFA;
-    color:#475569; font-weight:900; font-size:13px; box-shadow:0 3px 0 #E2EBFA;
+    flex:1; min-width:0; height:46px; border-radius:14px; background:#fff; border:2px solid #E2EBFA;
+    color:#475569; font-weight:900; font-size:12px; padding:0 4px; box-shadow:0 3px 0 #E2EBFA;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
   .subtab.on{ background:#1D4ED8; border-color:#1D4ED8; color:#fff; box-shadow:0 3px 0 #1E3A8A; }
 
@@ -588,7 +589,9 @@
   animation: chromeBannerPulse 2.1s ease-in-out infinite !important;
 }
 </style>
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "러시아 한국어교실 · 러시아어 친구를 위한 한국어 대화", "description": "러시아어를 쓰는 친구가 한국어를 처음 배울 때 쓰는 앱입니다. 자음·모음의 이름과 소리를 함께 듣고, 낱말과 회화를 러시아어 설명과 함께 익혀요. 커튼 암기·연속 듣기·말해보기로 반복하며, 한국어와 러시아어를 골라 들을 수 있습니다.", "applicationCategory": "EducationalApplication", "operatingSystem": "All", "inLanguage": "ko", "author": {"@type": "Person", "name": "서병태", "alternateName": "정암 서병태", "url": "https://jimaroma.github.io/mypage/"}, "url": "https://jimaroma.github.io/mypage/korean-ru/", "educationalLevel": "러시아어권 한국어 학습자, 다문화 학급"}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "러시아 한국어교실 · 러시아어 친구를 위한 한국어 대화", "description": "러시아어를 쓰는 친구가 한국어를 처음 배울 때 쓰는 앱입니다. 자음·모음의 이름과 소리를 함께 듣고, 낱말과 회화를 러시아어 설명과 함께 익혀요. 커튼 암기·연속 듣기·말해보기·낱말-그림 매칭으로 반복하며, 한국어와 러시아어를 골라 들을 수 있습니다.", "applicationCategory": "EducationalApplication", "operatingSystem": "All", "inLanguage": "ko", "author": {"@type": "Person", "name": "서병태", "alternateName": "정암 서병태", "url": "https://jimaroma.github.io/mypage/"}, "url": "https://jimaroma.github.io/mypage/korean-ru/", "educationalLevel": "러시아어권 한국어 학습자, 다문화 학급"}</script>
+  <!-- 🧩 낱말-그림 매칭 공용 모듈 -->
+  <script src="../assets/wordmatch.js?v=1"></script>
 </head>
 <body>
 
@@ -1568,9 +1571,10 @@ function setCardMode(m){
 function setDic(sub){
   if(state.dicSub === sub) return;
   if(sub === 'word') lpStop();
+  hardStop();
   state.dicSub = sub;
   render();
-  if(sub !== 'word'){
+  if(sub === 'learn'){
     if(cardMode === 'curtain') speakCurKo();
     else if(cardMode === 'flip') speak(ALL_WORDS[cardIdx].ko);
   }
@@ -2446,8 +2450,10 @@ function wordQuizHtml(){
 }
 function renderWordsTab(){
   if(cardMode === 'curtain' && !curtain) newCurtainRound(ALL_WORDS.map(w => w.key));
-  let body = '';
-  if(state.dicSub === 'word'){
+  let body = '', isMatch = (state.dicSub === 'match');
+  if(isMatch){
+    body = '<div id="wm-root"></div>';
+  }else if(state.dicSub === 'word'){
     body = WORDS.map(g =>
       '<div class="secttl">' + g.g + ' <span class="rr">' + g.gru + '</span></div>' +
       g.items.map(w =>
@@ -2481,10 +2487,22 @@ function renderWordsTab(){
   }
   screen.innerHTML =
   '<div class="subtabs">' +
-    '<button class="subtab ' + (state.dicSub !== 'word' ? 'on' : '') + '" onclick="setDic(\'learn\')">🃏 익히기 · Карты</button>' +
-    '<button class="subtab ' + (state.dicSub === 'word' ? 'on' : '') + '" onclick="setDic(\'word\')">📖 40낱말 · Слова</button>' +
+    '<button class="subtab ' + (state.dicSub !== 'word' && !isMatch ? 'on' : '') + '" onclick="setDic(\'learn\')">🃏 익히기</button>' +
+    '<button class="subtab ' + (state.dicSub === 'word' ? 'on' : '') + '" onclick="setDic(\'word\')">📖 40낱말</button>' +
+    '<button class="subtab ' + (isMatch ? 'on' : '') + '" onclick="setDic(\'match\')">🧩 그림 매칭</button>' +
   '</div>' +
-  '<div class="card">' + body + '</div>';
+  (isMatch ? body : '<div class="card">' + body + '</div>');
+  if(isMatch){
+    if(window.WordMatch){
+      WordMatch.mount(document.getElementById('wm-root'), {
+        key:'korean-ru', hint:'ru', hintLabel:'🇷🇺 뜻', hintDefault:true,
+        sub:'Подбери картинку к слову · 낱말에 맞는 그림을 찾아요',
+        trayHint:'Перетащи картинку',
+        foot2:'Перетащи картинку в рамку или нажми на картинку и потом на рамку.'
+      });
+    }
+    return;
+  }
   if(state.dicSub !== 'word' && cardMode === 'listen') syncLpBar();
 }
 
