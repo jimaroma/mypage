@@ -1,30 +1,46 @@
 /*!
- * WordMatch — 「낱말-그림 매칭」 공용 모듈
+ * WordMatch — 「낱말-그림 매칭」 공용 모듈 (4쌍 · 위아래 3줄 배치)
  * 신나는 한글교실(hangeul) · 러시아 한국어교실(korean-ru)에서 함께 쓴다.
  * 그림은 모두 이 파일 안의 손그림 SVG(글자 없음)이며, 이모지에 기대지 않는다.
  *   WordMatch.mount(element, {key:'hangeul', hint:'en'|'ru', hintDefault:true, ...})
+ *
+ * 배치(스마트폰 세로 360~390px 기준)
+ *   1줄 : 낱말 카드 4개 (가로 4열)
+ *   2줄 : 놓을 곳(picture 슬롯) 4개 — 1줄 낱말 바로 아래, 열마다 세로 카드로 묶음
+ *   3줄 : 섞인 그림 카드 4개 — 아래에서 위로 끌어다 놓거나 탭 매칭
+ *   그림 카드·놓을 곳은 라이트/다크 모두 흰 바탕이라 어두운 화면에서도 선명하다.
  */
 (function () {
   'use strict';
   if (window.WordMatch) return;
 
+  var N = 4; /* 한 세트 = 4쌍 */
+
   /* =====================================================================
-     1. 그림 카드 — 30개 순수 일러스트 SVG (viewBox 0 0 100 100, 글자 없음)
+     1. 그림 카드 — 순수 일러스트 SVG (viewBox 0 0 100 100, 글자 없음)
      ===================================================================== */
   var ST = 'stroke="#2F3B4A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  /* 사람 그림은 80px 카드에서도 한눈에 구분되도록 선을 굵게 */
+  var PS = 'stroke="#2F3B4A" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"';
   var FACE = '#FBD9B6';
   var EYE = '#2F3B4A';
 
   function eye(x, y, r) {
-    return '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 1.9) + '" fill="' + EYE + '"/>';
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + (r || 2.1) + '" fill="' + EYE + '"/>';
   }
   function smile(x, y, w) {
-    return '<path d="M' + (x - w) + ' ' + y + ' q' + w + ' 4 ' + (w * 2) + ' 0" stroke="' + EYE + '" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    return '<path d="M' + (x - w) + ' ' + y + ' q' + w + ' 4.4 ' + (w * 2) + ' 0" stroke="' + EYE +
+      '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  }
+  function specs(cx1, cx2, cy, r) {
+    return '<circle cx="' + cx1 + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + EYE + '" stroke-width="2.8"/>' +
+      '<circle cx="' + cx2 + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + EYE + '" stroke-width="2.8"/>' +
+      '<path d="M' + (cx1 + r) + ' ' + cy + ' H' + (cx2 - r) + '" stroke="' + EYE + '" stroke-width="2.8"/>';
   }
 
   var PIC = {
 
-    /* ---------- 세트 1 · 우리 학교 ---------- */
+    /* ---------- 학교 공간 ---------- */
     school:
       '<rect x="8" y="40" width="84" height="52" rx="5" fill="#FCE9A8" ' + ST + '/>' +
       '<path d="M50 6 L94 40 H6 Z" fill="#EF5A4C" ' + ST + '/>' +
@@ -104,7 +120,7 @@
       '<rect x="48" y="84" width="16" height="9" rx="3" fill="#3A63A8" ' + ST + '/>' +
       '<rect x="68" y="84" width="16" height="9" rx="3" fill="#3A63A8" ' + ST + '/>',
 
-    /* ---------- 세트 2 · 급식·음식 ---------- */
+    /* ---------- 급식·음식 ---------- */
     milk:
       '<rect x="33" y="42" width="34" height="42" rx="3" fill="#FFFFFF" ' + ST + '/>' +
       '<path d="M33 42 V26 L50 15 L67 26 V42 Z" fill="#FFFFFF" ' + ST + '/>' +
@@ -112,6 +128,14 @@
       '<path d="M33 42 H67" stroke="#C7D2DE" stroke-width="2.5"/>' +
       '<rect x="33" y="56" width="34" height="14" fill="#3B82F6"/>' +
       '<path d="M38 63 H62" stroke="#BFDBFE" stroke-width="3" stroke-linecap="round"/>',
+
+    water:
+      '<path d="M26 20 H74 L67.5 85.5 C67 89.5 63.4 92.5 59.4 92.5 H40.6 C36.6 92.5 33 89.5 32.5 85.5 Z" fill="#FFFFFF" ' + ST + '/>' +
+      '<path d="M28.4 44 H71.6 L66.4 84.4 C66.2 87.4 63.7 89.6 60.7 89.6 H39.3 C36.3 89.6 33.8 87.4 33.6 84.4 Z" fill="#5BB8EE"/>' +
+      '<ellipse cx="50" cy="44" rx="21" ry="4.4" fill="#AFE1FA"/>' +
+      '<path d="M37 27 H63" stroke="#E8F2FA" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M38 55 L36.5 76" stroke="#E3F5FE" stroke-width="4.6" stroke-linecap="round"/>' +
+      '<circle cx="59" cy="72" r="3" fill="#8FD3F4"/><circle cx="54" cy="79" r="2.2" fill="#AFE1FA"/>',
 
     spoon:
       '<ellipse cx="50" cy="26" rx="12" ry="15" fill="#D7E0EA" stroke="#5B6B84" stroke-width="3"/>' +
@@ -148,7 +172,7 @@
       '<path d="M30 42 l7 -10 M46 36 l5 -10 M62 42 l7 -10" stroke="#C98B4A" stroke-width="3.4" stroke-linecap="round"/>' +
       '<path d="M26 66 H74" stroke="#F7D9A8" stroke-width="3" stroke-linecap="round"/>',
 
-    /* ---------- 세트 3 · 학용품 ---------- */
+    /* ---------- 학용품 ---------- */
     pencil:
       '<g transform="rotate(-38 50 50)">' +
       '<rect x="42" y="14" width="16" height="10" rx="3.5" fill="#F472B6" ' + ST + '/>' +
@@ -203,6 +227,13 @@
       '<circle cx="24" cy="84" r="3.2" fill="#FFFFFF" stroke="#2F3B4A" stroke-width="2.4"/>' +
       '<path d="M44 30 H74 M44 44 H74 M44 58 H74 M44 72 H64" stroke="#9DB4D0" stroke-width="3.4" stroke-linecap="round"/>',
 
+    book:
+      '<path d="M5 21 C20 15 38 17 50 27 C62 17 80 15 95 21 L93 84 C79 78 62 80 50 90 C38 80 21 78 7 84 Z" fill="#2F6FE0" ' + ST + '/>' +
+      '<path d="M11 26 C24 21 39 23 50 31 C61 23 76 21 89 26 L87 78 C75 73 61 75 50 83 C39 75 25 73 13 78 Z" fill="#FDF6E6" stroke="none"/>' +
+      '<path d="M50 31 V83" stroke="#C9B589" stroke-width="2.8" stroke-linecap="round"/>' +
+      '<path d="M17 40 H42 M17 50 H42 M17 60 H36" stroke="#9DB4D0" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M58 40 H83 M58 50 H83 M58 60 H65" stroke="#9DB4D0" stroke-width="3.4" stroke-linecap="round"/>',
+
     backpack:
       '<path d="M30 26 C30 12 70 12 70 26" fill="none" stroke="#2F3B4A" stroke-width="4" stroke-linecap="round"/>' +
       '<rect x="20" y="24" width="60" height="66" rx="18" fill="#3F7FD6" ' + ST + '/>' +
@@ -213,84 +244,105 @@
       '<path d="M24 40 C16 52 16 70 22 84" stroke="#2F3B4A" stroke-width="3" fill="none" stroke-linecap="round"/>' +
       '<path d="M76 40 C84 52 84 70 78 84" stroke="#2F3B4A" stroke-width="3" fill="none" stroke-linecap="round"/>',
 
-    /* ---------- 세트 4 · 가족·사람 ---------- */
+    /* ---------- 사람 (80px에서도 구분되게: 단발+앞치마 / 넥타이 / 안경+책 / 둘 / 풍선 / 은발+지팡이) ---------- */
     mom:
-      '<path d="M35 24 C35 8 65 8 65 24 L69 62 C58 55 42 55 31 62 Z" fill="#4A3423" ' + ST + '/>' +
-      '<circle cx="50" cy="26" r="12" fill="' + FACE + '" ' + ST + '/>' +
-      '<path d="M38 22 C40 10 60 10 62 22 C56 17 44 17 38 22 Z" fill="#4A3423"/>' +
-      eye(45.5, 26) + eye(54.5, 26) + smile(50, 31, 5) +
-      '<path d="M39 40 H61 L68 74 H32 Z" fill="#F0739B" ' + ST + '/>' +
-      '<path d="M40 44 L30 62 M60 44 L70 62" ' + ST + '/>' +
-      '<path d="M44 74 V88 M56 74 V88" ' + ST + '/>' +
-      '<path d="M40 88 H47 M53 88 H60" stroke="#2F3B4A" stroke-width="5" stroke-linecap="round"/>',
+      /* 단발머리 + 앞치마 */
+      '<path d="M33 45 C30.5 22 38 10 50 10 C62 10 69.5 22 67 45 C64 38 63.2 32 62.4 27 C56 21 44 21 37.6 27 C36.8 32 36 38 33 45 Z" fill="#5A3B22" ' + PS + '/>' +
+      '<circle cx="50" cy="29" r="13.4" fill="' + FACE + '" ' + PS + '/>' +
+      '<path d="M36.8 27 C38 14 62 14 63.2 27 C57 20 43 20 36.8 27 Z" fill="#5A3B22"/>' +
+      eye(45, 30) + eye(55, 30) + smile(50, 35, 5) +
+      '<circle cx="35.8" cy="34" r="2.2" fill="#FBBF24" stroke="#2F3B4A" stroke-width="1.4"/>' +
+      '<circle cx="64.2" cy="34" r="2.2" fill="#FBBF24" stroke="#2F3B4A" stroke-width="1.4"/>' +
+      '<path d="M37 44 H63 L73 83 H27 Z" fill="#F0739B" ' + PS + '/>' +
+      '<path d="M42 47 H58 L61 80 H39 Z" fill="#FFF8E7" ' + PS + '/>' +
+      '<path d="M42 56 H58" stroke="#E2C79A" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M45 64 H55" stroke="#E2C79A" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M37 49 L27 67 M63 49 L73 67" ' + PS + '/>' +
+      '<path d="M43 83 V91 M57 83 V91" ' + PS + '/>' +
+      '<path d="M39 92 H48 M52 92 H61" stroke="#2F3B4A" stroke-width="6" stroke-linecap="round"/>',
 
     dad:
-      '<circle cx="50" cy="26" r="12" fill="' + FACE + '" ' + ST + '/>' +
-      '<path d="M37 24 C37 10 63 10 63 24 C56 18 44 18 37 24 Z" fill="#33261C"/>' +
-      eye(45.5, 26) + eye(54.5, 26) + smile(50, 31, 5) +
-      '<path d="M40 39 H60 L64 62 H36 Z" fill="#3E7CB1" ' + ST + '/>' +
-      '<path d="M50 41 l4 6 -4 12 -4 -12 Z" fill="#E8412F"/>' +
-      '<path d="M40 44 L31 64 M60 44 L69 64" ' + ST + '/>' +
-      '<path d="M38 62 H62 L60 92 H52 L50 74 L48 92 H40 Z" fill="#33445C" ' + ST + '/>',
+      /* 짧은 머리 + 넥타이 */
+      '<circle cx="50" cy="30" r="13.8" fill="' + FACE + '" ' + PS + '/>' +
+      '<path d="M37.6 26 C38.6 12.5 61.4 12.5 62.4 26 C58 19.5 54 22 50 20.6 C46 22 42 19.5 37.6 26 Z" fill="#2B2118"/>' +
+      eye(45, 30) + eye(55, 30) +
+      '<path d="M43 36.6 Q50 33.4 57 36.6" stroke="#2F3B4A" stroke-width="3.2" fill="none" stroke-linecap="round"/>' +
+      '<path d="M47 41.2 Q50 43.4 53 41.2" stroke="#2F3B4A" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M37 44 H63 L67 77 H33 Z" fill="#3E7CB1" ' + PS + '/>' +
+      '<path d="M45 44 L50 51 L55 44" fill="#FFF8E7" ' + PS + '/>' +
+      '<path d="M50 49 L54.5 57 L50 72 L45.5 57 Z" fill="#E8412F" ' + PS + '/>' +
+      '<path d="M37 48 L28 68 M63 48 L72 68" ' + PS + '/>' +
+      '<path d="M38 77 H62 L61 92 H52 L50 84 L48 92 H39 Z" fill="#33445C" ' + PS + '/>',
 
     teacher:
-      '<circle cx="50" cy="10" r="6" fill="#2F3B4A" ' + ST + '/>' +
-      '<path d="M36 22 C36 9 64 9 64 22 L63 31 H37 Z" fill="#2F3B4A" ' + ST + '/>' +
-      '<circle cx="50" cy="26" r="12" fill="' + FACE + '" ' + ST + '/>' +
-      '<circle cx="44.5" cy="26" r="5.2" fill="none" stroke="' + EYE + '" stroke-width="2.4"/>' +
-      '<circle cx="55.5" cy="26" r="5.2" fill="none" stroke="' + EYE + '" stroke-width="2.4"/>' +
-      '<path d="M49.7 26 H50.3" stroke="' + EYE + '" stroke-width="2.4"/>' +
-      smile(50, 32, 4.5) +
-      '<path d="M40 40 H60 L64 70 H36 Z" fill="#2FA38C" ' + ST + '/>' +
-      '<path d="M40 46 L34 58 M60 46 L66 58" ' + ST + '/>' +
-      '<path d="M33 56 L50 62 L67 56 V75 H33 Z" fill="#FFF8E7" ' + ST + '/>' +
-      '<path d="M50 62 V75" stroke="#C9B589" stroke-width="2.6"/>' +
-      '<path d="M44 70 V88 M56 70 V88" ' + ST + '/>' +
-      '<path d="M40 88 H47 M53 88 H60" stroke="#2F3B4A" stroke-width="5" stroke-linecap="round"/>',
+      /* 안경 + 책을 든 선생님 (짧은 머리) */
+      '<path d="M35 25 C35 11.5 65 11.5 65 25 L64 31 H36 Z" fill="#2F3B4A" ' + PS + '/>' +
+      '<circle cx="50" cy="29" r="13.4" fill="' + FACE + '" ' + PS + '/>' +
+      '<circle cx="44" cy="29.5" r="4.7" fill="#FFFFFF" stroke="#2F3B4A" stroke-width="2.4"/>' +
+      '<circle cx="56" cy="29.5" r="4.7" fill="#FFFFFF" stroke="#2F3B4A" stroke-width="2.4"/>' +
+      '<path d="M48.7 29.5 H51.3" stroke="#2F3B4A" stroke-width="2.4"/>' +
+      '<circle cx="44" cy="29.7" r="1.7" fill="#2F3B4A"/>' +
+      '<circle cx="56" cy="29.7" r="1.7" fill="#2F3B4A"/>' +
+      smile(50, 37.8, 4.2) +
+      '<path d="M37 44 H63 L69 83 H31 Z" fill="#2FA38C" ' + PS + '/>' +
+      '<path d="M45 44 L50 52 L55 44" fill="#FFF8E7" ' + PS + '/>' +
+      '<path d="M38 47 L30 66 M62 47 L70 55" ' + PS + '/>' +
+      '<g transform="rotate(-14 66 61)">' +
+      '<path d="M55 54 q6 -3.4 11 0 q5 -3.4 11 0 v15 q-6 -3.4 -11 0 q-5 -3.4 -11 0 Z" fill="#FFF8E7" ' + PS + '/>' +
+      '<path d="M66 54 v15" stroke="#2F3B4A" stroke-width="2.2"/>' +
+      '<path d="M57.5 59 H63 M57.5 63.5 H63 M69 59 H74.5 M69 63.5 H74.5" stroke="#9DB4D0" stroke-width="2" stroke-linecap="round"/>' +
+      '</g>' +
+      '<path d="M44 83 V91 M56 83 V91" ' + PS + '/>' +
+      '<path d="M40 92 H48 M52 92 H60" stroke="#2F3B4A" stroke-width="6" stroke-linecap="round"/>',
 
     friend:
-      '<circle cx="31" cy="33" r="10.5" fill="' + FACE + '" ' + ST + '/>' +
-      '<path d="M21 32 C21 20 41 20 41 32 C36 27 26 27 21 32 Z" fill="#3B2B20"/>' +
-      eye(27.5, 33, 1.7) + eye(34.5, 33, 1.7) + smile(31, 37, 4) +
-      '<path d="M23 45 H39 L41 72 H21 Z" fill="#7BC47F" ' + ST + '/>' +
-      '<path d="M39 50 L52 56" ' + ST + '/>' +
-      '<path d="M26 72 V88 M36 72 V88" ' + ST + '/>' +
-      '<path d="M22 88 H29 M33 88 H40" stroke="#2F3B4A" stroke-width="4.6" stroke-linecap="round"/>' +
-      '<circle cx="69" cy="31" r="10.5" fill="' + FACE + '" ' + ST + '/>' +
-      '<path d="M59 30 C59 18 79 18 79 30 C74 25 64 25 59 30 Z" fill="#6B4A2A"/>' +
-      eye(65.5, 31, 1.7) + eye(72.5, 31, 1.7) + smile(69, 35, 4) +
-      '<path d="M61 43 H77 L79 70 H59 Z" fill="#F2A65A" ' + ST + '/>' +
-      '<path d="M61 48 L52 56" ' + ST + '/>' +
-      '<path d="M64 70 V86 M74 70 V86" ' + ST + '/>' +
-      '<path d="M60 86 H67 M71 86 H78" stroke="#2F3B4A" stroke-width="4.6" stroke-linecap="round"/>',
+      /* 어깨동무한 두 친구 */
+      '<circle cx="29" cy="32" r="11.6" fill="' + FACE + '" ' + PS + '/>' +
+      '<path d="M17.4 31 C17.4 17 40.6 17 40.6 31 C34 23.5 23 23.5 17.4 31 Z" fill="#3B2B20"/>' +
+      eye(25, 32, 2) + eye(33, 32, 2) + smile(29, 36.5, 4.2) +
+      '<path d="M19 44 H39 L42 75 H16 Z" fill="#38B48B" ' + PS + '/>' +
+      '<path d="M39 48 L52 57" ' + PS + '/>' +
+      '<path d="M21 75 V90 M37 75 V90" ' + PS + '/>' +
+      '<path d="M16 91 H25 M33 91 H42" stroke="#2F3B4A" stroke-width="5.6" stroke-linecap="round"/>' +
+      '<circle cx="71" cy="30" r="11.6" fill="' + FACE + '" ' + PS + '/>' +
+      '<path d="M59.4 29 C59.4 15 82.6 15 82.6 29 C76 21.5 65 21.5 59.4 29 Z" fill="#6B4A2A"/>' +
+      eye(67, 30, 2) + eye(75, 30, 2) + smile(71, 34.5, 4.2) +
+      '<path d="M61 42 H81 L84 73 H58 Z" fill="#F2A65A" ' + PS + '/>' +
+      '<path d="M61 46 L48 57" ' + PS + '/>' +
+      '<path d="M62 73 V88 M78 73 V88" ' + PS + '/>' +
+      '<path d="M57 89 H66 M74 89 H83" stroke="#2F3B4A" stroke-width="5.6" stroke-linecap="round"/>',
 
     sibling:
-      '<ellipse cx="71" cy="26" rx="10" ry="12" fill="#F0739B" ' + ST + '/>' +
-      '<path d="M71 38 q-5 12 -14 20" stroke="#8A94A6" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-      '<circle cx="44" cy="42" r="11" fill="' + FACE + '" ' + ST + '/>' +
-      '<path d="M33 41 C33 28 55 28 55 41 C50 35 38 35 33 41 Z" fill="#3B2B20"/>' +
-      eye(40.5, 42, 1.7) + eye(47.5, 42, 1.7) + smile(44, 46, 4) +
-      '<path d="M35 54 H53 L55 78 H33 Z" fill="#7FB6EF" ' + ST + '/>' +
-      '<path d="M53 58 L59 50" ' + ST + '/>' +
-      '<path d="M37 78 V90 M50 78 V90" ' + ST + '/>' +
-      '<path d="M33 90 H40 M47 90 H54" stroke="#2F3B4A" stroke-width="4.6" stroke-linecap="round"/>',
+      /* 작은 키 + 빨간 풍선 */
+      '<path d="M62 34 Q58 46 55 56" stroke="#8A94A6" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="70" cy="23" rx="11" ry="13" fill="#EF4444" ' + PS + '/>' +
+      '<path d="M70 36 l-3.4 4.6 h6.8 Z" fill="#C0281F" stroke="#2F3B4A" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="43" cy="48" r="11.6" fill="' + FACE + '" ' + PS + '/>' +
+      '<path d="M31.4 47 C31.4 33.5 54.6 33.5 54.6 47 C48 39.5 37 39.5 31.4 47 Z" fill="#3B2B20"/>' +
+      eye(39, 48, 2) + eye(47, 48, 2) + smile(43, 52.5, 4.2) +
+      '<path d="M34 60 H52 L56 82 H30 Z" fill="#7FB6EF" ' + PS + '/>' +
+      '<path d="M52 62 L55 56" ' + PS + '/>' +
+      '<path d="M35 82 V90 M51 82 V90" ' + PS + '/>' +
+      '<path d="M31 91 H39 M47 91 H55" stroke="#2F3B4A" stroke-width="5.4" stroke-linecap="round"/>',
 
     grandma:
-      '<circle cx="50" cy="11" r="6.5" fill="#D8D8D8" ' + ST + '/>' +
-      '<path d="M36 22 C36 9 64 9 64 22 L63 31 H37 Z" fill="#D8D8D8" ' + ST + '/>' +
-      '<circle cx="50" cy="26" r="12" fill="' + FACE + '" ' + ST + '/>' +
-      '<circle cx="44.5" cy="26" r="4.6" fill="none" stroke="' + EYE + '" stroke-width="2.2"/>' +
-      '<circle cx="55.5" cy="26" r="4.6" fill="none" stroke="' + EYE + '" stroke-width="2.2"/>' +
-      smile(50, 32, 4.5) +
-      '<path d="M40 39 H60 L66 78 H34 Z" fill="#A78BDB" ' + ST + '/>' +
-      '<path d="M44 48 H56 L58 78 H42 Z" fill="#FFFFFF" opacity=".72"/>' +
-      '<path d="M40 44 L30 62" ' + ST + '/>' +
-      '<path d="M60 44 L70 54" ' + ST + '/>' +
-      '<path d="M74 50 q8 6 5 14 l-3 26" stroke="#9A6437" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-      '<path d="M44 78 V90 M56 78 V90" ' + ST + '/>' +
-      '<path d="M40 90 H47 M53 90 H60" stroke="#2F3B4A" stroke-width="4.6" stroke-linecap="round"/>',
+      /* 은발 뽀글머리 + 땋은머리 + 안경 + 지팡이 */
+      '<circle cx="50" cy="9" r="7" fill="#EDF1F6" ' + PS + '/>' +
+      '<path d="M35 24 C35 10.5 65 10.5 65 24 L64 31 H36 Z" fill="#EDF1F6" ' + PS + '/>' +
+      '<circle cx="50" cy="29" r="13.4" fill="' + FACE + '" ' + PS + '/>' +
+      specs(43.8, 56.2, 29.5, 5.4) +
+      smile(50, 36.5, 4.2) +
+      '<path d="M38 34.5 l-2.4 2 M62 34.5 l2.4 2" stroke="#C08B5C" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M37 44 H63 L69 84 H31 Z" fill="#A78BDB" ' + PS + '/>' +
+      '<path d="M44 49 H56 L58 82 H42 Z" fill="#FFFFFF" opacity=".78"/>' +
+      '<path d="M37 48 L28 66" ' + PS + '/>' +
+      '<path d="M63 48 L71 62" ' + PS + '/>' +
+      '<path d="M77 48 Q83 58 80.5 66 L75.5 94" stroke="#9A6437" stroke-width="4.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M72 94 H79" stroke="#9A6437" stroke-width="5.4" stroke-linecap="round"/>' +
+      '<path d="M43 84 V91 M57 84 V91" ' + PS + '/>' +
+      '<path d="M39 92 H48 M52 92 H61" stroke="#2F3B4A" stroke-width="5.6" stroke-linecap="round"/>',
 
-    /* ---------- 세트 5 · 동물·자연 ---------- */
+    /* ---------- 동물·자연 ---------- */
     puppy:
       '<path d="M76 52 q10 -8 8 -20" stroke="#B9803F" stroke-width="7" fill="none" stroke-linecap="round"/>' +
       '<ellipse cx="54" cy="62" rx="25" ry="16" fill="#E3A76A" ' + ST + '/>' +
@@ -348,7 +400,7 @@
   };
 
   /* =====================================================================
-     2. 낱말 사전 (영어 / 러시아어 / 키릴 발음)
+     2. 낱말 사전 (영어 / 러시아어 / 키릴 발음) — 32낱말
      ===================================================================== */
   var W = {
     '학교': { en: 'school', ru: 'школа', cyr: 'хак-кё', pic: 'school' },
@@ -359,6 +411,7 @@
     '강당': { en: 'auditorium', ru: 'зал', cyr: 'кан-дан', pic: 'hall' },
 
     '우유': { en: 'milk', ru: 'молоко', cyr: 'у-ю', pic: 'milk' },
+    '물': { en: 'water', ru: 'вода', cyr: 'муль', pic: 'water' },
     '숟가락': { en: 'spoon', ru: 'ложка', cyr: 'сут-ка-рак', pic: 'spoon' },
     '젓가락': { en: 'chopsticks', ru: 'палочки', cyr: 'чот-ка-рак', pic: 'chopsticks' },
     '식판': { en: 'lunch tray', ru: 'поднос', cyr: 'щик-пхан', pic: 'tray' },
@@ -370,6 +423,7 @@
     '색연필': { en: 'color pencils', ru: 'цветные карандаши', cyr: 'сэк-ён-пиль', pic: 'colorpencils' },
     '가위': { en: 'scissors', ru: 'ножницы', cyr: 'ка-ви', pic: 'scissors' },
     '공책': { en: 'notebook', ru: 'тетрадь', cyr: 'кон-чхэк', pic: 'notebook' },
+    '책': { en: 'book', ru: 'книга', cyr: 'чхэк', pic: 'book' },
     '가방': { en: 'backpack', ru: 'рюкзак', cyr: 'ка-бан', pic: 'backpack' },
 
     '엄마': { en: 'mom', ru: 'мама', cyr: 'ом-ма', pic: 'mom' },
@@ -387,12 +441,16 @@
     '나무': { en: 'tree', ru: 'дерево', cyr: 'на-му', pic: 'tree' }
   };
 
+  /* 8세트 × 4쌍 = 32낱말 (기존 30낱말 + 책·물) */
   var SETS = [
-    { id: 'school', em: '🏫', ko: '우리 학교', ru: 'Наша школа', words: ['학교', '교실', '복도', '화장실', '급식실', '강당'] },
-    { id: 'food', em: '🍚', ko: '급식·음식', ru: 'Еда', words: ['우유', '숟가락', '젓가락', '식판', '사과', '빵'] },
-    { id: 'supply', em: '✏️', ko: '학용품', ru: 'Школьные вещи', words: ['연필', '지우개', '색연필', '가위', '공책', '가방'] },
-    { id: 'family', em: '👨‍👩‍👧', ko: '가족·사람', ru: 'Семья', words: ['엄마', '아빠', '선생님', '친구', '동생', '할머니'] },
-    { id: 'nature', em: '🐶', ko: '동물·자연', ru: 'Животные и природа', words: ['강아지', '고양이', '토끼', '해', '구름', '나무'] }
+    { id: 'school', em: '🏫', ko: '우리 학교', ru: 'Наша школа', words: ['학교', '교실', '복도', '화장실'] },
+    { id: 'meal', em: '🍚', ko: '급식실', ru: 'Столовая', words: ['급식실', '식판', '우유', '물'] },
+    { id: 'snack', em: '🥄', ko: '수저·간식', ru: 'Еда', words: ['숟가락', '젓가락', '사과', '빵'] },
+    { id: 'supply1', em: '✏️', ko: '학용품 1', ru: 'Школьные вещи', words: ['연필', '지우개', '색연필', '책'] },
+    { id: 'supply2', em: '🎒', ko: '학용품 2', ru: 'В сумке', words: ['가위', '공책', '가방', '강당'] },
+    { id: 'family', em: '👨‍👩‍👧', ko: '가족', ru: 'Семья', words: ['엄마', '아빠', '동생', '할머니'] },
+    { id: 'people', em: '🧑‍🏫', ko: '사람·동물', ru: 'Люди и звери', words: ['선생님', '친구', '강아지', '고양이'] },
+    { id: 'nature', em: '🌳', ko: '동물·자연', ru: 'Природа', words: ['토끼', '해', '구름', '나무'] }
   ];
 
   /* =====================================================================
@@ -401,12 +459,11 @@
   var CSS = '' +
     '.wm-root{--bg:#FFFFFF;--panel:#EFF5FE;--card:#FFFFFF;--line:#CBD9EA;--word:#E6F1FF;--wordb:#8CBEF0;' +
     '--text:#152B4B;--muted:#64748B;--accent:#2563EB;--accent2:#1D4ED8;--okbg:#ECFDF3;--badbg:#FEF2F2;' +
+    '--picbg:#FFFFFF;--picline:#BBD2EA;' +
     'position:relative;max-width:640px;margin:0 auto;color:var(--text);' +
-    '--pic:60px;--slot:50px;--rh:52px;--rgap:6px;' +
     "font-family:'Jua','Noto Sans KR',system-ui,-apple-system,sans-serif;}" +
-    '.dark .wm-root{--bg:#0F172A;--panel:#172033;--card:#1E293B;--line:#3A4B66;--word:#1C3355;--wordb:#3B82F6;' +
-    '--text:#E6EDF7;--muted:#94A3B8;--okbg:#06281A;--badbg:#3A1015;}' +
-    '@media (max-width:389px){.wm-root{--pic:53px;--slot:46px;--rh:48px;--rgap:5px;}}' +
+    '.dark .wm-root{--card:#1E293B;--line:#46566F;--word:#1C3355;--wordb:#60A5FA;--text:#E6EDF7;--muted:#A3B2C7;' +
+    '--okbg:#06281A;--badbg:#3A1015;--picbg:#FFFFFF;--picline:#D3DEEA;}' +
     '.wm-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}' +
     ':where(.wm-root) button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;' +
     '-webkit-appearance:none;appearance:none;}' +
@@ -418,58 +475,54 @@
     '.wm-tag{font-size:11px;font-weight:800;padding:7px 9px;border-radius:999px;background:var(--card);' +
     'border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;min-height:32px;}' +
     '.wm-tag.on{background:var(--accent);border-color:var(--accent);color:#fff;}' +
-    '.wm-sets{display:flex;flex-wrap:wrap;gap:6px;padding:1px 1px 6px;margin-bottom:2px;}' +
-    '.wm-set{flex:0 0 auto;font-size:11.5px;font-weight:800;padding:7px 10px;border-radius:999px;' +
-    'background:var(--card);border:1.5px solid var(--line);color:var(--muted);min-height:32px;}' +
+    '.wm-sets{display:flex;flex-wrap:wrap;gap:5px;padding:1px 1px 6px;margin-bottom:2px;}' +
+    '.wm-set{flex:0 0 auto;font-size:11px;font-weight:800;padding:6px 9px;border-radius:999px;' +
+    'background:var(--card);border:1.5px solid var(--line);color:var(--muted);min-height:30px;line-height:1;}' +
     '.wm-set.on{background:var(--accent);border-color:var(--accent);color:#fff;}' +
-    '.wm-legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 6px;' +
-    "font-family:'Noto Sans KR',sans-serif;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.2px;}" +
-    '.wm-legend b{color:var(--wordb);font-size:11px;line-height:1;}' +
+    '.wm-legend{display:flex;align-items:center;justify-content:center;gap:5px;margin:0 0 7px;' +
+    "font-family:'Noto Sans KR',sans-serif;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:-.2px;}" +
+    '.wm-legend b{color:var(--wordb);font-size:12px;line-height:1;}' +
     '.wm-legend span{white-space:nowrap;}' +
-    '.wm-rows{display:flex;flex-direction:column;gap:var(--rgap);}' +
-    '.wm-row{display:grid;grid-template-columns:var(--pic) minmax(0,1fr);gap:9px;align-items:center;}' +
-    '.wm-left{display:flex;align-items:center;justify-content:center;min-width:0;}' +
-    '.wm-left .wm-card{width:100%;height:var(--rh);aspect-ratio:auto;border-radius:12px;' +
-    'box-shadow:0 1px 3px rgba(21,43,75,.08);}' +
-    '.wm-left .wm-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.32);' +
-    'transform:translateY(-1px);}' +
-    '.wm-hole{width:100%;height:var(--rh);border-radius:12px;border:2px dashed var(--line);opacity:.5;}' +
-    '.wm-pair{display:flex;align-items:center;gap:8px;min-width:0;' +
-    'height:calc(var(--rh) + 6px);padding:3px 8px 3px 5px;border-radius:14px;' +
-    'background:var(--card);border:1.5px solid var(--line);' +
-    'box-shadow:0 1px 3px rgba(21,43,75,.07);transition:background .15s,border-color .15s;}' +
-    '.wm-row.ok .wm-pair{border-color:#86EFAC;background:var(--okbg);}' +
-    '.wm-row.bad .wm-pair{border-color:#FCA5A5;background:var(--badbg);}' +
-    '.wm-word{flex:1 1 auto;min-width:0;height:var(--rh);border-radius:10px;background:var(--word);' +
-    'border:2px solid var(--wordb);color:var(--text);display:flex;flex-direction:column;' +
-    'align-items:center;justify-content:center;padding:2px 5px;line-height:1.1;gap:1px;}' +
-    '.wm-word:active{transform:scale(.98);}' +
-    '.wm-word .k{font-size:21px;letter-spacing:-.5px;white-space:nowrap;}' +
-    ".wm-word .hint{font-family:'Noto Sans KR',sans-serif;font-size:9px;font-weight:700;line-height:1.2;" +
-    'color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-    '@media (max-width:389px){.wm-word .k{font-size:18px;}.wm-word .hint{font-size:8.5px;}}' +
-    '.wm-slot{position:relative;flex:0 0 auto;width:var(--slot);height:var(--slot);border-radius:11px;' +
-    'border:2.5px dashed var(--line);background:var(--card);display:grid;place-items:center;' +
-    'overflow:hidden;touch-action:none;transition:border-color .15s,background .15s;}' +
-    ".wm-slot .ph{font-family:'Noto Sans KR',sans-serif;font-size:8.5px;font-weight:800;color:var(--line);}" +
+    /* ---- 3줄 × 4열 판 ---- */
+    '.wm-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 5px;align-items:start;}' +
+    '.wm-col{display:flex;flex-direction:column;gap:5px;padding:3px;border-radius:15px;' +
+    'background:var(--card);border:2px solid var(--line);box-shadow:0 1px 3px rgba(21,43,75,.07);min-width:0;}' +
+    '.wm-col.ok{border-color:#22C55E;background:var(--okbg);}' +
+    '.wm-col.bad{border-color:#EF4444;background:var(--badbg);}' +
+    '.wm-word{width:100%;min-height:46px;border-radius:10px;background:var(--word);border:2px solid var(--wordb);' +
+    'color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;' +
+    'padding:3px 1px;line-height:1.05;gap:0;overflow:hidden;}' +
+    '.wm-word:active{transform:scale(.97);}' +
+    '.wm-word .k{font-size:clamp(14px,4.5vw,18px);letter-spacing:-.6px;white-space:nowrap;font-weight:400;}' +
+    ".wm-word .hint{font-family:'Noto Sans KR',sans-serif;font-size:8px;font-weight:700;line-height:1.2;" +
+    'color:var(--muted);max-width:100%;overflow:hidden;margin-top:1px;display:-webkit-box;' +
+    '-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;}' +
+    /* 놓을 곳 : 다크모드에서도 흰 바탕 */
+    '.wm-slot{position:relative;width:100%;aspect-ratio:1/1;border-radius:12px;border:2.5px dashed var(--picline);' +
+    'background:var(--picbg);display:grid;place-items:center;overflow:hidden;touch-action:none;' +
+    'transition:border-color .15s,background .15s;}' +
+    ".wm-slot .ph{font-family:'Noto Sans KR',sans-serif;font-size:9px;font-weight:800;color:#B9C7D8;}" +
     '.wm-slot.hover{border-color:var(--accent);background:#DBEAFE;}' +
-    '.dark .wm-slot.hover{background:#12294A;}' +
     '.wm-slot.filled{border-style:solid;border-color:var(--wordb);}' +
-    '.wm-slot.ok{border-style:solid;border-color:#22C55E;background:var(--okbg);}' +
-    '.wm-slot.bad{border-style:solid;border-color:#EF4444;background:var(--badbg);animation:wmShake .4s;}' +
-    ".wm-slot .mark{position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;" +
-    'background:#fff;border:2px solid;display:grid;place-items:center;font-size:11px;line-height:1;z-index:3;' +
+    '.wm-slot.ok{border-style:solid;border-color:#22C55E;background:#F0FDF4;}' +
+    '.wm-slot.bad{border-style:solid;border-color:#EF4444;background:#FEF2F2;animation:wmShake .4s;}' +
+    ".wm-slot .mark{position:absolute;right:1px;bottom:1px;width:21px;height:21px;border-radius:50%;" +
+    'background:#fff;border:2px solid;display:grid;place-items:center;font-size:12px;line-height:1;z-index:3;' +
     "font-family:'Noto Sans KR',sans-serif;}" +
     '.wm-slot.ok .mark{color:#16A34A;border-color:#22C55E;}.wm-slot.bad .mark{color:#DC2626;border-color:#EF4444;}' +
-    '.wm-card{width:100%;aspect-ratio:1/1;border-radius:12px;background:var(--card);' +
-    'border:2px solid var(--line);display:grid;place-items:center;padding:2px;touch-action:none;' +
-    'user-select:none;-webkit-user-select:none;transition:transform .12s,box-shadow .12s,border-color .12s;}' +
+    /* 그림 카드 : 다크모드에서도 흰 바탕 + 진한 테두리 */
+    '.wm-card{width:100%;aspect-ratio:1/1;border-radius:14px;background:var(--picbg);border:2px solid var(--picline);' +
+    'display:grid;place-items:center;padding:0;overflow:hidden;touch-action:none;' +
+    'user-select:none;-webkit-user-select:none;box-shadow:0 2px 5px rgba(21,43,75,.10);' +
+    'transition:transform .12s,box-shadow .12s,border-color .12s;}' +
     '.wm-card svg{width:100%;height:100%;display:block;pointer-events:none;}' +
+    '.wm-card:active{transform:scale(.97);}' +
     '.wm-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.35);transform:translateY(-2px);}' +
     '.wm-card.from-slot{width:100%;height:100%;aspect-ratio:auto;border:0;background:transparent;' +
     'padding:0;border-radius:9px;box-shadow:none;}' +
+    '.wm-hole{width:100%;aspect-ratio:1/1;border-radius:14px;border:2px dashed var(--picline);opacity:.45;}' +
     '.wm-card.ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.96;' +
-    'transform:scale(1.1) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.28);}' +
+    'transform:scale(1.08) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.28);}' +
     '.wm-bar{display:flex;align-items:center;gap:8px;margin-top:10px;}' +
     ".wm-score{font-family:'Noto Sans KR',sans-serif;font-size:10.5px;font-weight:800;" +
     'color:var(--muted);white-space:nowrap;line-height:1.15;text-align:center;flex:0 0 auto;min-width:56px;}' +
@@ -499,7 +552,8 @@
     '@keyframes wmShake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}';
 
   function injectCSS() {
-    if (document.getElementById('wm-style-v1')) return;
+    var old = document.getElementById('wm-style-v1');
+    if (old) old.parentNode.removeChild(old);
     var s = document.createElement('style');
     s.id = 'wm-style-v1';
     s.textContent = CSS;
@@ -529,6 +583,7 @@
     if (koVoice) u.voice = koVoice;
     try { window.speechSynthesis.speak(u); } catch (e) { }
   }
+
   /* =====================================================================
      5. 효과음 (아주 작게)
      ===================================================================== */
@@ -554,12 +609,15 @@
      ===================================================================== */
   var SESS = {};
 
+  function blank() { return [null, null, null, null]; }
+  function resets() { return [null, null, null, null]; }
+
   function newState(opts) {
     return {
       set: 0,
-      slots: [null, null, null, null, null, null],
+      slots: blank(),
       sel: null,
-      res: [null, null, null, null, null, null],
+      res: resets(),
       done: {},
       order: null,
       hint: opts.hintDefault === true,
@@ -570,7 +628,7 @@
   function loadState(key, opts) {
     var st = newState(opts);
     try {
-      var raw = localStorage.getItem('wm_v1_' + key);
+      var raw = localStorage.getItem('wm_v2_' + key);
       if (raw) {
         var s = JSON.parse(raw);
         if (typeof s.set === 'number' && s.set >= 0 && s.set < SETS.length) st.set = s.set;
@@ -582,7 +640,7 @@
   }
   function saveState(key, st) {
     try {
-      localStorage.setItem('wm_v1_' + key, JSON.stringify({ set: st.set, done: st.done, hint: st.hint }));
+      localStorage.setItem('wm_v2_' + key, JSON.stringify({ set: st.set, done: st.done, hint: st.hint }));
     } catch (e) { }
   }
 
@@ -609,7 +667,7 @@
 
     if (el._wm) { el._wm.paint(); return; }
 
-    var off = { suppress: false, drag: null, timer: null };
+    var off = { suppress: false, drag: null };
 
     function inst() { return SETS[st.set]; }
     function words() { return inst().words; }
@@ -620,11 +678,11 @@
       return '';
     }
     function allOk() {
-      for (var i = 0; i < 6; i++) { if (st.res[i] !== 'ok') return false; }
+      for (var i = 0; i < N; i++) { if (st.res[i] !== 'ok') return false; }
       return true;
     }
     function filled() {
-      for (var i = 0; i < 6; i++) { if (st.slots[i] === null) return false; }
+      for (var i = 0; i < N; i++) { if (st.slots[i] === null) return false; }
       return true;
     }
     function cardSVG(id) {
@@ -637,7 +695,7 @@
     function paint() {
       var S = inst(), h = '';
       var score = 0;
-      for (var k = 0; k < 6; k++) if (st.res[k] === 'ok') score++;
+      for (var k = 0; k < N; k++) if (st.res[k] === 'ok') score++;
 
       h += '<div class="wm-head">' +
         '<div class="wm-title">🧩 낱말과 그림을 짝지어요' +
@@ -658,40 +716,36 @@
       });
       h += '</div>';
 
-      /* 좌 → 우 3열: [그림] [놓을 곳] [낱말] — 가운데+오른쪽은 한 쌍으로 묶는다 */
-      h += '<div class="wm-legend"><span>그림</span><b>→</b><span>놓을 곳</span><b>→</b><span>낱말</span></div>';
-      h += '<div class="wm-rows">';
+      h += '<div class="wm-legend"><span>낱말 아래 빈칸에</span><b>↓</b><span>그림 4장을 넣어요</span></div>';
+
+      /* 1·2줄: 낱말 + 놓을 곳(열마다 한 카드) / 3줄: 섞인 그림 카드 */
+      h += '<div class="wm-board">';
       S.words.forEach(function (ko, i) {
         var w = W[ko] || {};
         var c = st.slots[i], r = st.res[i], ht = st.hint ? hintText(w) : '';
-        var cid = st.order[i];
-        var used = st.slots.indexOf(cid) !== -1;
-        h += '<div class="wm-row' + (r ? ' ' + r : '') + '">' +
-          '<div class="wm-left">' +
-          (used ? '<div class="wm-hole" aria-hidden="true"></div>'
-            : '<div class="wm-card' + (st.sel === cid ? ' sel' : '') + '" data-card="' + cid +
-            '" role="button" tabindex="0" aria-label="그림 카드">' + cardSVG(cid) + '</div>') +
-          '</div>' +
-          '<div class="wm-pair">' +
-          '<div class="wm-slot' + (c !== null ? ' filled' : '') + (r ? ' ' + r : '') +
-          '" data-act="slot" data-i="' + i + '" role="button" tabindex="0" ' +
-          'aria-label="' + ko + ' 그림 칸">' +
-          (c !== null ? '<div class="wm-card from-slot" data-card="' + c + '">' + cardSVG(c) + '</div>'
-            : '<span class="ph">picture</span>') +
-          (r === 'ok' ? '<span class="mark">✓</span>' : r === 'bad' ? '<span class="mark">✗</span>' : '') +
-          '</div>' +
-          '<button type="button" class="wm-word" data-act="say" data-ko="' + ko + '" ' +
-          'aria-label="' + ko + ' 듣기">' +
+        h += '<div class="wm-col' + (r ? ' ' + r : '') + '">' +
+          '<button type="button" class="wm-word" data-act="say" data-ko="' + ko + '" aria-label="' + ko + ' 듣기">' +
           '<span class="k">' + ko + '</span>' +
           (ht ? '<span class="hint">' + ht + '</span>' : '') +
           '</button>' +
+          '<div class="wm-slot' + (c !== null ? ' filled' : '') + (r ? ' ' + r : '') +
+          '" data-act="slot" data-i="' + i + '" role="button" tabindex="0" aria-label="' + ko + ' 그림 칸">' +
+          (c !== null ? '<div class="wm-card from-slot" data-card="' + c + '">' + cardSVG(c) + '</div>'
+            : '<span class="ph">그림</span>') +
+          (r === 'ok' ? '<span class="mark">✓</span>' : r === 'bad' ? '<span class="mark">✗</span>' : '') +
           '</div>' +
           '</div>';
+      });
+      st.order.forEach(function (cid) {
+        var used = st.slots.indexOf(cid) !== -1;
+        h += used ? '<div class="wm-hole" aria-hidden="true"></div>'
+          : '<div class="wm-card' + (st.sel === cid ? ' sel' : '') + '" data-card="' + cid +
+          '" role="button" tabindex="0" aria-label="그림 카드">' + cardSVG(cid) + '</div>';
       });
       h += '</div>';
 
       h += '<div class="wm-bar">' +
-        '<div class="wm-score">맞힌 그림<b>' + score + '/6</b></div>' +
+        '<div class="wm-score">맞힌 그림<b>' + score + '/' + N + '</b></div>' +
         (st.auto ? '' : '<button type="button" class="wm-btn ghost" data-act="retry">↺ 다시</button>') +
         (st.auto ? '<button type="button" class="wm-btn ghost" data-act="retry">↺ 다시 풀기</button>'
           : '<button type="button" class="wm-btn primary" data-act="check">정답 확인</button>') +
@@ -706,8 +760,8 @@
           '</button></div>';
       }
 
-      h += '<div class="wm-foot">낱말을 누르면 발음을 들려줘요. 왼쪽 그림을 가운데 칸으로 끌어다 넣거나, 그림을 누른 뒤 칸을 누르세요.<br>' +
-        (opts.foot2 || '') + '</div>';
+      h += '<div class="wm-foot">낱말을 누르면 발음을 들려줘요. 맨 아래 그림을 낱말 밑 빈칸으로 끌어다 넣거나, ' +
+        '그림을 누른 뒤 빈칸을 누르세요.<br>' + (opts.foot2 || '') + '</div>';
 
       el.className = 'wm-root';
       el.innerHTML = h;
@@ -753,13 +807,13 @@
     function finishSet() {
       var s = SETS[st.set];
       if (!st.done[s.id]) { st.done[s.id] = true; saveState(key, st); }
-      st.msg = { good: true, text: '<span>🎉 <b>6/6</b> 모두 맞혔어요! 잘했어요!</span><span>' + s.em + '</span>' };
+      st.msg = { good: true, text: '<span>🎉 <b>' + N + '/' + N + '</b> 모두 맞혔어요! 잘했어요!</span><span>' + s.em + '</span>' };
       paint();
       confetti();
     }
     function check() {
       if (!filled()) {
-        st.msg = { good: false, text: '빈칸이 남아 있어요. 그림 6장을 모두 넣어 주세요.' };
+        st.msg = { good: false, text: '빈칸이 남아 있어요. 그림 ' + N + '장을 모두 넣어 주세요.' };
         paint();
         var rows = el.querySelectorAll('.wm-slot:not(.filled)');
         for (var i = 0; i < rows.length; i++) {
@@ -769,41 +823,41 @@
         return;
       }
       var score = 0;
-      for (var i = 0; i < 6; i++) {
+      for (var i = 0; i < N; i++) {
         st.res[i] = st.slots[i] === i ? 'ok' : 'bad';
         if (st.res[i] === 'ok') score++;
       }
       st.msg = {
-        good: score === 6,
-        text: score === 6 ? '<span>🎉 <b>6/6</b> 모두 맞혔어요!</span><span>' + inst().em + '</span>'
-          : '<span><b>' + score + '/6</b> 맞혔어요. 틀린 그림은 다시 넣어 보세요.</span>'
+        good: score === N,
+        text: score === N ? '<span>🎉 <b>' + N + '/' + N + '</b> 모두 맞혔어요!</span><span>' + inst().em + '</span>'
+          : '<span><b>' + score + '/' + N + '</b> 맞혔어요. 틀린 그림은 다시 넣어 보세요.</span>'
       };
       paint();
-      beep(score === 6);
-      if (score === 6) { finishSet(); return; }
+      beep(score === N);
+      if (score === N) { finishSet(); return; }
       setTimeout(function () {
-        for (var j = 0; j < 6; j++) {
+        for (var j = 0; j < N; j++) {
           if (st.res[j] === 'bad') { st.slots[j] = null; st.res[j] = null; }
         }
         paint();
       }, 950);
     }
     function retry() {
-      st.slots = [null, null, null, null, null, null];
-      st.res = [null, null, null, null, null, null];
+      st.slots = blank();
+      st.res = resets();
       st.sel = null;
       st.msg = null;
-      st.order = shuffled(6);
+      st.order = shuffled(N);
       paint();
     }
     function goSet(i) {
       if (i === st.set) return;
       st.set = i;
-      st.slots = [null, null, null, null, null, null];
-      st.res = [null, null, null, null, null, null];
+      st.slots = blank();
+      st.res = resets();
       st.sel = null;
       st.msg = null;
-      st.order = shuffled(6);
+      st.order = shuffled(N);
       saveState(key, st);
       paint();
     }
@@ -842,7 +896,7 @@
         if (act === 'hint') { st.hint = !st.hint; saveState(key, st); paint(); return; }
         if (act === 'auto') {
           st.auto = !st.auto;
-          st.res = [null, null, null, null, null, null];
+          st.res = resets();
           st.msg = null;
           paint();
           return;
@@ -893,8 +947,8 @@
       g.className = 'wm-card ghost';
       g.style.left = r.left + 'px';
       g.style.top = r.top + 'px';
-      g.style.width = Math.max(r.width, 62) + 'px';
-      g.style.height = Math.max(r.height, 62) + 'px';
+      g.style.width = Math.max(r.width, 70) + 'px';
+      g.style.height = Math.max(r.height, 70) + 'px';
       g.style.margin = '0';
       document.body.appendChild(g);
       d.ghost = g;
@@ -961,7 +1015,7 @@
     el.addEventListener('keydown', onKey);
 
     el._wm = { paint: paint };
-    if (!st.order || st.order.length !== 6) st.order = shuffled(6);
+    if (!st.order || st.order.length !== N) st.order = shuffled(N);
     pickVoice();
     try {
       if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
