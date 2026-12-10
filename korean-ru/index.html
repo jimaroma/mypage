@@ -8,7 +8,7 @@
 <title>러시아 한국어교실 · 러시아어 친구를 위한 한국어 대화</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
     <link rel="canonical" href="https://jimaroma.github.io/mypage/korean-ru/">
-<meta name="description" content="러시아어권 초등학생을 위한 한국어 대화 학습 웹앱(함박초·문남초 등). 한국어 · 키릴 발음 · 러시아어 번역, 듣기·역할극·퀴즈·자모 도감·낱말·문장 만들기(누가·무엇을·어떻게).">
+<meta name="description" content="러시아어권 초등학생을 위한 한국어 대화 학습 웹앱(함박초·문남초 등). 한국어 · 키릴 발음 · 러시아어 번역, 듣기·역할극·자모 도감·낱말 카드·문장 만들기(누가·무엇을·어떻게).">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -215,7 +215,7 @@
     font-size:16px; font-weight:900; box-shadow:0 4px 0 #14532D;
   }
 
-  /* ===== 퀴즈 ===== */
+  /* ===== 퀴즈(낱말 맞추기 · 역할극 선택지) ===== */
   .qhead{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
   .qcount{ font-size:12px; font-weight:900; color:#64748B; }
   .starpill{
@@ -495,7 +495,7 @@
     box-shadow:0 -4px 18px rgba(30,58,138,.09);
     padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));
   }
-  .tabs{ max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(6,1fr); gap:3px; }
+  .tabs{ max-width:520px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); gap:3px; }
   .tab{
     background:transparent; border-radius:14px; padding:6px 2px 5px;
     display:flex; flex-direction:column; align-items:center; gap:1px; color:#475569;
@@ -930,24 +930,22 @@ const screen = document.getElementById('screen');
 const themeBar = document.getElementById('themeBar');
 const tabsEl = document.getElementById('tabs');
 
-const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo', best:0 };
+const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo' };
 
 (function loadPrefs(){
   try{
     const s = JSON.parse(localStorage.getItem('hambak_korean_ru_v1') || '{}');
     if(s.rom) state.rom = true;
     if(s.rate === 1) state.rate = 1;
-    if(typeof s.best === 'number') state.best = s.best;
   }catch(e){}
 })();
 function savePrefs(){
-  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate, best:state.best })); }catch(e){}
+  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate })); }catch(e){}
 }
 
 const TABS = [
   { id:'talk',  emoji:'💬', ko:'대화',  ru:'Диалог' },
   { id:'role',  emoji:'🎤', ko:'역할극', ru:'Роли' },
-  { id:'quiz',  emoji:'🎯', ko:'퀴즈',  ru:'Игра' },
   { id:'jamo',  emoji:'🔤', ko:'자모',  ru:'Буквы' },
   { id:'words', emoji:'🃏', ko:'낱말',  ru:'Слова' },
   { id:'sent',  emoji:'🧩', ko:'문장', ru:'Фразы' }
@@ -1043,7 +1041,6 @@ function setTab(id){
   try{ if(window.SB) SB.stop(); }catch(e){}
   state.tab = id;
   state.set = 0;
-  if(id === 'quiz'){ quiz = null; }
   render();
   if(id === 'dic' && state.dicSub !== 'word'){
     if(cardMode === 'curtain') speakCurKo();
@@ -1080,7 +1077,6 @@ function render(){
   updateBars();
   if(state.tab === 'talk') renderTalk();
   else if(state.tab === 'role') renderRole();
-  else if(state.tab === 'quiz') renderQuiz();
   else if(state.tab === 'jamo') renderJamoTab();
   else if(state.tab === 'sent') renderSentTab();
   else renderWordsTab();
@@ -1272,181 +1268,6 @@ function renderRole(){
     ? '<button class="nextbtn" onclick="roleNext()">' + (state.set === curTheme().sets.length - 1 ? '🔄 처음부터 다시 · Сначала' : '다음 대화 ▶ · Далее') + '</button>'
     : '<div class="pager"><button class="nav" onclick="moveSet(-1)"' + (state.set === 0 ? ' disabled' : '') + '><span>◀ 이전</span><span class="nr">Назад</span></button><button class="nav" onclick="moveSet(1)"' + (state.set === curTheme().sets.length - 1 ? ' disabled' : '') + '><span>다음 ▶</span><span class="nr">Далее</span></button></div>') +
   '<div class="dots" style="margin-top:13px">' + curTheme().sets.map((_, i) => '<span class="dot ' + (i === state.set ? 'on' : (i < state.set ? 'done' : '')) + '"></span>').join('') + '</div>';
-}
-
-/* ===== 🎯 퀴즈 ===== */
-let quiz = null;
-const STOP = new Set(['이거','저거','그거','같이','정말','진짜','우리','나는','너는','내가','너도','나도','좀','더','안','못','네','응','앗','와','다들','오늘','내일','무슨','어떻게','여기','거기','너','넌','나','내','그리고','잘','천','한번','다시','조금','아주','정말로']);
-function keyWord(ko){
-  const raw = ko.split(' ');
-  let best = null;
-  raw.forEach((t, i) => {
-    const clean = t.replace(/[^가-힣]/g, '');
-    if(clean.length >= 2 && !STOP.has(clean)){
-      if(!best || clean.length > best.clean.length) best = { clean:clean, idx:i };
-    }
-  });
-  return best;
-}
-function allLines(){
-  const out = [];
-  DATA.forEach((t, ti) => t.sets.forEach((s, si) => {
-    out.push({ line:s.other, ti:ti, si:si });
-    out.push({ line:s.me, ti:ti, si:si });
-  }));
-  return out;
-}
-function wordPool(){
-  const set = {};
-  allLines().forEach(o => { const k = keyWord(o.line.ko); if(k) set[k.clean] = 1; });
-  return Object.keys(set);
-}
-function startQuiz(){
-  const pool = allLines();
-  shuffle(pool);
-  const words = wordPool();
-  const list = [];
-  let wantBlank = true;
-  for(let n = 0; n < 10 && n < pool.length; n++){
-    const pick = pool[n];
-    let q = null;
-    if(wantBlank){
-      const kw = keyWord(pick.line.ko);
-      if(kw && pick.line.ko.split(' ').length >= 3){
-        const rawTok = pick.line.ko.split(' ')[kw.idx];
-        const tail = (rawTok.match(/[^가-힣]+$/) || [''])[0].replace(/[^!?！？.]/g, '');
-        const sent = pick.line.ko.split(' ');
-        sent[kw.idx] = '＿＿＿' + tail;
-        const others = words.filter(w => w !== kw.clean);
-        shuffle(others);
-        const opts = [kw.clean, others[0], others[1], others[2]];
-        shuffle(opts);
-        q = { type:'blank', line:pick.line, text:sent.join(' '), options:opts, answer:kw.clean };
-      }
-    }
-    if(!q){
-      const others = allLines().filter(o => o.line.ru !== pick.line.ru);
-      shuffle(others);
-      const extra = [];
-      const seen = {}; seen[pick.line.ru] = 1;
-      for(const o of others){
-        if(!seen[o.line.ru]){ seen[o.line.ru] = 1; extra.push(o.line.ru); }
-        if(extra.length === 3) break;
-      }
-      const opts = [pick.line.ru].concat(extra);
-      shuffle(opts);
-      q = { type:'listen', line:pick.line, options:opts, answer:pick.line.ru };
-    }
-    list.push(q);
-    wantBlank = !wantBlank;
-  }
-  quiz = { list:list, i:0, stars:0, combo:0, answered:false, picked:-1, done:false };
-  render();
-  setTimeout(() => speakCurrentQuestion(), 250);
-}
-function speakCurrentQuestion(){
-  if(!quiz || quiz.done) return;
-  const q = quiz.list[quiz.i];
-  if(!q) return;
-  speak(q.line.ko);
-}
-function answerQuiz(i){
-  if(!quiz || quiz.answered) return;
-  const q = quiz.list[quiz.i];
-  quiz.answered = true;
-  quiz.picked = i;
-  const ok = q.options[i] === q.answer;
-  if(ok){ quiz.stars++; quiz.combo++; spark(); }
-  else { quiz.combo = 0; }
-  render();
-  setTimeout(() => speak(q.line.ko), 300);
-}
-function nextQuiz(){
-  if(!quiz) return;
-  quiz.i++;
-  quiz.answered = false;
-  quiz.picked = -1;
-  if(quiz.i >= quiz.list.length){
-    quiz.done = true;
-    if(quiz.stars > state.best){ state.best = quiz.stars; savePrefs(); }
-    render();
-    return;
-  }
-  render();
-  setTimeout(() => speakCurrentQuestion(), 250);
-}
-function renderQuiz(){
-  if(!quiz){
-    screen.innerHTML =
-    '<div class="card">' +
-      '<div style="text-align:center;padding:8px 0 2px">' +
-        '<div style="font-size:48px;line-height:1">🎯</div>' +
-        '<h2 style="font-family:\'Jua\',sans-serif;font-size:23px;color:#0F2A4A;margin-top:8px">듣기 퀴즈 & 문장 맞추기</h2>' +
-        '<div style="font-size:12px;color:#7C3AED;font-weight:800;margin-top:3px">Игра: слушай и выбирай</div>' +
-        '<p style="font-size:12.5px;color:#475569;margin-top:11px;line-height:1.55">한국어를 듣고 뜻을 고르거나, 빈칸에 들어갈 말을 골라요. 별을 모아 보세요!<br><span style="color:#64748B">Послушай фразу и выбери значение или пропущенное слово. Собирай звёзды!</span></p>' +
-      '</div>' +
-      '<div style="display:flex;gap:8px;justify-content:center;margin:12px 0 4px;font-size:12px;font-weight:900;color:#1E3A8A">' +
-        '<span style="background:#EEF4FF;border-radius:999px;padding:6px 12px">10문제 · 10 вопросов</span>' +
-        '<span style="background:#FEF9C3;border-radius:999px;padding:6px 12px;color:#B45309">⭐ 최고 기록 · рекорд ' + state.best + ' / 10</span>' +
-      '</div>' +
-      '<button class="nextbtn" style="margin-top:14px" onclick="startQuiz()">🚀 퀴즈 시작 · Начать</button>' +
-    '</div>';
-    return;
-  }
-  if(quiz.done){
-    const st = quiz.stars;
-    const msg = st >= 10 ? '완벽해요! · Отлично!' : st >= 8 ? '아주 잘했어요! · Очень хорошо!' : st >= 5 ? '잘하고 있어요! · Молодец!' : '조금만 더 해 봐요! · Ещё немного!';
-    screen.innerHTML =
-    '<div class="card"><div class="result">' +
-      '<div class="big">' + (st >= 8 ? '🏆' : st >= 5 ? '🌟' : '💪') + '</div>' +
-      '<h2>' + msg + '</h2>' +
-      '<div class="stars">' + '⭐'.repeat(Math.max(1, Math.min(10, st))) + '</div>' +
-      '<div class="sub">' + st + ' / ' + quiz.list.length + ' 문제를 맞혔어요<br><span style="color:#64748B">' + st + ' из ' + quiz.list.length + ' правильных ответов</span></div>' +
-      '<div class="best">⭐ 최고 기록 · рекорд: ' + state.best + ' / 10</div>' +
-      '<button class="nextbtn" style="margin-top:16px" onclick="startQuiz()">🔄 다시 도전 · Ещё раз</button>' +
-      '<button class="nextbtn" style="margin-top:9px;background:linear-gradient(135deg,#2563EB,#7C3AED);box-shadow:0 4px 0 #1E3A8A" onclick="setTab(\'talk\')">💬 대화로 가기 · К диалогам</button>' +
-    '</div></div>';
-    return;
-  }
-
-  const q = quiz.list[quiz.i];
-  const qbox = (q.type === 'listen')
-    ? '<div class="qbox">' +
-        '<button class="bigplay" onclick="speakCurrentQuestion()">🔊</button>' +
-        '<div class="qsub">한국어를 듣고 뜻을 골라요 · Послушай и выбери значение</div>' +
-        '<button class="again" onclick="speakCurrentQuestion()">🔁 다시 듣기 · Ещё раз</button>' +
-      '</div>'
-    : '<div class="qbox">' +
-        '<div class="qbig">' + q.text.replace('＿＿＿', '<span class="blank">＿＿＿</span>') + '</div>' +
-        '<div class="qsub" style="margin-top:8px">빈칸에 들어갈 말을 골라요 · Что пропущено?</div>' +
-      '</div>';
-
-  const optHtml = q.options.map((o, i) => {
-    let cls = 'opt' + (q.type === 'listen' ? ' ruopt' : '');
-    if(quiz.answered){
-      if(o === q.answer) cls += ' correct';
-      else if(quiz.picked === i) cls += ' wrong';
-    }
-    return '<button class="' + cls + '"' + (quiz.answered ? ' disabled' : '') + ' onclick="answerQuiz(' + i + ')">' +
-      '<div class="ok">' + o + '</div></button>';
-  }).join('');
-
-  const ok = quiz.answered && q.options[quiz.picked] === q.answer;
-  const verdict = quiz.answered
-    ? (ok ? '<div class="verdict ok">⭕ 정답이에요! · Правильно!</div>'
-          : '<div class="verdict no">❌ 아쉬워요! 정답: ' + q.answer + '</div>')
-    : '<div class="verdict"></div>';
-
-  screen.innerHTML =
-  '<div class="card" style="--c:' + curTheme().color + '">' +
-    '<div class="qhead">' +
-      '<span class="qcount">' + (quiz.i + 1) + ' / ' + quiz.list.length + '</span>' +
-      '<span class="starpill">⭐ ' + quiz.stars + (quiz.combo > 1 ? '<span class="combo">🔥 x' + quiz.combo + '</span>' : '') + '</span>' +
-    '</div>' +
-    '<div class="bar"><i style="width:' + Math.round((quiz.i / quiz.list.length) * 100) + '%"></i></div>' +
-    qbox + optHtml + verdict +
-    (quiz.answered ? '<button class="nextbtn" onclick="nextQuiz()">' + (quiz.i === quiz.list.length - 1 ? '🏁 결과 보기 · Итог' : '다음 문제 ▶ · Далее') + '</button>' : '') +
-  '</div>';
 }
 
 /* ===== 🔤 자모 · 단어 도감 ===== */
@@ -2365,7 +2186,7 @@ function openHelp(){
       '<div class="step"><div class="n">1</div><div><div class="k">테마를 고르고, 말풍선을 누르면 한국어를 읽어 줘요.</div><div class="r">Выбери тему и нажми на облачко — услышишь корейскую фразу.</div></div></div>' +
       '<div class="step"><div class="n">2</div><div><div class="k">[대화 듣기]로 두 사람 대화를 이어서 들을 수 있어요.</div><div class="r">Кнопка «Слушать» включает весь диалог подряд.</div></div></div>' +
       '<div class="step"><div class="n">3</div><div><div class="k">역할극에서 내 대답을 골라 말해 보세요.</div><div class="r">В разделе «Роли» выбери свою реплику.</div></div></div>' +
-      '<div class="step"><div class="n">4</div><div><div class="k">퀴즈로 별을 모으고, 도감에서 글자·단어를 들어 보세요.</div><div class="r">В игре собирай звёзды, в словаре слушай буквы и слова.</div></div></div>' +
+      '<div class="step"><div class="n">4</div><div><div class="k">낱말 탭에서 카드로 외우고, 문장 탭에서 문장을 만들어 보세요.</div><div class="r">В разделе «Слова» учи слова, в разделе «Фразы» составляй предложения.</div></div></div>' +
       '<div class="step"><div class="n" style="background:#FEF3C7;color:#B45309">!</div><div><div class="k">소리는 Chrome에서 가장 잘 나와요.</div><div class="r">Лучше всего звук работает в браузере Chrome.</div></div></div>' +
     '</div>' +
     '<button class="close" onclick="this.closest(\'.modal\').remove()">확인 · Понятно</button>' +
