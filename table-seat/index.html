@@ -262,7 +262,7 @@
     .cam-note b{ color:#C7DDEF; }
     .cam-status{ flex:none; padding:0 12px 6px; font-size:11.5px; font-weight:700; color:#A9C3DA; min-height:16px; }
     .cam-status.err{ color:#FCA5A5; }
-    .roi-box{ flex:none; margin-top:auto; border-top:1px solid #1E3A5C; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:#0E2137; }
+    .roi-box{ flex:none; border-top:1px solid #1E3A5C; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:#0E2137; }
     .roi-head{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; color:#DCEAFA; margin-bottom:6px; }
     .roi-head button{ margin-left:auto; border:0; border-radius:8px; background:#1E4C7D; color:#DCEAFA; font-family:inherit; font-size:11.5px; font-weight:800; padding:7px 9px; cursor:pointer; }
     .roi-chips{ display:flex; flex-wrap:wrap; gap:5px; }
@@ -973,6 +973,30 @@
 
   var camVideo = $('camVideo'), camCanvas = $('camCanvas'), camStage = $('camStage'), camStill = $('camStill');
 
+  /* 샘플 사진에 맞춰 둔 구역(시험용 · 실제 카메라로 넘어가면 원래 구역으로 돌아갑니다) */
+  var SAMPLE_ROIS = [
+    [0.25, 0.52, 0.24, 0.34],
+    [0.01, 0.40, 0.17, 0.32],
+    [0.10, 0.20, 0.18, 0.24],
+    [0.53, 0.40, 0.19, 0.32],
+    [0.71, 0.34, 0.20, 0.32],
+    [0.33, 0.20, 0.20, 0.22]
+  ];
+  function applySampleRois(){
+    cam.roiBackup = state.tables.map(function(t){ return t.roi; });
+    SAMPLE_ROIS.forEach(function(r, i){
+      if(state.tables[i]) state.tables[i].roi = r.slice();
+    });
+    state.tables.forEach(function(t){ t._stab = { hit:0, miss:0 }; });
+    camDraw.updateChips();
+  }
+  function restoreRois(){
+    if(!cam.roiBackup) return;
+    state.tables.forEach(function(t, i){ t.roi = cam.roiBackup[i] || null; t._stab = { hit:0, miss:0 }; });
+    cam.roiBackup = null;
+    camDraw.updateChips();
+  }
+
   function camStatus(msg, isErr){
     var el = $('camStatus');
     el.textContent = msg || '';
@@ -1079,6 +1103,7 @@
   }
 
   function stopSource(){
+    restoreRois();
     stopCamera();
     cam.img = null;
     cam.src = null;
@@ -1117,6 +1142,7 @@
       camVideo.style.display = 'none';
       stagesize(img.naturalWidth, img.naturalHeight);
       $('camSample').classList.add('on');
+      applySampleRois();
       var found = await detectNow(true);
       camStatus(found + '명을 찾았습니다. 초록 구역(테이블)에 사람이 보이면 착석으로 자동 표시합니다.');
       hud('샘플 사진 · 사람 ' + found + '명', found > 0);
