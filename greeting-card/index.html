@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#E2725E">
+<title>💌 감성 안부카드 만들기 · 아침·응원·생일 문구와 카드 이미지</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/greeting-card/">
+<meta name="description" content="아침 인사·응원·생일·감사·계절 안부·저녁 인사 문구를 골라 예쁜 카드 이미지(PNG)로 만드는 무료 웹앱. 설치 없이 브라우저에서 바로, 8가지 감성 테마와 3가지 글씨체, 1:1·4:5 비율로 저장하고 카톡·밴드로 공유하세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="💌 감성 안부카드 만들기">
+<meta property="og:description" content="마음을 담은 안부 문구를 골라 예쁜 카드 이미지로. 8가지 테마 · 3가지 글씨체 · 고해상도 PNG 저장 · 카톡·밴드 공유.">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/greeting-card/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/bts.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Jua&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"감성 안부카드 만들기","description":"아침 인사·응원·생일·감사·계절 안부·저녁 인사 문구를 골라 예쁜 카드 이미지(PNG)로 만드는 웹앱입니다. 상황과 관계에 맞는 문구를 자동으로 추천하고, 8가지 감성 테마·3가지 글씨체·1:1 또는 4:5 비율로 1080px 고해상도 카드를 저장해 카톡·밴드로 공유할 수 있습니다.","applicationCategory":"LifestyleApplication","operatingSystem":"All","inLanguage":"ko","author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/greeting-card/"}</script>
+<style>
+  :root{
+    color-scheme: light only;
+    --bg:#FBF5EC;
+    --bg2:#F6EDE0;
+    --card:#FFFFFF;
+    --ink:#3B2E28;
+    --ink-soft:#7B675B;
+    --line:#EADCCB;
+    --accent:#E2725E;
+    --accent-deep:#C1543F;
+    --accent-soft:#FDECE6;
+    --chip:#FFF9F1;
+    --chip-on:#3B2E28;
+    --chip-on-ink:#FFF7EE;
+    --shadow:0 12px 30px rgba(122,90,60,.12), 0 2px 8px rgba(122,90,60,.07);
+  }
+  html[data-theme="dark"]{
+    --bg:#171310;
+    --bg2:#1D1713;
+    --card:#241D18;
+    --ink:#F5EADE;
+    --ink-soft:#BFA995;
+    --line:#3E322A;
+    --accent:#FF9478;
+    --accent-deep:#FFB199;
+    --accent-soft:#33231D;
+    --chip:#2C231D;
+    --chip-on:#FFE7DA;
+    --chip-on-ink:#2A1C16;
+    --shadow:0 12px 30px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ color-scheme:light; scroll-behavior:smooth; }
+  body{
+    margin:0;
+    font-family:'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.55;
+    padding-bottom:40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; gap:8px;
+    padding:10px 12px;
+    background:color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .back{
+    flex:0 0 auto; text-decoration:none; color:var(--ink-soft);
+    font-size:13px; font-weight:700;
+    border:1px solid var(--line); background:var(--card);
+    border-radius:999px; padding:7px 11px;
+  }
+  .topbar h1{
+    margin:0; font-size:15px; font-weight:900; letter-spacing:-0.2px;
+    flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .icon-btn{
+    flex:0 0 auto; width:38px; height:38px; border-radius:12px;
+    border:1px solid var(--line); background:var(--card); color:var(--ink);
+    font-size:16px; cursor:pointer; display:grid; place-items:center;
+  }
+  main{ max-width:640px; margin:0 auto; padding:14px 14px 0; }
+  .prev-wrap{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    padding:10px; box-shadow:var(--shadow);
+  }
+  .ratio-tabs{ display:flex; gap:6px; margin-bottom:9px; }
+  .ratio-tabs button{
+    flex:1 1 0; padding:9px 6px; border-radius:12px; cursor:pointer;
+    border:1px solid var(--line); background:var(--chip);
+    color:var(--ink-soft); font-size:12.5px; font-weight:700; font-family:inherit;
+  }
+  .ratio-tabs button.active{ background:var(--ink); color:var(--chip-on-ink); border-color:var(--ink); }
+  .canvas-shell{
+    position:relative; border-radius:14px; overflow:hidden;
+    background:#fff; /* 카드 캔버스는 항상 밝은 종이색 그대로 */
+    isolation:isolate;
+  }
+  #card{
+    display:block; width:100%; height:auto;
+    background:#FFFFFF;
+    touch-action:manipulation;
+    filter:none !important;
+  }
+  .prev-hint{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    font-size:11.5px; color:var(--ink-soft); margin-top:8px; padding:0 4px;
+  }
+  .prev-hint button{
+    border:1px solid var(--line); background:var(--chip); color:var(--ink-soft);
+    border-radius:9px; padding:5px 9px; font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer;
+  }
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:22px;
+    padding:16px 14px; margin-top:14px; box-shadow:var(--shadow);
+  }
+  .panel h2{
+    margin:0 0 9px; font-size:13.5px; font-weight:900; color:var(--ink);
+    display:flex; align-items:center; gap:6px;
+  }
+  .panel h2:not(:first-child){ margin-top:18px; }
+  .panel h2 .num{
+    display:inline-grid; place-items:center; width:20px; height:20px; border-radius:7px;
+    background:var(--accent-soft); color:var(--accent-deep); font-size:11.5px;
+  }
+  .cats{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .cat{
+    display:flex; align-items:center; gap:6px;
+    padding:12px 10px; border-radius:14px; cursor:pointer;
+    border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+    font-size:13px; font-weight:700; font-family:inherit; text-align:left;
+    line-height:1.25;
+  }
+  .cat .e{ font-size:16px; }
+  .cat.active{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent-deep); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .field-row{ display:flex; gap:8px; }
+  .field-row > *{ min-width:0; }
+  select, input[type="text"], textarea{
+    width:100%; font-family:inherit; font-size:14px; color:var(--ink);
+    background:var(--chip); border:1.5px solid var(--line); border-radius:12px;
+    padding:11px 12px; outline:none;
+  }
+  select{ appearance:none; background-image:linear-gradient(45deg,transparent 50%, var(--ink-soft) 50%),linear-gradient(135deg, var(--ink-soft) 50%,transparent 50%); background-position:calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size:5px 5px,5px 5px; background-repeat:no-repeat; padding-right:30px; }
+  select:focus, input:focus, textarea:focus{ border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  textarea{ resize:vertical; line-height:1.6; min-height:88px; }
+  .label{ display:block; font-size:11.5px; font-weight:800; color:var(--ink-soft); margin:0 0 5px 3px; letter-spacing:.2px; }
+  .stack > * + *{ margin-top:10px; }
+  .gen-btn{
+    width:100%; padding:14px; border-radius:15px; cursor:pointer; font-family:inherit;
+    font-size:15px; font-weight:900; color:#FFF8F2; border:0;
+    background:linear-gradient(135deg,#E2725E,#D0563F 65%,#B8452F);
+    box-shadow:0 8px 18px rgba(184,69,47,.28);
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .gen-btn:active{ transform:translateY(1px); }
+  .gen-btn.spin .ico{ animation:spin .6s ease; }
+  @keyframes spin{ from{ transform:rotate(0) scale(1);} 60%{ transform:rotate(200deg) scale(1.25);} to{ transform:rotate(360deg) scale(1);} }
+  .mini-link{
+    background:none; border:0; padding:4px 2px; color:var(--accent-deep);
+    font-family:inherit; font-size:12px; font-weight:800; text-decoration:underline; text-underline-offset:3px; cursor:pointer;
+  }
+  .title-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:12px; }
+  .themes{ display:grid; grid-template-columns:repeat(4,1fr); gap:7px; }
+  .theme-chip{
+    cursor:pointer; border:1.5px solid var(--line); background:var(--chip);
+    border-radius:12px; padding:5px 3px 6px; display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-family:inherit; font-size:9.5px; font-weight:800; color:var(--ink-soft); line-height:1.15;
+    text-align:center;
+  }
+  .theme-chip .sw{ width:100%; height:26px; border-radius:8px; border:1px solid rgba(0,0,0,.06); }
+  .theme-chip.active{ border-color:var(--accent); color:var(--accent-deep); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+  .range-row{ display:flex; align-items:center; gap:10px; }
+  input[type="range"]{ flex:1 1 auto; accent-color:var(--accent); height:26px; }
+  .range-val{ flex:0 0 auto; font-size:11.5px; font-weight:800; color:var(--ink-soft); min-width:52px; text-align:right; }
+  .actions{ display:grid; gap:9px; margin-top:18px; }
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:15px 14px; border-radius:15px; cursor:pointer; font-family:inherit;
+    font-size:15px; font-weight:900; border:1.5px solid transparent;
+  }
+  .btn-save{ background:var(--ink); color:var(--chip-on-ink); }
+  .btn-share{ background:var(--accent-soft); color:var(--accent-deep); border-color:color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .note{ font-size:11px; color:var(--ink-soft); text-align:center; margin:9px 0 0; line-height:1.5; }
+  footer{ max-width:640px; margin:20px auto 0; padding:0 16px; text-align:center; font-size:11px; color:var(--ink-soft); line-height:1.6; }
+  /* 토스트 */
+  #toast{
+    position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px);
+    background:#2E241E; color:#FFF6EC; font-size:13px; font-weight:700;
+    padding:11px 16px; border-radius:999px; box-shadow:0 10px 24px rgba(0,0,0,.28);
+    opacity:0; pointer-events:none; transition:opacity .22s, transform .22s; z-index:80;
+    max-width:88vw; text-align:center;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+  /* 모달 */
+  .modal-bd{
+    position:fixed; inset:0; background:rgba(30,20,14,.55); z-index:90;
+    display:none; align-items:center; justify-content:center; padding:18px;
+    backdrop-filter:blur(3px);
+  }
+  .modal-bd.open{ display:flex; }
+  .modal{
+    background:var(--card); color:var(--ink); border-radius:20px; padding:20px 18px;
+    max-width:420px; width:100%; box-shadow:0 20px 50px rgba(0,0,0,.35);
+    max-height:88vh; overflow:auto;
+  }
+  .modal h3{ margin:0 0 8px; font-size:16px; font-weight:900; }
+  .modal p{ margin:0 0 12px; font-size:13px; color:var(--ink-soft); line-height:1.6; }
+  .modal .steps{ background:var(--chip); border:1px solid var(--line); border-radius:12px; padding:11px 13px; font-size:12.5px; line-height:1.75; margin-bottom:12px; }
+  .modal .steps b{ color:var(--ink); }
+  .modal .mrow{ display:grid; gap:8px; grid-template-columns:1fr 1fr; }
+  .modal .mrow .btn{ padding:12px; font-size:13.5px; }
+  .modal .btn-close{ background:var(--chip); color:var(--ink); border-color:var(--line); }
+  /* 큰 미리보기 */
+  .zoom-bd{
+    position:fixed; inset:0; background:rgba(16,11,8,.92); z-index:95;
+    display:none; align-items:center; justify-content:center; padding:14px; flex-direction:column; gap:12px;
+  }
+  .zoom-bd.open{ display:flex; }
+  .zoom-bd img{ max-width:100%; max-height:78vh; border-radius:12px; box-shadow:0 18px 50px rgba(0,0,0,.5); }
+  .zoom-bd button{ background:rgba(255,246,236,.14); color:#FFF6EC; border:1px solid rgba(255,246,236,.35); border-radius:999px; padding:10px 20px; font-size:13px; font-weight:800; font-family:inherit; }
+  @media (max-width:360px){
+    .cats{ grid-template-columns:1fr; }
+    .themes{ grid-template-columns:repeat(3,1fr); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="../apps.html">← 목록</a>
+  <h1>💌 감성 안부카드 만들기</h1>
+  <button class="icon-btn" id="themeBtn" type="button" aria-label="화면 밝기 바꾸기">🌙</button>
+</header>
+
+<main>
+  <section class="prev-wrap">
+    <div class="ratio-tabs" role="tablist" aria-label="카드 비율">
+      <button type="button" data-ratio="square" class="active">⬛ 정사각형 1:1</button>
+      <button type="button" data-ratio="portrait">📱 세로형 4:5</button>
+    </div>
+    <div class="canvas-shell">
+      <canvas id="card" width="1080" height="1080" aria-label="안부카드 미리보기"></canvas>
+    </div>
+    <div class="prev-hint">
+      <span id="ratioHint">1080 × 1080 · 저장하면 이 화면 그대로 PNG</span>
+      <button type="button" id="zoomBtn">🔍 크게 보기</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="num">1</span> 어떤 안부를 전할까요?</h2>
+    <div class="cats" id="cats"></div>
+
+    <h2><span class="num">2</span> 받는 분</h2>
+    <div class="field-row">
+      <div style="flex:0 0 44%;">
+        <label class="label" for="rel">관계</label>
+        <select id="rel"></select>
+      </div>
+      <div style="flex:1 1 56%;">
+        <label class="label" for="name">호칭 (선택)</label>
+        <input type="text" id="name" maxlength="14" placeholder="예: 지수, 3반 친구들" autocomplete="off">
+      </div>
+    </div>
+
+    <h2><span class="num">3</span> 마음 문구</h2>
+    <button class="gen-btn" type="button" id="genBtn"><span class="ico">✨</span> 새 문구 뽑기</button>
+    <div class="title-row">
+      <span class="label" style="margin:0;">뽑은 문구는 자유롭게 고칠 수 있어요</span>
+      <button class="mini-link" type="button" id="clearBtn">직접 쓰기</button>
+    </div>
+    <div class="stack" style="margin-top:9px;">
+      <div>
+        <label class="label" for="titleIn">제목 (1줄)</label>
+        <input type="text" id="titleIn" maxlength="42" autocomplete="off">
+      </div>
+      <div>
+        <label class="label" for="bodyIn">본문 (2~4줄)</label>
+        <textarea id="bodyIn" rows="4" maxlength="260"></textarea>
+      </div>
+      <div>
+        <label class="label" for="senderIn">보내는 사람</label>
+        <input type="text" id="senderIn" maxlength="18" placeholder="예: 병태" autocomplete="off">
+      </div>
+    </div>
+
+    <h2><span class="num">4</span> 카드 분위기</h2>
+    <div class="themes" id="themes"></div>
+    <div class="field-row" style="margin-top:11px;">
+      <div style="flex:1 1 58%;">
+        <label class="label" for="fontSel">글씨체</label>
+        <select id="fontSel">
+          <option value="myeongjo">감성 명조 — 나눔명조</option>
+          <option value="jua">둥근 동화체 — 주아</option>
+          <option value="gothic">깔끔 고딕 — 노토산스</option>
+        </select>
+      </div>
+      <div style="flex:1 1 42%;">
+        <label class="label" for="sizeIn">글자 크기</label>
+        <div class="range-row">
+          <input type="range" id="sizeIn" min="85" max="125" step="5" value="100" aria-label="글자 크기">
+          <span class="range-val" id="sizeVal">100%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-save" type="button" id="saveBtn">📥 카드 이미지 저장 (PNG)</button>
+      <button class="btn btn-share" type="button" id="shareBtn">🔗 카톡·밴드로 공유</button>
+    </div>
+    <p class="note">모든 기능이 브라우저 안에서 무료로 동작해요. 문구·사진은 서버로 보내지 않습니다.</p>
+  </section>
+</main>
+
+<footer>© JIMAROMA · 마음을 담은 안부, 하루 한 장이면 충분해요.</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal-bd" id="shareModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <h3 id="shareTitle">🔗 공유 방법 안내</h3>
+    <p id="shareDesc">이 브라우저는 이미지 파일 직접 공유를 지원하지 않아요.</p>
+    <div class="steps" id="shareSteps"></div>
+    <div class="mrow">
+      <button class="btn btn-save" type="button" id="shareSaveBtn">📥 먼저 저장</button>
+      <button class="btn btn-close" type="button" id="shareCloseBtn">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="zoom-bd" id="zoomBd">
+  <img id="zoomImg" alt="안부카드 크게 보기">
+  <button type="button" id="zoomClose">닫기</button>
+</div>
+
+<script>
+/* =========================================================
+   0. 기본 값
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const canvas = $('card');
+const ctx = canvas.getContext('2d');
+
+const FONT_CSS = {
+  myeongjo: '"Nanum Myeongjo", "Noto Sans KR", serif',
+  jua: '"Jua", "Noto Sans KR", sans-serif',
+  gothic: '"Noto Sans KR", sans-serif'
+};
+const FONT_STACK = '"Nanum Myeongjo", "Jua", "Noto Sans KR", sans-serif';
+
+const state = {
+  cat: 'morning',
+  rel: 'none',
+  name: '',
+  title: '',
+  body: '',
+  sender: '병태',
+  theme: 'sunrise',
+  font: 'myeongjo',
+  size: 100,
+  ratio: 'square'
+};
+
+/* =========================================================
+   1. 관계
+   ========================================================= */
+const RELS = {
+  none:    { label: '선택 안 함',      salutation: '',                     suffix: '에게',        closes: [] },
+  friend:  { label: '친구 · 지인',     salutation: '친구에게',             suffix: '에게',        closes: [
+    '이따 연락할게요.', '우리 오래오래 보자.', '고맙고 미안한 마음은 늘 있어요.', '다음에 만나서 수다 떨자.', '언제든 불러 주세요.'
+  ]},
+  club:    { label: '동호회 · 모임',   salutation: '모임 가족 여러분께',    suffix: ' 여러분께',   closes: [
+    '다음 모임에서 만나요!', '이번 주도 즐겁게 지내요.', '회원님들 모두 건강하세요.', '함께라서 늘 즐거워요.', '다음 라운드에서 봬요!'
+  ]},
+  teacher: { label: '선생님 · 선배',   salutation: '선생님께',             suffix: '께',          closes: [
+    '늘 감사드립니다.', '그동안 가르쳐 주셔서 고맙습니다.', '선생님 덕분입니다.', '오래오래 건강하세요.', '제자로 있는 게 늘 자랑스럽습니다.'
+  ]},
+  family:  { label: '가족 · 아이',     salutation: '우리 가족에게',         suffix: '에게',        closes: [
+    '늘 고마운 마음이에요.', '건강하게 오래오래 함께해요.', '사랑해요.', '오늘도 고생 많았어요.', '우리 조금 더 자주 보아요.'
+  ]}
+};
+
+/* =========================================================
+   2. 문구 엔진 — 카테고리별 제목·도입·바람·마무리
+   ========================================================= */
+const CATS = {
+  morning: {
+    label: '아침 인사', emoji: '☀️', theme: 'sunrise',
+    titles: [
+      '오늘도 좋은 하루야', '아침 햇살이 네게 닿기를', '천천히, 그러나 반드시',
+      '창문을 열면 좋은 일이', '오늘 하루도 빛나기를', '당신의 아침이 따뜻하길',
+      '기분 좋은 하루의 시작', '맑은 아침, 맑은 마음', '오늘은 조금 더 웃는 날',
+      '하루의 첫걸음이 가볍기를', '아침이 주는 작은 선물', '고요한 아침이 함께하기를'
+    ],
+    leads: [
+      '눈을 뜨자마자 떠오른 사람이 있어서 이렇게 인사를 전해요.',
+      '오늘 아침 창밖이 유난히 맑아서 괜히 당신이 생각났어요.',
+      '커피 한 모금 마시며 문득, 잘 지내시는지 궁금해졌어요.',
+      '아침 공기가 좋아서 잠깐 걷다가 이 글을 쓰고 있어요.',
+      '요즘 바쁘게 지내는 모습이 떠올라 아침부터 인사를 남겨요.',
+      '오늘 하루는 어떤 마음으로 시작하고 있나요?',
+      '아침에 도착한 문자가 하나쯤 있으면 하루가 더 좋아질 것 같아서요.',
+      '며칠 생각해 두었던 말을 아침에 전해 보려고요.',
+      '좋은 아침이에요. 별일 없는 하루였으면 좋겠어요.',
+      '일어나자마자 커튼을 열었더니 오늘도 해가 떠 있었어요.'
+    ],
+    wishes: [
+      '오늘 하루도 무탈하게 흘러가기를 바라요.',
+      '작은 일에도 자꾸 웃음이 나는 하루였으면 해요.',
+      '바쁘더라도 끼니는 꼭 챙기세요.',
+      '어제의 걱정은 잠시 내려놓아도 괜찮아요.',
+      '당신의 걸음이 오늘은 조금 더 가벼웠으면 좋겠어요.',
+      '좋은 사람들과 따뜻한 이야기 나누는 날이 되길요.',
+      '하루 끝에 “참 괜찮은 하루였네” 하고 미소 짓길 바라요.',
+      '지금처럼만 해도 충분하다는 말을 전하고 싶어요.',
+      '힘든 일이 있어도 저녁엔 꼭 편히 쉬어요.',
+      '오늘 하늘만큼 마음도 넓게 열려 있기를요.'
+    ],
+    closes: [
+      '좋은 하루 보내세요.', '오늘도 당신 편이에요.', '언제든 연락 주세요.',
+      '건강하고 행복하세요.', '따뜻한 하루가 되기를요.', '밥 꼭 챙겨 먹고 괜찮은 하루 보내요.',
+      '오늘 하루도 응원하고 있을게요.', '가볍게, 즐겁게 보내세요.', '하루 끝에 또 인사드릴게요.',
+      '좋은 일만 가득하길 바라는 마음이에요.'
+    ]
+  },
+
+  cheer: {
+    label: '응원 · 격려', emoji: '💪', theme: 'starry',
+    titles: [
+      '당신은 해낼 수 있어요', '지금 이 속도면 충분해요', '조금만 더, 곧 빛이 보여요',
+      '잘하고 있어요, 정말로', '넘어져도 괜찮아요', '당신 뒤에 내가 있어요',
+      '오늘도 충분히 애썼어요', '힘내요, 잘 될 거예요', '느려도 괜찮으니 계속 가요',
+      '그 마음 하나로도 대단해요', '당신의 시간은 반드시 옵니다', '조용한 사람의 큰 걸음'
+    ],
+    leads: [
+      '요즘 애쓰는 모습을 지켜보고 있었어요.',
+      '말은 안 했지만 힘든 기색이 조금 보였어요.',
+      '잘 되지 않아 속상한 일이 있었다고 들었어요.',
+      '열심히 하는 사람 곁에 있으면 저도 힘이 나요.',
+      '어제보다 오늘 한 걸음 더 내디뎠다는 것, 알고 있어요.',
+      '아무 일도 아닌 척 넘기는 날이 많다는 걸 알아요.',
+      '잘하고 있는지 스스로 의심이 드는 때가 있죠.',
+      '당신이 조용히 버티는 시간을 의외로 많은 사람이 기억해요.',
+      '애쓴다는 말이 잘 안 나오는 사람이라 더 마음이 가요.',
+      '힘든 날에도 웃어 주는 사람이라 더 안타까웠어요.'
+    ],
+    wishes: [
+      '지금은 결과보다 걸음에 마음을 두어도 좋아요.',
+      '모든 일이 한 번에 풀리지 않아도 괜찮아요.',
+      '잠깐 쉬어 가는 것도 앞으로 가는 일이에요.',
+      '당신이 생각하는 것보다 훨씬 잘 가고 있어요.',
+      '작은 성과도 하나씩 쌓이면 길이 됩니다.',
+      '실수는 다시 하라는 신호일 뿐이에요.',
+      '그 마음과 태도라면 분명히 해낼 거예요.',
+      '힘들면 기대도 돼요. 혼자 다 하지 않아도 돼요.',
+      '잘 안 풀리는 날일수록 나를 먼저 챙겨 주세요.',
+      '당신의 속도로 가도 늦지 않아요.'
+    ],
+    closes: [
+      '응원하고 있어요. 언제나.', '힘내고, 힘들면 말해요.', '당신의 편에서 함께 걸을게요.',
+      '꼭 잘될 거예요. 믿어요.', '오늘 하루도 정말 수고했어요.', '잘하고 있어요. 잊지 마세요.',
+      '언제든 기대어도 괜찮아요.', '한 걸음씩, 천천히 가요.', '당신이라서 더 응원하고 싶어요.',
+      '끝까지 함께 있을게요.'
+    ]
+  },
+
+  birthday: {
+    label: '생일 · 축하', emoji: '🎂', theme: 'blossom',
+    titles: [
+      '생일 진심으로 축하해요', '오늘은 당신이 주인공', '당신이 태어난 날을 축하해요',
+      '행복이 한 해 가득하길', '또 한 해를 함께 축하하며', '당신의 하루가 꽃처럼 피길',
+      '세상에 당신이 있어 참 다행이에요', '고맙고, 축하하고, 사랑해요',
+      '빛나는 한 해의 시작', '오늘만큼은 마음껏 웃어요'
+    ],
+    leads: [
+      '오늘 하루가 유난히 궁금해지는 날이에요.',
+      '이 날을 며칠 전부터 기다리고 있었어요.',
+      '작은 선물 대신 마음을 담아 몇 자 적어 봅니다.',
+      '당신이 세상에 온 날, 제게도 좋은 일이 하나 생겼어요.',
+      '나이를 먹는다는 건 마음이 깊어진다는 뜻이더군요.',
+      '매년 이맘때면 꼭 하고 싶은 말이 있어요.',
+      '축하한다는 말이 조금 부족하게 느껴져서요.',
+      '우리 사이에 쌓인 시간만큼 마음도 커졌어요.',
+      '오늘은 다른 날보다 당신 얘기만 하고 싶어요.',
+      '이 날을 함께 기억할 수 있어서 참 좋아요.'
+    ],
+    wishes: [
+      '올 한 해는 좋은 일만 가득하기를 바라요.',
+      '하고 싶은 일에 마음껏 손 뻗을 수 있는 한 해였으면 해요.',
+      '건강이 먼저라는 말, 올해는 꼭 지켜 주세요.',
+      '웃을 일이 작은 일처럼 자주 찾아오길요.',
+      '새로운 시작이 있다면 언제든 응원할게요.',
+      '하고 있는 일이 반드시 빛을 보는 한 해가 되길요.',
+      '당신이 원하는 것들을 하나씩 이뤄 가길 바라요.',
+      '올해는 조금 더 스스로에게 다정했으면 좋겠어요.',
+      '좋은 사람들, 좋은 일들로 가득한 한 해가 되기를요.',
+      '당신의 하루하루가 선물 같았으면 해요.'
+    ],
+    closes: [
+      '생일 축하해요!', '오늘 하루 마음껏 즐겨요.', '행복하세요. 진심으로요.',
+      '당신의 새 한 해를 응원할게요.', '고맙고, 또 축하해요.', '많이 많이 사랑해요.',
+      '좋은 한 해 보내길 바라요.', '웃음 가득한 하루가 되기를요.', '축하한다는 말을 열 번쯤 하고 싶어요.',
+      '오늘은 제가 한턱 낼게요!'
+    ]
+  },
+
+  thanks: {
+    label: '감사 · 고마움', emoji: '🙏', theme: 'coffee',
+    titles: [
+      '그때의 마음, 아직 기억해요', '고맙다는 말을 전하고 싶어요', '잊고 지낸 고마움',
+      '당신 덕분에', '말로 다 하지 못한 마음', '조용히 빛을 내는 사람',
+      '함께여서 좋았던 날들', '고맙습니다, 정말로', '제 마음이 닿았으면 합니다', '오늘은 감사부터'
+    ],
+    leads: [
+      '한참 지난 일인데도 문득 떠오르는 장면이 있어요.',
+      '별것 아닌 듯 넘긴 일이 제겐 큰 힘이 됐어요.',
+      '그날의 말 한마디를 아직 기억하고 있어요.',
+      '이제야 이 말을 드린다는 게 부끄럽네요.',
+      '고맙다는 말은 언제 해도 늦지 않다고 해서요.',
+      '당신은 늘 제 편에 서서 조용히 도와주었어요.',
+      '지난 일을 돌이켜 보니 도움받은 일이 참 많았어요.',
+      '표현이 서툴러서 몇 자 적어 봅니다.',
+      '받은 마음이 커서 자꾸 미루게 되네요.',
+      '이 마음을 어디에 두어야 할지 몰라 이렇게 적어요.'
+    ],
+    wishes: [
+      '그 마음만큼 좋은 일이 당신에게도 찾아오길 바라요.',
+      '받은 만큼 꼭 돌려드리고 싶은 마음이에요.',
+      '잊지 않고 살아가겠습니다.',
+      '힘드실 때는 언제든 불러 주세요.',
+      '당신의 다정함이 오래오래 이어지길요.',
+      '언젠가 이 마음을 다 갚을 수 있도록 노력할게요.',
+      '작게나마 제 마음이 닿았으면 합니다.',
+      '당신이 준 것보다 더 따뜻한 사람이 되고 싶어요.',
+      '저도 누군가에게 그런 사람이 되고 싶습니다.',
+      '그 은혜는 제 안에 오래 남아 있을 거예요.'
+    ],
+    closes: [
+      '정말 고맙습니다.', '그 마음 잊지 않겠습니다.', '늘 건강하세요.',
+      '오늘도 또 감사드려요.', '고맙고 또 고맙습니다.', '당신은 좋은 사람입니다.',
+      '마음 깊이 새기겠습니다.', '또 한 번 감사하다는 말 전해요.', '언제 한번 밥이라도 사고 싶어요.',
+      '이 마음은 오래 간직할게요.'
+    ]
+  },
+
+  night: {
+    label: '저녁 · 휴식', emoji: '🌙', theme: 'sunset',
+    titles: [
+      '오늘 하루도 수고했어요', '이제 마음을 내려놓아요', '푹 쉬어요, 오늘은',
+      '잘 자요, 좋은 꿈 꾸고', '밤이 조용히 안아 줄 거예요', '하루 끝의 작은 다정함',
+      '별이 잘 보이는 밤이에요', '오늘은 여기까지 해도 좋아요', '조용한 밤의 안부',
+      '내일의 당신이 더 편하기를'
+    ],
+    leads: [
+      '오늘 하루 어땠어요? 많이 바빴나요?',
+      '저녁을 먹고 창밖을 보니 벌써 밤이네요.',
+      '하루를 정리하며 당신 생각이 났어요.',
+      '아직 일하고 있는 건 아니겠죠?',
+      '밤 공기가 차가워져서 괜히 걱정이 됐어요.',
+      '오늘 마음속에 남은 말이 하나라도 있다면 나눠요.',
+      '불을 끄기 전에 이 말은 꼭 전하고 싶었어요.',
+      '하루의 소리가 잦아드는 시간이네요.',
+      '문득 조용해지면 사람 생각이 나더라고요.',
+      '오늘 하루를 잘 마무리하고 있나요?'
+    ],
+    wishes: [
+      '오늘의 걱정은 오늘 자리에 두고 자요.',
+      '따뜻하게 씻고 폭 쉬어요.',
+      '생각이 많을수록 잠은 늦게 옵니다. 그냥 눕기만 해요.',
+      '잘 마친 하루는 반드시 오늘 안에 끝내요.',
+      '내일의 나에게는 조금 더 여유를 주세요.',
+      '핸드폰은 조금 멀리 두고 눈을 감아 봐요.',
+      '하루 종일 애쓴 몸을 위해 푹 쉬세요.',
+      '잠이 오지 않으면 따뜻한 물 한 잔이 좋아요.',
+      '내일 할 일은 내일의 나에게 맡겨요.',
+      '오늘 하루만큼은 스스로를 칭찬해 주세요.'
+    ],
+    closes: [
+      '잘 자요.', '평안한 밤 보내세요.', '좋은 꿈 꾸세요.',
+      '내일 또 인사드릴게요.', '오늘 하루 정말 수고했어요.', '포근한 밤이 되기를요.',
+      '편안히 쉬어요.', '고운 밤 되세요.', '내일 아침에 또 봐요.', '푹 자고 일어나요.'
+    ]
+  }
+};
+
+/* 계절·날씨 안부 — 계절별 문구 풀 */
+const SEASON = {
+  spring: {
+    titles: ['벚꽃이 피었어요', '봄바람이 부는 날', '새 봄, 새 마음', '꽃 보러 갈까요?', '봄날의 작은 안부'],
+    leads: [
+      '길가에 벚꽃이 피기 시작했어요.', '바람이 따뜻해져서 창문을 열어 두었어요.', '봄볕이 좋아서 괜히 마음이 들떠요.', '꽃잎이 날리는 길을 걸었어요.'
+    ],
+    wishes: [
+      '꽃 구경 가는 날이 꼭 있으면 좋겠어요.', '환절기라 감기 조심하세요.', '새 봄에 하고 싶은 일 하나쯤 정해 봐요.', '가벼운 옷차림이 좋아지기 전까지는 따뜻하게 입으세요.'
+    ],
+    closes: ['따뜻한 봄날 보내세요.', '좋은 봄 마음으로 지내요.', '꽃 보러 한번 나가요.', '환절기 건강 조심하세요.']
+  },
+  summer: {
+    titles: ['장맛비가 내리네요', '폭염에 지치는 하루', '여름밤이 길어지고 있어요', '시원한 곳에서 쉬어요', '여름날의 안부'],
+    leads: [
+      '오후부터 비가 쏟아지네요.', '더위가 심상치 않네요.', '해가 길어져서 저녁이 아직 밝아요.', '습한 바람이 부는 하루였어요.'
+    ],
+    wishes: [
+      '한낮에는 꼭 그늘에서 쉬어요.', '물 자주 마시고요, 더위 조심하세요.', '비 오는 날엔 미끄러운 길 조심하세요.', '냉방병 걸리지 않게 조심하세요.'
+    ],
+    closes: ['시원한 하루 보내세요.', '여름 건강 잘 챙기세요.', '비 조심하고 무사히 다녀요.', '수분 충분히 챙기세요.']
+  },
+  autumn: {
+    titles: ['하늘이 참 높아요', '단풍이 물들었어요', '가을 볕이 좋은 날', '선선한 바람이 좋아요', '가을날의 안부'],
+    leads: [
+      '아침저녁으로 바람이 선선해졌어요.', '나무들이 하나둘 물들고 있어요.', '하늘이 유난히 맑아요.', '가을 볕이 좋아서 한참 서 있었어요.'
+    ],
+    wishes: [
+      '일교차가 크니 겉옷 하나 챙기세요.', '단풍 구경 계획 있어요? 저는 벌써 설레네요.', '환절기 감기 조심하세요.', '가을에 하기로 한 일들, 천천히 하나씩 해 봐요.'
+    ],
+    closes: ['가을날 잘 지내세요.', '따뜻하게 입고 다니세요.', '좋은 가을 보내요.', '단풍 한번 같이 보러 가요.']
+  },
+  winter: {
+    titles: ['첫눈 같은 하루였어요', '겨울 창가에 앉아', '손끝이 시린 날의 안부', '따뜻한 것들을 떠올려요', '한겨울에도 당신이 따뜻하기를'],
+    leads: [
+      '창밖에 눈이 내리고 있어요.', '아침 기온이 영하로 내려갔네요.', '손이 시려서 차 한 잔을 끼고 앉았어요.', '해가 짧아서 오후가 벌써 어둑해요.'
+    ],
+    wishes: [
+      '길 다니실 때 빙판길 조심하세요.', '따뜻한 옷 꼭 챙겨 입으세요.', '몸이 으슬으슬할 땐 따뜻한 물 한 잔이 좋아요.', '방한 장갑 하나쯤 준비해 두세요.'
+    ],
+    closes: ['따뜻한 겨울 보내세요.', '건강하게 나세요.', '눈길 조심하세요.', '겨울에도 잘 지내길 바라요.']
+  }
+};
+
+/* =========================================================
+   3. 테마 (배경 일러스트 8종)
+   ========================================================= */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function lin(ctx, x0, y0, x1, y1, stops) {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach(s => g.addColorStop(s[0], s[1]));
+  return g;
+}
+function rad(ctx, x, y, r0, r1, stops) {
+  const g = ctx.createRadialGradient(x, y, r0, x, y, r1);
+  stops.forEach(s => g.addColorStop(s[0], s[1]));
+  return g;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+const THEMES = {
+  sunrise: {
+    name: '따뜻한 아침 햇살', emoji: '🌅', sw: 'linear-gradient(160deg,#FFF6E0,#FFD08A 60%,#F2A96B)',
+    ink: '#5A3A22', sub: '#93694A', accent: '#D2703C',
+    frame1: 'rgba(150,96,52,.34)', frame2: 'rgba(150,96,52,.16)',
+    veil0: 'rgba(255,250,236,.55)', veil1: 'rgba(255,250,236,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.3, H, [[0, '#FFF8E6'], [0.42, '#FFEBCB'], [0.76, '#FFD6A8'], [1, '#F9C08F']]);
+      ctx.fillRect(0, 0, W, H);
+      const sx = W * 0.74, sy = H * 0.19;
+      ctx.fillStyle = rad(ctx, sx, sy, 8, W * 0.6, [[0, 'rgba(255,252,232,.95)'], [0.16, 'rgba(255,238,186,.65)'], [1, 'rgba(255,224,166,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      // 빛살
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + 0.12;
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(255,238,190,' + (((i % 3) === 0) ? 0.28 : 0.13) + ')';
+        ctx.lineWidth = ((i % 3) === 0) ? 9 : 5;
+        ctx.moveTo(Math.cos(a) * 120, Math.sin(a) * 120);
+        ctx.lineTo(Math.cos(a) * (300 + (i % 4) * 46), Math.sin(a) * (300 + (i % 4) * 46));
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 해
+      ctx.beginPath();
+      ctx.arc(sx, sy, 96, 0, Math.PI * 2);
+      ctx.fillStyle = rad(ctx, sx - 24, sy - 26, 10, 120, [[0, '#FFFDF4'], [1, '#FFE7A6']]);
+      ctx.fill();
+      // 먼 산
+      ctx.beginPath();
+      ctx.moveTo(-20, H * 0.82);
+      ctx.bezierCurveTo(W * 0.22, H * 0.68, W * 0.4, H * 0.86, W * 0.6, H * 0.77);
+      ctx.bezierCurveTo(W * 0.8, H * 0.69, W * 0.94, H * 0.8, W + 20, H * 0.75);
+      ctx.lineTo(W + 20, H + 20); ctx.lineTo(-20, H + 20); ctx.closePath();
+      ctx.fillStyle = 'rgba(238,171,116,.32)'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-20, H * 0.9);
+      ctx.bezierCurveTo(W * 0.26, H * 0.84, W * 0.52, H * 0.94, W * 0.78, H * 0.87);
+      ctx.bezierCurveTo(W * 0.9, H * 0.84, W + 10, H * 0.9, W + 20, H * 0.88);
+      ctx.lineTo(W + 20, H + 20); ctx.lineTo(-20, H + 20); ctx.closePath();
+      ctx.fillStyle = 'rgba(226,148,92,.28)'; ctx.fill();
+      // 새
+      ctx.strokeStyle = 'rgba(140,92,56,.42)';
+      ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+      [[W * 0.17, H * 0.16, 1], [W * 0.24, H * 0.1, 0.72], [W * 0.3, H * 0.2, 0.55]].forEach(([x, y, s]) => {
+        ctx.beginPath();
+        ctx.moveTo(x - 22 * s, y);
+        ctx.quadraticCurveTo(x - 9 * s, y - 12 * s, x, y);
+        ctx.quadraticCurveTo(x + 9 * s, y - 12 * s, x + 22 * s, y);
+        ctx.stroke();
+      });
+      // 먼지
+      const r = rng(11);
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      for (let i = 0; i < 26; i++) {
+        ctx.beginPath();
+        ctx.arc(r() * W, r() * H, 1.4 + r() * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  },
+
+  coffee: {
+    name: '포근한 커피 타임', emoji: '☕', sw: 'linear-gradient(160deg,#FBF1E2,#E8CDB2 70%,#C9A084)',
+    ink: '#4A352A', sub: '#7F6350', accent: '#9C6B4A',
+    frame1: 'rgba(120,84,58,.32)', frame2: 'rgba(120,84,58,.15)',
+    veil0: 'rgba(255,250,240,.5)', veil1: 'rgba(255,250,240,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.2, H, [[0, '#FCF4E8'], [0.55, '#F3E1CC'], [1, '#E4C8AC']]);
+      ctx.fillRect(0, 0, W, H);
+      // 창빛
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = lin(ctx, W * 0.1, 0, W * 0.8, H * 0.7, [[0, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.beginPath();
+      ctx.moveTo(-40, 0); ctx.lineTo(W * 0.52, 0); ctx.lineTo(W * 0.86, H * 0.72); ctx.lineTo(-40, H * 0.42);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // 테이블
+      ctx.fillStyle = lin(ctx, 0, H * 0.78, 0, H, [[0, '#C79E7A'], [1, '#B08A66']]);
+      ctx.fillRect(0, H * 0.79, W, H * 0.21);
+      ctx.strokeStyle = 'rgba(120,84,58,.18)';
+      for (let i = 0; i < 7; i++) {
+        const y = H * 0.8 + i * 15;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.bezierCurveTo(W * 0.3, y + 5, W * 0.7, y - 5, W, y + 2); ctx.stroke();
+      }
+      // 컵 그림자
+      const cx = W * 0.845, cy = H * 0.885;
+      ctx.fillStyle = 'rgba(96,64,44,.16)';
+      ctx.beginPath(); ctx.ellipse(cx - 6, cy + 108, 178, 30, 0, 0, Math.PI * 2); ctx.fill();
+      // 받침
+      ctx.fillStyle = lin(ctx, cx - 170, cy + 60, cx + 170, cy + 100, [[0, '#FFFDF8'], [1, '#E8DBC8']]);
+      ctx.beginPath(); ctx.ellipse(cx - 6, cy + 100, 172, 34, 0, 0, Math.PI * 2); ctx.fill();
+      // 손잡이
+      ctx.strokeStyle = '#F5EFE4'; ctx.lineWidth = 22; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx + 106, cy + 34, 44, -1.15, 1.15); ctx.stroke();
+      // 컵 몸통
+      ctx.beginPath();
+      ctx.moveTo(cx - 124, cy - 44);
+      ctx.bezierCurveTo(cx - 118, cy + 44, cx - 92, cy + 78, cx - 10, cy + 80);
+      ctx.bezierCurveTo(cx + 72, cy + 78, cx + 100, cy + 44, cx + 106, cy - 44);
+      ctx.closePath();
+      ctx.fillStyle = lin(ctx, cx - 110, cy - 40, cx + 110, cy + 70, [[0, '#FFFDF8'], [0.6, '#F8F1E5'], [1, '#EADDCB']]);
+      ctx.fill();
+      // 커피 표면
+      ctx.beginPath(); ctx.ellipse(cx - 9, cy - 44, 115, 30, 0, 0, Math.PI * 2);
+      ctx.fillStyle = lin(ctx, cx - 120, cy - 70, cx + 110, cy - 20, [[0, '#7A5237'], [1, '#5A3A26']]);
+      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx - 42, cy - 50, 44, 11, -0.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,240,220,.22)'; ctx.fill();
+      // 김
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      [[-52, 0.5], [4, 1], [58, 0.7]].forEach(([dx, s], i) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + dx, cy - 76);
+        ctx.bezierCurveTo(cx + dx - 26 * s, cy - 132, cx + dx + 30 * s, cy - 176, cx + dx - 8 * s, cy - 226);
+        ctx.stroke();
+      });
+      // 원두
+      const r = rng(23);
+      for (let i = 0; i < 5; i++) {
+        const x = 70 + r() * 210, y = H * 0.83 + r() * 100, a = r() * Math.PI;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.fillStyle = '#7A5237';
+        ctx.beginPath(); ctx.ellipse(0, 0, 17, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,235,215,.5)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(0, 4, 12, 0); ctx.stroke();
+        ctx.restore();
+      }
+    }
+  },
+
+  starry: {
+    name: '밤하늘 별빛 응원', emoji: '🌌', sw: 'linear-gradient(160deg,#1B2350,#3A3F7A 55%,#6C5B9E)',
+    ink: '#FBF3E2', sub: '#CBD5F5', accent: '#F2C96B',
+    frame1: 'rgba(255,246,225,.34)', frame2: 'rgba(255,246,225,.14)',
+    veil0: 'rgba(12,16,38,.42)', veil1: 'rgba(12,16,38,0)', shadow: 'rgba(0,0,0,.45)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.4, H, [[0, '#131A3E'], [0.52, '#1F2A5C'], [1, '#3B3A72']]);
+      ctx.fillRect(0, 0, W, H);
+      // 성운
+      ctx.fillStyle = rad(ctx, W * 0.22, H * 0.78, 20, W * 0.62, [[0, 'rgba(112,86,190,.42)'], [1, 'rgba(112,86,190,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = rad(ctx, W * 0.88, H * 0.3, 10, W * 0.5, [[0, 'rgba(72,150,190,.3)'], [1, 'rgba(72,150,190,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      // 은하수
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.5); ctx.rotate(-0.52);
+      ctx.fillStyle = lin(ctx, -W * 0.7, 0, W * 0.7, 0, [[0, 'rgba(220,225,255,0)'], [0.5, 'rgba(220,225,255,.12)'], [1, 'rgba(220,225,255,0)']]);
+      ctx.fillRect(-W * 0.7, -120, W * 1.4, 240);
+      ctx.restore();
+      // 별
+      const r = rng(7);
+      for (let i = 0; i < 190; i++) {
+        const x = r() * W, y = r() * H * 0.92;
+        const s = r();
+        const a = 0.28 + s * 0.7;
+        ctx.fillStyle = 'rgba(255,248,225,' + a.toFixed(2) + ')';
+        ctx.beginPath(); ctx.arc(x, y, 0.9 + s * 2.3, 0, Math.PI * 2); ctx.fill();
+        if (s > 0.93) {
+          ctx.strokeStyle = 'rgba(255,248,225,.6)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke();
+        }
+      }
+      // 달
+      const mx = W * 0.18, my = H * 0.18;
+      ctx.fillStyle = rad(ctx, mx, my, 6, 210, [[0, 'rgba(255,246,210,.5)'], [1, 'rgba(255,246,210,0)']]);
+      ctx.beginPath(); ctx.arc(mx, my, 200, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(mx, my, 74, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF4CE'; ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath(); ctx.arc(mx + 34, my - 24, 64, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      // 별자리
+      const cons = [[0.62, 0.12], [0.71, 0.17], [0.79, 0.13], [0.86, 0.21], [0.93, 0.15]];
+      ctx.strokeStyle = 'rgba(215,225,255,.35)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      cons.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x * W, y * H); else ctx.lineTo(x * W, y * H); });
+      ctx.stroke();
+      cons.forEach(([x, y]) => {
+        ctx.fillStyle = 'rgba(255,252,240,.95)';
+        ctx.beginPath(); ctx.arc(x * W, y * H, 3.4, 0, Math.PI * 2); ctx.fill();
+      });
+      // 별똥별
+      ctx.strokeStyle = 'rgba(255,245,210,.75)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      const t = ctx.createLinearGradient(W * 0.34, H * 0.34, W * 0.52, H * 0.44);
+      t.addColorStop(0, 'rgba(255,245,210,0)'); t.addColorStop(1, 'rgba(255,245,210,.9)');
+      ctx.strokeStyle = t;
+      ctx.beginPath(); ctx.moveTo(W * 0.34, H * 0.34); ctx.quadraticCurveTo(W * 0.45, H * 0.4, W * 0.52, H * 0.445); ctx.stroke();
+    }
+  },
+
+  blossom: {
+    name: '꽃잎 축복', emoji: '🌸', sw: 'linear-gradient(160deg,#FFF3F5,#FBDDE4 60%,#F3C3CE)',
+    ink: '#5B3A46', sub: '#9A7080', accent: '#D96C86',
+    frame1: 'rgba(170,100,120,.3)', frame2: 'rgba(170,100,120,.14)',
+    veil0: 'rgba(255,250,251,.5)', veil1: 'rgba(255,250,251,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.6, H, [[0, '#FFF6F8'], [0.5, '#FCE7EC'], [1, '#F7D5DD']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = rad(ctx, W * 0.82, H * 0.16, 10, W * 0.5, [[0, 'rgba(255,255,255,.75)'], [1, 'rgba(255,255,255,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      // 가지
+      ctx.strokeStyle = '#9E6B5E'; ctx.lineCap = 'round';
+      ctx.lineWidth = 13;
+      ctx.beginPath(); ctx.moveTo(-40, H * 0.1); ctx.bezierCurveTo(W * 0.16, H * 0.14, W * 0.26, H * 0.24, W * 0.36, H * 0.2);
+      ctx.bezierCurveTo(W * 0.44, H * 0.17, W * 0.48, H * 0.1, W * 0.56, H * 0.08); ctx.stroke();
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(W * 0.2, H * 0.16); ctx.quadraticCurveTo(W * 0.22, H * 0.26, W * 0.18, H * 0.33); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W * 0.4, H * 0.17); ctx.quadraticCurveTo(W * 0.44, H * 0.27, W * 0.47, H * 0.3); ctx.stroke();
+      const flower = (x, y, s, rot) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        for (let i = 0; i < 5; i++) {
+          ctx.save(); ctx.rotate((i / 5) * Math.PI * 2);
+          ctx.beginPath();
+          ctx.ellipse(0, -13 * s, 10 * s, 15 * s, 0, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 ? 'rgba(255,247,249,.98)' : 'rgba(250,205,216,.98)';
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 5 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#F3B23F'; ctx.fill();
+        ctx.restore();
+      };
+      [[0.09, 0.12, 1.25], [0.19, 0.2, 1.05], [0.29, 0.19, 0.9], [0.37, 0.14, 1.1], [0.47, 0.1, 0.85], [0.18, 0.33, 0.75], [0.47, 0.3, 0.7], [0.55, 0.07, 0.9], [0.24, 0.27, 0.6]]
+        .forEach(([x, y, s], i) => flower(x * W, y * H, s, i * 0.7));
+      // 꽃잎
+      const r = rng(31);
+      for (let i = 0; i < 22; i++) {
+        const x = r() * W, y = r() * H;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(r() * Math.PI * 2);
+        ctx.beginPath(); ctx.ellipse(0, 0, 11 + r() * 7, 6 + r() * 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(246,186,201,' + (0.3 + r() * 0.45).toFixed(2) + ')';
+        ctx.fill(); ctx.restore();
+      }
+      // 아래쪽 연한 꽃밭
+      ctx.fillStyle = 'rgba(250,210,220,.5)';
+      ctx.beginPath();
+      ctx.moveTo(-20, H + 20); ctx.lineTo(-20, H * 0.94);
+      ctx.bezierCurveTo(W * 0.25, H * 0.88, W * 0.7, H * 0.98, W + 20, H * 0.92);
+      ctx.lineTo(W + 20, H + 20); ctx.closePath(); ctx.fill();
+    }
+  },
+
+  cloud: {
+    name: '파스텔 구름', emoji: '☁️', sw: 'linear-gradient(160deg,#EAF4FF,#D9E6FB 55%,#EEDCF8)',
+    ink: '#33456B', sub: '#6B7FA6', accent: '#6F8FCB',
+    frame1: 'rgba(90,120,170,.28)', frame2: 'rgba(90,120,170,.13)',
+    veil0: 'rgba(255,255,255,.55)', veil1: 'rgba(255,255,255,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.5, H, [[0, '#EDF6FF'], [0.5, '#DCE9FB'], [1, '#EBDCF7']]);
+      ctx.fillRect(0, 0, W, H);
+      const sx = W * 0.8, sy = H * 0.15;
+      ctx.fillStyle = rad(ctx, sx, sy, 6, 230, [[0, 'rgba(255,251,220,.9)'], [0.35, 'rgba(255,246,205,.4)'], [1, 'rgba(255,246,205,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(sx, sy, 62, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFF6CE'; ctx.fill();
+      const cloud = (x, y, s, a) => {
+        ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(s, s);
+        ctx.fillStyle = '#FFFFFF';
+        [[0, 0, 78], [-78, 18, 56], [80, 20, 60], [-34, -32, 52], [42, -26, 48], [0, 30, 70]].forEach(([dx, dy, r]) => {
+          ctx.beginPath(); ctx.arc(dx, dy, r, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.restore();
+      };
+      cloud(W * 0.18, H * 0.2, 1.15, 0.92);
+      cloud(W * 0.86, H * 0.36, 0.8, 0.7);
+      cloud(W * 0.1, H * 0.82, 1.35, 0.75);
+      cloud(W * 0.88, H * 0.86, 1.0, 0.62);
+      cloud(W * 0.52, H * 0.93, 1.6, 0.45);
+      // 새
+      ctx.strokeStyle = 'rgba(80,110,160,.42)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      [[W * 0.36, H * 0.3, 1], [W * 0.43, H * 0.26, 0.8], [W * 0.5, H * 0.33, 0.6]].forEach(([x, y, s]) => {
+        ctx.beginPath();
+        ctx.moveTo(x - 20 * s, y);
+        ctx.quadraticCurveTo(x - 8 * s, y - 11 * s, x, y);
+        ctx.quadraticCurveTo(x + 8 * s, y - 11 * s, x + 20 * s, y);
+        ctx.stroke();
+      });
+    }
+  },
+
+  snow: {
+    name: '겨울 눈꽃 창가', emoji: '❄️', sw: 'linear-gradient(160deg,#F4FAFF,#DDEBF7 55%,#C7DDEE)',
+    ink: '#2C4257', sub: '#5E7C93', accent: '#4E7EA8',
+    frame1: 'rgba(70,110,145,.28)', frame2: 'rgba(70,110,145,.13)',
+    veil0: 'rgba(255,255,255,.55)', veil1: 'rgba(255,255,255,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.3, H, [[0, '#F7FBFF'], [0.55, '#E3EFF9'], [1, '#CFE1EF']]);
+      ctx.fillRect(0, 0, W, H);
+      // 창틀
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 26;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.16); ctx.lineTo(W, H * 0.16);
+      ctx.moveTo(W * 0.5, 0); ctx.lineTo(W * 0.5, H * 0.16);
+      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(120,155,185,.3)';
+      ctx.beginPath(); ctx.moveTo(0, H * 0.155); ctx.lineTo(W, H * 0.155); ctx.stroke();
+      // 서리
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      const r = rng(53);
+      for (let i = 0; i < 70; i++) {
+        ctx.beginPath(); ctx.arc(r() * W, r() * H * 0.14, 1 + r() * 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+      // 눈송이
+      const flake = (x, y, s, a) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = 'rgba(255,255,255,.95)';
+        ctx.lineWidth = 2.6 * s; ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          ctx.save(); ctx.rotate((i / 6) * Math.PI * 2);
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -22 * s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -12 * s); ctx.lineTo(-6 * s, -17 * s); ctx.moveTo(0, -12 * s); ctx.lineTo(6 * s, -17 * s); ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 2.6 * s, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+        ctx.restore();
+      };
+      flake(W * 0.14, H * 0.09, 1.5, 0.2);
+      flake(W * 0.33, H * 0.06, 1.0, 0.9);
+      flake(W * 0.66, H * 0.11, 1.2, 0.5);
+      flake(W * 0.87, H * 0.055, 0.8, 1.2);
+      flake(W * 0.93, H * 0.9, 1.1, 0.3);
+      flake(W * 0.06, H * 0.86, 0.9, 0.8);
+      // 촛불 온기
+      const lx = W * 0.9, ly = H * 0.95;
+      ctx.fillStyle = rad(ctx, lx, ly, 10, 300, [[0, 'rgba(255,206,130,.55)'], [1, 'rgba(255,206,130,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = lin(ctx, lx - 110, ly - 90, lx + 110, ly + 110, [[0, '#FFF6E2'], [1, '#F2E3CB']]);
+      roundRect(ctx, lx - 42, ly - 74, 84, 96, 10); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(lx, ly - 74, 42, 12, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFBF0'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,198,110,.95)';
+      ctx.beginPath(); ctx.moveTo(lx, ly - 138); ctx.quadraticCurveTo(lx + 20, ly - 104, lx, ly - 84);
+      ctx.quadraticCurveTo(lx - 20, ly - 104, lx, ly - 138); ctx.fill();
+      // 눈 언덕
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath();
+      ctx.moveTo(-20, H + 20); ctx.lineTo(-20, H * 0.96);
+      ctx.bezierCurveTo(W * 0.3, H * 0.92, W * 0.5, H * 1.0, W * 0.72, H * 0.97);
+      ctx.lineTo(W + 20, H + 20); ctx.closePath(); ctx.fill();
+    }
+  },
+
+  autumn: {
+    name: '가을 낙엽 편지', emoji: '🍂', sw: 'linear-gradient(160deg,#FDF0DC,#F6DCB7 55%,#E5B98B)',
+    ink: '#4A3524', sub: '#7E5F42', accent: '#BE6831',
+    frame1: 'rgba(130,88,50,.3)', frame2: 'rgba(130,88,50,.14)',
+    veil0: 'rgba(255,251,242,.52)', veil1: 'rgba(255,251,242,0)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, W * 0.4, H, [[0, '#FDF3E2'], [0.55, '#F7E0BE'], [1, '#EBC79C']]);
+      ctx.fillRect(0, 0, W, H);
+      // 종이 질감
+      const r = rng(67);
+      for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = 'rgba(150,105,64,' + (0.02 + r() * 0.05).toFixed(3) + ')';
+        ctx.fillRect(r() * W, r() * H, 2, 2);
+      }
+      // 마스킹 테이프
+      ctx.save();
+      ctx.translate(W * 0.2, H * 0.055); ctx.rotate(-0.12);
+      ctx.fillStyle = 'rgba(238,214,170,.85)';
+      ctx.fillRect(-100, -26, 200, 52);
+      ctx.strokeStyle = 'rgba(190,150,100,.35)'; ctx.lineWidth = 1.5;
+      for (let i = -90; i < 100; i += 14) { ctx.beginPath(); ctx.moveTo(i, -24); ctx.lineTo(i, 24); ctx.stroke(); }
+      ctx.restore();
+      const leaf = (x, y, s, rot, c1, c2) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.moveTo(0, -46 * s);
+        ctx.bezierCurveTo(34 * s, -34 * s, 40 * s, 14 * s, 0, 46 * s);
+        ctx.bezierCurveTo(-40 * s, 14 * s, -34 * s, -34 * s, 0, -46 * s);
+        ctx.closePath();
+        ctx.fillStyle = lin(ctx, -30 * s, -46 * s, 30 * s, 46 * s, [[0, c1], [1, c2]]);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(90,55,25,.35)'; ctx.lineWidth = 2.2 * s;
+        ctx.beginPath(); ctx.moveTo(0, -42 * s); ctx.lineTo(0, 46 * s); ctx.stroke();
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath(); ctx.moveTo(0, i * 12 * s); ctx.lineTo(16 * s, (i * 12 + 12) * s); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * 12 * s); ctx.lineTo(-16 * s, (i * 12 + 12) * s); ctx.stroke();
+        }
+        ctx.restore();
+      };
+      leaf(W * 0.9, H * 0.13, 1.25, 0.6, '#E9A13F', '#C96F2B');
+      leaf(W * 0.94, H * 0.26, 0.8, -0.4, '#F0BE6B', '#D98B3A');
+      leaf(W * 0.08, H * 0.85, 1.1, 0.9, '#E38E3C', '#B85E2A');
+      leaf(W * 0.17, H * 0.93, 0.7, -0.7, '#EFB45E', '#C87A33');
+      leaf(W * 0.86, H * 0.88, 0.65, 0.2, '#E6A34A', '#B96A2C');
+      // 흩날리는 잔잎
+      for (let i = 0; i < 14; i++) {
+        const x = r() * W, y = r() * H;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(r() * Math.PI * 2);
+        ctx.beginPath(); ctx.ellipse(0, 0, 9 + r() * 8, 5 + r() * 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(190,120,60,' + (0.16 + r() * 0.24).toFixed(2) + ')'; ctx.fill();
+        ctx.restore();
+      }
+    }
+  },
+
+  sunset: {
+    name: '노을 지는 강가', emoji: '🌇', sw: 'linear-gradient(160deg,#FFD8A8,#F79B7A 55%,#7A5C9E)',
+    ink: '#FFF6E6', sub: '#FFDCC2', accent: '#FFC08C',
+    frame1: 'rgba(255,246,230,.4)', frame2: 'rgba(255,246,230,.16)',
+    veil0: 'rgba(58,32,58,.35)', veil1: 'rgba(58,32,58,0)', shadow: 'rgba(30,10,30,.45)',
+    draw(ctx, W, H) {
+      ctx.fillStyle = lin(ctx, 0, 0, 0, H, [[0, '#F9D2A6'], [0.3, '#F7A87E'], [0.55, '#E58A7C'], [0.78, '#8C6C9E'], [1, '#4B3F73']]);
+      ctx.fillRect(0, 0, W, H);
+      const sx = W * 0.5, sy = H * 0.6;
+      ctx.fillStyle = rad(ctx, sx, sy, 10, W * 0.45, [[0, 'rgba(255,236,180,.95)'], [0.28, 'rgba(255,205,150,.5)'], [1, 'rgba(255,190,140,0)']]);
+      ctx.fillRect(0, 0, W, H);
+      ctx.beginPath(); ctx.arc(sx, sy, 96, 0, Math.PI * 2);
+      ctx.fillStyle = lin(ctx, sx - 90, sy - 90, sx + 90, sy + 90, [[0, '#FFF9E4'], [1, '#FFD08A']]);
+      ctx.fill();
+      // 구름 띠
+      ctx.fillStyle = 'rgba(120,74,86,.28)';
+      [[0.2, 0.36, 190, 12], [0.66, 0.28, 240, 10], [0.42, 0.2, 160, 8]].forEach(([x, y, w, h]) => {
+        roundRect(ctx, x * W - w / 2, y * H - h / 2, w, h, h / 2); ctx.fill();
+      });
+      // 물
+      ctx.fillStyle = lin(ctx, 0, H * 0.7, 0, H, [[0, 'rgba(120,92,150,.55)'], [1, 'rgba(52,44,86,.85)']]);
+      ctx.fillRect(0, H * 0.7, W, H * 0.3);
+      // 반짝임
+      const r = rng(97);
+      for (let i = 0; i < 44; i++) {
+        const y = H * 0.71 + r() * H * 0.27;
+        const w = 30 + r() * 130;
+        ctx.fillStyle = 'rgba(255,214,160,' + (0.15 + r() * 0.5).toFixed(2) + ')';
+        roundRect(ctx, sx - w / 2 + (r() - 0.5) * 120, y, w, 3 + r() * 4, 3);
+        ctx.fill();
+      }
+      // 산 실루엣
+      ctx.fillStyle = 'rgba(58,44,80,.72)';
+      ctx.beginPath();
+      ctx.moveTo(-20, H * 0.72);
+      ctx.bezierCurveTo(W * 0.14, H * 0.63, W * 0.24, H * 0.7, W * 0.34, H * 0.72);
+      ctx.lineTo(W * 0.34, H * 0.72); ctx.lineTo(-20, H * 0.72); ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(W * 0.66, H * 0.71);
+      ctx.bezierCurveTo(W * 0.78, H * 0.6, W * 0.9, H * 0.68, W + 20, H * 0.65);
+      ctx.lineTo(W + 20, H * 0.72); ctx.closePath(); ctx.fill();
+      // 새
+      ctx.strokeStyle = 'rgba(60,40,60,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      [[W * 0.26, H * 0.3, 1], [W * 0.33, H * 0.25, 0.75]].forEach(([x, y, s]) => {
+        ctx.beginPath();
+        ctx.moveTo(x - 22 * s, y); ctx.quadraticCurveTo(x - 9 * s, y - 12 * s, x, y);
+        ctx.quadraticCurveTo(x + 9 * s, y - 12 * s, x + 22 * s, y); ctx.stroke();
+      });
+    }
+  }
+};
+
+const THEME_ORDER = ['sunrise', 'coffee', 'starry', 'blossom', 'cloud', 'snow', 'autumn', 'sunset'];
+
+/* =========================================================
+   4. 프레임
+   ========================================================= */
+function drawFrame(ctx, W, H, th) {
+  const m = 44;
+  ctx.save();
+  ctx.strokeStyle = th.frame1; ctx.lineWidth = 2.4;
+  roundRect(ctx, m, m, W - 2 * m, H - 2 * m, 22); ctx.stroke();
+  ctx.strokeStyle = th.frame2; ctx.lineWidth = 1.2;
+  roundRect(ctx, m + 13, m + 13, W - 2 * m - 26, H - 2 * m - 26, 16); ctx.stroke();
+  // 모서리 장식
+  const c = m + 13;
+  const corner = (x, y, sx, sy) => {
+    ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + sx * 44, y); ctx.quadraticCurveTo(x, y, x, y + sy * 44);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + sx * 12, y + sy * 12, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = th.accent; ctx.fill();
+  };
+  corner(c, c, 1, 1);
+  corner(W - c, c, -1, 1);
+  corner(c, H - c, 1, -1);
+  corner(W - c, H - c, -1, -1);
+  ctx.restore();
+}
+
+/* =========================================================
+   5. 텍스트 렌더링
+   ========================================================= */
+const PUNCT_HEAD = /^[.,!?~·)\]}”’%]/;
+
+function wrapText(c, text, maxW) {
+  const out = [];
+  String(text).split('\n').forEach((par) => {
+    if (!par.trim()) { out.push(''); return; }
+    let line = '';
+    for (const ch of par) {
+      const test = line + ch;
+      if (line && c.measureText(test).width > maxW) {
+        if (PUNCT_HEAD.test(ch)) { out.push(test); line = ''; continue; }
+        out.push(line);
+        line = (ch === ' ') ? '' : ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) out.push(line);
+  });
+  return out;
+}
+
+function setFont(c, size, weight, css, spacing) {
+  c.font = weight + ' ' + size + 'px ' + css;
+  try { c.letterSpacing = (spacing || 0) + 'px'; } catch (e) {}
+}
+
+function renderCard() {
+  const W = 1080;
+  const H = state.ratio === 'portrait' ? 1350 : 1080;
+  canvas.width = W;
+  canvas.height = H;
+  const th = THEMES[state.theme] || THEMES.sunrise;
+
+  // 배경 + 일러스트
+  th.draw(ctx, W, H);
+
+  // 가운데 빛 번짐(글자 가독성)
+  ctx.save();
+  ctx.fillStyle = rad(ctx, W / 2, H / 2, W * 0.06, W * 0.66, [[0, th.veil0], [1, th.veil1]]);
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+
+  drawFrame(ctx, W, H, th);
+
+  // 텍스트 준비
+  const css = FONT_CSS[state.font] || FONT_CSS.myeongjo;
+  const titleWeight = state.font === 'jua' ? '400' : '700';
+  const bodyWeight = state.font === 'jua' ? '400' : '400';
+  const sizeScale = state.size / 100;
+
+  const salutation = buildSalutation();
+  const titleText = (state.title || '').trim();
+  const bodyText = (state.body || '').trim();
+  const senderText = (state.sender || '').trim();
+  const maxW = W - 300;
+
+  let titleSize = Math.round((state.ratio === 'portrait' ? 78 : 72) * sizeScale);
+  let bodySize = Math.round((state.ratio === 'portrait' ? 36 : 34) * sizeScale);
+  const salSize = Math.round(27 * Math.min(sizeScale, 1.1));
+  const senderSize = Math.round(31 * Math.min(sizeScale, 1.1));
+
+  let titleLines = [];
+  if (titleText) {
+    for (let guard = 0; guard < 24; guard++) {
+      setFont(ctx, titleSize, titleWeight, css, state.font === 'gothic' ? -1 : 1.5);
+      titleLines = wrapText(ctx, titleText, maxW);
+      if (titleLines.length <= 2 || titleSize <= 38) break;
+      titleSize -= 2;
+    }
+  }
+
+  const bodyParas = bodyText ? bodyText.split(/\n/) : [];
+  const measureBody = (size) => {
+    setFont(ctx, size, bodyWeight, css, 0.5);
+    const paras = bodyParas.map((p) => wrapText(ctx, p, maxW));
+    const lines = paras.reduce((n, p) => n + p.length, 0);
+    const lh = size * 1.72;
+    const gaps = Math.max(0, paras.filter(p => p.length).length - 1) * size * 0.62;
+    return { paras, lines, height: lines * lh + gaps, lh };
+  };
+
+  const titleLH = titleSize * 1.4;
+  const topPad = 168;
+  const bottomPad = 150;
+  const avail = H - topPad - bottomPad;
+  const salH = salutation ? salSize * 1.9 : 0;
+  const divH = 52;
+  const senderH = senderText ? senderSize * 2.1 : 0;
+
+  let bm = measureBody(bodySize);
+  let total = salH + (titleLines.length ? titleLines.length * titleLH + 34 : 0) + divH + bm.height + senderH + 22;
+  let guard = 0;
+  while (total > avail && bodySize > 21 && guard++ < 60) {
+    bodySize -= 1;
+    bm = measureBody(bodySize);
+    total = salH + (titleLines.length ? titleLines.length * titleLH + 34 : 0) + divH + bm.height + senderH + 22;
+  }
+
+  // 세로 중앙 정렬
+  let y = topPad + Math.max(0, (avail - total) / 2);
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  if (th.shadow) {
+    ctx.shadowColor = th.shadow;
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 3;
+  }
+
+  // 호칭
+  if (salutation) {
+    setFont(ctx, salSize, state.font === 'jua' ? '400' : '500', css, 5);
+    ctx.fillStyle = th.sub;
+    ctx.fillText(salutation, W / 2, y + salSize);
+    y += salH;
+  }
+
+  // 제목
+  if (titleLines.length) {
+    setFont(ctx, titleSize, titleWeight, css, state.font === 'gothic' ? -1 : 1.5);
+    ctx.fillStyle = th.ink;
+    titleLines.forEach((ln, i) => {
+      ctx.fillText(ln, W / 2, y + titleSize * 1.0 + i * titleLH);
+    });
+    y += titleLines.length * titleLH + 34;
+  }
+
+  // 구분 장식
+  const dw = 96;
+  ctx.save();
+  ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.75; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - dw, y + 16); ctx.lineTo(W / 2 - 22, y + 16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W / 2 + 22, y + 16); ctx.lineTo(W / 2 + dw, y + 16); ctx.stroke();
+  ctx.globalAlpha = 0.95;
+  ctx.beginPath();
+  ctx.moveTo(W / 2, y + 8); ctx.lineTo(W / 2 + 8, y + 16); ctx.lineTo(W / 2, y + 24); ctx.lineTo(W / 2 - 8, y + 16);
+  ctx.closePath(); ctx.fillStyle = th.accent; ctx.fill();
+  ctx.restore();
+  y += divH;
+
+  // 본문
+  setFont(ctx, bodySize, bodyWeight, css, 0.5);
+  ctx.fillStyle = th.ink;
+  const paraCount = bm.paras.filter(p => p.length).length;
+  let drawn = 0;
+  bm.paras.forEach((p) => {
+    if (!p.length) return;
+    p.forEach((ln) => {
+      ctx.fillText(ln, W / 2, y + bodySize);
+      y += bm.lh;
+    });
+    drawn++;
+    if (drawn < paraCount) y += bodySize * 0.62;
+  });
+
+  // 보내는 사람
+  if (senderText) {
+    y += 26;
+    const senderLine = senderText + ' 드림';
+    setFont(ctx, senderSize, state.font === 'jua' ? '400' : '500', css, 1);
+    const tw = ctx.measureText(senderLine).width;
+    const rightX = W / 2 + maxW / 2;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = th.sub;
+    ctx.fillText(senderLine, rightX, y + senderSize);
+
+    ctx.save();
+    ctx.strokeStyle = th.accent; ctx.globalAlpha = 0.7; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rightX - tw - 34, y + senderSize * 0.36);
+    ctx.lineTo(rightX - tw - 14, y + senderSize * 0.36);
+    ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'center';
+  }
+  ctx.restore();
+}
+
+/* =========================================================
+   6. 상태 · 저장 · 공유
+   ========================================================= */
+function currentSeason() {
+  const m = new Date().getMonth() + 1;
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  if (m >= 9 && m <= 11) return 'autumn';
+  return 'winter';
+}
+function seasonThemeName() {
+  return { spring: 'blossom', summer: 'cloud', autumn: 'autumn', winter: 'snow' }[currentSeason()];
+}
+function buildSalutation() {
+  const rel = RELS[state.rel] || RELS.none;
+  const name = (state.name || '').trim();
+  if (name) return name + rel.suffix;
+  if (rel.salutation) return rel.salutation;
+  const d = new Date();
+  return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+}
+
+const pick = (arr, skip) => {
+  if (!arr || !arr.length) return '';
+  let v = arr[Math.floor(Math.random() * arr.length)];
+  let guard = 0;
+  while (arr.length > 1 && v === skip && guard++ < 10) v = arr[Math.floor(Math.random() * arr.length)];
+  return v;
+};
+
+let lastName = { title: '', body: '' };
+
+function generateText(silent) {
+  const catKey = state.cat;
+  let pool;
+  if (catKey === 'season') {
+    const s = SEASON[currentSeason()];
+    pool = {
+      titles: s.titles, leads: s.leads, wishes: s.wishes,
+      closes: s.closes.concat(SEASON[currentSeason() === 'winter' ? 'autumn' : 'winter'].closes.slice(0, 2))
+    };
+  } else {
+    pool = CATS[catKey];
+  }
+  const rel = RELS[state.rel] || RELS.none;
+  let title = '', body = '', guard = 0;
+  do {
+    title = pick(pool.titles, lastName.title);
+    const lead = pick(pool.leads);
+    const wish = pick(pool.wishes);
+    const close = (rel.closes.length && Math.random() < 0.55)
+      ? pick(rel.closes)
+      : pick(pool.closes);
+    body = lead + ' ' + wish + ' ' + close;
+    guard++;
+  } while (body === lastName.body && guard < 12);
+  lastName = { title, body };
+
+  state.title = title;
+  state.body = body;
+  syncInputs();
+  renderCard();
+  if (!silent) toast('✨ 새 문구를 뽑았어요');
+}
+
+function syncInputs() {
+  $('titleIn').value = state.title;
+  $('bodyIn').value = state.body;
+  $('senderIn').value = state.sender;
+  $('name').value = state.name;
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function makeFileName() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const catLabel = state.cat === 'season' ? '계절안부' : CATS[state.cat].label.replace(/\s|·/g, '');
+  return '안부카드_' + catLabel + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.png';
+}
+
+function canvasToBlob() {
+  return new Promise((resolve) => {
+    if (canvas.toBlob) canvas.toBlob((b) => resolve(b), 'image/png');
+    else {
+      const url = canvas.toDataURL('image/png');
+      const bin = atob(url.split(',')[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      resolve(new Blob([arr], { type: 'image/png' }));
+    }
+  });
+}
+
+async function saveCard(silent) {
+  try {
+    const blob = await canvasToBlob();
+    if (!blob) throw new Error('no blob');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = makeFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (!silent) toast('📥 카드 이미지를 저장했어요');
+    return blob;
+  } catch (e) {
+    toast('저장에 실패했어요. 화면을 길게 눌러 이미지를 저장해 보세요.');
+    return null;
+  }
+}
+
+function shareText() {
+  const t = (state.title || '').trim();
+  const b = (state.body || '').trim();
+  const s = (state.sender || '').trim();
+  return (t ? t + '\n\n' : '') + b + (s ? '\n\n— ' + s + ' 드림' : '');
+}
+
+async function shareCard() {
+  const blob = await canvasToBlob();
+  const file = new File([blob], makeFileName(), { type: 'image/png' });
+  const data = { files: [file], title: (state.title || '안부카드'), text: shareText() };
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share(data);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  // 대체 경로: 문구 복사 + 저장 안내
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(shareText());
+    copied = true;
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = shareText();
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      copied = true;
+    } catch (e2) { copied = false; }
+  }
+  $('shareDesc').textContent = copied
+    ? '이 브라우저는 앱으로 바로 보내기를 지원하지 않아요. 카드 문구는 클립보드에 복사해 두었어요.'
+    : '이 브라우저는 앱으로 바로 보내기를 지원하지 않아요.';
+  $('shareSteps').innerHTML =
+    '1. 아래 <b>먼저 저장</b>을 눌러 카드 이미지를 내려받으세요.<br>' +
+    '2. 카카오톡·밴드 대화방을 열고 <b>+ → 사진</b>에서 저장한 이미지를 고르세요.<br>' +
+    '3. <b>붙여넣기</b>로 문구를 함께 보내면 완성!';
+  $('shareModal').classList.add('open');
+}
+
+/* =========================================================
+   7. UI 구성
+   ========================================================= */
+function buildUI() {
+  // 관계
+  const relSel = $('rel');
+  Object.keys(RELS).forEach((k) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = RELS[k].label;
+    relSel.appendChild(o);
+  });
+  relSel.value = state.rel;
+
+  // 카테고리
+  const catsEl = $('cats');
+  const catOrder = ['morning', 'cheer', 'birthday', 'thanks', 'season', 'night'];
+  catOrder.forEach((k) => {
+    const def = k === 'season'
+      ? { label: '계절 · 날씨 안부', emoji: '🍂' }
+      : CATS[k];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cat' + (state.cat === k ? ' active' : '');
+    b.dataset.cat = k;
+    b.innerHTML = '<span class="e">' + def.emoji + '</span><span>' + def.label + '</span>';
+    b.addEventListener('click', () => {
+      state.cat = k;
+      document.querySelectorAll('.cat').forEach(el => el.classList.toggle('active', el.dataset.cat === k));
+      state.theme = (k === 'season') ? seasonThemeName() : CATS[k].theme;
+      renderThemeChips();
+      generateText(true);
+      toast(def.emoji + ' ' + def.label + ' 문구를 골랐어요');
+    });
+    catsEl.appendChild(b);
+  });
+
+  // 테마
+  renderThemeChips();
+  $('themes').addEventListener('click', (e) => {
+    const b = e.target.closest('.theme-chip');
+    if (!b) return;
+    state.theme = b.dataset.theme;
+    renderThemeChips();
+    renderCard();
+  });
+
+  // 이벤트
+  $('genBtn').addEventListener('click', () => {
+    const btn = $('genBtn');
+    btn.classList.remove('spin');
+    void btn.offsetWidth;
+    btn.classList.add('spin');
+    generateText();
+  });
+  $('clearBtn').addEventListener('click', () => {
+    state.title = ''; state.body = '';
+    syncInputs(); renderCard();
+    $('titleIn').focus();
+    toast('직접 써 보세요 ✏️');
+  });
+  $('titleIn').addEventListener('input', (e) => { state.title = e.target.value; scheduleRender(); });
+  $('bodyIn').addEventListener('input', (e) => { state.body = e.target.value; scheduleRender(); });
+  $('senderIn').addEventListener('input', (e) => { state.sender = e.target.value; scheduleRender(); });
+  $('name').addEventListener('input', (e) => { state.name = e.target.value; scheduleRender(); });
+  $('rel').addEventListener('change', (e) => { state.rel = e.target.value; renderCard(); });
+  $('fontSel').addEventListener('change', (e) => { state.font = e.target.value; renderCard(); });
+  $('sizeIn').addEventListener('input', (e) => {
+    state.size = Number(e.target.value);
+    $('sizeVal').textContent = state.size + '%';
+    scheduleRender();
+  });
+
+  document.querySelectorAll('.ratio-tabs button').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.ratio = b.dataset.ratio;
+      document.querySelectorAll('.ratio-tabs button').forEach(x => x.classList.toggle('active', x === b));
+      $('ratioHint').textContent = state.ratio === 'portrait'
+        ? '1080 × 1350 · 저장하면 이 화면 그대로 PNG'
+        : '1080 × 1080 · 저장하면 이 화면 그대로 PNG';
+      renderCard();
+    });
+  });
+
+  $('saveBtn').addEventListener('click', () => saveCard());
+  $('shareBtn').addEventListener('click', () => shareCard());
+  $('shareSaveBtn').addEventListener('click', async () => { await saveCard(); });
+  $('shareCloseBtn').addEventListener('click', () => $('shareModal').classList.remove('open'));
+
+  $('zoomBtn').addEventListener('click', () => {
+    $('zoomImg').src = canvas.toDataURL('image/png');
+    $('zoomBd').classList.add('open');
+  });
+  $('zoomClose').addEventListener('click', () => $('zoomBd').classList.remove('open'));
+  $('zoomBd').addEventListener('click', (e) => { if (e.target.id === 'zoomBd') $('zoomBd').classList.remove('open'); });
+
+  // 다크모드 UI
+  const applyThemeAttr = (mode) => {
+    document.documentElement.setAttribute('data-theme', mode);
+    $('themeBtn').textContent = mode === 'dark' ? '☀️' : '🌙';
+    try { localStorage.setItem('gc-theme', mode); } catch (e) {}
+  };
+  let savedMode = null;
+  try { savedMode = localStorage.getItem('gc-theme'); } catch (e) {}
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyThemeAttr(savedMode || (prefersDark ? 'dark' : 'light'));
+  $('themeBtn').addEventListener('click', () => {
+    applyThemeAttr(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  // 상태 복원
+  try {
+    const raw = localStorage.getItem('gc-state');
+    if (raw) {
+      const s = JSON.parse(raw);
+      Object.keys(state).forEach((k) => { if (s[k] !== undefined) state[k] = s[k]; });
+    }
+  } catch (e) {}
+}
+
+function renderThemeChips() {
+  const el = $('themes');
+  el.innerHTML = '';
+  THEME_ORDER.forEach((k) => {
+    const t = THEMES[k];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme-chip' + (state.theme === k ? ' active' : '');
+    b.dataset.theme = k;
+    b.innerHTML = '<span class="sw" style="background:' + t.sw + '"></span><span>' + t.emoji + ' ' + t.name + '</span>';
+    el.appendChild(b);
+  });
+}
+
+/* 렌더 예약 */
+let renderTimer = null;
+function scheduleRender() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => {
+    renderCard();
+    persist();
+  }, 110);
+}
+function persist() {
+  try { localStorage.setItem('gc-state', JSON.stringify(state)); } catch (e) {}
+}
+
+/* =========================================================
+   8. 시작
+   ========================================================= */
+async function boot() {
+  buildUI();
+
+  // 저장된 설정 반영
+  $('rel').value = state.rel;
+  $('fontSel').value = state.font;
+  $('sizeIn').value = state.size;
+  $('sizeVal').textContent = state.size + '%';
+  document.querySelectorAll('.ratio-tabs button').forEach(x => x.classList.toggle('active', x.dataset.ratio === state.ratio));
+  document.querySelectorAll('.cat').forEach(el => el.classList.toggle('active', el.dataset.cat === state.cat));
+
+  // 글꼴 로딩 대기 (canvas 글씨체 정확도)
+  try {
+    await Promise.all([
+      document.fonts.load('700 72px "Nanum Myeongjo"', '가나다'),
+      document.fonts.load('400 72px "Nanum Myeongjo"', '가나다'),
+      document.fonts.load('400 72px "Jua"', '가나다'),
+      document.fonts.load('400 34px "Noto Sans KR"', '가나다'),
+      document.fonts.load('700 34px "Noto Sans KR"', '가나다')
+    ]);
+    if (document.fonts.ready) await document.fonts.ready;
+  } catch (e) {}
+
+  if (!state.title && !state.body) {
+    generateText(true);
+  } else {
+    syncInputs();
+    renderCard();
+  }
+  // 글꼴이 늦게 도착하면 한 번 더
+  document.fonts.addEventListener('loadingdone', () => renderCard());
+
+  // Ctrl+Enter 로 새 문구
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      generateText();
+    }
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
