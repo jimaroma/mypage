@@ -216,14 +216,26 @@
     .val {
       flex: 1 1 auto;
       min-width: 0;
-      text-align: center;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 3px;
       font-family: 'Jua', 'Noto Sans KR', sans-serif;
-      font-size: clamp(15px, 4.3vw, 17px);
-      line-height: 1.3;
+      font-size: clamp(16px, 4.6vw, 19px);
+      line-height: 1.25;
       color: var(--navy);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
+    .val .unit {
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: -.2px;
+      color: #64748B;
+    }
+    .val.boom .unit { color: #C2410C; }
+    .filler { display: block; }
     .val.boom { color: var(--orange-dk); }
 
     /* ── 상태 표시바 ──────────────────────── */
@@ -553,7 +565,7 @@
       <span class="lbl">폭탄 개수</span>
       <div class="stepper">
         <button class="step" type="button" data-act="bomb-" aria-label="폭탄 개수 줄이기">−</button>
-        <span class="val" id="bombVal" aria-live="polite">6개</span>
+        <span class="val" aria-live="polite"><span id="bombVal">6</span><span class="unit">개</span></span>
         <button class="step plus" type="button" data-act="bomb+" aria-label="폭탄 개수 늘리기">+</button>
       </div>
     </div>
@@ -561,7 +573,7 @@
       <span class="lbl">폭발 개수</span>
       <div class="stepper">
         <button class="step" type="button" data-act="boom-" aria-label="폭발 개수 줄이기">−</button>
-        <span class="val boom" id="boomVal" aria-live="polite">2개</span>
+        <span class="val boom" aria-live="polite"><span id="boomVal">2</span><span class="unit">개</span></span>
         <button class="step plus" type="button" data-act="boom+" aria-label="폭발 개수 늘리기">+</button>
       </div>
     </div>
@@ -751,7 +763,13 @@
     el.board.style.setProperty('--gap', S.bombs > 9 ? '7px' : (S.bombs > 6 ? '8px' : '10px'));
     el.board.setAttribute('aria-label', '복불복 폭탄 보드 · 폭탄 ' + S.bombs + '개 중 꽝 ' + S.booms + '개');
 
-    for (var i = 0; i < S.bombs; i++) {
+    var fillers = shape.cols * shape.rows - S.bombs;
+    var before = Math.round(fillers / 2);
+    var i;
+
+    for (i = 0; i < before; i++) el.board.appendChild(makeFiller());
+
+    for (i = 0; i < S.bombs; i++) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tile';
@@ -761,6 +779,15 @@
       b.innerHTML = BOMB_SVG + SAFE_SVG + BOOM_SVG;
       el.board.appendChild(b);
     }
+
+    for (i = before; i < fillers; i++) el.board.appendChild(makeFiller());
+  }
+
+  function makeFiller() {
+    var f = document.createElement('span');
+    f.className = 'filler';
+    f.setAttribute('aria-hidden', 'true');
+    return f;
   }
 
   function tiles() {
@@ -787,8 +814,8 @@
   }
 
   function renderVals() {
-    el.bombVal.textContent = S.bombs + '개';
-    el.boomVal.textContent = S.booms + '개';
+    el.bombVal.textContent = String(S.bombs);
+    el.boomVal.textContent = String(S.booms);
     var bMinus = document.querySelector('[data-act="bomb-"]');
     var bPlus = document.querySelector('[data-act="bomb+"]');
     var oMinus = document.querySelector('[data-act="boom-"]');
