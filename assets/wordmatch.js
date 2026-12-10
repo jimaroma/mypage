@@ -443,9 +443,10 @@
     '.wm-slot.filled{border-style:solid;border-color:var(--wordb);}' +
     '.wm-slot.ok{border-style:solid;border-color:#22C55E;background:var(--okbg);}' +
     '.wm-slot.bad{border-style:solid;border-color:#EF4444;background:var(--badbg);animation:wmShake .4s;}' +
-    ".wm-slot .mark{position:absolute;right:1px;bottom:-3px;font-size:14px;font-weight:900;" +
-    "font-family:'Noto Sans KR',sans-serif;line-height:1;}" +
-    '.wm-slot.ok .mark{color:#16A34A;}.wm-slot.bad .mark{color:#DC2626;}' +
+    ".wm-slot .mark{position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;" +
+    'background:#fff;border:2px solid;display:grid;place-items:center;font-size:11px;line-height:1;z-index:3;' +
+    "font-family:'Noto Sans KR',sans-serif;}" +
+    '.wm-slot.ok .mark{color:#16A34A;border-color:#22C55E;}.wm-slot.bad .mark{color:#DC2626;border-color:#EF4444;}' +
     '.wm-card{width:100%;aspect-ratio:1/1;border-radius:12px;background:var(--card);' +
     'border:2px solid var(--line);display:grid;place-items:center;padding:2px;touch-action:none;' +
     'user-select:none;-webkit-user-select:none;transition:transform .12s,box-shadow .12s,border-color .12s;}' +
@@ -553,7 +554,7 @@
       sel: null,
       res: [null, null, null, null, null, null],
       done: {},
-      order: [0, 1, 2, 3, 4, 5],
+      order: null,
       hint: opts.hintDefault === true,
       auto: false,
       msg: null
