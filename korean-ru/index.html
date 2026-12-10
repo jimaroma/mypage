@@ -247,6 +247,22 @@
   .opt.ruopt .or{ font-size:11px; }
   .opt.kosent .ok{ font-size:16.5px; line-height:1.3; word-break:keep-all; }
 
+  /* ===== 낱말 퀴즈 (한국어 보기) ===== */
+  .qbig-em{ font-size:54px; line-height:1.08; }
+  .wqru{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:23px; color:#6D28D9; margin-top:6px; }
+  .opt.koopt .ok{ font-size:21px; }
+  .opt.koopt .or{ font-size:11px; color:#7C3AED; font-weight:800; }
+  .wqexp{
+    background:#F8FBFF; border:2px solid #DBEAFE; border-radius:16px;
+    padding:10px 12px; text-align:center; margin:2px 0 10px;
+  }
+  .wqexp.ok{ background:#F0FDF4; border-color:#BBF7D0; }
+  .wqexp.no{ background:#FFF7ED; border-color:#FED7AA; }
+  .wqexp .wr1{ font-family:'Jua','Noto Sans KR',sans-serif; font-size:22px; color:#0F2A4A; }
+  .wqexp .wr2{ font-size:12.5px; color:#475569; font-weight:800; margin-top:3px; }
+  .wqexp .wra{ display:flex; gap:8px; justify-content:center; margin-top:8px; }
+  .wqexp .wra button{ background:#EEF4FF; color:#1D4ED8; border-radius:999px; padding:7px 12px; font-size:12px; font-weight:900; }
+
   /* ===== 문항 수 선택 ===== */
   .qlen{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:520px; margin:0 auto 10px; }
   .qlen button{
@@ -939,7 +955,7 @@ const screen = document.getElementById('screen');
 const themeBar = document.getElementById('themeBar');
 const tabsEl = document.getElementById('tabs');
 
-const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo', qlen:20, best:{} };
+const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo', qlen:20, best:{}, wqlen:10, wqbest:{} };
 
 (function loadPrefs(){
   try{
@@ -948,10 +964,12 @@ const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo',
     if(s.rate === 1) state.rate = 1;
     if(s.qlen === 10 || s.qlen === 20 || s.qlen === 30) state.qlen = s.qlen;
     if(s.best && typeof s.best === 'object') state.best = s.best;
+    if(s.wqlen === 10 || s.wqlen === 20 || s.wqlen === 40) state.wqlen = s.wqlen;
+    if(s.wqbest && typeof s.wqbest === 'object') state.wqbest = s.wqbest;
   }catch(e){}
 })();
 function savePrefs(){
-  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate, qlen:state.qlen, best:state.best })); }catch(e){}
+  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate, qlen:state.qlen, best:state.best, wqlen:state.wqlen, wqbest:state.wqbest })); }catch(e){}
 }
 
 const TABS = [
@@ -1540,7 +1558,8 @@ function setCardMode(m){
     render();
     speakCurKo();
   }else if(m === 'quiz'){
-    startWordQuiz();
+    wq = null;
+    render();
   }else{
     render();
     if(m === 'flip') speak(ALL_WORDS[cardIdx].ko);
@@ -2243,18 +2262,42 @@ function lpMark(key){
   });
 }
 
-/* ===== 🔄 카드 뒤집기 · 🎯 낱말 퀴즈 ===== */
-function startWordQuiz(){
-  const pool = shuffle(ALL_WORDS.slice()).slice(0, 8);
-  const list = pool.map(w => {
-    const others = shuffle(ALL_WORDS.filter(x => x.ko !== w.ko)).slice(0, 3);
+/* ===== 🔄 카드 뒤집기 · 🎯 낱말 퀴즈 (한국어 보기) ===== */
+const WQ_CUES = ['ru', 'em', 'audio'];
+function wqLenBtns(){
+  return '<div class="qlen">' +
+    [10, 20, 40].map(n =>
+      '<button class="' + (state.wqlen === n ? 'on' : '') + '" onclick="setWqLen(' + n + ')">' + n + '문항</button>'
+    ).join('') +
+  '</div>';
+}
+function setWqLen(n){
+  if(state.wqlen === n) return;
+  wq = null;
+  state.wqlen = n;
+  savePrefs();
+  render();
+}
+function wqReset(){ wq = null; render(); }
+function startWordQuiz(n){
+  const total = Math.max(4, Math.min(n || state.wqlen || 10, ALL_WORDS.length));
+  const pool = shuffle(ALL_WORDS.slice()).slice(0, total);
+  const cues = shuffle(WQ_CUES.slice());
+  const list = pool.map((w, qi) => {
+    const others = shuffle(ALL_WORDS.filter(x => x.key !== w.key && x.ko !== w.ko && x.ru !== w.ru)).slice(0, 3);
     const opts = shuffle([w].concat(others));
-    return { w:w, opts:opts, ans:w.ru };
+    return { w:w, opts:opts, cue:cues[qi % cues.length] };
   });
   wq = { list:list, i:0, stars:0, answered:false, picked:-1 };
   cardMode = 'quiz';
   render();
-  setTimeout(() => speak(wq.list[0].w.ko), 220);
+  setTimeout(wqSpeakCue, 220);
+}
+function wqSpeakCue(){
+  if(!wq) return;
+  const cur = wq.list[wq.i];
+  if(!cur) return;
+  if(cur.cue === 'audio') speak(cur.w.ko, state.rate, 'ko-KR');
 }
 function flipFlash(){
   cardFlip = !cardFlip;
@@ -2273,15 +2316,23 @@ function answerWordQuiz(i){
   if(!cur) return;
   wq.answered = true;
   wq.picked = i;
-  if(cur.opts[i] && cur.opts[i].ru === cur.ans){ wq.stars++; bumpOk(cur.w); spark(); }
+  const ok = !!(cur.opts[i] && cur.opts[i].key === cur.w.key);
+  if(ok){ wq.stars++; bumpOk(cur.w); spark(); }
+  else { bumpNg(cur.w); }
   render();
+  setTimeout(() => speak(cur.w.ko, state.rate, 'ko-KR'), ok ? 220 : 520);
 }
 function nextWordQuiz(){
   if(!wq) return;
   wq.i++; wq.answered = false; wq.picked = -1;
-  if(wq.i >= wq.list.length){ spark(); render(); return; }
+  if(wq.i >= wq.list.length){
+    const n = wq.list.length;
+    if(!state.wqbest || typeof state.wqbest !== 'object') state.wqbest = {};
+    if(wq.stars > (state.wqbest[n] || 0)){ state.wqbest[n] = wq.stars; savePrefs(); }
+    spark(); render(); return;
+  }
   render();
-  setTimeout(() => speak(wq.list[wq.i].w.ko), 220);
+  setTimeout(wqSpeakCue, 220);
 }
 
 function renderJamoTab(){
@@ -2318,38 +2369,81 @@ function flipHtml(){
 }
 function wordQuizHtml(){
   if(!wq){
-    return '<div style="text-align:center;padding:16px 6px 10px">' +
-        '<div style="font-size:40px">🎯</div>' +
-        '<div style="font-size:13px;font-weight:800;color:#475569;margin-top:8px">8개 낱말로 뜻 맞추기 퀴즈를 해요<br>' +
-          '<span style="font-size:11.5px;color:#64748B">Угадай значение слова.</span></div>' +
-        '<button class="nextbtn" style="margin-top:14px" onclick="startWordQuiz()">🎯 퀴즈 시작 · Начать</button>' +
+    const bestW = (state.wqbest && state.wqbest[state.wqlen]) || 0;
+    return wqLenBtns() +
+      '<div style="text-align:center;padding:6px 4px 2px">' +
+        '<div style="font-size:44px;line-height:1">🎯</div>' +
+        '<h2 style="font-family:\'Jua\',sans-serif;font-size:22px;color:#0F2A4A;margin-top:8px">낱말 퀴즈 · 한국어 보기</h2>' +
+        '<div style="font-size:12px;color:#7C3AED;font-weight:800;margin-top:3px">Игра со словами: выбирай по-корейски</div>' +
+        '<p style="font-size:12.5px;color:#475569;margin-top:11px;line-height:1.55">그림이나 러시아어 뜻, 또는 들려주는 소리를 보고 <b>네 개의 한국어 낱말</b> 중에서 맞는 것을 골라요.<br><span style="color:#64748B">Смотри картинку, перевод или слушай — выбери корейское слово.</span></p>' +
+        '<div style="display:flex;gap:8px;justify-content:center;margin:12px 0 2px;font-size:12px;font-weight:900;color:#1E3A8A;flex-wrap:wrap">' +
+          '<span style="background:#EEF4FF;border-radius:999px;padding:6px 12px">' + state.wqlen + '문제 · ' + state.wqlen + ' вопросов</span>' +
+          '<span style="background:#FEF9C3;border-radius:999px;padding:6px 12px;color:#B45309">⭐ 최고 기록 · рекорд ' + bestW + ' / ' + state.wqlen + '</span>' +
+        '</div>' +
+        '<button class="nextbtn" style="margin-top:14px" onclick="startWordQuiz(' + state.wqlen + ')">🚀 퀴즈 시작 · Начать</button>' +
       '</div>';
   }
   if(wq.i >= wq.list.length){
     const n = wq.list.length;
+    const pc = n ? wq.stars / n : 0;
+    const bestW = (state.wqbest && state.wqbest[n]) || 0;
     return '<div class="result">' +
-        '<div class="big">' + (wq.stars >= n - 1 ? '🏆' : wq.stars >= n * 0.6 ? '🌟' : '💪') + '</div>' +
+        '<div class="big">' + (pc >= 0.9 ? '🏆' : pc >= 0.6 ? '🌟' : '💪') + '</div>' +
         '<h2>' + wq.stars + ' / ' + n + ' 맞혔어요!</h2>' +
+        '<div class="stars">' + '⭐'.repeat(Math.max(1, Math.min(10, Math.round(pc * 10)))) + '</div>' +
         '<div class="sub">맞힌 낱말은 ✓ 기록에 함께 쌓여요<br><span style="color:#64748B">Верные ответы идут в счёт слова.</span></div>' +
-        '<button class="nextbtn" style="margin-top:14px" onclick="startWordQuiz()">🔄 다시 도전 · Ещё раз</button>' +
+        '<div class="best">⭐ 최고 기록 · рекорд: ' + bestW + ' / ' + n + '</div>' +
+        '<button class="nextbtn" style="margin-top:16px" onclick="wqReset()">🔀 문항 수 바꾸기 · Другое число</button>' +
+        '<button class="nextbtn" style="margin-top:9px" onclick="startWordQuiz(' + n + ')">🔄 다시 도전 · Ещё раз</button>' +
         '<button class="nextbtn" style="margin-top:9px;background:linear-gradient(135deg,#2563EB,#7C3AED);box-shadow:0 4px 0 #1E3A8A" onclick="setCardMode(\'listen\')">🎧 연속 듣기로 복습</button>' +
       '</div>';
   }
   const cur = wq.list[wq.i];
-  return '<div class="qhead"><span class="qcount">' + (wq.i + 1) + ' / ' + wq.list.length + '</span><span class="starpill">⭐ ' + wq.stars + '</span></div>' +
-    '<div class="flashcard" onclick="speak(\'' + cur.w.ko + '\')" style="padding:16px">' +
-      '<div class="flash-em">' + cur.w.em + '</div>' +
-      '<div class="flash-ko">' + cur.w.ko + ' 🔊</div>' +
-    '</div>' +
+  const n = wq.list.length;
+  let cueBox;
+  if(cur.cue === 'audio'){
+    cueBox = '<div class="qbox">' +
+        '<button class="bigplay" onclick="wqSpeakCue()">🔊</button>' +
+        '<div class="qsub">듣고 같은 낱말을 골라요 · Послушай и выбери слово</div>' +
+        '<button class="again" onclick="wqSpeakCue()">🔁 다시 듣기 · Ещё раз</button>' +
+      '</div>';
+  }else if(cur.cue === 'em'){
+    cueBox = '<div class="qbox">' +
+        '<div class="qbig-em">' + cur.w.em + '</div>' +
+        '<div class="qsub">그림에 맞는 한국어 낱말은? · Какое слово подходит?</div>' +
+      '</div>';
+  }else{
+    cueBox = '<div class="qbox">' +
+        '<div class="qbig-em">' + cur.w.em + '</div>' +
+        '<div class="wqru">' + cur.w.ru + '</div>' +
+        '<div class="qsub">이 뜻의 한국어 낱말은? · Выбери корейское слово</div>' +
+      '</div>';
+  }
+  const pickedOk = !!(wq.answered && cur.opts[wq.picked] && cur.opts[wq.picked].key === cur.w.key);
+  return '<div class="qhead"><span class="qcount">' + (wq.i + 1) + ' / ' + n + '</span><span class="starpill">⭐ ' + wq.stars + '</span></div>' +
+    cueBox +
     cur.opts.map((o, i) => {
-      let cls = 'opt ruopt';
+      let cls = 'opt koopt';
       if(wq.answered){
-        if(o.ru === wq.ans) cls += ' correct';
+        if(o.key === cur.w.key) cls += ' correct';
         else if(wq.picked === i) cls += ' wrong';
       }
-      return '<button class="' + cls + '"' + (wq.answered ? ' disabled' : '') + ' onclick="answerWordQuiz(' + i + ')"><div class="ok">' + o.ru + '</div></button>';
+      return '<button class="' + cls + '"' + (wq.answered ? ' disabled' : '') + ' onclick="answerWordQuiz(' + i + ')">' +
+        '<div class="ok">' + o.ko + '</div>' +
+        '<div class="or">' + o.cyr + '</div>' +
+      '</button>';
     }).join('') +
-    (wq.answered ? '<button class="nextbtn" onclick="nextWordQuiz()">' + (wq.i === wq.list.length - 1 ? '🏁 결과 보기 · Итог' : '다음 낱말 ▶ · Далее') + '</button>' : '');
+    (wq.answered
+      ? '<div class="wqexp ' + (pickedOk ? 'ok' : 'no') + '">' +
+          '<div class="wr1">' + cur.w.em + ' ' + cur.w.ko + '</div>' +
+          '<div class="wr2">' + cur.w.cyr + ' · ' + cur.w.ru + '</div>' +
+          '<div class="wra">' +
+            '<button onclick="speak(\'' + cur.w.ko + '\',state.rate,\'ko-KR\')">🇰🇷 한국어</button>' +
+            '<button onclick="speak(\'' + cur.w.ru + '\',state.rate,\'ru-RU\')">🇷🇺 러시아어</button>' +
+          '</div>' +
+        '</div>' +
+        '<button class="nextbtn" onclick="nextWordQuiz()">' + (wq.i === n - 1 ? '🏁 결과 보기 · Итог' : '다음 낱말 ▶ · Далее') + '</button>'
+      : '');
 }
 function renderWordsTab(){
   if(cardMode === 'curtain' && !curtain) newCurtainRound(ALL_WORDS.map(w => w.key));
