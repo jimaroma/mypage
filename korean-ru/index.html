@@ -1292,6 +1292,8 @@ function keyWord(ko){
   let best = null;
   raw.forEach((t, i) => {
     const clean = t.replace(/[^가-힣]/g, '');
+    const last = (i === raw.length - 1);
+    if(!last && /[.!?！？]$/.test(t)) return;   /* 문장 중간 마침표가 붙은 낱말은 빈칸에 쓰지 않음 */
     if(clean.length >= 2 && !STOP.has(clean)){
       if(!best || clean.length > best.clean.length) best = { clean:clean, idx:i };
     }
@@ -1323,9 +1325,7 @@ function startQuiz(total){
     let q = null;
     if(wantBlank){
       const kw = keyWord(pick.line.ko);
-      /* 문장 안에 마침표·물음표가 또 있으면 빈칸이 어색해지므로 듣고 고르기로 보낸다 */
-      const multiSentence = /[.!?！？]\s/.test(pick.line.ko);
-      if(kw && !multiSentence && pick.line.ko.split(' ').length >= 2){
+      if(kw && pick.line.ko.split(' ').length >= 2){
         const rawTok = pick.line.ko.split(' ')[kw.idx];
         const tail = (rawTok.match(/[^가-힣]+$/) || [''])[0].replace(/[^!?！？.]/g, '');
         const sent = pick.line.ko.split(' ');
@@ -1471,6 +1471,9 @@ function renderQuiz(){
     ? (ok ? '<div class="verdict ok">⭕ 정답이에요! · Правильно!</div>'
           : '<div class="verdict no">❌ 아쉬워요! 정답: ' + q.answer + '</div>')
     : '<div class="verdict"></div>';
+  const feedback = quiz.answered
+    ? '<div class="qsub" style="margin-top:2px">' + q.line.ko + '<br>' + q.line.ru + '</div>'
+    : '';
 
   screen.innerHTML =
   '<div class="card" style="--c:' + curTheme().color + '">' +
@@ -1479,7 +1482,7 @@ function renderQuiz(){
       '<span class="starpill">⭐ ' + quiz.stars + (quiz.combo > 1 ? '<span class="combo">🔥 x' + quiz.combo + '</span>' : '') + '</span>' +
     '</div>' +
     '<div class="bar"><i style="width:' + Math.round((quiz.i / quiz.list.length) * 100) + '%"></i></div>' +
-    qbox + optHtml + verdict +
+    qbox + optHtml + verdict + feedback +
     (quiz.answered ? '<button class="nextbtn" onclick="nextQuiz()">' + (quiz.i === quiz.list.length - 1 ? '🏁 결과 보기 · Итог' : '다음 문제 ▶ · Далее') + '</button>' : '') +
   '</div>';
 }
