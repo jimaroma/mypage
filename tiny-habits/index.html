@@ -1107,32 +1107,89 @@
     ctx.textBaseline = "top";
   }
 
-  /* 앵커(파랑) + 작은 행동(초록)을 한 문장으로 — 따로 또 적지 않는다 */
-  function sentenceTokens(r) {
+  /* 앵커(파랑)와 작은 행동(초록)을 서로 다른 블록으로 나눈다 — 두 블록 사이는 반드시 줄바꿈 */
+  function sentenceBlocks(r) {
     var a = (r.anchor || "").trim(), b = (r.action || "").trim();
-    if (!a && !b) return [{ w: "앵커와", color: "#94A3B8" }, { w: "작은", color: "#94A3B8" }, { w: "행동을", color: "#94A3B8" }, { w: "적어", color: "#94A3B8" }, { w: "주세요", color: "#94A3B8" }];
-    var toks = [], i, parts;
+    if (!a && !b) return [[{ w: "앵커와", color: "#94A3B8" }, { w: "작은", color: "#94A3B8" }, { w: "행동을", color: "#94A3B8" }, { w: "적어", color: "#94A3B8" }, { w: "주세요", color: "#94A3B8" }]];
+    var blocks = [], i, parts, toks;
     if (a) {
       parts = (a + " 후에").split(/\s+/);
+      toks = [];
       for (i = 0; i < parts.length; i++) toks.push({ w: parts[i], color: "#1D4ED8" });
+      blocks.push(toks);
     }
     if (b) {
       parts = (b + " 것이다.").split(/\s+/);
+      toks = [];
       for (i = 0; i < parts.length; i++) toks.push({ w: parts[i], color: "#15803D" });
+      blocks.push(toks);
     }
-    return toks;
+    return blocks;
   }
 
+  /* 블록별로 따로 줄바꿈한 뒤 이어 붙인다 — 앵커 줄이 끝난 다음 줄에서 행동이 시작된다 */
   function heroPlan(ctx, k, r, maxW) {
-    var size = 52 * k, lines = [], guard;
-    for (guard = 0; guard < 14; guard++) {
+    var size = 52 * k, lines = [], total = 0, guard, i, j;
+    for (guard = 0; guard < 16; guard++) {
       cfont(ctx, size, 800, -0.5);
-      lines = wrapTokens(ctx, sentenceTokens(r), maxW);
-      if (lines.length <= 3) break;
+      var blocks = sentenceBlocks(r);
+      lines = [];
+      total = 0;
+      for (i = 0; i < blocks.length; i++) {
+        var bl = wrapTokens(ctx, blocks[i], maxW);
+        total += bl.length;
+        for (j = 0; j < bl.length; j++) {
+          bl[j].blockEnd = false;
+          lines.push(bl[j]);
+        }
+        if (bl.length && i < blocks.length - 1) lines[lines.length - 1].blockEnd = true;
+      }
+      if (total <= 4) break;
       if (size <= 26 * k) break;
       size = size * 0.94;
     }
-    return { size: Math.max(14, Math.round(size)), lines: lines, lh: Math.round(Math.max(14, size) * 1.34) };
+    var lh = Math.round(Math.max(14, size) * 1.3);
+    var blockGap = Math.round(Math.max(14, size) * 0.30);
+    var extra = 0;
+    for (i = 0; i < lines.length; i++) if (lines[i].blockEnd) extra += blockGap;
+    return { size: Math.max(14, Math.round(size)), lines: lines, lh: lh, blockGap: blockGap, extra: extra };
+  }
+
+  /* 영어 문장을 앵커 절(“After I …, ”)과 행동 절(“I will …”)로 나눈다 */
+  function englishParts(text) {
+    var t = String(text || "").replace(/\s+/g, " ").trim();
+    if (!t) return [];
+    var m = /^(after\b[^,]*,\s*)/i.exec(t);
+    if (m && m[0].length <= t.length - 3) return [t.slice(0, m[0].length).trim(), t.slice(m[0].length).trim()];
+    var idx = t.indexOf(", ");
+    if (idx > 0 && idx < t.length - 4) return [t.slice(0, idx + 1), t.slice(idx + 2)];
+    return [t];
+  }
+
+  /* 나뉜 영어 절을 각각 줄바꿈해 이어 붙이고, 넘치면 글자를 줄인다 */
+  function fitParts(ctx, parts, size, maxW, maxLines, lhK, weight) {
+    var s = size, lines = [], guard, i, j, bl;
+    for (guard = 0; guard < 18; guard++) {
+      cfont(ctx, s, weight || 700, 0);
+      lines = [];
+      for (i = 0; i < parts.length; i++) {
+        bl = wrapText(ctx, parts[i] || "—", maxW);
+        for (j = 0; j < bl.length; j++) {
+          lines.push({ t: bl[j], be: (i < parts.length - 1 && j === bl.length - 1) });
+        }
+      }
+      if (lines.length <= maxLines) break;
+      if (s <= size * 0.62) {
+        lines = lines.slice(0, maxLines);
+        var last = lines[maxLines - 1] || { t: "" };
+        lines[maxLines - 1] = { t: String(last.t || "").replace(/.$/, "…"), be: false };
+        break;
+      }
+      s = s * 0.94;
+    }
+    var blockGap = Math.round(Math.max(9, s) * 0.22), extra = 0;
+    for (i = 0; i < lines.length; i++) if (lines[i].be) extra += blockGap;
+    return { size: Math.max(9, Math.round(s)), lines: lines, lh: Math.round(Math.max(9, s) * lhK), blockGap: blockGap, extra: extra };
   }
 
   /* 본문 배치 — draw=false 이면 높이만 잰다 */
@@ -1146,7 +1203,7 @@
 
     /* ① 📜 오늘의 다짐 — 큰 문장 (앵커는 파랑, 작은 행동은 초록) */
     var hp = heroPlan(ctx, k, r, w - pad * 2);
-    var heroH = Math.round(pad + labelSize * 1.3 + 8 * k + hp.lines.length * hp.lh + pad * 1.15);
+    var heroH = Math.round(pad + labelSize * 1.3 + 8 * k + hp.lines.length * hp.lh + hp.extra + pad * 1.15);
     if (draw) {
       ctx.save();
       ctx.shadowColor = "rgba(23,60,155,.09)";
@@ -1179,7 +1236,7 @@
           ctx.fillText(tk.w, lx, ty);
           lx += ctx.measureText(tk.w).width;
         }
-        ty += hp.lh;
+        ty += hp.lh + (line.blockEnd ? hp.blockGap : 0);
       }
     }
     y += heroH + gap;
@@ -1187,8 +1244,8 @@
     /* ② 🇺🇸 English */
     var enText = (r.en || "").trim();
     if (enText) {
-      var ep = fitBlock(ctx, enText, 33 * k, w - pad * 2, 3, 1.4, 700);
-      var enH = Math.round(pad + labelSize * 1.3 + 8 * k + ep.lines.length * ep.lh + pad * 0.9);
+      var ep = fitParts(ctx, englishParts(enText), 33 * k, w - pad * 2, 5, 1.38, 700);
+      var enH = Math.round(pad + labelSize * 1.3 + 8 * k + ep.lines.length * ep.lh + ep.extra + pad * 0.9);
       if (draw) {
         rr(ctx, x, y, w, enH, 24 * k);
         ctx.fillStyle = "#FFFAEF";
@@ -1204,8 +1261,8 @@
         ctx.fillStyle = "#4A3F2A";
         var ey = y + pad + labelSize * 1.3 + 8 * k;
         for (i = 0; i < ep.lines.length; i++) {
-          ctx.fillText(ep.lines[i], x + pad, ey);
-          ey += ep.lh;
+          ctx.fillText(ep.lines[i].t, x + pad, ey);
+          ey += ep.lh + (ep.lines[i].be ? ep.blockGap : 0);
         }
       }
       y += enH + gap;
