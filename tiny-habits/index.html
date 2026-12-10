@@ -1138,24 +1138,42 @@
     return lw;
   }
 
-  /* 블록별로 따로 줄바꿈한 뒤 이어 붙인다 — 앵커 줄이 끝난 다음 줄에서 행동이 시작된다 */
+  /* 블록별로 따로 줄바꿈한 뒤 이어 붙인다 — 앵커 줄이 끝난 다음 줄에서 행동이 시작된다.
+     앵커·행동은 계단식으로 어긋난 배치를 유지하되, [앵커 + 행동] 두 줄 덩어리 전체를
+     다짐 박스 가로 정중앙에 놓는다.
+       · 앵커 줄  = blockLeft 에서 시작
+       · 행동 줄  = blockLeft + stepIndent 에서 시작 */
   function heroPlan(ctx, k, r, maxW) {
     var size = 52 * k, lines = [], total = 0, guard, i, j;
+    var stepIndent = 0, blockW = 0;
     for (guard = 0; guard < 16; guard++) {
       cfont(ctx, size, 800, -0.5);
+      var spaceW = ctx.measureText(" ").width;
       var blocks = sentenceBlocks(r);
       lines = [];
       total = 0;
+      var anchorMaxW = 0, actionMaxW = 0;
       for (i = 0; i < blocks.length; i++) {
         var bl = wrapTokens(ctx, blocks[i].toks, maxW);
+        var isAction = !!blocks[i].center;
         total += bl.length;
         for (j = 0; j < bl.length; j++) {
+          var lw = lineTokensWidth(ctx, bl[j], spaceW);
+          if (isAction) actionMaxW = Math.max(actionMaxW, lw);
+          else anchorMaxW = Math.max(anchorMaxW, lw);
           bl[j].blockEnd = false;
-          bl[j].center = !!blocks[i].center;  /* 행동 줄만 가운데 정렬 */
+          bl[j].center = false;
+          bl[j].isAction = isAction;
           lines.push(bl[j]);
         }
         if (bl.length && i < blocks.length - 1) lines[lines.length - 1].blockEnd = true;
       }
+      /* 계단 들여쓰기 — 글자 크기의 약 2.4배, 박스 안쪽 폭의 16%를 넘지 않게.
+         행동 줄이 길면 들여쓰기가 자연히 줄어들고 0까지 수렴한다. */
+      stepIndent = Math.min(Math.round(size * 2.4), Math.round(maxW * 0.16));
+      if (actionMaxW > 0) stepIndent = Math.max(0, Math.min(stepIndent, Math.round(maxW - actionMaxW)));
+      blockW = Math.min(maxW, Math.max(anchorMaxW, stepIndent + actionMaxW));
+      for (i = 0; i < lines.length; i++) lines[i].ind = lines[i].isAction ? stepIndent : 0;
       if (total <= 4) break;
       if (size <= 26 * k) break;
       size = size * 0.94;
@@ -1164,7 +1182,7 @@
     var blockGap = Math.round(Math.max(14, size) * 0.30);
     var extra = 0;
     for (i = 0; i < lines.length; i++) if (lines[i].blockEnd) extra += blockGap;
-    return { size: Math.max(14, Math.round(size)), lines: lines, lh: lh, blockGap: blockGap, extra: extra };
+    return { size: Math.max(14, Math.round(size)), lines: lines, lh: lh, blockGap: blockGap, extra: extra, stepIndent: stepIndent, blockW: blockW };
   }
 
   /* 영어 문장을 앵커 절(“After I …, ”)과 행동 절(“I will …”)로 나눈다 */
@@ -1239,13 +1257,11 @@
       cfont(ctx, hp.size, 800, -0.5);
       var spaceW = ctx.measureText(" ").width;
       var ty = y + pad + labelSize * 1.3 + 8 * k;
-      var innerW = w - pad * 2;   /* 다짐 박스 안쪽 텍스트 영역 폭 — 이 폭의 가운데에 맞춘다 */
+      var innerW = w - pad * 2;   /* 다짐 박스 안쪽 텍스트 영역 폭 */
+      /* [앵커+행동] 덩어리 전체를 박스 가운데로 — 계단 들여쓰기는 그 안에서 유지 */
+      var blockLeft = x + pad + Math.max(0, (innerW - Math.min(innerW, hp.blockW)) / 2);
       for (i = 0; i < hp.lines.length; i++) {
-        var line = hp.lines[i], lx = x + pad;
-        if (line.center) {
-          var gapW = Math.max(0, (innerW - lineTokensWidth(ctx, line, spaceW)) / 2);
-          lx += gapW;
-        }
+        var line = hp.lines[i], lx = blockLeft + (line.ind || 0);
         for (j = 0; j < line.length; j++) {
           var tk = line[j];
           if (j > 0 && !tk.noSpace) lx += spaceW;
