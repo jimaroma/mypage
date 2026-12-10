@@ -245,6 +245,15 @@
   }
   .opt.ruopt .ok{ font-size:15.5px; font-family:'Noto Sans',sans-serif; font-weight:700; line-height:1.35; }
   .opt.ruopt .or{ font-size:11px; }
+  .opt.kosent .ok{ font-size:16.5px; line-height:1.3; word-break:keep-all; }
+
+  /* ===== 문항 수 선택 ===== */
+  .qlen{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; max-width:520px; margin:0 auto 10px; }
+  .qlen button{
+    height:42px; border-radius:14px; background:#fff; border:2px solid #DBEAFE;
+    color:#475569; font-size:13px; font-weight:900; box-shadow:0 3px 0 #E2EBFA;
+  }
+  .qlen button.on{ background:#1D4ED8; border-color:#1D4ED8; color:#fff; box-shadow:0 3px 0 #1E3A8A; }
 
   .verdict{ font-size:14px; font-weight:900; text-align:center; margin-top:6px; min-height:20px; }
   .verdict.ok{ color:#15803D; }
@@ -930,18 +939,19 @@ const screen = document.getElementById('screen');
 const themeBar = document.getElementById('themeBar');
 const tabsEl = document.getElementById('tabs');
 
-const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo', best:0 };
+const state = { tab:'talk', theme:0, set:0, rate:0.75, rom:false, dicSub:'jamo', qlen:20, best:{} };
 
 (function loadPrefs(){
   try{
     const s = JSON.parse(localStorage.getItem('hambak_korean_ru_v1') || '{}');
     if(s.rom) state.rom = true;
     if(s.rate === 1) state.rate = 1;
-    if(typeof s.best === 'number') state.best = s.best;
+    if(s.qlen === 10 || s.qlen === 20 || s.qlen === 30) state.qlen = s.qlen;
+    if(s.best && typeof s.best === 'object') state.best = s.best;
   }catch(e){}
 })();
 function savePrefs(){
-  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate, best:state.best })); }catch(e){}
+  try{ localStorage.setItem('hambak_korean_ru_v1', JSON.stringify({ rom:state.rom, rate:state.rate, qlen:state.qlen, best:state.best })); }catch(e){}
 }
 
 const TABS = [
@@ -1301,18 +1311,19 @@ function wordPool(){
   allLines().forEach(o => { const k = keyWord(o.line.ko); if(k) set[k.clean] = 1; });
   return Object.keys(set);
 }
-function startQuiz(){
+function startQuiz(total){
   const pool = allLines();
   shuffle(pool);
   const words = wordPool();
   const list = [];
+  const n0 = (total || state.qlen || 20);
   let wantBlank = true;
-  for(let n = 0; n < 10 && n < pool.length; n++){
-    const pick = pool[n];
+  for(let n = 0; n < n0; n++){
+    const pick = pool[n % pool.length];
     let q = null;
     if(wantBlank){
       const kw = keyWord(pick.line.ko);
-      if(kw && pick.line.ko.split(' ').length >= 3){
+      if(kw && pick.line.ko.split(' ').length >= 2){
         const rawTok = pick.line.ko.split(' ')[kw.idx];
         const tail = (rawTok.match(/[^가-힣]+$/) || [''])[0].replace(/[^!?！？.]/g, '');
         const sent = pick.line.ko.split(' ');
@@ -1325,17 +1336,17 @@ function startQuiz(){
       }
     }
     if(!q){
-      const others = allLines().filter(o => o.line.ru !== pick.line.ru);
+      /* 한국어 보기만 — 들은 한국어 문장과 같은 문장을 한국어 보기에서 고른다 */
+      const others = allLines().filter(o => o.line.ko !== pick.line.ko);
       shuffle(others);
-      const extra = [];
-      const seen = {}; seen[pick.line.ru] = 1;
+      const opts = [pick.line.ko];
+      const seen = {}; seen[pick.line.ko] = 1;
       for(const o of others){
-        if(!seen[o.line.ru]){ seen[o.line.ru] = 1; extra.push(o.line.ru); }
-        if(extra.length === 3) break;
+        if(!seen[o.line.ko]){ seen[o.line.ko] = 1; opts.push(o.line.ko); }
+        if(opts.length === 4) break;
       }
-      const opts = [pick.line.ru].concat(extra);
       shuffle(opts);
-      q = { type:'listen', line:pick.line, options:opts, answer:pick.line.ru };
+      q = { type:'pick', line:pick.line, options:opts, answer:pick.line.ko };
     }
     list.push(q);
     wantBlank = !wantBlank;
@@ -1344,6 +1355,15 @@ function startQuiz(){
   render();
   setTimeout(() => speakCurrentQuestion(), 250);
 }
+function setQlen(n){
+  if(state.qlen === n){ return; }
+  hardStop();
+  state.qlen = n;
+  quiz = null;
+  savePrefs();
+  render();
+}
+function quizReset(){ quiz = null; render(); }
 function speakCurrentQuestion(){
   if(!quiz || quiz.done) return;
   const q = quiz.list[quiz.i];
@@ -1368,61 +1388,74 @@ function nextQuiz(){
   quiz.picked = -1;
   if(quiz.i >= quiz.list.length){
     quiz.done = true;
-    if(quiz.stars > state.best){ state.best = quiz.stars; savePrefs(); }
+    const L = quiz.list.length;
+    if(quiz.stars > (state.best[L] || 0)){ state.best[L] = quiz.stars; savePrefs(); }
     render();
     return;
   }
   render();
   setTimeout(() => speakCurrentQuestion(), 250);
 }
+function qlenBtns(){
+  return '<div class="qlen">' +
+    [10, 20, 30].map(n =>
+      '<button class="' + (state.qlen === n ? 'on' : '') + '" onclick="setQlen(' + n + ')">' + n + '문항</button>'
+    ).join('') +
+  '</div>';
+}
 function renderQuiz(){
   if(!quiz){
     screen.innerHTML =
+    qlenBtns() +
     '<div class="card">' +
       '<div style="text-align:center;padding:8px 0 2px">' +
         '<div style="font-size:48px;line-height:1">🎯</div>' +
         '<h2 style="font-family:\'Jua\',sans-serif;font-size:23px;color:#0F2A4A;margin-top:8px">듣기 퀴즈 & 문장 맞추기</h2>' +
-        '<div style="font-size:12px;color:#7C3AED;font-weight:800;margin-top:3px">Игра: слушай и выбирай</div>' +
-        '<p style="font-size:12.5px;color:#475569;margin-top:11px;line-height:1.55">한국어를 듣고 뜻을 고르거나, 빈칸에 들어갈 말을 골라요. 별을 모아 보세요!<br><span style="color:#64748B">Послушай фразу и выбери значение или пропущенное слово. Собирай звёзды!</span></p>' +
+        '<div style="font-size:12px;color:#7C3AED;font-weight:800;margin-top:3px">Игра: слушай и выбирай по-корейски</div>' +
+        '<p style="font-size:12.5px;color:#475569;margin-top:11px;line-height:1.55">한국어를 듣고 같은 문장을 고르거나, 빈칸에 들어갈 낱말을 골라요. 별을 모아 보세요!<br><span style="color:#64748B">Послушай фразу и выбери такую же или пропущенное слово. Собирай звёзды!</span></p>' +
       '</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;margin:12px 0 4px;font-size:12px;font-weight:900;color:#1E3A8A">' +
-        '<span style="background:#EEF4FF;border-radius:999px;padding:6px 12px">10문제 · 10 вопросов</span>' +
-        '<span style="background:#FEF9C3;border-radius:999px;padding:6px 12px;color:#B45309">⭐ 최고 기록 · рекорд ' + state.best + ' / 10</span>' +
+        '<span style="background:#EEF4FF;border-radius:999px;padding:6px 12px">' + (state.qlen) + '문제 · ' + (state.qlen) + ' вопросов</span>' +
+        '<span style="background:#FEF9C3;border-radius:999px;padding:6px 12px;color:#B45309">⭐ 최고 기록 · рекорд ' + (state.best[state.qlen] || 0) + ' / ' + state.qlen + '</span>' +
       '</div>' +
-      '<button class="nextbtn" style="margin-top:14px" onclick="startQuiz()">🚀 퀴즈 시작 · Начать</button>' +
+      '<button class="nextbtn" style="margin-top:14px" onclick="startQuiz(' + state.qlen + ')">🚀 퀴즈 시작 · Начать</button>' +
     '</div>';
     return;
   }
   if(quiz.done){
     const st = quiz.stars;
-    const msg = st >= 10 ? '완벽해요! · Отлично!' : st >= 8 ? '아주 잘했어요! · Очень хорошо!' : st >= 5 ? '잘하고 있어요! · Молодец!' : '조금만 더 해 봐요! · Ещё немного!';
+    const len = quiz.list.length;
+    const pc = len ? st / len : 0;
+    const msg = pc >= 1 ? '완벽해요! · Отлично!' : pc >= 0.8 ? '아주 잘했어요! · Очень хорошо!' : pc >= 0.5 ? '잘하고 있어요! · Молодец!' : '조금만 더 해 봐요! · Ещё немного!';
     screen.innerHTML =
+    qlenBtns() +
     '<div class="card"><div class="result">' +
-      '<div class="big">' + (st >= 8 ? '🏆' : st >= 5 ? '🌟' : '💪') + '</div>' +
+      '<div class="big">' + (pc >= 0.8 ? '🏆' : pc >= 0.5 ? '🌟' : '💪') + '</div>' +
       '<h2>' + msg + '</h2>' +
-      '<div class="stars">' + '⭐'.repeat(Math.max(1, Math.min(10, st))) + '</div>' +
-      '<div class="sub">' + st + ' / ' + quiz.list.length + ' 문제를 맞혔어요<br><span style="color:#64748B">' + st + ' из ' + quiz.list.length + ' правильных ответов</span></div>' +
-      '<div class="best">⭐ 최고 기록 · рекорд: ' + state.best + ' / 10</div>' +
-      '<button class="nextbtn" style="margin-top:16px" onclick="startQuiz()">🔄 다시 도전 · Ещё раз</button>' +
+      '<div class="stars">' + '⭐'.repeat(Math.max(1, Math.min(10, Math.round(pc * 10)))) + '</div>' +
+      '<div class="sub">' + st + ' / ' + len + ' 문제를 맞혔어요<br><span style="color:#64748B">' + st + ' из ' + len + ' правильных ответов</span></div>' +
+      '<div class="best">⭐ 최고 기록 · рекорд: ' + (state.best[len] || 0) + ' / ' + len + '</div>' +
+      '<button class="nextbtn" style="margin-top:16px" onclick="quizReset()">🔀 문항 수 바꾸기 · Другое число</button>' +
+      '<button class="nextbtn" style="margin-top:9px" onclick="startQuiz(' + len + ')">🔄 다시 도전 · Ещё раз</button>' +
       '<button class="nextbtn" style="margin-top:9px;background:linear-gradient(135deg,#2563EB,#7C3AED);box-shadow:0 4px 0 #1E3A8A" onclick="setTab(\'talk\')">💬 대화로 가기 · К диалогам</button>' +
     '</div></div>';
     return;
   }
 
   const q = quiz.list[quiz.i];
-  const qbox = (q.type === 'listen')
+  const qbox = (q.type === 'pick')
     ? '<div class="qbox">' +
         '<button class="bigplay" onclick="speakCurrentQuestion()">🔊</button>' +
-        '<div class="qsub">한국어를 듣고 뜻을 골라요 · Послушай и выбери значение</div>' +
+        '<div class="qsub">한국어를 듣고 같은 문장을 골라요 · Послушай и выбери такую же фразу</div>' +
         '<button class="again" onclick="speakCurrentQuestion()">🔁 다시 듣기 · Ещё раз</button>' +
       '</div>'
     : '<div class="qbox">' +
         '<div class="qbig">' + q.text.replace('＿＿＿', '<span class="blank">＿＿＿</span>') + '</div>' +
-        '<div class="qsub" style="margin-top:8px">빈칸에 들어갈 말을 골라요 · Что пропущено?</div>' +
+        '<div class="qsub" style="margin-top:8px">빈칸에 들어갈 낱말을 골라요 · Что пропущено?</div>' +
       '</div>';
 
   const optHtml = q.options.map((o, i) => {
-    let cls = 'opt' + (q.type === 'listen' ? ' ruopt' : '');
+    let cls = 'opt' + (q.type === 'pick' ? ' kosent' : '');
     if(quiz.answered){
       if(o === q.answer) cls += ' correct';
       else if(quiz.picked === i) cls += ' wrong';
