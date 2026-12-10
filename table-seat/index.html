@@ -9,10 +9,10 @@
   <link rel="canonical" href="https://jimaroma.github.io/mypage/table-seat/" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#1E63C8" />
-  <meta name="description" content="식당 좌석 실시간 감지 시스템. 사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 카메라 탭에서 감지 결과와 좌석판을 한 화면에 나란히 보며 바로 확인. 손님용 링크로 현황 공유." />
+  <meta name="description" content="식당 좌석 실시간 감지 시스템. 사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 카메라 탭에서 감지 결과와 좌석판을 한 화면에 나란히 보며 바로 확인. 사장님 폰에서 바뀌면 손님은 고정 링크 하나로 3초마다 자동 갱신되는 실시간 현황을 봅니다." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="식당 좌석 실시간 감지 시스템" />
-  <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 사진 한 장으로 테이블 자동 배치 · 카메라 AI 자동 감지(감지 결과를 미니 좌석판으로 한 화면에서 확인) · 손님용 읽기 전용 링크 공유" />
+  <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 사진 한 장으로 테이블 자동 배치 · 카메라 AI 자동 감지 · 손님은 고정 링크 하나로 3초마다 실시간 자동 갱신" />
   <meta property="og:url" content="https://jimaroma.github.io/mypage/table-seat/" />
   <meta property="og:image" content="https://jimaroma.github.io/mypage/table-seat/sample.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -80,6 +80,49 @@
     }
     .roundbtn:active{ transform:scale(.95); }
     .guest-tag{ font-size:11px; font-weight:800; background:#FEF9C3; color:#7C4A03; border-radius:999px; padding:5px 10px; white-space:nowrap; }
+
+    /* ---------- 실시간 공유 상태 ---------- */
+    .syncpill{
+      align-self:flex-start; margin-top:3px; max-width:100%;
+      font-family:inherit; font-size:9.5px; font-weight:800; letter-spacing:.1px; line-height:1.3;
+      padding:3px 8px; border-radius:999px; border:0; cursor:pointer;
+      background:rgba(255,255,255,.22); color:#fff;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .syncpill:active{ background:rgba(255,255,255,.34); }
+    .syncpill.sending{ background:rgba(253,230,138,.30); }
+    .syncpill.err{ background:rgba(220,38,38,.34); }
+    body.guest .syncpill{ display:none; }
+
+    /* 손님 실시간 안내 바 */
+    .livebar{
+      flex:none; display:flex; align-items:center; gap:8px; padding:7px 12px;
+      background:#E9FBEF; border-bottom:1px solid #B9E7C9;
+      font-size:12px; font-weight:800; color:#0F7A37;
+    }
+    .livebar .t{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .livebar button{
+      flex:none; border:1.5px solid currentColor; background:#fff; color:inherit; font-family:inherit;
+      font-size:11.5px; font-weight:800; border-radius:9px; padding:5px 9px; cursor:pointer;
+    }
+    .livebar.off{ background:#FEF3C7; border-bottom-color:#F5D68A; color:#8A5A08; }
+    .livebar.err{ background:#FEE2E2; border-bottom-color:#F5B5B5; color:#991B1B; }
+
+    /* ---------- 공유 시트 ---------- */
+    .sh-link{
+      display:flex; gap:8px; align-items:center; background:#F1F5F9; border:1.5px solid var(--line);
+      border-radius:11px; padding:8px 10px;
+    }
+    .sh-link input{ flex:1; min-width:0; border:0; background:transparent; font-family:inherit; font-size:12.5px; font-weight:700; color:#1E3A8A; padding:2px 0; }
+    .sh-link input:focus{ outline:none; }
+    .sh-copy{ flex:none; border:0; border-radius:9px; background:var(--blue); color:#fff; font-family:inherit; font-size:12.5px; font-weight:800; padding:8px 12px; cursor:pointer; }
+    .sh-row{ display:flex; gap:8px; }
+    .sh-row .btn{ flex:1; }
+    .sh-code{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; color:#33506E; }
+    .sh-code b{ background:#EEF2F7; border-radius:8px; padding:4px 10px; font-size:13px; letter-spacing:1.2px; color:var(--blue-d); font-variant-numeric:tabular-nums; }
+    .sh-code button{ margin-left:auto; border:1.5px solid var(--line); background:#fff; color:#33506E; border-radius:9px; font-family:inherit; font-size:11.5px; font-weight:800; padding:6px 10px; cursor:pointer; }
+    .sh-snap{ border:1.5px dashed var(--line); background:#fff; color:#40607F; border-radius:11px; padding:10px; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; }
+    .sh-note{ margin:0; font-size:10.5px; font-weight:600; color:#7A93AD; line-height:1.45; }
 
     /* ---------- status ---------- */
     .stats{ flex:none; display:flex; gap:6px; padding:8px 10px 6px; background:#fff; border-bottom:1px solid var(--line); }
@@ -400,12 +443,18 @@
         <button id="editTitle" type="button" aria-label="가게 이름 바꾸기" title="가게 이름 바꾸기">✎</button>
       </div>
       <div class="hint" id="subHint">🪑 실시간 좌석 현황판 · 가운데를 누르면 테이블 전체</div>
+      <button class="syncpill" id="syncPill" type="button" title="실시간 공유 상태">🟢 실시간 공유</button>
     </div>
     <div class="rt">
       <span class="guest-tag" id="guestTag" hidden>👀 읽기 전용</span>
       <button class="roundbtn" id="btnShareTop" type="button" aria-label="손님용 공유" title="손님용 공유">🔗</button>
     </div>
   </header>
+
+  <div class="livebar" id="liveBar" hidden>
+    <span class="t" id="liveText">실시간 연결 중…</span>
+    <button type="button" id="liveRefresh">↻ 새로고침</button>
+  </div>
 
   <section class="stats" aria-label="좌석 현황 요약">
     <div class="stat"><b id="statTables">0</b><span>여유 테이블</span></div>
@@ -563,6 +612,31 @@
   </div>
 </div>
 
+<!-- ============ 🔗 손님용 실시간 링크 ============ -->
+<div id="shareSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="sheet-card">
+    <div class="sheet-head">
+      <h3 id="shTitle">🔗 손님용 실시간 링크</h3>
+      <button class="x" id="shClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-desc">이 링크 <b>하나만</b> 손님께 보내면, 손님 화면은 <b>3초마다</b> 최신 좌석 현황을 자동으로 받아 갱신합니다. 손님은 아무것도 누를 필요가 없습니다.</p>
+    <div class="sh-link">
+      <input id="shUrl" type="text" readonly aria-label="손님용 실시간 링크" />
+      <button class="sh-copy" id="shCopy" type="button">복사</button>
+    </div>
+    <div class="sh-row">
+      <button class="btn" id="shShare" type="button" style="background:#8B2FB8;color:#fff;">📤 공유하기</button>
+      <button class="btn" id="shOpen" type="button" style="background:#EEF2F7;color:#33506E;">👀 손님 화면 미리보기</button>
+    </div>
+    <div class="sh-code">
+      <span>방코드</span><b id="shRoom">-</b>
+      <button type="button" id="shRoomEdit">바꾸기</button>
+    </div>
+    <button class="sh-snap" type="button" id="shSnap">📸 스냅샷 링크 (지금 화면을 사진처럼 고정 · 실시간 아님)</button>
+    <p class="sh-note">🔒 좌석 현황만 공유됩니다. 카메라 영상과 사진은 전송되지 않고 기기 안에서만 판정합니다.</p>
+  </div>
+</div>
+
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="modal-card">
     <h3 id="mTitle">확인</h3>
@@ -596,6 +670,9 @@
   var R = 32, GAP = 4;
   var CAP_MIN = 1, CAP_MAX = 10, COLL_M = 6;   // COLL_M = 테이블 사이 최소 여백(px)
   var LS_KEY = 'jimaroma.tableSeat.v1';
+  var LS_ROOM = 'jimaroma.tableSeat.room';          // 사장님 방 코드(손님 링크에 들어감)
+  var SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzuaKXAIFVWTFTGe8CbF0QIL4UsV6bjS8hWkUIGsGA3UcyaWpnB-lFPosAiHN7E6ZRF/exec';
+  var room = '';                                    // 지금 쓰는 방 코드(사장님=발급/저장, 손님=링크의 room)
   var DEFAULT_TITLE = '식당 좌석 실시간 감지 시스템';   // 앱 기본 이름(저장된 옛 기본값 'HOMAC'은 이 이름으로 바뀐다)
   /* 예전 기본 이름이 저장돼 있으면 새 기본 이름으로 보여 준다. 직접 고친 이름은 그대로 둔다. */
   function normTitle(t){
@@ -746,6 +823,139 @@
   function save(){
     if(guest) return;
     try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){}
+    schedulePush();                 // 좌석·배치·사진·카메라 감지가 바뀔 때마다 손님 링크로도 자동 전송
+  }
+
+  /* ================= 실시간 공유 (Google Sheets + Apps Script) ================= */
+  var pushTimer = null, pushBusy = false, pushAgain = false, pollTimer = null, pollBusy = false, lastSig = '';
+
+  function syncOn(){
+    return !!SYNC_ENDPOINT && SYNC_ENDPOINT.indexOf('/macros/s/') > 0 && SYNC_ENDPOINT.indexOf('/exec') > 0;
+  }
+  function newRoomCode(){
+    var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = 'T', i;
+    for(i = 0; i < 6; i++) s += A.charAt(Math.floor(Math.random() * A.length));
+    return s;
+  }
+  function normRoom(v){ return String(v == null ? '' : v).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 24); }
+  function loadRoom(){
+    var r = '';
+    try{ r = normRoom(localStorage.getItem(LS_ROOM)); }catch(e){}
+    if(r.length < 3) r = newRoomCode();
+    try{ localStorage.setItem(LS_ROOM, r); }catch(e){}
+    return r;
+  }
+  function roomFromUrl(){
+    var q = new URLSearchParams(location.search);
+    if(q.get('mode') !== 'guest') return '';
+    var r = normRoom(q.get('room'));
+    return r.length >= 3 ? r : '';
+  }
+  function shareData(){
+    return { v: 2, t: state.title, u: state.updatedAt, b: state.tables.map(function(t){
+      var mask = 0, i;
+      for(i = 0; i < t.cap; i++) if(t.seats[i]) mask |= (1 << i);
+      return [t.num, Math.round(t.x), Math.round(t.y), t.cap, t.o === 'v' ? 1 : 0, mask];
+    }) };
+  }
+  function fromShareData(p){
+    if(!p || !Array.isArray(p.b)) return null;
+    var tables = p.b.map(function(a){
+      var cap = +a[3] || 4, mask = +a[5] || 0, seats = [], i;
+      for(i = 0; i < cap; i++) seats.push(!!(mask & (1 << i)));
+      return { num: +a[0], x: +a[1], y: +a[2], cap: cap, o: (+a[4] ? 'v' : 'h'), seats: seats, roi: null };
+    }).filter(function(t){ return t.num > 0 && t.cap >= 1 && t.cap <= 10; });
+    if(!tables.length) return null;
+    return { title: normTitle(p.t), updatedAt: +p.u || Date.now(), tables: tables };
+  }
+  function setSync(kind){
+    var el = $('syncPill');
+    if(!el) return;
+    el.classList.toggle('sending', kind === 'sending');
+    el.classList.toggle('err', kind === 'err');
+    if(kind === 'ok'){ el.textContent = '🟢 실시간 공유 · 방 ' + room; el.title = '좌석이 바뀔 때마다 손님 링크로 자동 전송됩니다'; }
+    else if(kind === 'sending'){ el.textContent = '⏳ 전송 중…'; }
+    else if(kind === 'err'){ el.textContent = '🔴 오프라인 · 다음 변경 때 재시도'; }
+    else { el.textContent = '⚪ 실시간 공유 꺼짐'; }
+  }
+  function schedulePush(delay){
+    if(guest) return;
+    if(!syncOn()){ setSync('off'); return; }
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushNow, delay == null ? 500 : delay);
+  }
+  function pushNow(){
+    if(guest || !syncOn()) return;
+    if(pushBusy){ pushAgain = true; return; }
+    if(!room) room = loadRoom();
+    pushBusy = true; pushAgain = false;
+    setSync('sending');
+    var body = '';
+    try{ body = JSON.stringify({ room: room, data: shareData() }); }catch(e){ pushBusy = false; return; }
+    fetch(SYNC_ENDPOINT, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: body })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        pushBusy = false;
+        if(j && j.ok){ setSync('ok'); }
+        else { setSync('err'); pushAgain = true; }
+        if(pushAgain){ pushAgain = false; schedulePush(1500); }
+      })
+      .catch(function(){ pushBusy = false; setSync('err'); pushAgain = false; });
+  }
+  function realtimeUrl(){
+    return location.origin + location.pathname + '?mode=guest&room=' + encodeURIComponent(room || loadRoom());
+  }
+
+  /* ---- 손님 화면: 3초마다 자동 갱신 ---- */
+  function setLive(kind, ts){
+    var bar = $('liveBar');
+    if(!bar) return;
+    bar.classList.toggle('off', kind === 'none');
+    bar.classList.toggle('err', kind === 'err');
+    var el = $('liveText');
+    if(kind === 'ok'){
+      var age = Math.max(0, Math.round((Date.now() - ts) / 1000));
+      el.textContent = age <= 5 ? '🟢 실시간 연결됨 · 방금 갱신' : '🟢 실시간 연결됨 · 마지막 갱신 ' + hms(ts);
+    } else if(kind === 'none'){
+      el.textContent = '⏳ 사장님이 아직 좌석판을 열지 않았어요 · 기다리는 중';
+    } else {
+      el.textContent = '🔴 연결이 끊겼어요 · 다시 시도 중';
+    }
+  }
+  function startLive(){
+    if(!syncOn() || !room) return;
+    $('liveBar').hidden = false;
+    setLive('none');
+    pollOnce();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(pollOnce, 3000);
+  }
+  function pollOnce(){
+    if(pollBusy || !syncOn() || !room) return;
+    pollBusy = true;
+    var url = SYNC_ENDPOINT + '?room=' + encodeURIComponent(room) + '&t=' + Date.now();
+    fetch(url, { cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        pollBusy = false;
+        if(j && j.ok && j.data){
+          setLive('ok', +j.updatedAt || Date.now());
+          var sig = JSON.stringify(j.data);
+          if(sig !== lastSig){
+            lastSig = sig;
+            var st = fromShareData(j.data);
+            if(st){ st.updatedAt = +j.updatedAt || st.updatedAt; applyRemote(st); }
+          }
+        } else if(j && j.ok === false && j.error === 'not_found'){ setLive('none'); }
+        else { setLive('err'); }
+      })
+      .catch(function(){ pollBusy = false; setLive('err'); });
+  }
+  function applyRemote(st){
+    state = st;
+    $('shopTitle').textContent = state.title; fitTitle();
+    document.title = state.title + ' (읽기 전용)';
+    render(); updateStats();
   }
 
   /* ================= render ================= */
@@ -1124,6 +1334,50 @@
     openModal({ title:'손님용 링크', msg:'아래 주소를 복사해 손님께 보내세요.', input:true, value:url, readonly:true, ok:'닫기', onOk:closeModal });
   }
 
+  /* ---- 실시간 공유 시트 ---- */
+  function openShareSheet(){
+    if(guest) return;
+    if(!room) room = loadRoom();
+    $('shUrl').value = realtimeUrl();
+    $('shRoom').textContent = room;
+    $('shareSheet').classList.remove('hidden');
+  }
+  function closeShareSheet(){ $('shareSheet').classList.add('hidden'); }
+  function copyText(txt, msg){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast(msg || '복사했어요'); })
+        .catch(function(){ showUrlBox(txt); });
+    } else showUrlBox(txt);
+  }
+  function shareLink(){
+    var url = realtimeUrl();
+    if(navigator.share){
+      navigator.share({ title: state.title, text: '지금 좌석 현황 · 실시간으로 바뀝니다', url: url })
+        .catch(function(err){ if(!err || err.name !== 'AbortError') copyText(url, '손님용 링크를 복사했어요'); });
+      return;
+    }
+    copyText(url, '손님용 링크를 복사했어요 · 카톡에 붙여넣기');
+  }
+  function editRoomCode(){
+    closeShareSheet();
+    openModal({
+      title:'방코드 바꾸기',
+      msg:'손님 링크에 들어가는 코드입니다(영문·숫자 3~24자). 바꾸면 이전에 보낸 링크는 더 이상 갱신되지 않습니다.',
+      input:true, value:room, ok:'바꾸기',
+      onOk:function(){
+        var v = normRoom($('mInput').value);
+        if(v.length < 3){ toast('영문·숫자 3자 이상으로 정해 주세요'); return; }
+        room = v;
+        try{ localStorage.setItem(LS_ROOM, room); }catch(e){}
+        closeModal();
+        setSync('sending');
+        schedulePush(0);
+        toast('방코드를 ' + room + '(으)로 바꿨어요');
+        openShareSheet();
+      }
+    });
+  }
+
   /* ================= toast / modal ================= */
   function toast(msg){
     var el = $('toast'); el.textContent = msg; el.classList.add('show');
@@ -1277,8 +1531,17 @@
     });
   });
 
-  $('btnShare').addEventListener('click', doShare);
-  $('btnShareTop').addEventListener('click', doShare);
+  $('btnShare').addEventListener('click', openShareSheet);
+  $('btnShareTop').addEventListener('click', openShareSheet);
+  $('syncPill').addEventListener('click', openShareSheet);
+  $('shClose').addEventListener('click', closeShareSheet);
+  $('shareSheet').addEventListener('click', function(e){ if(e.target === $('shareSheet')) closeShareSheet(); });
+  $('shCopy').addEventListener('click', function(){ copyText(realtimeUrl(), '손님용 실시간 링크를 복사했어요'); });
+  $('shShare').addEventListener('click', shareLink);
+  $('shOpen').addEventListener('click', function(){ window.open(realtimeUrl(), '_blank'); });
+  $('shRoomEdit').addEventListener('click', editRoomCode);
+  $('shSnap').addEventListener('click', function(){ closeShareSheet(); doShare(); });
+  $('liveRefresh').addEventListener('click', function(){ pollOnce(); toast('최신 현황을 확인하는 중…'); });
 
   function clearAll(){
     var occupied = 0;
@@ -2375,14 +2638,16 @@
 
   /* ================= boot ================= */
   function boot(){
-    var isGuest = loadGuestFromUrl();
+    var liveRoom = roomFromUrl();
+    var isGuest = !!liveRoom || loadGuestFromUrl();
     if(isGuest){
       guest = true;
+      room = liveRoom;
       $('guestTag').hidden = false;
       $('editTitle').style.display = 'none';
       $('tabs').style.display = 'none';
       $('actionbar').style.display = 'none';
-      $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
+      $('subHint').textContent = liveRoom ? '👀 손님용 현황판 · 3초마다 자동 갱신' : '👀 손님용 현황판 · 읽기 전용';
       $('btnShareTop').hidden = true;
       document.title = state.title + ' (읽기 전용)';
       var ol = document.createElement('button');
@@ -2394,6 +2659,7 @@
       ft.parentNode.insertBefore(ol, ft);
       document.body.classList.add('guest');
     } else {
+      room = loadRoom();
       var raw = null;
       try{ raw = localStorage.getItem(LS_KEY); }catch(e){}
       if(raw){
@@ -2426,7 +2692,10 @@
     if(!guest && normalizeLayout()) render();
     if(guest){
       render();
-      $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
+      if(liveRoom) startLive();
+    } else {
+      setSync(syncOn() ? 'ok' : 'off');
+      if(syncOn()) schedulePush(700);       // 사장님이 열자마자 현재 상태를 한 번 올려 둔다
     }
   }
 
