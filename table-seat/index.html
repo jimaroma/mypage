@@ -172,9 +172,9 @@
 
     /* ---------- selection panel ---------- */
     #sel{
-      position:absolute; left:8px; right:8px; bottom:8px; z-index:20; background:#fff;
+      flex:none; margin:0 8px 4px; background:#fff;
       border:2px solid var(--blue-l); border-radius:14px; padding:8px 10px;
-      box-shadow:0 8px 22px rgba(15,42,74,.24); display:flex; flex-direction:column; gap:7px;
+      box-shadow:0 4px 14px rgba(15,42,74,.16); display:flex; flex-direction:column; gap:7px;
     }
     #sel.hidden{ display:none; }
     .sel-head{ font-size:12.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:6px; }
@@ -1094,6 +1094,7 @@
   async function useSample(){
     stopSource();
     camStatus('🖼 샘플 매장 사진으로 사람을 찾아봅니다…');
+    placeholder(true, '<span class="big">🧠</span><span>AI가 사진 속 사람을 찾는 중…<br>처음 한 번만 모델을 내려받습니다</span>');
     try{
       var img = await loadImage('sample.jpg');
       cam.img = img; cam.src = 'img';
@@ -1460,6 +1461,7 @@
     ensureRois();
     camDraw.init();
     camDraw.updateChips();
+    requestAnimationFrame(function(){ camDraw.resize(); });
     camDraw.resize();
     if(!cam.src && !cam.model) camStatus('카메라를 켜거나 샘플 화면으로 확인해 보세요. (AI 모델은 처음 한 번만 내려받습니다)');
     if(cam.src === 'video') startScan();
@@ -1471,6 +1473,17 @@
     $('camSim').classList.remove('on');
   };
   cam.resize = camDraw.resize;
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){ if(mode === 'cam') camDraw.resize(); }).observe(camStage);
+  }
+
+  /* 테스트·디버그용(화면에는 영향 없음) */
+  window.__ts = {
+    get state(){ return state; },
+    get cam(){ return cam; },
+    get mode(){ return mode; },
+    get rois(){ return state.tables.map(function(t){ return { num:t.num, roi:t.roi }; }); }
+  };
 
   /* ================= boot ================= */
   function boot(){
