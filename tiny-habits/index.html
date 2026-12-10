@@ -1107,24 +1107,35 @@
     ctx.textBaseline = "top";
   }
 
-  /* 앵커(파랑)와 작은 행동(초록)을 서로 다른 블록으로 나눈다 — 두 블록 사이는 반드시 줄바꿈 */
+  /* 앵커(파랑)와 작은 행동(초록)을 서로 다른 블록으로 나눈다 — 두 블록 사이는 반드시 줄바꿈
+     앵커 블록은 왼쪽 정렬, 작은 행동 블록은 가운데 정렬(center:true)로 그린다 */
   function sentenceBlocks(r) {
     var a = (r.anchor || "").trim(), b = (r.action || "").trim();
-    if (!a && !b) return [[{ w: "앵커와", color: "#94A3B8" }, { w: "작은", color: "#94A3B8" }, { w: "행동을", color: "#94A3B8" }, { w: "적어", color: "#94A3B8" }, { w: "주세요", color: "#94A3B8" }]];
+    if (!a && !b) return [{ toks: [{ w: "앵커와", color: "#94A3B8" }, { w: "작은", color: "#94A3B8" }, { w: "행동을", color: "#94A3B8" }, { w: "적어", color: "#94A3B8" }, { w: "주세요", color: "#94A3B8" }], center: false }];
     var blocks = [], i, parts, toks;
     if (a) {
       parts = (a + " 후에").split(/\s+/);
       toks = [];
       for (i = 0; i < parts.length; i++) toks.push({ w: parts[i], color: "#1D4ED8" });
-      blocks.push(toks);
+      blocks.push({ toks: toks, center: false });
     }
     if (b) {
       parts = (b + " 것이다.").split(/\s+/);
       toks = [];
       for (i = 0; i < parts.length; i++) toks.push({ w: parts[i], color: "#15803D" });
-      blocks.push(toks);
+      blocks.push({ toks: toks, center: true });
     }
     return blocks;
+  }
+
+  /* 한 줄(토큰 배열)의 실제 그리기 폭 — 그리기 루프와 같은 규칙으로 잰다 */
+  function lineTokensWidth(ctx, line, spaceW) {
+    var lw = 0, j;
+    for (j = 0; j < line.length; j++) {
+      if (j > 0 && !line[j].noSpace) lw += spaceW;
+      lw += ctx.measureText(line[j].w).width;
+    }
+    return lw;
   }
 
   /* 블록별로 따로 줄바꿈한 뒤 이어 붙인다 — 앵커 줄이 끝난 다음 줄에서 행동이 시작된다 */
@@ -1136,10 +1147,11 @@
       lines = [];
       total = 0;
       for (i = 0; i < blocks.length; i++) {
-        var bl = wrapTokens(ctx, blocks[i], maxW);
+        var bl = wrapTokens(ctx, blocks[i].toks, maxW);
         total += bl.length;
         for (j = 0; j < bl.length; j++) {
           bl[j].blockEnd = false;
+          bl[j].center = !!blocks[i].center;  /* 행동 줄만 가운데 정렬 */
           lines.push(bl[j]);
         }
         if (bl.length && i < blocks.length - 1) lines[lines.length - 1].blockEnd = true;
@@ -1227,8 +1239,13 @@
       cfont(ctx, hp.size, 800, -0.5);
       var spaceW = ctx.measureText(" ").width;
       var ty = y + pad + labelSize * 1.3 + 8 * k;
+      var innerW = w - pad * 2;   /* 다짐 박스 안쪽 텍스트 영역 폭 — 이 폭의 가운데에 맞춘다 */
       for (i = 0; i < hp.lines.length; i++) {
         var line = hp.lines[i], lx = x + pad;
+        if (line.center) {
+          var gapW = Math.max(0, (innerW - lineTokensWidth(ctx, line, spaceW)) / 2);
+          lx += gapW;
+        }
         for (j = 0; j < line.length; j++) {
           var tk = line[j];
           if (j > 0 && !tk.noSpace) lx += spaceW;
