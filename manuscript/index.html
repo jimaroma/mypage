@@ -579,7 +579,7 @@
   };
 
   /* ─────────── 받아쓰기 상태 ─────────── */
-  const D = { key:'l1', i:0, text:'', marks:null, score:null, scores:[], answerOn:false };
+  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, score:null, scores:[], answerOn:false };
 
   function loadCustom(){
     let raw = '';
@@ -616,7 +616,7 @@
       toast('한 줄에 한 문장씩 적고 ‘저장하고 시작’을 눌러 주세요.');
       return;
     }
-    D.key = key; D.i = 0; D.text=''; D.marks=null; D.score=null; D.scores=[]; D.answerOn=false;
+    D.key = key; D.i = 0; D.text=''; D.marks=null; D.markAns=null; D.score=null; D.scores=[]; D.answerOn=false;
     $('dictInput').value='';
     $('answerLine').classList.remove('on');
     $('answerLine').textContent='';
@@ -638,7 +638,7 @@
     $('answerLine').innerHTML = '';
     $('dictResult').innerHTML = '';
     $('dictStamp').classList.add('hidden');
-    D.marks = null; D.score = null; D.answerOn = false;
+    D.marks = null; D.markAns = null; D.score = null; D.answerOn = false;
     const tip = cur().tip;
     $('speakStatus').innerHTML = '<span class="dot"></span><span>문장을 들은 뒤 원고지 칸에 그대로 써 보세요.</span>';
     $('speakStatus').classList.remove('speaking');
@@ -656,7 +656,7 @@
   /* ─────────── 받아쓰기 그리기 ─────────── */
   function paintDict(){
     const chars = Array.from(D.text);
-    const ans = Array.from(cur().t);
+    const ans = D.markAns || Array.from(cur().t);
     for(let i=0;i<COL;i++){
       const r = dictCells[i];
       const c = chars[i];
@@ -736,27 +736,66 @@
   }
 
   /* ─────────── 채점 ─────────── */
+  function alignMarks(a, t){
+    const n = a.length, m = t.length;
+    const dp = Array.from({length:n+1}, ()=> new Int32Array(m+1));
+    for(let i=1;i<=n;i++) dp[i][0] = i;
+    for(let j=1;j<=m;j++) dp[0][j] = j;
+    for(let i=1;i<=n;i++){
+      for(let j=1;j<=m;j++){
+        const cost = a[i-1] === t[j-1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + cost);
+      }
+    }
+    const typedMarks = new Array(m).fill('');
+    const charFor = new Array(m).fill('');
+    const missing = [];
+    const problem = { space:0, punct:0, extra:0, missing:0, wrong:0 };
+    let ok = 0, i = n, j = m;
+    while(i > 0 || j > 0){
+      const here = (i > 0 && j > 0) ? dp[i][j] : -1;
+      if(i > 0 && j > 0 && a[i-1] === t[j-1] && here === dp[i-1][j-1]){
+        typedMarks[j-1] = 'ok'; charFor[j-1] = a[i-1]; ok++; i--; j--;
+      } else if(i > 0 && j > 0 && here === dp[i-1][j-1] + 1){
+        const ac = a[i-1], tc = t[j-1];
+        charFor[j-1] = ac;
+        if(tc === ' ' && ac !== ' '){ typedMarks[j-1] = 'wrong-space'; problem.space++; }
+        else if(tc !== ' ' && ac === ' '){ typedMarks[j-1] = 'extra-space'; problem.space++; }
+        else { typedMarks[j-1] = 'wrong'; problem.wrong++; if(/[.,!?]/.test(ac)) problem.punct++; }
+        i--; j--;
+      } else if(j > 0 && (i === 0 || here === dp[i][j-1] + 1)){
+        typedMarks[j-1] = 'extra'; problem.extra++; j--;
+      } else {
+        const ac = a[i-1];
+        if(ac === ' '){
+          if(j < m) typedMarks[j] = 'extra-space';
+          problem.space++;
+        } else {
+          missing.push(ac); problem.missing++; if(/[.,!?]/.test(ac)) problem.punct++;
+        }
+        i--;
+      }
+    }
+    missing.reverse();
+    return { typedMarks, charFor, missing, ok, problem };
+  }
+
   function grade(){
     const answer = cur().t;
     const typedRaw = $('dictInput').value.replace(/\s+$/,'').replace(/^\s+/,'');
     if(!typedRaw){ toast('먼저 문장을 듣고 원고지에 써 보세요.'); $('dictInput').focus(); return; }
     const a = Array.from(answer);
     const t = Array.from(typedRaw);
-    const marks = [];
-    let ok = 0;
-    const n = Math.max(a.length, t.length);
-    const problem = { space:0, punct:0, extra:0, missing:0, wrong:0 };
-    for(let i=0;i<n;i++){
-      const ac = a[i], tc = t[i];
-      if(ac !== undefined && tc !== undefined && ac === tc){ marks.push('ok'); ok++; }
-      else if(ac === undefined && tc !== undefined){ marks.push('extra'); problem.extra++; }
-      else if(tc === undefined){ marks.push('missing'); problem.missing++; if(/[.,!?]/.test(ac)) problem.punct++; }
-      else if(ac === ' ' && tc !== ' '){ marks.push('extra-space'); problem.space++; }
-      else if(ac !== ' ' && tc === ' '){ marks.push('wrong-space'); problem.space++; if(/[.,!?]/.test(ac)) problem.punct++; }
-      else { marks.push('wrong'); problem.wrong++; if(/[.,!?]/.test(ac)) problem.punct++; }
-    }
-    const score = Math.max(0, Math.round(ok / a.length * 100));
-    D.marks = marks; D.score = score; D.scores[D.i] = score; D.text = typedRaw;
+    const res = alignMarks(a, t);
+    const marks = res.typedMarks.slice();
+    const markAns = res.charFor.slice();
+    res.missing.forEach((ch, k)=>{
+      marks.push('missing');
+      markAns.push(ch);
+    });
+    const denom = Math.max(a.length, t.length);
+    const score = Math.max(0, Math.round(res.ok / Math.max(1, denom) * 100));
+    D.marks = marks; D.markAns = markAns; D.score = score; D.scores[D.i] = score; D.text = typedRaw;
     $('dictInput').value = typedRaw;
     paintDict();
 
@@ -777,11 +816,11 @@
     else { emoji='💪'; praise='천천히 다시 들어 보고 써 봐요.'; }
 
     const tips = [];
-    if(problem.space) tips.push('띄어쓰기 위치가 달라요. 소리 내어 읽으며 어절을 끊어 보세요.');
-    if(problem.punct) tips.push('마침표·쉼표·따옴표도 한 칸에 꼭 써요. 빠뜨린 곳을 확인해 보세요.');
-    if(problem.wrong) tips.push('빨간색으로 적어 준 칸이 바른 글자예요. 그 글자를 다시 써 보세요.');
-    if(problem.missing) tips.push('들은 문장을 끝까지 다 쓰지 못했어요. 문장 끝까지 기억해 보세요.');
-    if(problem.extra) tips.push('원고지 칸보다 많이 썼어요. 200칸을 넘지 않게 해요.');
+    if(res.problem.space) tips.push('띄어쓰기 위치가 달라요. 소리 내어 읽으며 어절을 끊어 보세요.');
+    if(res.problem.punct) tips.push('마침표·쉼표·따옴표도 한 칸에 꼭 써요. 빠뜨린 곳을 확인해 보세요.');
+    if(res.problem.wrong) tips.push('빨간색으로 적어 준 칸이 바른 글자예요. 그 글자를 다시 써 보세요.');
+    if(res.problem.missing) tips.push('빠진 글자는 원고지 뒤쪽에 빨간 글씨로 적어 두었어요. 그 글자를 넣어 다시 써 보세요.');
+    if(res.problem.extra) tips.push('원고지 칸보다 많이 썼어요. 200칸을 넘지 않게 해요.');
     if(score === 100) tips.push('띄어쓰기와 문장부호까지 모두 맞혔어요. 최고예요!');
     const tip = cur().tip ? `<div class="tipbox"><b>오늘의 맞춤법</b> · ${cur().tip}</div>` : '';
 
@@ -819,7 +858,7 @@
     if(arr.length > COL){ v = arr.slice(0, COL).join(''); toast('원고지는 200칸까지 쓸 수 있어요.'); }
     if(v !== dictInput.value){ dictInput.value = v; }
     D.text = v;
-    if(D.marks){ D.marks = null; D.score = null; $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden'); }
+    if(D.marks){ D.marks = null; D.markAns = null; D.score = null; $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden'); }
     paintDict();
   });
   dictInput.addEventListener('keydown', (e)=>{
@@ -827,7 +866,7 @@
   });
 
   $('clearBtn').addEventListener('click', ()=>{
-    dictInput.value=''; D.text=''; D.marks=null; D.score=null;
+    dictInput.value=''; D.text=''; D.marks=null; D.markAns=null; D.score=null;
     $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
     paintDict(); dictInput.focus();
   });
@@ -878,7 +917,7 @@
     SETS.custom.items = lines.map(t=>({t}));
     try{ localStorage.setItem('ms_custom', lines.join('\n')); }catch(e){ toast('저장 공간을 쓸 수 없어 이번에만 사용할게요.'); }
     updateCustomCount(); D.key='custom'; D.i=0; D.text=''; dictInput.value='';
-    D.marks=null; D.score=null; D.scores=[];
+    D.marks=null; D.markAns=null; D.score=null; D.scores=[];
     buildChips(); refreshSentence(); paintDict();
     toast(`${lines.length}문장을 우리 반 맞춤 세트로 만들었어요!`);
   });
