@@ -145,6 +145,8 @@
     body.edit .seat{ cursor:default; }
 
     .tbl.sel{ outline:3px dashed var(--blue-l); outline-offset:3px; border-radius:14px; }
+    .tbl.blocked{ outline:3px solid var(--danger); outline-offset:3px; border-radius:14px; box-shadow:0 0 0 5px rgba(220,38,38,.16); }
+    .tbl.blocked .body{ border-color:var(--danger); }
     .tbl.flash .seat{ animation:pop .34s ease; }
     @keyframes pop{ 0%{transform:scale(.72);} 55%{transform:scale(1.12);} 100%{transform:scale(1);} }
     .tbl.add{ animation:drop .3s ease; }
@@ -180,14 +182,18 @@
     #sel.hidden{ display:none; }
     .sel-head{ font-size:12.5px; font-weight:800; color:var(--ink); display:flex; align-items:center; gap:6px; }
     .sel-head b{ color:var(--blue); font-size:15px; }
+    .sel-head .cap{ font-size:11.5px; font-weight:800; color:#40607F; }
     .sel-head .x{ margin-left:auto; border:0; background:#EEF2F7; border-radius:8px; width:26px; height:26px; font-size:13px; cursor:pointer; color:#33506E; }
     .sel-row{ display:flex; gap:6px; align-items:center; }
-    .seg{ display:flex; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; }
-    .seg button{ border:0; background:#fff; font-family:inherit; font-size:12.5px; font-weight:800; color:#33506E; padding:8px 10px; cursor:pointer; }
-    .seg button + button{ border-left:1.5px solid var(--line); }
-    .seg button.on{ background:var(--blue); color:#fff; }
+    .stepper{ display:flex; align-items:center; border:1.5px solid var(--line); border-radius:10px; overflow:hidden; flex:none; }
+    .stepper button{
+      width:38px; height:34px; padding:0; border:0; background:#fff; color:var(--blue-d);
+      font-family:inherit; font-size:20px; font-weight:900; line-height:1; cursor:pointer;
+    }
+    .stepper button:active{ background:#EFF6FF; }
+    .stepper button.off{ color:#BDCBD9; }
+    .stepper span{ min-width:46px; padding:0 2px; text-align:center; font-size:12.5px; font-weight:900; color:var(--ink); border-left:1.5px solid var(--line); border-right:1.5px solid var(--line); line-height:32px; }
     .sel-row .btn{ padding:9px 10px; font-size:12px; flex:none; white-space:nowrap; }
-    .sel-row .seg{ flex:none; }
     .sel-row .rot{ background:#E0F2FE; color:#075985; }
     .sel-row .del{ margin-left:auto; background:#FEE2E2; color:#B91C1C; }
 
@@ -212,10 +218,18 @@
     .modal-btns .ok{ background:var(--blue); color:#fff; }
     .modal-btns .ok.warn{ background:var(--danger); }
 
-    #addMenu{ position:absolute; z-index:30; background:#fff; border:2px solid var(--blue-l); border-radius:14px; padding:8px; display:flex; gap:8px; box-shadow:0 10px 26px rgba(15,42,74,.26); }
-    #addMenu.hidden{ display:none; }
-    #addMenu button{ border:0; border-radius:10px; background:var(--sky); color:var(--blue-d); font-family:inherit; font-size:13px; font-weight:800; padding:10px 12px; cursor:pointer; }
-    #addMenu button:active{ background:#BFDBFE; }
+    .caprow{ display:flex; align-items:center; gap:6px; }
+    .caprow .clabel{ flex:none; font-size:11px; font-weight:800; color:#40607F; letter-spacing:.1px; }
+    .chips{ display:flex; gap:3px; flex:1; min-width:0; }
+    .chips button{
+      flex:1 1 0; min-width:0; height:30px; padding:0; border:1.5px solid var(--line); border-radius:8px;
+      background:#fff; color:#33506E; font-family:inherit; font-size:12.5px; font-weight:900; cursor:pointer; transition:.12s;
+    }
+    .chips button.on{ background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 2px 6px rgba(30,99,200,.26); }
+    .chips button:active{ transform:scale(.94); }
+    #abEdit #btnAdd{ flex:1.35; font-size:13px; }
+    #abEdit #btnRestore{ flex:1.15; font-size:11.5px; }
+    #abEdit #btnClear2{ flex:.9; font-size:11.5px; }
 
     .ownerlink{ display:block; text-align:center; font-size:11.5px; font-weight:700; color:#5A7794; padding:6px 0 2px; text-decoration:underline; background:none; border:0; width:100%; font-family:inherit; cursor:pointer; }
 
@@ -351,16 +365,16 @@
   <div id="sel" class="hidden">
     <div class="sel-head">
       <span>테이블 <b id="selNum">1</b></span>
-      <span id="selCap">4인석</span>
+      <span class="cap" id="selCap">4인석 · 가로</span>
       <button class="x" id="selClose" type="button" aria-label="선택 해제">✕</button>
     </div>
     <div class="sel-row">
-      <div class="seg" id="capSeg">
-        <button type="button" data-cap="2">2인</button>
-        <button type="button" data-cap="4">4인</button>
-        <button type="button" data-cap="6">6인</button>
+      <div class="stepper" role="group" aria-label="좌석 수 줄이기·늘리기">
+        <button type="button" id="capMinus" aria-label="좌석 한 자리 줄이기">−</button>
+        <span id="capNow">4인</span>
+        <button type="button" id="capPlus" aria-label="좌석 한 자리 늘리기">+</button>
       </div>
-      <button class="btn rot" id="btnRot" type="button">↔ 회전</button>
+      <button class="btn rot" id="btnRot" type="button">↕ 세로로</button>
       <button class="btn del" id="btnDel" type="button">🗑 삭제</button>
     </div>
   </div>
@@ -370,9 +384,13 @@
       <button class="btn share" id="btnShare" type="button">🔗 손님용 공유</button>
       <button class="btn clear" id="btnClear" type="button">🧹 전체 비우기</button>
     </div>
+    <div class="caprow" id="capPick" hidden>
+      <span class="clabel">인원</span>
+      <div class="chips" id="capChips"></div>
+    </div>
     <div class="abrow" id="abEdit" hidden>
-      <button class="btn add" id="btnAdd" type="button">➕ 테이블 추가</button>
-      <button class="btn restore" id="btnRestore" type="button">↩️ 기본 배치 복원</button>
+      <button class="btn add" id="btnAdd" type="button">➕ 4인석 추가</button>
+      <button class="btn restore" id="btnRestore" type="button">↩️ 기본 배치</button>
       <button class="btn clear" id="btnClear2" type="button">🧹 비우기</button>
     </div>
     <div class="snaprow" id="snapRow" hidden>
@@ -388,12 +406,6 @@
   </div>
 
   <footer>Copyright © JIMAROMA</footer>
-</div>
-
-<div id="addMenu" class="hidden">
-  <button type="button" data-cap="2">2인석</button>
-  <button type="button" data-cap="4">4인석</button>
-  <button type="button" data-cap="6">6인석</button>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
@@ -429,6 +441,7 @@
   'use strict';
 
   var R = 32, GAP = 4;
+  var CAP_MIN = 1, CAP_MAX = 10, COLL_M = 6;   // COLL_M = 테이블 사이 최소 여백(px)
   var LS_KEY = 'jimaroma.tableSeat.v1';
   window.__camErrs = [];
   window.addEventListener('error', function(e){
@@ -443,32 +456,94 @@
   var floor = $('floor'), floorWrap = $('floorWrap');
 
   var state = { title: 'HOMAC', updatedAt: Date.now(), tables: [] };
-  var guest = false, editing = false, mode = 'operate', selectedId = null, snap = 0;
+  var guest = false, editing = false, mode = 'operate', selectedId = null, snap = 0, newCap = 4;
   var drag = null, toastTimer = null;
 
   /* ================= geometry ================= */
-  function bodySize(cap, o){
-    var base = cap === 2 ? [48,30] : (cap === 4 ? [76,32] : [112,32]);
-    var bw = base[0], bh = base[1];
-    if(o === 'v'){ var t = bw; bw = bh; bh = t; }
-    return { bw: bw, bh: bh };
+  /* n = 한 줄에 앉는 좌석 수(1~5). 1~10인까지 폭·높이를 동적으로 계산한다. */
+  function bodySize(n, o){
+    var w, h;
+    if(n <= 1){ w = 48; h = 30; }
+    else if(n === 2){ w = 76; h = 32; }
+    else if(n === 3){ w = 112; h = 32; }
+    else { w = 34 + n * 27; h = 32; }        // n=4 → 142, n=5 → 169
+    if(o === 'v'){ var t = w; w = h; h = t; }
+    return { bw: w, bh: h };
   }
   function dims(cap, o){
-    var bs = bodySize(cap, o), bw = bs.bw, bh = bs.bh;
-    var n = cap / 2, along = n * (R + GAP) - GAP, W, H;
-    if(o === 'h'){ W = Math.max(bw, along); H = bh + 2 * (R + GAP); }
-    else { W = bw + 2 * (R + GAP); H = Math.max(bh, along); }
-    var seats = [], startX = (W - along) / 2, startY = (H - along) / 2, i;
-    for(i = 0; i < n; i++){
-      if(o === 'h'){
-        seats.push({ x: startX + i * (R + GAP), y: 0 });
-        seats.push({ x: startX + i * (R + GAP), y: H - R });
-      } else {
-        seats.push({ x: 0, y: startY + i * (R + GAP) });
-        seats.push({ x: W - R, y: startY + i * (R + GAP) });
+    cap = Math.max(CAP_MIN, Math.min(CAP_MAX, cap | 0));
+    var n = Math.ceil(cap / 2);
+    var bs = bodySize(n, o), bw = bs.bw, bh = bs.bh;
+    var along = n * (R + GAP) - GAP, W, H;
+    var top = Math.ceil(cap / 2), bot = cap - top;
+    var two = bot > 0, cross = two ? 2 * (R + GAP) : (R + GAP);
+    if(o === 'h'){ W = Math.max(bw, along); H = bh + cross; }
+    else { W = bw + cross; H = Math.max(bh, along); }
+    var seats = [], i;
+    var alongT = top * (R + GAP) - GAP, alongB = bot > 0 ? bot * (R + GAP) - GAP : 0;
+    var sxT = (W - alongT) / 2, sxB = (W - alongB) / 2;
+    var syL = (H - alongT) / 2, syR = (H - alongB) / 2;
+    for(i = 0; i < top; i++){
+      seats.push(o === 'h' ? { x: sxT + i * (R + GAP), y: 0 } : { x: 0, y: syL + i * (R + GAP) });
+    }
+    for(i = 0; i < bot; i++){
+      seats.push(o === 'h' ? { x: sxB + i * (R + GAP), y: H - R } : { x: W - R, y: syR + i * (R + GAP) });
+    }
+    return {
+      W: W, H: H, bw: bw, bh: bh,
+      bx: (o === 'h' || two) ? (W - bw) / 2 : (R + GAP),
+      by: (o === 'v' || two) ? (H - bh) / 2 : (R + GAP),
+      seats: seats
+    };
+  }
+
+  /* ================= overlap (충돌) ================= */
+  function dimsOf(t){ return dims(t.cap, t.o); }
+
+  /* 주어진 사각형이 다른 테이블과 여백 m 이상 떨어져 있는지 */
+  function isFreeRect(x, y, w, h, m, ignoreNum){
+    m = (m == null) ? COLL_M : m;
+    for(var i = 0; i < state.tables.length; i++){
+      var o = state.tables[i];
+      if(ignoreNum != null && o.num === ignoreNum) continue;
+      var od = dimsOf(o);
+      if(!(x + w + m <= o.x || o.x + od.W + m <= x || y + h + m <= o.y || o.y + od.H + m <= y)) return false;
+    }
+    return true;
+  }
+  function isFree(t, x, y, m){ var d = dimsOf(t); return isFreeRect(x, y, d.W, d.H, m, t.num); }
+
+  /* 두 사각형이 실제로 겹치는 쌍의 수(검증용) */
+  function overlapCount(){
+    var r = state.tables.map(function(t){ var d = dimsOf(t); return { x:t.x, y:t.y, w:d.W, h:d.H }; });
+    var n = 0, i, j;
+    for(i = 0; i < r.length; i++) for(j = i + 1; j < r.length; j++){
+      var a = r[i], b = r[j];
+      if(!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)) n++;
+    }
+    return n;
+  }
+
+  function maxBottom(){
+    var b = 0;
+    state.tables.forEach(function(t){ b = Math.max(b, t.y + dimsOf(t).H); });
+    return b;
+  }
+
+  /* 원하는 자리에 못 놓을 때: 가장 가까운 빈 자리를 찾는다(없으면 null) */
+  function freeSpotNear(t, px, py){
+    var d = dimsOf(t), W = floorW();
+    var limY = Math.max(floorH(), maxBottom() + d.H + 40, py + d.H + 40);
+    var step = 8, best = null, bestD = Infinity, x, y;
+    for(y = 8; y <= limY; y += step){
+      for(x = 8; x + d.W <= W; x += step){
+        if(!isFree(t, x, y)) continue;
+        var dd = (x - px) * (x - px) + (y - py) * (y - py);
+        if(dd < bestD){ bestD = dd; best = { x: x, y: y }; }
+        if(dd <= 2 * step * step) return best;
       }
     }
-    return { W: W, H: H, bw: bw, bh: bh, bx: (W - bw) / 2, by: (H - bh) / 2, seats: seats };
+    return best;
   }
 
   /* ================= state ================= */
@@ -505,7 +580,7 @@
     if(!floor.clientWidth) return;
     var d = dims(t.cap, t.o);
     t.x = Math.min(Math.max(0, Math.round(t.x)), Math.max(0, Math.round(floorW() - d.W)));
-    t.y = Math.min(Math.max(0, Math.round(t.y)), Math.max(0, Math.round(floorH() - d.H)));
+    t.y = Math.max(0, Math.round(t.y));       // 아래쪽은 fitHeight가 바닥을 늘려 따라간다
   }
 
   function save(){
@@ -532,6 +607,7 @@
       body.style.width = d.bw + 'px'; body.style.height = d.bh + 'px';
       body.setAttribute('role', 'button'); body.setAttribute('tabindex', '0');
       body.innerHTML = '<span class="num">' + t.num + '</span><span class="cnt"></span>';
+      if(t.cap >= 7) body.querySelector('.num').style.fontSize = '22px';
       tbl.appendChild(body);
 
       for(var i = 0; i < t.cap; i++){
@@ -650,10 +726,10 @@
     box.classList.remove('hidden');
     $('selNum').textContent = String(t.num);
     $('selCap').textContent = t.cap + '인석 · ' + (t.o === 'h' ? '가로' : '세로');
-    Array.prototype.forEach.call($('capSeg').children, function(b){
-      b.classList.toggle('on', +b.dataset.cap === t.cap);
-    });
-    $('btnRot').textContent = t.o === 'h' ? '세로로' : '가로로';
+    $('capNow').textContent = t.cap + '인';
+    $('capMinus').classList.toggle('off', t.cap <= CAP_MIN);
+    $('capPlus').classList.toggle('off', t.cap >= CAP_MAX);
+    $('btnRot').textContent = t.o === 'h' ? '↕ 세로로' : '↔ 가로로';
   }
 
   function setMode(m){
@@ -668,9 +744,10 @@
     });
     $('abOperate').hidden = editing;
     $('abEdit').hidden = !editing;
+    $('capPick').hidden = !editing;
     $('snapRow').hidden = !editing;
     $('legendExtra').textContent = editing ? '· 끌어서 이동' : '';
-    if(!editing){ selectedId = null; hideAddMenu(); }
+    if(!editing){ selectedId = null; }
     if(m === 'cam'){
       $('subHint').textContent = '📷 카메라가 사람을 찾아 착석을 자동 표시';
       renderSel();
@@ -683,37 +760,58 @@
   }
 
   function addTable(cap){
+    cap = Math.max(CAP_MIN, Math.min(CAP_MAX, cap || newCap));
     var d = dims(cap, 'h');
-    var spot = findSpot(d.W, d.H);
     var maxNum = 0;
     state.tables.forEach(function(t){ if(t.num > maxNum) maxNum = t.num; });
-    var t = { num: maxNum + 1, x: spot.x, y: spot.y, cap: cap, o: 'h', seats: newSeats(cap), roi: null };
+    var t = { num: maxNum + 1, x: 0, y: 0, cap: cap, o: 'h', seats: newSeats(cap), roi: null };
+    var spot = findSpot(d.W, d.H);
+    t.x = spot.x; t.y = spot.y;
+    if(!isFreeRect(t.x, t.y, d.W, d.H)){
+      t.x = 8; t.y = maxBottom() + 16;
+      if(!isFreeRect(t.x, t.y, d.W, d.H)){ toast('자리가 부족해 테이블을 더 놓을 수 없어요'); return; }
+    }
     state.tables.push(t);
     bump(); save(); render();
     var el = floor.querySelector('.tbl[data-id="' + t.num + '"]');
     if(el) el.classList.add('add');
     select(t.num);
+    var top = t.y - 12;
+    if(t.y + d.H > floorWrap.scrollTop + floorWrap.clientHeight - 8 || t.y < floorWrap.scrollTop){
+      try{ floorWrap.scrollTo({ top: Math.max(0, top), behavior:'smooth' }); }
+      catch(e){ floorWrap.scrollTop = Math.max(0, top); }
+    }
     toast(cap + '인석 테이블 ' + t.num + '을(를) 놓았어요');
   }
 
   function findSpot(w, h){
-    var W = floorW(), step = 20, x, y, pad = 6, spot = null;
-    for(y = 8; y + h <= Math.max(floorH(), h + 8); y += step){
+    var W = floorW(), step = 8, x, y;
+    var limY = Math.max(floorH(), maxBottom() + h + 40);
+    for(y = 8; y <= limY; y += step){
       for(x = 8; x + w <= W; x += step){
-        var hit = state.tables.some(function(t){
-          var d = dims(t.cap, t.o);
-          return !(x + w + pad <= t.x || t.x + d.W + pad <= x || y + h + pad <= t.y || t.y + d.H + pad <= y);
-        });
-        if(!hit){ spot = { x: x, y: y }; break; }
+        if(isFreeRect(x, y, w, h)) return { x: x, y: y };
       }
-      if(spot) break;
     }
-    if(!spot){
-      var maxY = 0;
-      state.tables.forEach(function(t){ maxY = Math.max(maxY, t.y + dims(t.cap, t.o).H); });
-      spot = { x: 8, y: maxY + 16 };
+    return { x: 8, y: maxBottom() + 16 };
+  }
+
+  /* 저장된 배치·화면 폭 변화로 겹친 테이블이 있으면 빈 자리로 펼쳐 놓는다 */
+  function normalizeLayout(){
+    var changed = false;
+    for(var i = 0; i < state.tables.length; i++){
+      var t = state.tables[i];
+      var clash = false;
+      for(var j = 0; j < i; j++){
+        var o = state.tables[j], a = dimsOf(t), b = dimsOf(o);
+        if(!(t.x + a.W + COLL_M <= o.x || o.x + b.W + COLL_M <= t.x ||
+             t.y + a.H + COLL_M <= o.y || o.y + b.H + COLL_M <= t.y)){ clash = true; break; }
+      }
+      if(!clash) continue;
+      var spot = freeSpotNear(t, t.x, t.y);
+      if(spot){ t.x = spot.x; t.y = spot.y; changed = true; }
     }
-    return spot;
+    if(changed) save();
+    return changed;
   }
 
   function removeSelected(){
@@ -727,20 +825,60 @@
 
   function rotateSelected(){
     var t = getT(selectedId); if(!t) return;
-    var d0 = dims(t.cap, t.o);
-    var cx = t.x + d0.W / 2, cy = t.y + d0.H / 2;
+    var d0 = dimsOf(t), cx = t.x + d0.W / 2, cy = t.y + d0.H / 2;
+    var oldO = t.o;
     t.o = (t.o === 'h') ? 'v' : 'h';
-    var d1 = dims(t.cap, t.o);
+    var d1 = dimsOf(t);
     t.x = Math.round(cx - d1.W / 2); t.y = Math.round(cy - d1.H / 2);
+    clampTable(t);
+    var moved = false;
+    if(!isFree(t, t.x, t.y)){
+      var spot = freeSpotNear(t, t.x, t.y);
+      if(spot){ t.x = spot.x; t.y = spot.y; moved = true; }
+    }
+    if(!isFree(t, t.x, t.y)){
+      t.o = oldO;
+      t.x = Math.round(cx - d0.W / 2); t.y = Math.round(cy - d0.H / 2);
+      clampTable(t); render();
+      toast('자리가 부족해 돌리지 못했어요 · 다른 테이블을 옮겨 보세요');
+      return;
+    }
     bump(); save(); render();
+    if(moved) toast('돌려서 겹치지 않는 빈 자리로 옮겨 놓았어요');
   }
 
-  function setCap(cap){
-    var t = getT(selectedId); if(!t || t.cap === cap) return;
-    var keep = t.seats.slice(), seats = newSeats(cap), i;
-    for(i = 0; i < Math.min(keep.length, cap); i++) seats[i] = keep[i];
-    t.cap = cap; t.seats = seats;
+  /* 선택한 테이블의 좌석을 한 자리씩 늘리고 줄인다(1~10인) */
+  function changeCap(delta){
+    var t = getT(selectedId); if(!t) return;
+    var nc = t.cap + delta;
+    if(nc < CAP_MIN){ toast('1인석이 가장 작아요'); return; }
+    if(nc > CAP_MAX){ toast('10인석이 가장 커요'); return; }
+    applyCap(t, nc);
+  }
+
+  function applyCap(t, nc){
+    var oldCap = t.cap, oldSeats = t.seats.slice();
+    var d0 = dimsOf(t), cx = t.x + d0.W / 2, cy = t.y + d0.H / 2;
+    var keep = oldSeats.slice(), seats = newSeats(nc), i;
+    for(i = 0; i < Math.min(keep.length, nc); i++) seats[i] = keep[i];
+    t.cap = nc; t.seats = seats;
+    var d1 = dimsOf(t);
+    t.x = Math.round(cx - d1.W / 2); t.y = Math.round(cy - d1.H / 2);
+    clampTable(t);
+    var moved = false;
+    if(!isFree(t, t.x, t.y)){
+      var spot = freeSpotNear(t, t.x, t.y);
+      if(spot){ t.x = spot.x; t.y = spot.y; moved = true; }
+    }
+    if(!isFree(t, t.x, t.y)){
+      t.cap = oldCap; t.seats = oldSeats;
+      t.x = Math.round(cx - d0.W / 2); t.y = Math.round(cy - d0.H / 2);
+      clampTable(t); render();
+      toast('자리가 부족해 ' + nc + '인석으로 바꾸지 못했어요 · 다른 테이블을 옮겨 보세요');
+      return;
+    }
     bump(); save(); render();
+    toast(nc + '인석으로 바꿨어요' + (moved ? ' · 겹치지 않는 빈 자리로 옮겨 놓았어요' : ''));
   }
 
   /* ================= share ================= */
@@ -769,7 +907,7 @@
         var cap = +a[3] || 4, mask = +a[5] || 0, seats = [], i;
         for(i = 0; i < cap; i++) seats.push(!!(mask & (1 << i)));
         return { num: +a[0], x: +a[1], y: +a[2], cap: cap, o: (+a[4] ? 'v' : 'h'), seats: seats, roi: null };
-      }).filter(function(t){ return t.num > 0 && t.cap >= 2 && t.cap <= 8; });
+      }).filter(function(t){ return t.num > 0 && t.cap >= 1 && t.cap <= 10; });
       if(!tables.length) return false;
       state = { title: (p.t || 'HOMAC').slice(0,24), updatedAt: +p.u || Date.now(), tables: tables };
       return true;
@@ -822,15 +960,33 @@
   $('modal').addEventListener('click', function(e){ if(e.target === $('modal')) closeModal(); });
   $('mInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); if(modalCb) modalCb(); } });
 
-  /* ================= add menu ================= */
-  function showAddMenu(){
-    var m = $('addMenu'), btn = $('btnAdd'), r = btn.getBoundingClientRect();
-    m.classList.remove('hidden');
-    var mw = m.offsetWidth || 220;
-    m.style.left = Math.min(Math.max(8, r.left + r.width / 2 - mw / 2), window.innerWidth - mw - 8) + 'px';
-    m.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+  /* ================= 새 테이블 인원(1~10인) ================= */
+  function buildCapChips(){
+    var box = $('capChips');
+    box.innerHTML = '';
+    var n;
+    for(n = CAP_MIN; n <= CAP_MAX; n++){
+      (function(num){
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.cap = String(num);
+        b.textContent = String(num);
+        b.setAttribute('aria-label', num + '인석으로 추가');
+        b.addEventListener('click', function(){ setNewCap(num); });
+        box.appendChild(b);
+      })(n);
+    }
+    setNewCap(newCap);
   }
-  function hideAddMenu(){ $('addMenu').classList.add('hidden'); }
+  function setNewCap(n){
+    newCap = Math.max(CAP_MIN, Math.min(CAP_MAX, n));
+    Array.prototype.forEach.call($('capChips').children, function(b){
+      var on = +b.dataset.cap === newCap;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('btnAdd').textContent = '➕ ' + newCap + '인석 추가';
+  }
 
   /* ================= floor events ================= */
   floor.addEventListener('click', function(e){
@@ -850,8 +1006,12 @@
     var el = e.target.closest ? e.target.closest('.tbl') : null;
     if(!el) return;
     var t = getT(+el.dataset.id); if(!t) return;
-    drag = { el:el, t:t, pid:e.pointerId, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, moved:false };
-    el.classList.add('dragging');
+    drag = {
+      el:el, t:t, pid:e.pointerId, sx:e.clientX, sy:e.clientY, ox:t.x, oy:t.y, moved:false,
+      lx:t.x, ly:t.y, blocked:false,
+      m: isFree(t, t.x, t.y) ? COLL_M : 0     // 이미 빽빽하면 실제 겹침만 막고 빠져나올 수 있게
+    };
+    el.classList.add('dragging'); el.classList.remove('blocked');
     try{ el.setPointerCapture(e.pointerId); }catch(err){}
     select(t.num);
     e.preventDefault();
@@ -861,26 +1021,48 @@
     var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if(!drag.moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) drag.moved = true;
     if(!drag.moved) return;
-    var d = dims(drag.t.cap, drag.t.o);
-    var nx = drag.ox + dx, ny = drag.oy + dy;
-    nx = Math.min(Math.max(0, nx), Math.max(0, floorW() - d.W));
-    ny = Math.min(Math.max(0, ny), Math.max(0, floorH() - d.H));
-    drag.t.x = Math.round(nx); drag.t.y = Math.round(ny);
-    drag.el.style.left = drag.t.x + 'px'; drag.el.style.top = drag.t.y + 'px';
+    var d = dimsOf(drag.t), m = drag.m;
+    var nx = Math.round(Math.min(Math.max(0, drag.ox + dx), Math.max(0, floorW() - d.W)));
+    var ny = Math.round(Math.min(Math.max(0, drag.oy + dy), Math.max(0, floorH() - d.H)));
+    var px = drag.lx, py = drag.ly;
+    if(isFree(drag.t, nx, ny, m)){ px = nx; py = ny; }
+    else if(isFree(drag.t, nx, py, m)){ px = nx; }         // 가로로 미끄러짐
+    else if(isFree(drag.t, px, ny, m)){ py = ny; }         // 세로로 미끄러짐
+    if(px !== drag.lx || py !== drag.ly){
+      drag.lx = px; drag.ly = py;
+      drag.t.x = px; drag.t.y = py;
+      drag.el.style.left = px + 'px'; drag.el.style.top = py + 'px';
+    }
+    var hit = !isFree(drag.t, nx, ny, m);
+    if(hit !== drag.blocked){
+      drag.blocked = hit;
+      drag.el.classList.toggle('blocked', hit);
+    }
     e.preventDefault();
   }, { passive:false });
 
   function endDrag(e){
     if(!drag) return;
-    var d = drag, moved = d.moved;
-    d.el.classList.remove('dragging');
+    var d = drag, moved = d.moved, blocked = d.blocked;
+    d.el.classList.remove('dragging', 'blocked');
     try{ d.el.releasePointerCapture(d.pid); }catch(err){}
     drag = null;
     if(!moved){ select(d.t.num); return; }
-    if(snap > 0){ d.t.x = Math.round(d.t.x / snap) * snap; d.t.y = Math.round(d.t.y / snap) * snap; }
+    var tx = d.lx, ty = d.ly;
+    if(snap > 0){
+      var sx = Math.round(tx / snap) * snap, sy = Math.round(ty / snap) * snap;
+      if(isFree(d.t, sx, sy, d.m)){ tx = sx; ty = sy; }
+    }
+    d.t.x = tx; d.t.y = ty;
     clampTable(d.t);
+    if(!isFree(d.t, d.t.x, d.t.y, d.m)){
+      var spot = freeSpotNear(d.t, d.t.x, d.t.y);
+      if(spot){ d.t.x = spot.x; d.t.y = spot.y; }
+      else { d.t.x = d.ox; d.t.y = d.oy; }
+    }
     d.el.style.left = d.t.x + 'px'; d.el.style.top = d.t.y + 'px';
     bump(); updateStats(); fitHeight(); save();
+    if(blocked) toast('옆 테이블과 겹쳐 그 자리까지만 옮겼어요');
     if(e) e.preventDefault();
   }
   floor.addEventListener('pointerup', endDrag);
@@ -921,14 +1103,7 @@
 
   $('btnAdd').addEventListener('click', function(e){
     e.stopPropagation();
-    if($('addMenu').classList.contains('hidden')) showAddMenu(); else hideAddMenu();
-  });
-  $('addMenu').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if(!b) return;
-    hideAddMenu(); addTable(+b.dataset.cap);
-  });
-  document.addEventListener('click', function(e){
-    if(!e.target.closest('#addMenu') && !e.target.closest('#btnAdd')) hideAddMenu();
+    addTable(newCap);
   });
 
   $('btnRestore').addEventListener('click', function(){
@@ -939,10 +1114,8 @@
   });
 
   $('selClose').addEventListener('click', function(){ select(null); });
-  $('capSeg').addEventListener('click', function(e){
-    var b = e.target.closest('button'); if(!b) return;
-    setCap(+b.dataset.cap);
-  });
+  $('capMinus').addEventListener('click', function(){ changeCap(-1); });
+  $('capPlus').addEventListener('click', function(){ changeCap(1); });
   $('btnRot').addEventListener('click', rotateSelected);
   $('btnDel').addEventListener('click', removeSelected);
 
@@ -956,7 +1129,8 @@
   window.addEventListener('resize', function(){
     clearTimeout(rt);
     rt = setTimeout(function(){
-      if(mode === 'cam') cam.resize(); else render();
+      if(mode === 'cam') cam.resize();
+      else { render(); if(!guest && normalizeLayout()) render(); }
     }, 160);
   });
 
@@ -1534,7 +1708,16 @@
     get state(){ return state; },
     get cam(){ return cam; },
     get mode(){ return mode; },
-    get rois(){ return state.tables.map(function(t){ return { num:t.num, roi:t.roi }; }); }
+    get edit(){ return editing; },
+    get rois(){ return state.tables.map(function(t){ return { num:t.num, roi:t.roi }; }); },
+    get rects(){
+      return state.tables.map(function(t){
+        var d = dimsOf(t);
+        return { num:t.num, x:t.x, y:t.y, w:d.W, h:d.H, cap:t.cap, o:t.o };
+      });
+    },
+    get overlaps(){ return overlapCount(); },
+    dims: dims
   };
 
   /* ================= boot ================= */
@@ -1567,7 +1750,7 @@
             state = {
               title: s.title || 'HOMAC', updatedAt: s.updatedAt || Date.now(),
               tables: s.tables.map(function(t){
-                var cap = Math.max(2, Math.min(8, t.cap || 4)), seats = newSeats(cap);
+                var cap = Math.max(1, Math.min(10, t.cap || 4)), seats = newSeats(cap);
                 (t.seats || []).forEach(function(v, i){ if(i < cap) seats[i] = !!v; });
                 return { num: t.num, x: t.x | 0, y: t.y | 0, cap: cap, o: t.o === 'v' ? 'v' : 'h', seats: seats,
                          roi: Array.isArray(t.roi) && t.roi.length === 4 ? t.roi : null };
@@ -1584,7 +1767,9 @@
       $('ownerLink').hidden = true;
     }
     $('shopTitle').textContent = state.title;
+    buildCapChips();
     setMode('operate');
+    if(!guest && normalizeLayout()) render();
     if(guest){
       render();
       $('subHint').textContent = '👀 손님용 현황판 · 읽기 전용';
