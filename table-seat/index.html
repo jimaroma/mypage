@@ -629,7 +629,7 @@
       <button class="btn" id="shOpen" type="button" style="background:#EEF2F7;color:#33506E;">👀 실시간 빈자리 확인</button>
     </div>
     <div class="sh-code">
-      <span>방코드</span><b id="shRoom">-</b>
+      <span>식당 코드</span><b id="shRoom">-</b>
       <button type="button" id="shRoomEdit">바꾸기</button>
     </div>
     <button class="sh-snap" type="button" id="shSnap">📸 스냅샷 링크 (지금 화면을 사진처럼 고정 · 실시간 아님)</button>
@@ -670,9 +670,9 @@
   var R = 32, GAP = 4;
   var CAP_MIN = 1, CAP_MAX = 10, COLL_M = 6;   // COLL_M = 테이블 사이 최소 여백(px)
   var LS_KEY = 'jimaroma.tableSeat.v1';
-  var LS_ROOM = 'jimaroma.tableSeat.room';          // 사장님 방 코드(손님 링크에 들어감)
+  var LS_ROOM = 'jimaroma.tableSeat.room';          // 사장님 식당 코드(손님 링크에 들어감, URL 파라미터는 ?room= 그대로)
   var SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzuaKXAIFVWTFTGe8CbF0QIL4UsV6bjS8hWkUIGsGA3UcyaWpnB-lFPosAiHN7E6ZRF/exec';
-  var room = '';                                    // 지금 쓰는 방 코드(사장님=발급/저장, 손님=링크의 room)
+  var room = '';                                    // 지금 쓰는 식당 코드(사장님=발급/저장, 손님=링크의 room)
   var DEFAULT_TITLE = '식당 좌석 실시간 감지 시스템';   // 앱 기본 이름(저장된 옛 기본값 'HOMAC'은 이 이름으로 바뀐다)
   /* 예전 기본 이름이 저장돼 있으면 새 기본 이름으로 보여 준다. 직접 고친 이름은 그대로 둔다. */
   function normTitle(t){
@@ -873,7 +873,7 @@
     if(!el) return;
     el.classList.toggle('sending', kind === 'sending');
     el.classList.toggle('err', kind === 'err');
-    if(kind === 'ok'){ el.textContent = '🟢 실시간 공유 · 방 ' + room; el.title = '좌석이 바뀔 때마다 손님 링크로 자동 전송됩니다'; }
+    if(kind === 'ok'){ el.textContent = '🟢 실시간 공유 · 식당 ' + room; el.title = '좌석이 바뀔 때마다 손님 링크로 자동 전송됩니다'; }
     else if(kind === 'sending'){ el.textContent = '⏳ 전송 중…'; }
     else if(kind === 'err'){ el.textContent = '🔴 오프라인 · 다음 변경 때 재시도'; }
     else { el.textContent = '⚪ 실시간 공유 꺼짐'; }
@@ -1414,18 +1414,18 @@
   function editRoomCode(){
     closeShareSheet();
     openModal({
-      title:'방코드 바꾸기',
-      msg:'손님 링크에 들어가는 코드입니다(영문·숫자 3~24자). 바꾸면 이전에 보낸 링크는 더 이상 갱신되지 않습니다.',
+      title:'식당 코드 바꾸기',
+      msg:'실시간 빈자리 확인 링크에 들어가는 식당 코드입니다(영문·숫자 3~24자). 바꾸면 이전에 보낸 링크는 더 이상 갱신되지 않습니다.',
       input:true, value:room, ok:'바꾸기',
       onOk:function(){
         var v = normRoom($('mInput').value);
-        if(v.length < 3){ toast('영문·숫자 3자 이상으로 정해 주세요'); return; }
+        if(v.length < 3){ toast('식당 코드를 영문·숫자 3자 이상으로 정해 주세요'); return; }
         room = v;
         try{ localStorage.setItem(LS_ROOM, room); }catch(e){}
         closeModal();
         setSync('sending');
         schedulePush(0);
-        toast('방코드를 ' + room + '(으)로 바꿨어요');
+        toast('식당 코드를 ' + room + '(으)로 바꿨어요');
         openShareSheet();
       }
     });
