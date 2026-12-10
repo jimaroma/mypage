@@ -250,7 +250,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.6-stable';
+    const APP_VERSION = 'v2.4.7-stable';
     const MAX_MEMBERS = 33;
     const ABSENT_PLAN_MAX_ROWS = 15;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -370,10 +370,23 @@
       return list;
     }
 
+    // 한국(Asia/Seoul) 기준 오늘 날짜 'YYYY-MM-DD'
+    // (toISOString은 UTC라 한국 아침 9시 전에는 하루 전 날짜가 나옴)
+    function getTodayStrKST() {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(new Date());
+      } catch (e) {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+    }
+
     function getInitialSelectedDate(ym) {
       const dates = getMWFDatesForMonth(ym);
       if (dates.length === 0) return `${ym}-01`;
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getTodayStrKST();
       const found = dates.find(d => d.dateStr >= todayStr);
       return found ? found.dateStr : dates[0].dateStr;
     }
@@ -776,6 +789,10 @@
       if (screenId === 'ranks') {
         openRanksPinModal();
         return;
+      }
+      // 다른 탭에서 결석예정으로 새로 들어올 때만 당일 열로 자동 이동 (편집 중 재렌더 때는 유지)
+      if (screenId === 'absentPlan' && state.screen !== 'absentPlan') {
+        __absentPlanAutoScrollPending = true;
       }
       state.screen = screenId;
       if (screenId === 'match' || screenId === 'all') {
@@ -2289,6 +2306,39 @@
         : `➡️ ${movedName} 님을 ${absentShortLabel(toDate)} ${toRow + 1}번 칸으로 옮겼습니다 (저장 & 반영 필요)`);
     }
 
+    // 결석예정 화면에 '처음 들어왔을 때' 또는 '월을 바꿨을 때'만 당일(또는 이후 가장 가까운 월·수·금) 열로 자동 스크롤.
+    // 화면 안에서 편집·드래그&드롭으로 render()가 다시 돌 때는 이 플래그가 꺼져 있어 스크롤 위치가 그대로 유지됨.
+    let __absentPlanAutoScrollPending = false;
+
+    function onAbsentPlanMonthChange(ym) {
+      state.absentPlanYm = ym;
+      state.absentPlanSelectedDate = getInitialSelectedDate(ym);
+      ensureMonthData(ym);
+      __absentPlanAutoScrollPending = true;
+      render();
+    }
+
+    function scrollAbsentPlanToFocusDate() {
+      const wrap = document.getElementById('absentPlanScroll');
+      if (!wrap) return;
+      const dates = getMWFDatesForMonth(state.absentPlanYm);
+      if (!dates.length) return;
+      const todayStr = getTodayStrKST();
+      // 오늘이 월·수·금이면 오늘 열, 아니면 오늘 이후 가장 가까운 열.
+      // 그 달에 오늘 이후 날짜가 하나도 없으면(지난 달) 맨 마지막 열이 보이게.
+      const target = dates.find(d => d.dateStr >= todayStr) || dates[dates.length - 1];
+      const th = wrap.querySelector(`thead th[data-abs-th-date="${target.dateStr}"]`);
+      if (!th) return;
+      const stickyTh = wrap.querySelector('thead th');
+      const stickyW = stickyTh ? stickyTh.getBoundingClientRect().width : 0;
+      const wrapRect = wrap.getBoundingClientRect();
+      const thRect = th.getBoundingClientRect();
+      const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+      // 현재 위치 + 대상 열의 상대 위치 - 왼쪽 고정(1~15번/월) 열 너비 = 고정 열 바로 옆에 오는 위치
+      const targetLeft = wrap.scrollLeft + (thRect.left - wrapRect.left) - stickyW;
+      wrap.scrollLeft = Math.max(0, Math.min(Math.round(targetLeft), maxScroll));
+    }
+
     function renderAbsentPlanScreen() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
@@ -2309,7 +2359,7 @@
             <!-- 상단 월 선택 & 당번배정 버튼 -->
             <div class="bg-white border border-slate-200 rounded-2xl p-2 flex items-center justify-between gap-2 shadow-xs">
               <div class="flex items-center gap-1.5">
-                <input type="month" value="${ym}" onchange="state.absentPlanYm=this.value; state.absentPlanSelectedDate=getInitialSelectedDate(this.value); ensureMonthData(this.value); render();" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-black text-slate-800 bg-slate-50" />
+                <input type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-black text-slate-800 bg-slate-50" />
               </div>
               <button type="button" onclick="openDutyAssignPicker('${ym}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs active:scale-95 truncate max-w-[60%]">
                 ${escapeHtml(dutyButtonText)}
@@ -2325,7 +2375,7 @@
                     ${dates.map(d => {
                       const isSel = d.dateStr === state.absentPlanSelectedDate;
                       return `
-                        <th onclick="state.absentPlanSelectedDate='${d.dateStr}'; render();" class="cursor-pointer px-2 py-2 border border-slate-300 min-w-[66px] font-black transition ${
+                        <th data-abs-th-date="${d.dateStr}" onclick="state.absentPlanSelectedDate='${d.dateStr}'; render();" class="cursor-pointer px-2 py-2 border border-slate-300 min-w-[66px] font-black transition ${
                           isSel ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-950'
                         }">
                           ${d.shortLabel}
@@ -3153,6 +3203,11 @@
       if (prevAbsentScrollLeft !== null) {
         const nextAbsentScrollEl = document.getElementById('absentPlanScroll');
         if (nextAbsentScrollEl) nextAbsentScrollEl.scrollLeft = prevAbsentScrollLeft;
+      }
+      if (__absentPlanAutoScrollPending && state.screen === 'absentPlan') {
+        __absentPlanAutoScrollPending = false;
+        scrollAbsentPlanToFocusDate();
+        requestAnimationFrame(scrollAbsentPlanToFocusDate);
       }
       window.scrollTo(0, prevWinScrollY);
     }
