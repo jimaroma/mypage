@@ -402,9 +402,11 @@
     '.wm-root{--bg:#FFFFFF;--panel:#EFF5FE;--card:#FFFFFF;--line:#CBD9EA;--word:#E6F1FF;--wordb:#8CBEF0;' +
     '--text:#152B4B;--muted:#64748B;--accent:#2563EB;--accent2:#1D4ED8;--okbg:#ECFDF3;--badbg:#FEF2F2;' +
     'position:relative;max-width:640px;margin:0 auto;color:var(--text);' +
+    '--pic:60px;--slot:52px;--rh:54px;--rgap:7px;' +
     "font-family:'Jua','Noto Sans KR',system-ui,-apple-system,sans-serif;}" +
     '.dark .wm-root{--bg:#0F172A;--panel:#172033;--card:#1E293B;--line:#3A4B66;--word:#1C3355;--wordb:#3B82F6;' +
     '--text:#E6EDF7;--muted:#94A3B8;--okbg:#06281A;--badbg:#3A1015;}' +
+    '@media (max-width:389px){.wm-root{--pic:54px;--slot:47px;--rh:50px;--rgap:6px;}}' +
     '.wm-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}' +
     ':where(.wm-root) button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0;' +
     '-webkit-appearance:none;appearance:none;}' +
@@ -420,19 +422,33 @@
     '.wm-set{flex:0 0 auto;font-size:11.5px;font-weight:800;padding:7px 10px;border-radius:999px;' +
     'background:var(--card);border:1.5px solid var(--line);color:var(--muted);min-height:32px;}' +
     '.wm-set.on{background:var(--accent);border-color:var(--accent);color:#fff;}' +
-    '.wm-rows{display:flex;flex-direction:column;gap:6px;}' +
-    '.wm-row{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:14px;' +
-    'padding:4px 6px;border:1.5px solid var(--line);transition:background .15s,border-color .15s;}' +
-    '.wm-row.ok{border-color:#86EFAC;background:var(--okbg);}' +
-    '.wm-row.bad{border-color:#FCA5A5;background:var(--badbg);}' +
-    '.wm-word{flex:1 1 auto;min-width:0;min-height:46px;border-radius:10px;background:var(--word);' +
+    '.wm-legend{display:flex;align-items:center;justify-content:center;gap:4px;margin:0 0 7px;' +
+    "font-family:'Noto Sans KR',sans-serif;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.2px;}" +
+    '.wm-legend b{color:var(--wordb);font-size:11px;line-height:1;}' +
+    '.wm-legend span{white-space:nowrap;}' +
+    '.wm-rows{display:flex;flex-direction:column;gap:var(--rgap);}' +
+    '.wm-row{display:grid;grid-template-columns:var(--pic) minmax(0,1fr);gap:9px;align-items:center;}' +
+    '.wm-left{display:flex;align-items:center;justify-content:center;min-width:0;}' +
+    '.wm-left .wm-card{width:100%;height:var(--rh);aspect-ratio:auto;border-radius:12px;' +
+    'box-shadow:0 1px 3px rgba(21,43,75,.08);}' +
+    '.wm-left .wm-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.32);' +
+    'transform:translateY(-1px);}' +
+    '.wm-hole{width:100%;height:var(--rh);border-radius:12px;border:2px dashed var(--line);opacity:.5;}' +
+    '.wm-pair{display:flex;align-items:center;gap:8px;min-width:0;' +
+    'height:calc(var(--rh) + 8px);padding:4px 8px 4px 5px;border-radius:14px;' +
+    'background:var(--card);border:1.5px solid var(--line);' +
+    'box-shadow:0 1px 3px rgba(21,43,75,.07);transition:background .15s,border-color .15s;}' +
+    '.wm-row.ok .wm-pair{border-color:#86EFAC;background:var(--okbg);}' +
+    '.wm-row.bad .wm-pair{border-color:#FCA5A5;background:var(--badbg);}' +
+    '.wm-word{flex:1 1 auto;min-width:0;height:var(--rh);border-radius:10px;background:var(--word);' +
     'border:2px solid var(--wordb);color:var(--text);display:flex;flex-direction:column;' +
-    'align-items:center;justify-content:center;padding:3px 6px;line-height:1.1;gap:1px;}' +
+    'align-items:center;justify-content:center;padding:2px 5px;line-height:1.1;gap:1px;}' +
     '.wm-word:active{transform:scale(.98);}' +
-    '.wm-word .k{font-size:21px;letter-spacing:-.5px;}' +
-    ".wm-word .hint{font-family:'Noto Sans KR',sans-serif;font-size:9.5px;font-weight:700;" +
+    '.wm-word .k{font-size:20px;letter-spacing:-.5px;white-space:nowrap;}' +
+    ".wm-word .hint{font-family:'Noto Sans KR',sans-serif;font-size:9px;font-weight:700;line-height:1.2;" +
     'color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-    '.wm-slot{position:relative;flex:0 0 auto;width:50px;height:50px;border-radius:11px;' +
+    '@media (max-width:389px){.wm-word .k{font-size:18px;}.wm-word .hint{font-size:8.5px;}}' +
+    '.wm-slot{position:relative;flex:0 0 auto;width:var(--slot);height:var(--slot);border-radius:11px;' +
     'border:2.5px dashed var(--line);background:var(--card);display:grid;place-items:center;' +
     'overflow:hidden;touch-action:none;transition:border-color .15s,background .15s;}' +
     ".wm-slot .ph{font-family:'Noto Sans KR',sans-serif;font-size:8.5px;font-weight:800;color:var(--line);}" +
@@ -450,17 +466,10 @@
     'user-select:none;-webkit-user-select:none;transition:transform .12s,box-shadow .12s,border-color .12s;}' +
     '.wm-card svg{width:100%;height:100%;display:block;pointer-events:none;}' +
     '.wm-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.35);transform:translateY(-2px);}' +
-    '.wm-card.from-slot{width:46px;height:46px;border:0;background:transparent;padding:0;}' +
+    '.wm-card.from-slot{width:100%;height:100%;aspect-ratio:auto;border:0;background:transparent;' +
+    'padding:0;border-radius:9px;box-shadow:none;}' +
     '.wm-card.ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.96;' +
     'transform:scale(1.1) rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.28);}' +
-    '.wm-hole{border:2px dashed var(--line);border-radius:12px;aspect-ratio:1/1;opacity:.45;' +
-    'display:grid;place-items:center;}' +
-    '.wm-tray{margin-top:8px;background:var(--panel);border-radius:16px;padding:7px;' +
-    'border:1px solid var(--line);}' +
-    ".wm-tray-title{font-family:'Noto Sans KR',sans-serif;font-size:10.5px;font-weight:800;" +
-    'color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;}' +
-    '.wm-cards{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}' +
-    '@media (max-width:359px){.wm-cards{grid-template-columns:repeat(3,1fr);}}' +
     '.wm-bar{display:flex;align-items:center;gap:8px;margin-top:10px;}' +
     ".wm-score{font-family:'Noto Sans KR',sans-serif;font-size:10.5px;font-weight:800;" +
     'color:var(--muted);white-space:nowrap;line-height:1.15;text-align:center;flex:0 0 auto;min-width:56px;}' +
@@ -649,16 +658,21 @@
       });
       h += '</div>';
 
+      /* 좌 → 우 3열: [그림] [놓을 곳] [낱말] — 가운데+오른쪽은 한 쌍으로 묶는다 */
+      h += '<div class="wm-legend"><span>그림</span><b>→</b><span>놓을 곳</span><b>→</b><span>낱말</span></div>';
       h += '<div class="wm-rows">';
       S.words.forEach(function (ko, i) {
         var w = W[ko] || {};
         var c = st.slots[i], r = st.res[i], ht = st.hint ? hintText(w) : '';
+        var cid = st.order[i];
+        var used = st.slots.indexOf(cid) !== -1;
         h += '<div class="wm-row' + (r ? ' ' + r : '') + '">' +
-          '<button type="button" class="wm-word" data-act="say" data-ko="' + ko + '" ' +
-          'aria-label="' + ko + ' 듣기">' +
-          '<span class="k">' + ko + '</span>' +
-          (ht ? '<span class="hint">' + ht + '</span>' : '') +
-          '</button>' +
+          '<div class="wm-left">' +
+          (used ? '<div class="wm-hole" aria-hidden="true"></div>'
+            : '<div class="wm-card' + (st.sel === cid ? ' sel' : '') + '" data-card="' + cid +
+            '" role="button" tabindex="0" aria-label="그림 카드">' + cardSVG(cid) + '</div>') +
+          '</div>' +
+          '<div class="wm-pair">' +
           '<div class="wm-slot' + (c !== null ? ' filled' : '') + (r ? ' ' + r : '') +
           '" data-act="slot" data-i="' + i + '" role="button" tabindex="0" ' +
           'aria-label="' + ko + ' 그림 칸">' +
@@ -666,21 +680,15 @@
             : '<span class="ph">picture</span>') +
           (r === 'ok' ? '<span class="mark">✓</span>' : r === 'bad' ? '<span class="mark">✗</span>' : '') +
           '</div>' +
+          '<button type="button" class="wm-word" data-act="say" data-ko="' + ko + '" ' +
+          'aria-label="' + ko + ' 듣기">' +
+          '<span class="k">' + ko + '</span>' +
+          (ht ? '<span class="hint">' + ht + '</span>' : '') +
+          '</button>' +
+          '</div>' +
           '</div>';
       });
       h += '</div>';
-
-      h += '<div class="wm-tray">' +
-        '<div class="wm-tray-title"><span>그림 카드</span><span>' +
-        (opts.trayHint || '끌어다 놓거나 눌러서 넣기') + '</span></div>' +
-        '<div class="wm-cards">';
-      st.order.forEach(function (id) {
-        var inSlot = st.slots.indexOf(id) !== -1;
-        h += inSlot ? '<div class="wm-hole"></div>'
-          : '<div class="wm-card' + (st.sel === id ? ' sel' : '') + '" data-card="' + id +
-          '" role="button" tabindex="0" aria-label="그림 카드">' + cardSVG(id) + '</div>';
-      });
-      h += '</div></div>';
 
       h += '<div class="wm-bar">' +
         '<div class="wm-score">맞힌 그림<b>' + score + '/6</b></div>' +
@@ -698,7 +706,7 @@
           '</button></div>';
       }
 
-      h += '<div class="wm-foot">낱말을 누르면 발음을 들려줘요. 그림을 끌어다 넣거나, 그림을 누른 뒤 빈칸을 누르세요.<br>' +
+      h += '<div class="wm-foot">낱말을 누르면 발음을 들려줘요. 왼쪽 그림을 가운데 칸으로 끌어다 넣거나, 그림을 누른 뒤 칸을 누르세요.<br>' +
         (opts.foot2 || '') + '</div>';
 
       el.className = 'wm-root';
