@@ -152,6 +152,8 @@
 
   /* ── 원고지 ── */
   .paper-wrap{position:relative;padding:2px 0 4px;}
+  .paper-box{position:relative;max-width:430px;margin:0 auto;}
+  @media (min-width:640px){ .paper-box{max-width:740px;} }
   .paper{width:100%;max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(var(--cols,12),minmax(0,1fr));background:var(--paper);border:2.5px solid var(--grid-strong);border-radius:4px;padding:0;overflow:hidden;box-shadow:0 4px 14px rgba(120,70,50,.13), inset 0 0 0 1px rgba(255,255,255,.35);}
   @media (min-width:640px){
     .paper{max-width:740px;--cols:20;}
@@ -159,22 +161,21 @@
   .cell{position:relative;aspect-ratio:1/1;box-shadow:inset -1px -1px 0 0 var(--grid);display:flex;align-items:center;justify-content:center;background:transparent;}
   .cell .ch{font-family:"Gowun Batang","Noto Serif KR",serif;font-size:clamp(12px,3.35vw,17px);line-height:1;color:var(--ink);position:relative;z-index:1;white-space:nowrap;}
   .cell .ch.pair{font-size:clamp(9.5px,2.5vw,13px);letter-spacing:-.6px;}
-  .cell .ans{position:absolute;top:-1px;right:1px;font-size:clamp(8px,2.1vw,11px);font-weight:900;color:var(--red);line-height:1;z-index:3;}
-  .cell .mk{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(8px,2.2vw,12px);font-weight:900;color:var(--red);line-height:.9;z-index:3;}
+  .cell .ans{position:absolute;top:0;right:0;min-width:12px;text-align:center;font-size:clamp(8px,2.05vw,11px);font-weight:900;color:var(--red);line-height:1.15;z-index:5;background:var(--paper);border:1px solid var(--red);border-radius:4px;padding:0 1px;}
+  .cell .mk{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(8px,2.2vw,12px);font-weight:900;color:var(--red);line-height:1;z-index:5;background:var(--paper);border-radius:4px;padding:0 2px;}
   .cell .mk.up{top:-2px;}
   .cell .mk.dn{bottom:-2px;}
   .cell .circ{position:absolute;inset:8%;border:1.7px solid var(--red);border-radius:50%;opacity:0;transform:rotate(-5deg);z-index:2;pointer-events:none;}
-  .cell .cross{position:absolute;inset:4%;opacity:0;z-index:2;pointer-events:none;
+  .cell .cross{position:absolute;inset:3%;opacity:0;z-index:2;pointer-events:none;
     background:
-      linear-gradient(45deg,transparent 46%,var(--red) 47%,var(--red) 53%,transparent 54%),
-      linear-gradient(-45deg,transparent 46%,var(--red) 47%,var(--red) 53%,transparent 54%);
-    -webkit-mask:linear-gradient(#000,#000);}
+      linear-gradient(45deg,transparent 47.6%,var(--red) 47.6%,var(--red) 52.4%,transparent 52.4%),
+      linear-gradient(-45deg,transparent 47.6%,var(--red) 47.6%,var(--red) 52.4%,transparent 52.4%);}
   .cell.sp{background:rgba(180,120,80,.05);}
   /* 채점 표시 */
   .cell.ok .circ{opacity:.55;}
   .cell.bad{background:var(--red-soft);}
-  .cell.bad .cross{opacity:.7;}
-  .cell.bad .ch{color:var(--red);text-decoration:line-through;text-decoration-thickness:1.5px;}
+  .cell.bad .cross{opacity:.75;}
+  .cell.bad .ch{color:var(--red);text-decoration:line-through;text-decoration-thickness:1.5px;font-weight:700;}
   .cell.empty .ch{display:none;}
   .cell.wrong-space{background:var(--red-soft);}
   .cell.extra-space{background:var(--red-soft);}
@@ -186,7 +187,7 @@
   .cell.name{background:rgba(44,122,82,.07);}
   .cell.indent{background:rgba(176,124,34,.10);}
   .cell.body{}
-  .stamp{position:absolute;right:3%;top:14%;width:clamp(66px,18vw,92px);height:clamp(66px,18vw,92px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
+  .stamp{position:absolute;right:max(-8px,0px);top:12%;width:clamp(66px,18vw,92px);height:clamp(66px,18vw,92px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
   html[data-theme="dark"] .stamp{background:rgba(43,36,29,.78);}
   .stamp b{font-size:clamp(20px,5.4vw,28px);line-height:1;font-weight:400;}
   .stamp small{font-size:11px;}
@@ -360,8 +361,10 @@
       <div class="speak-status" id="speakStatus"><span class="dot"></span><span>문장을 들은 뒤 원고지 칸에 그대로 써 보세요.</span></div>
 
       <div class="paper-wrap">
-        <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
-        <div class="stamp hidden" id="dictStamp" aria-hidden="true"><b>0</b><small>점</small></div>
+        <div class="paper-box">
+          <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
+          <div class="stamp hidden" id="dictStamp" aria-hidden="true"><b>0</b><small>점</small></div>
+        </div>
       </div>
 
       <label class="input-label" for="dictInput">내가 쓴 글 <span class="mini-note">(띄어쓰기도 한 칸으로 들어가요 · 칸을 누르면 그 자리부터 고칠 수 있어요)</span></label>
@@ -517,8 +520,6 @@
       const mk = document.createElement('span'); mk.className='mk';
       cell.append(circ, cross, ch, ans, mk);
       if(clickable){
-        cell.setAttribute('role','button');
-        cell.tabIndex = -1;
         cell.addEventListener('click', ()=> focusCell(i));
       }
       frag.appendChild(cell);
@@ -677,11 +678,11 @@
           r.el.classList.add('bad','empty');
           r.ans.textContent = ans[i] || '';
           r.mk.textContent = '∧';
-          r.mk.classList.add('up');
+          r.mk.classList.add('dn');
         } else if(m === 'extra-space'){
           r.el.classList.add('bad','extra-space');
           r.mk.textContent = '∨';
-          r.mk.classList.add('dn');
+          r.mk.classList.add('up');
         } else if(m === 'extra'){
           r.el.classList.add('bad','extra');
         }
@@ -778,9 +779,10 @@
     const tips = [];
     if(problem.space) tips.push('띄어쓰기 위치가 달라요. 소리 내어 읽으며 어절을 끊어 보세요.');
     if(problem.punct) tips.push('마침표·쉼표·따옴표도 한 칸에 꼭 써요. 빠뜨린 곳을 확인해 보세요.');
+    if(problem.wrong) tips.push('빨간색으로 적어 준 칸이 바른 글자예요. 그 글자를 다시 써 보세요.');
     if(problem.missing) tips.push('들은 문장을 끝까지 다 쓰지 못했어요. 문장 끝까지 기억해 보세요.');
     if(problem.extra) tips.push('원고지 칸보다 많이 썼어요. 200칸을 넘지 않게 해요.');
-    if(!tips.length) tips.push('띄어쓰기와 문장부호까지 모두 맞혔어요. 최고예요!');
+    if(score === 100) tips.push('띄어쓰기와 문장부호까지 모두 맞혔어요. 최고예요!');
     const tip = cur().tip ? `<div class="tipbox"><b>오늘의 맞춤법</b> · ${cur().tip}</div>` : '';
 
     $('dictResult').innerHTML = `
@@ -1098,10 +1100,14 @@
     });
 
     const box = $('writeChecks');
+    if(!title && !name && !body.trim()){
+      box.innerHTML = `<div class="check"><span class="mk2" style="background:var(--muted)">i</span><span class="txt"><b>제목·이름·본문을 쓰면 원고지 규칙을 하나씩 확인해 드려요.</b></span></div>`;
+      return;
+    }
     box.innerHTML = list.map(c=>`
       <div class="check ${c.ok ? '' : 'no'}">
         <span class="mk2">${c.ok ? '✓' : '!'}</span>
-        <span class="txt"><b>${c.ok ? c.good : c.bad}</b><span>${c.ok ? '잘하고 있어요' : '고쳐 볼까요?'}</span></span>
+        <span class="txt"><b>${c.ok ? c.good : c.bad}</b></span>
       </div>`).join('');
   }
 
@@ -1173,7 +1179,7 @@
     const total = quiz.queue.length;
     const done = quiz.pos;
     $('quizProg').textContent = `${Math.min(done+1,total)} / ${total}`;
-    $('quizScore').textContent = `${quiz.score}점`;
+    $('quizScore').textContent = `✅ ${quiz.score}문항`;
     $('quizStreak').textContent = `🔥 연속 ${quiz.streak}`;
     $('quizBar').style.width = `${Math.round(done/total*100)}%`;
 
@@ -1218,7 +1224,7 @@
       quiz.streak = 0;
       if(!quiz.wrong.includes(quiz.queue[quiz.pos])) quiz.wrong.push(quiz.queue[quiz.pos]);
     }
-    $('quizScore').textContent = `${quiz.score}점`;
+    $('quizScore').textContent = `✅ ${quiz.score}문항`;
     $('quizStreak').textContent = `🔥 연속 ${quiz.streak}`;
     const fb = $('quizFb');
     fb.className = 'fb on ' + (right ? 'good' : 'bad');
