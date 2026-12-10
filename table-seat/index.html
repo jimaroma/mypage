@@ -2090,7 +2090,8 @@
     state.tables.forEach(function(t){ if(t.num > maxNum) maxNum = t.num; });
     var W = floorW(), M = 8;
     var iw = photo.img.naturalWidth || 4, ih = photo.img.naturalHeight || 3;
-    var LH = Math.max(floorH() - 2 * M, 240, Math.round((W - 2 * M) * (ih / iw) * 0.8));
+    /* 사진의 가로세로 비율 그대로 좌석판 위에 폄(어긋나고 남는 자리는 겹침 방지가 아래로 내려 놓는다) */
+    var LH = Math.max(240, Math.min(floorH() * 1.8, Math.round((W - 2 * M) * (ih / iw))));
     var placed = 0, seats = 0;
 
     photo.items.forEach(function(it){
@@ -2136,6 +2137,9 @@
 
   function showUndo(msg){
     $('undoMsg').textContent = msg;
+    var ab = document.querySelector('.actionbar');
+    var h = ab ? ab.getBoundingClientRect().height : 96;
+    $('undoBar').style.bottom = Math.round(h + 10) + 'px';
     $('undoBar').classList.remove('hidden');
     clearTimeout(photo.timer);
     photo.timer = setTimeout(hideUndo, 20000);
