@@ -416,9 +416,7 @@
     '.wm-tag{font-size:11px;font-weight:800;padding:7px 9px;border-radius:999px;background:var(--card);' +
     'border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;min-height:32px;}' +
     '.wm-tag.on{background:var(--accent);border-color:var(--accent);color:#fff;}' +
-    '.wm-sets{display:flex;gap:6px;overflow-x:auto;padding:1px 1px 6px;margin-bottom:2px;' +
-    'scrollbar-width:none;}' +
-    '.wm-sets::-webkit-scrollbar{display:none;}' +
+    '.wm-sets{display:flex;flex-wrap:wrap;gap:6px;padding:1px 1px 6px;margin-bottom:2px;}' +
     '.wm-set{flex:0 0 auto;font-size:11.5px;font-weight:800;padding:7px 10px;border-radius:999px;' +
     'background:var(--card);border:1.5px solid var(--line);color:var(--muted);min-height:32px;}' +
     '.wm-set.on{background:var(--accent);border-color:var(--accent);color:#fff;}' +
