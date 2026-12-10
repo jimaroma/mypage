@@ -3041,13 +3041,16 @@ ILLUS[26] = () => `${svgOpen(26,'#FFEAC8','#FBD0A0')}
       starShape(c, W*.86, H*.2, 10, .8);
       starShape(c, W*.62, H*.06, 8, .7);
       c.save();
-      c.fillStyle = '#FFF6D2';
-      c.beginPath(); c.arc(W*.72, H*.16, W*.085, 0, 7); c.fill();
-      c.fillStyle = '#4C4270';
-      c.beginPath(); c.arc(W*.755, H*.135, W*.078, 0, 7); c.fill();
+      c.globalAlpha=.13; c.fillStyle='#FFF6D2';
+      c.beginPath(); c.arc(W*.72,H*.16,W*.15,0,7); c.fill();
+      c.globalAlpha=1;
+      const mx=W*.72, my=H*.16, mr=W*.085, ox=mr*.52, oy=-mr*.34, orr=mr*.88;
+      c.beginPath();
+      c.arc(mx,my,mr,Math.PI*0.42,Math.PI*1.58,false);
+      c.arc(mx+ox,my+oy,orr,Math.PI*1.32,Math.PI*0.68,true);
+      c.closePath();
+      c.fillStyle='#FFF6D2'; c.fill();
       c.restore();
-      c.save(); c.globalAlpha=.25; c.fillStyle='#FFF6D2';
-      c.beginPath(); c.arc(W*.72,H*.16,W*.14,0,7); c.fill(); c.restore();
       hillsLine(c, '#3B4363', H*.58, H*.05);
       hillsLine(c, '#2C3450', H*.68, H*.045);
       c.save(); c.fillStyle='#242C44';
@@ -3427,9 +3430,21 @@ ILLUS[26] = () => `${svgOpen(26,'#FFEAC8','#FBD0A0')}
         c.beginPath(); c.arc(x,y,2+R()*4,0,7); c.fill();
       }
       c.restore();
-      c.save(); c.strokeStyle='#E7CBA6'; c.lineWidth=4; c.globalAlpha=.5;
-      c.beginPath(); c.moveTo(W*.08,H*.52); c.quadraticCurveTo(W*.3,H*.47,W*.52,H*.52); c.stroke();
-      c.beginPath(); c.moveTo(W*.6,H*.56); c.quadraticCurveTo(W*.8,H*.51,W*.94,H*.56); c.stroke();
+      c.save(); c.strokeStyle='#E7CBA6'; c.lineWidth=4; c.globalAlpha=.55;
+      c.beginPath(); c.moveTo(W*.08,H*.5); c.quadraticCurveTo(W*.3,H*.45,W*.52,H*.5); c.stroke();
+      c.beginPath(); c.moveTo(W*.6,H*.54); c.quadraticCurveTo(W*.8,H*.49,W*.94,H*.54); c.stroke();
+      c.restore();
+      const pf = ['#F2A0AE','#F7C873','#A293DA'];
+      [0,1,2].forEach(i=>{
+        flower(c, W*(.12+i*.075), H*.585, H*(.045+ i*.008), pf[i], '#FFF3C9', W*.013);
+      });
+      flower(c, W*.86, H*.575, H*.05, '#8FD0EA', '#FFF3C9', W*.013);
+      c.save();
+      c.translate(W*.7, H*.34); c.rotate(-.2);
+      c.fillStyle='#F2C9A8';
+      c.beginPath(); c.ellipse(-10,-2,16,10,-.5,0,7); c.fill();
+      c.beginPath(); c.ellipse(10,-2,16,10,.5,0,7); c.fill();
+      c.fillStyle='#B98A5E'; c.fillRect(-2,-8,4,16);
       c.restore();
     }
   };
@@ -3455,7 +3470,7 @@ ILLUS[26] = () => `${svgOpen(26,'#FFEAC8','#FBD0A0')}
     ['rain',    ['비','구름','무지개','장마','빗방울','우산','천둥','소나기','이슬비']],
     ['flower',  ['꽃','봄','나무','잎','풀','정원','씨앗','새싹','꽃밭','민들레','해바라기']],
     ['sea',     ['바다','파도','물고기','물개','조개','배','섬','모래','바닷가','물결','항구']],
-    ['snack',   ['음식','간식','밥','라면','빵','과일','사탕','떡','국','맛있','냠냠','팬케이크','만두','토마토','포도']],
+    ['snack',   ['음식','간식','밥','라면','빵','과일','사탕','떡','국','맛있','맵다','매워','냠냠','팬케이크','만두','토마토','포도','고추','채소','야채','감자','고구마','수박','딸기','바나나','계란','김치','주스','우유','아이스크림','과자','쿠키','초콜릿','햄버거','피자','떡볶이','국수','된장','김밥','귤','사과','복숭아','옥수수','호박','양파','당근','파','마늘','치즈','시럽','차','주먹밥','밥상','식탁']],
     ['animal',  ['동물','고양이','강아지','토끼','사자','오리','새','곰','다람쥐','병아리','말','타조','나비','벌']],
     ['snow',    ['눈','겨울','눈사람','추위','얼음','눈꽃','함박눈']],
     ['school',  ['학교','친구','교실','선생님','공부','숙제','운동장','가방','칠판','종이','연필']]
@@ -3658,8 +3673,13 @@ ILLUS[26] = () => `${svgOpen(26,'#FFEAC8','#FBD0A0')}
   }
   window.DS_RENDER_MAKE = render;
 
-  /* 배경 고르기 썸네일 */
+  /* 배경 고르기 썸네일 — 그림 영역(y 0~730)만 잘라 보여 줍니다 */
   const strip = $('themeStrip');
+  const thumbSrc = document.createElement('canvas');
+  thumbSrc.width = W; thumbSrc.height = H;
+  const thumbCtx = thumbSrc.getContext('2d');
+  const SRC_W = Math.round(730 * (148/156));
+  const SRC_X = Math.round((W - SRC_W)/2);
   THEMES.forEach(t=>{
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'theme'; b.dataset.theme = t.id;
@@ -3672,15 +3692,16 @@ ILLUS[26] = () => `${svgOpen(26,'#FFEAC8','#FBD0A0')}
     b.appendChild(sp);
     const c2 = tc.getContext('2d');
     try{
-      if(t.id === 'auto'){ c2.fillStyle = '#FFF6E4'; c2.fillRect(0,0,148,156); PAINT.paper(c2,148,156); }
-      else { (PAINT[t.id]||PAINT.paper)(c2,148,156); }
+      thumbCtx.clearRect(0,0,W,H);
+      (PAINT[t.id === 'auto' ? 'paper' : t.id] || PAINT.paper)(thumbCtx, W, H);
+      c2.drawImage(thumbSrc, SRC_X, 0, SRC_W, 730, 0, 0, 148, 156);
     }catch(e){ c2.fillStyle='#FFF6E4'; c2.fillRect(0,0,148,156); }
     if(t.id === 'auto'){
-      c2.fillStyle = 'rgba(255,251,243,.86)';
-      c2.beginPath(); c2.arc(74,74,30,0,7); c2.fill();
-      c2.fillStyle = '#C9772E'; c2.font = "700 30px 'Jua',sans-serif";
+      c2.fillStyle = 'rgba(255,251,243,.9)';
+      c2.beginPath(); c2.arc(74,78,26,0,7); c2.fill();
+      c2.fillStyle = '#C9772E'; c2.font = "700 26px 'Jua','Noto Sans KR',sans-serif";
       c2.textAlign = 'center'; c2.textBaseline = 'middle';
-      c2.fillText('✨', 74, 76);
+      c2.fillText('✨', 74, 80);
     }
     b.addEventListener('click', ()=>{ themeChoice = t.id; render(); });
     strip.appendChild(b);
