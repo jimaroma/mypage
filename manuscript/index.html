@@ -228,9 +228,8 @@
   .actions .btn{flex:1 1 150px;}
   .nav-row{display:flex;gap:7px;margin-top:7px;}
   .nav-row .btn{flex:1;}
-  .answer-line{margin-top:0;max-height:0;overflow:hidden;padding:0 10px;border-radius:10px;background:var(--chip);font-size:13px;opacity:0;transition:max-height .2s ease, margin-top .2s ease, padding .2s ease, opacity .2s ease;}
-  .answer-line.on{max-height:9em;margin-top:8px;padding:8px 10px;opacity:1;}
-  .answer-line b{color:var(--accent-ink);}
+  /* 정답 보기 — 입력창 안에서 볼드체로 (별도 정답 줄 없음) */
+  .write-area.showing-answer{font-weight:700;background:var(--chip);border-color:var(--accent);color:var(--ink);letter-spacing:.1px;}
 
   /* ── 채점 결과 ── */
   .result{margin-top:11px;}
@@ -399,7 +398,6 @@
         <button class="btn primary" id="gradeBtn" type="button">🖍️ 빨간 펜 채점</button>
         <button class="btn ghost" id="answerBtn" type="button">👀 정답 보기</button>
       </div>
-      <div class="answer-line" id="answerLine"></div>
 
       <div class="paper-wrap top-gap">
         <div class="paper-box">
@@ -686,7 +684,7 @@
   };
 
   /* ─────────── 받아쓰기 상태 ─────────── */
-  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, pens:null, score:null, scores:[], answerOn:false };
+  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, pens:null, score:null, scores:[], answerOn:false, savedText:'' };   /* savedText: 정답 보기 전에 내가 쓴 글 */
 
   /* 원고지 접기 상태 (받아쓰기 기본은 1/3 접힘) */
   const dictFold = makeFold({ key:'dict', paper:'dictPaper', fold:'dictFold', btn:'dictToggle', note:'dictFoldNote' });
@@ -731,10 +729,9 @@
       toast('한 줄에 한 문장씩 적고 ‘저장하고 시작’을 눌러 주세요.');
       return;
     }
-    D.key = key; D.i = 0; D.text=''; D.marks=null; D.markAns=null; D.score=null; D.scores=[]; D.answerOn=false;
+    D.key = key; D.i = 0; D.text=''; D.marks=null; D.markAns=null; D.score=null; D.scores=[];
     $('dictInput').value='';
-    $('answerLine').classList.remove('on');
-    $('answerLine').textContent='';
+    exitAnswerMode();
     $('dictResult').innerHTML='';
     $('dictStamp').classList.add('hidden');
     buildChips(); refreshSentence(); markCaret(-1); paintDict();
@@ -749,8 +746,7 @@
     $('dictProg').textContent = `${Math.min(D.i+1, list.length)} / ${list.length}`;
     $('prevBtn').disabled = D.i === 0;
     $('nextBtn').disabled = D.i >= list.length-1;
-    $('answerLine').classList.remove('on');
-    $('answerLine').innerHTML = '';
+    exitAnswerMode();
     $('dictResult').innerHTML = '';
     $('dictStamp').classList.add('hidden');
     D.marks = null; D.markAns = null; D.score = null; D.answerOn = false;
@@ -937,6 +933,7 @@
   }
 
   function grade(){
+    if(D.answerOn) restoreMyAnswer();   /* 정답이 떠 있어도 채점은 내가 쓴 글로 */
     const answer = cur().t;
     const typedRaw = $('dictInput').value.replace(/\s+$/,'').replace(/^\s+/,'');
     if(!typedRaw){ toast('먼저 문장을 듣고 원고지에 써 보세요.'); $('dictInput').focus(); return; }
@@ -996,9 +993,7 @@
     if(D.i < items().length-1){
       /* 다음 문장 안내는 아래 버튼으로 */
     }
-    $('answerLine').classList.remove('on');
-    $('answerLine').innerHTML = '';
-    D.answerOn = false;
+    exitAnswerMode();   /* 채점하면 볼드체만 풀고, 글은 그대로 둡니다 */
   }
 
   function escapeHtml(s){
@@ -1009,6 +1004,8 @@
   /* ─────────── 입력 처리 ─────────── */
   const dictInput = $('dictInput');
   dictInput.addEventListener('input', ()=>{
+    /* 정답 보기(볼드체) 상태에서 손으로 고치기 시작하면 내 글쓰기로 돌아옵니다 */
+    if(D.answerOn || dictInput.classList.contains('showing-answer')) exitAnswerMode();
     let v = dictInput.value.replace(/\r/g,'');
     v = v.replace(/\n+/g, ' ');
     const arr = Array.from(v);
@@ -1024,6 +1021,7 @@
   });
 
   $('clearBtn').addEventListener('click', ()=>{
+    exitAnswerMode();
     dictInput.value=''; D.text=''; D.marks=null; D.markAns=null; D.score=null;
     $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
     markCaret(-1); paintDict(); dictInput.focus();
@@ -1032,15 +1030,49 @@
   $('playNormal').addEventListener('click', ()=> speak(1));
   $('playSlow').addEventListener('click', ()=> speak(0.75));
   $('playAgain').addEventListener('click', ()=> speak(1));
-  $('answerBtn').addEventListener('click', ()=>{
-    const line = $('answerLine');
-    D.answerOn = !D.answerOn;
-    if(D.answerOn){
-      line.innerHTML = `<b>정답</b> · ${escapeHtml(cur().t)}`;
-      line.classList.add('on');
-    } else {
-      line.innerHTML=''; line.classList.remove('on');
-    }
+  /* ─────────── 정답 보기 (입력창 안에서 볼드체) ─────────── */
+  const answerBtn = $('answerBtn');
+  function setAnswerLabel(on){
+    answerBtn.textContent = on ? '↩️ 내 답 보기' : '👀 정답 보기';
+    answerBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function clearGradeUI(){
+    D.marks = null; D.markAns = null; D.pens = null; D.score = null;
+    $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
+  }
+  /* 정답 모드 해제 — 지금 글자는 그대로 두고 굵기와 버튼 문구만 되돌립니다 */
+  function exitAnswerMode(){
+    const input = $('dictInput');
+    input.classList.remove('showing-answer');
+    D.answerOn = false;
+    D.savedText = '';
+    setAnswerLabel(false);
+  }
+  function showAnswer(){
+    D.savedText = dictInput.value;          /* 내가 쓴 문장 기억 */
+    D.answerOn = true;
+    dictInput.classList.add('showing-answer');   /* font-weight:700 */
+    dictInput.value = cur().t;                    /* 정답으로 고쳐서 보여 줌 */
+    D.text = cur().t;
+    clearGradeUI();
+    markCaret(-1);
+    paintDict();
+    setAnswerLabel(true);
+  }
+  function restoreMyAnswer(){
+    dictInput.classList.remove('showing-answer');
+    dictInput.value = D.savedText || '';
+    D.text = dictInput.value;
+    D.answerOn = false;
+    D.savedText = '';
+    clearGradeUI();
+    markCaret(-1);
+    paintDict();
+    setAnswerLabel(false);
+  }
+  answerBtn.setAttribute('aria-pressed','false');
+  answerBtn.addEventListener('click', ()=>{
+    if(D.answerOn) restoreMyAnswer(); else showAnswer();
   });
 
   function move(delta){
