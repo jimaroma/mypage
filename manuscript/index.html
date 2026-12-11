@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="../jr-icon-512.png">
 <link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
 <link rel="canonical" href="https://jimaroma.github.io/mypage/manuscript/">
-<meta name="description" content="200자 원고지에 듣고 쓰는 받아쓰기, 빨간 펜 채점, 원고지 쓰기 규칙 6가지와 연습장, 헷갈리는 맞춤법 28문항 퀴즈를 한 곳에 담은 초등 국어 웹앱. 학년별 급수와 우리 반 맞춤 문장으로 연습하고 태블릿·휴대폰에서 바로 쓸 수 있어요.">
+<meta name="description" content="200자 원고지에 듣고 쓰는 받아쓰기, 빨간 펜 채점, 원고지 쓰기 규칙 6가지와 연습장, 헷갈리는 맞춤법 28문항 퀴즈를 한 곳에 담은 초등 국어 웹앱. 학년군마다 100문장을 갖추고 매번 중복 없이 10문항을 뽑아 내며, 우리 반 맞춤 문장으로도 연습하고 태블릿·휴대폰에서 바로 쓸 수 있어요.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="✍️ 원고지 받아쓰기 &amp; 맞춤법 교실">
 <meta property="og:description" content="문장을 듣고 200자 원고지에 쓰면 빨간 펜으로 채점해 주는 받아쓰기 · 원고지 쓰기 규칙과 연습장 · 헷갈리는 맞춤법 28문항.">
@@ -134,6 +134,8 @@
   .chip.active{background:var(--accent);border-color:var(--accent);color:#FFF8F0;box-shadow:0 3px 8px rgba(140,59,46,.25);}
   html[data-theme="dark"] .chip.active{color:#1B120D;}
   .custom-editor{margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;}
+  .pool-note{margin:7px 0 0;font-size:11.5px;color:var(--muted);font-weight:600;}
+  .pool-note:empty{display:none;}
   .custom-editor summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent-ink);}
   .custom-editor textarea{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:9px 10px;font-size:16px;line-height:1.6;resize:vertical;min-height:74px;}
   .custom-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:7px;}
@@ -142,6 +144,8 @@
   .dict-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
   .dict-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
   .lvl{background:var(--chip);color:var(--accent-ink);border-radius:8px;padding:4px 9px;font-size:12px;font-weight:800;}
+  .new-set{padding:4px 9px;font-size:11.5px;font-weight:800;border-radius:8px;white-space:nowrap;background:var(--paper);}
+  .new-set:hover{border-color:var(--accent);}
   .prog{background:var(--accent);color:#FFF8F0;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;}
   html[data-theme="dark"] .prog{color:#1B120D;}
   /* 듣기 라벨 + 보통·천천히·다시듣기 + 이전·다음 — 좁은 폭에서도 한 줄에 들어가게 압축 */
@@ -193,11 +197,12 @@
   .cell .ch.pair{font-size:clamp(9.5px,2.5vw,13px);letter-spacing:-.6px;}
   .cell .ans{position:absolute;top:0;right:0;min-width:15px;text-align:center;font-size:clamp(9px,2.3vw,12px);font-weight:900;color:var(--red);line-height:1.2;z-index:6;background:var(--paper);border:1.5px solid var(--red);border-bottom-left-radius:5px;padding:0 2px;}
   .cell .ans:empty{display:none;}
-  /* 빨간 펜 교정 부호 — 칸과 칸 사이 경계에 걸치도록 (봄이 V 오면) */
-  .cell .pen{position:absolute;left:0;top:50%;height:62%;aspect-ratio:1;transform:translate(-50%,-50%);display:none;z-index:7;pointer-events:none;}
+  /* 빨간 펜 교정 부호 — 칸과 칸 사이 위쪽 경계에 걸치도록 (봄이 V 오면)
+     V·^는 칸 상단에서 글자 위 여백까지만 내려오게 두어 양옆 글자 획을 가리지 않습니다 */
+  .cell .pen{position:absolute;left:0;top:2%;height:42%;aspect-ratio:1;transform:translate(-50%,0);display:none;z-index:7;pointer-events:none;}
   .cell .pen.on{display:block;}
-  .cell .pen.mid{left:50%;height:44%;}
-  .cell.pen-edge .pen{transform:translate(1%,-50%);}
+  .cell .pen.mid{left:50%;top:50%;height:44%;transform:translate(-50%,-50%);}
+  .cell.pen-edge .pen{transform:translate(1%,0);}
   .cell .pen svg{width:100%;height:100%;display:block;overflow:visible;}
   .cell .pen .halo{fill:none;stroke:var(--paper);stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round;}
   .cell .pen .ink{fill:none;stroke:var(--pen);stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;}
@@ -376,6 +381,7 @@
   <section class="panel active" id="panel-dictation" role="tabpanel" aria-labelledby="tab-dictation">
     <div class="card">
       <div class="chips" id="setChips" role="group" aria-label="급수 선택"></div>
+      <p class="pool-note" id="setNote"></p>
       <details class="custom-editor" id="customEditor">
         <summary>✏️ 선생님, 우리 반 맞춤 문장 넣기 <span class="mini-note">(한 줄에 한 문장)</span></summary>
         <textarea id="customInput" placeholder="예)&#10;우리 반은 오늘 운동장에서 줄넘기를 했다.&#10;급식 시간에는 조용히 식사한다." aria-label="우리 반 맞춤 문장 입력"></textarea>
@@ -391,7 +397,8 @@
       <div class="dict-head">
         <div class="dict-meta">
           <span class="lvl" id="dictLvl">🌱 1급 · 1~2학년 기초</span>
-          <span class="prog" id="dictProg">1 / 12</span>
+          <span class="prog" id="dictProg">1 / 10</span>
+          <button class="btn sm new-set" id="newSetBtn" type="button" aria-label="새 문제 열 개 뽑기" title="이번 세트를 마치고 새 문제 10개를 뽑아요">🎲 새 문제 10개</button>
         </div>
         <div class="play-row" role="group" aria-label="듣기와 문장 이동">
           <span class="listen-label" aria-hidden="true">듣기 :</span>
@@ -650,53 +657,352 @@
 
   /* ─────────── 문장 데이터 ─────────── */
   const SETS = {
-    l1: { name:'1급 · 1~2학년 기초', icon:'🌱', items:[
-      {t:'봄이 오면 꽃이 핀다.'},
-      {t:'나는 아침에 우유를 마셨다.'},
-      {t:'동생과 공원에서 놀았다.'},
-      {t:'선생님께 공손하게 인사를 드렸다.'},
-      {t:'책을 읽고 감상을 적었다.'},
-      {t:'비가 와서 우산을 썼다.'},
-      {t:'할머니께서 맛있는 밥을 해 주셨다.'},
-      {t:'고양이가 창가에서 잠을 잔다.'},
-      {t:'친구와 사이좋게 지내자.'},
-      {t:'숙제를 다 하고 나서 놀았다.'},
-      {t:'가을 하늘이 아주 높고 푸르다.'},
-      {t:'우리 반 교실은 늘 깨끗하다.'}
+    l1: { name:"1급 · 1~2학년 기초", icon:"🌱", items:[
+      {t:"봄이 오면 꽃이 핀다."},
+      {t:"나는 아침에 우유를 마신다."},
+      {t:"동생과 공원에서 놀았다."},
+      {t:"닭이 마당에서 모이를 쪼는다."},
+      {t:"책을 읽고 느낀 점을 적었다."},
+      {t:"비가 와서 우산을 썼다."},
+      {t:"할머니께서 맛있는 밥을 해 주셨다."},
+      {t:"고양이가 창가에서 잠을 잔다."},
+      {t:"우리는 사이좋게 지낸다."},
+      {t:"숙제를 다 하고 나서 놀았다."},
+      {t:"가을 하늘이 높고 푸르다."},
+      {t:"우리 교실은 늘 깨끗하다."},
+      {t:"앞마당에 감나무가 있다."},
+      {t:"밖에 나가서 신나게 뛰었다."},
+      {t:"동생의 키가 쑥쑥 자란다."},
+      {t:"꽃잎이 바람에 날린다."},
+      {t:"나는 매일 일기를 쓴다."},
+      {t:"아버지께서 책을 사 주셨다."},
+      {t:"강아지가 꼬리를 흔든다."},
+      {t:"우리는 손을 잡고 걸었다."},
+      {t:"오늘은 날씨가 참 좋다."},
+      {t:"밥을 골고루 먹어야 한다."},
+      {t:"친구에게 연필을 빌려 주었다."},
+      {t:"학교에 일찍 도착했다."},
+      {t:"물을 아껴 써야 한다."},
+      {t:"텔레비전을 조금만 보자."},
+      {t:"엄마와 시장에 갔다."},
+      {t:"사과가 아주 달콤하다."},
+      {t:"나는 노래 부르기를 좋아한다."},
+      {t:"신발을 가지런히 놓았다."},
+      {t:"동생이 넘어져서 울었다."},
+      {t:"나는 창문을 활짝 열었다."},
+      {t:"종이접기로 학을 만들었다."},
+      {t:"바다에서 파도가 친다."},
+      {t:"할아버지께서 환하게 웃으셨다."},
+      {t:"우리는 운동장을 한 바퀴 돌았다."},
+      {t:"꽃밭에 나비가 앉았다."},
+      {t:"나는 이를 닦고 잠자리에 들었다."},
+      {t:"이웃집에 인사를 드렸다."},
+      {t:"여름에는 수영을 배운다."},
+      {t:"겨울에는 눈사람을 만든다."},
+      {t:"나는 자전거를 탈 수 있다."},
+      {t:"친구가 그림을 그려 주었다."},
+      {t:"오늘 급식은 맛있었다."},
+      {t:"종이를 반으로 접었다."},
+      {t:"나는 방을 깨끗이 정리했다."},
+      {t:"밖에서 비가 내린다."},
+      {t:"엄마가 맛있는 저녁을 차려 주셨다."},
+      {t:"우리는 다 같이 청소를 했다."},
+      {t:"나는 그림책을 여러 번 읽었다."},
+      {t:"토끼의 귀가 길다."},
+      {t:"물고기가 물속에서 헤엄친다."},
+      {t:"나는 손을 씻고 밥을 먹는다."},
+      {t:"형이 공을 차 주었다."},
+      {t:"동생은 장난감을 아주 좋아한다."},
+      {t:"우리는 약속을 꼭 지킨다."},
+      {t:"밤하늘에 별이 반짝인다."},
+      {t:"나는 꽃에 물을 주었다."},
+      {t:"어머니께서 따뜻하게 안아 주셨다."},
+      {t:"친구와 함께 책을 읽었다."},
+      {t:"나는 줄넘기를 열 번 했다."},
+      {t:"국어 시간에 동시를 배웠다."},
+      {t:"그네를 타면 하늘로 날아가는 것 같다."},
+      {t:"가방에 책과 공책을 넣었다."},
+      {t:"나는 밥을 남기지 않았다."},
+      {t:"창밖에 새가 지저귄다."},
+      {t:"아침에 일어나 창문을 열었다."},
+      {t:"목욕을 하고 깨끗한 옷을 입었다."},
+      {t:"우리는 줄을 서서 차례를 지켰다."},
+      {t:"선생님께서 칠판에 글을 쓰셨다."},
+      {t:"오늘은 하루 종일 즐거웠다."},
+      {t:"나는 여동생과 함께 놀았다."},
+      {t:"책상 위에 연필이 놓여 있다."},
+      {t:"감기에 걸려서 물을 많이 마셨다."},
+      {t:"닭장 안에 병아리가 있다."},
+      {t:"우리는 공놀이를 하고 집에 왔다."},
+      {t:"나는 엄마의 심부름을 다녀왔다."},
+      {t:"꽃다발을 들고 할머니 댁에 갔다."},
+      {t:"바람이 살랑살랑 분다."},
+      {t:"무지개가 하늘에 걸렸다."},
+      {t:"나는 그림을 그리고 색칠했다."},
+      {t:"반 친구들이 모두 웃었다."},
+      {t:"할머니께서 옛날이야기를 들려주셨다."},
+      {t:"나는 앉아서 노래를 불렀다."},
+      {t:"물이 차가워서 손이 시리다."},
+      {t:"아빠가 나를 높이 들어 주셨다."},
+      {t:"우리 집 앞에는 작은 꽃밭이 있다."},
+      {t:"나는 얇은 옷을 꺼내 입었다."},
+      {t:"나는 밖에서 뛰어놀다가 들어왔다."},
+      {t:"그릇을 조심해서 옮겼다."},
+      {t:"나는 무엇이든 궁금하다."},
+      {t:"운동장에서 축구를 했다."},
+      {t:"몸이 아프면 참지 말고 말한다."},
+      {t:"나는 새 학기에 새 친구를 사귀었다."},
+      {t:"우리는 함께 점심을 먹었다."},
+      {t:"옷장을 열고 겨울옷을 꺼냈다."},
+      {t:"아침에 여덟 시에 학교에 갔다."},
+      {t:"읽을 책이 많아서 행복하다."},
+      {t:"머리를 짧게 잘라서 시원하다."},
+      {t:"시장에서 과일 값을 치렀다."},
     ]},
-    l2: { name:'2급 · 3~4학년 실력', icon:'🌿', items:[
-      {t:'아침 일찍 일어나서 가벼운 운동을 하였다.'},
-      {t:'도서관에서 빌린 책을 다 읽고 깨끗이 반납했다.'},
-      {t:'약속 시간에 늦지 않으려고 서둘러 나왔다.'},
-      {t:'우리 학교 운동장에는 커다란 느티나무가 있다.'},
-      {t:'방과 후에 과학실에서 즐거운 실험을 하였다.'},
-      {t:'목이 말라서 물을 벌컥벌컥 마셨다.'},
-      {t:'친구가 도와준 덕분에 어려운 문제를 풀었다.'},
-      {t:'겨울 방학에는 할머니 댁에 다녀올 것이다.'},
-      {t:'“조용히 해 주세요.” 하고 선생님이 말씀하셨다.'},
-      {t:'며칠 동안 비가 내려서 길이 질퍽거렸다.'},
-      {t:'꾸준히 연습하면 누구나 잘할 수 있다.'},
-      {t:'운동회 날 우리는 힘을 합쳐 줄다리기를 했다.'}
+    l2: { name:"2급 · 3~4학년 실력", icon:"🌿", items:[
+      {t:"우리는 같이 도서관에 갔다.",tip:"‘같이’는 [가치]로 소리 나지만 ‘같이’로 적어요."},
+      {t:"손을 씻고 발을 닦고 방으로 들어갔다.",tip:"‘닦고’는 겹받침 ‘ㄲ’을 그대로 살려 적어요."},
+      {t:"햇빛이 따뜻해서 이불을 널었다.",tip:"‘햇빛’은 해와 빛 사이에 사이시옷을 넣어요."},
+      {t:"며칠 동안 비가 내려 길이 질퍽거렸다.",tip:"‘며칠’이 바른 표기예요. ‘몇일’은 쓰지 않아요."},
+      {t:"점심을 먹은 뒤 설거지를 도왔다.",tip:"‘설거지’가 바른 표기예요. ‘설겆이’는 틀려요."},
+      {t:"어제는 하루 종일 바람이 셌다."},
+      {t:"형은 나보다 키가 크지만 힘은 세다."},
+      {t:"끝까지 포기하지 않았다.",tip:"‘않았다’는 ‘아니하였다’의 준말이에요."},
+      {t:"하늘이 맑아서 멀리까지 잘 보였다."},
+      {t:"“내일 꼭 만나자.” 하고 친구가 전화했다."},
+      {t:"열심히 연습했기 때문에 상을 받았다."},
+      {t:"비가 왔지만 우리는 경기를 계속했다."},
+      {t:"감기에 걸렸으므로 오늘은 쉬었다."},
+      {t:"공부를 하느라고 잠을 충분히 자지 못했다."},
+      {t:"도서관에서 빌린 책을 다 읽고 깨끗이 반납했다.",tip:"‘깨끗이’가 바른 표기예요. ‘깨끗히’는 틀려요."},
+      {t:"창문을 닦아서 방이 환해졌다.",tip:"‘닦아서’도 겹받침 ‘ㄲ’을 살려 적어요."},
+      {t:"햇볕에 그을린 얼굴이 반들반들하다."},
+      {t:"서랍을 확인해 보니 우표가 남아 있었다."},
+      {t:"내일 아침까지 이 일을 마쳐야 한다."},
+      {t:"우리는 마주 앉아서 회의를 했다."},
+      {t:"그는 늦도록 공부하며 시험을 준비했다."},
+      {t:"책을 덮고서 한참 동안 창밖을 보았다."},
+      {t:"종이 한 장을 아껴 쓰는 습관이 중요하다."},
+      {t:"길을 건너기 전에 좌우를 살펴야 한다."},
+      {t:"목이 말라 물을 벌컥벌컥 마셨다."},
+      {t:"그릇을 엎지르지 않도록 조심했다."},
+      {t:"나는 동생을 업고 병원에 다녀왔다."},
+      {t:"꽃씨를 뿌리고 물을 조금씩 주었다."},
+      {t:"겨울 방학에는 할머니 댁에 다녀올 것이다."},
+      {t:"우리 반은 봉사 활동으로 양로원을 찾았다."},
+      {t:"시험을 보기 전에 문제를 꼼꼼히 읽었다.",tip:"‘꼼꼼히’는 ‘-히’로 적어요. ‘꼼꼼이’는 틀려요."},
+      {t:"틀린 문제를 다시 풀어 보는 것이 좋다."},
+      {t:"넓은 운동장에서 줄다리기를 했다."},
+      {t:"친구가 도와준 덕분에 어려운 문제를 풀었다."},
+      {t:"창가에 앉아 그림을 그렸다."},
+      {t:"나는 늦잠을 자서 아침을 거를 뻔했다."},
+      {t:"우리 학교 운동장에는 커다란 느티나무가 있다."},
+      {t:"방과 후에 과학실에서 즐거운 실험을 하였다."},
+      {t:"“조용히 해 주세요.” 하고 선생님이 말씀하셨다."},
+      {t:"목이 아파서 말을 하기가 힘들었다."},
+      {t:"체육 시간에 이어달리기를 했다."},
+      {t:"밥을 먹을 때는 소리를 내지 않는다."},
+      {t:"숙제를 미루지 않고 그날그날 끝냈다."},
+      {t:"친구와 다투었지만 금방 화해했다."},
+      {t:"동생이 내 공책에 낙서를 했다."},
+      {t:"나는 사진을 찍는 것을 좋아한다."},
+      {t:"비가 그친 뒤에 무지개가 나타났다."},
+      {t:"겨울철에는 길이 얼어서 미끄럽다."},
+      {t:"학교 앞 문구점에서 공책을 샀다."},
+      {t:"나는 약속 시간에 늦지 않으려고 서둘렀다."},
+      {t:"어머니께서는 늘 건강을 걱정하신다."},
+      {t:"우리는 쓰레기를 분리해서 버린다."},
+      {t:"이번 주말에는 가족과 등산을 갈 것이다."},
+      {t:"시험이 끝나면 마음이 가벼워진다."},
+      {t:"꽃이 피는 봄을 가장 좋아한다."},
+      {t:"나는 친구에게 비밀을 털어놓았다."},
+      {t:"날씨가 추워서 손이 꽁꽁 얼었다.",tip:"‘얼다’의 활용은 ‘얼었다’예요. ‘얼었다’와 ‘얻었다’를 구별해요."},
+      {t:"우리는 방을 깨끗이 치우고 쓸었다."},
+      {t:"형은 내 물건을 자주 빌려 간다."},
+      {t:"나는 이 책을 세 번이나 읽었다."},
+      {t:"잠이 부족하면 머리가 아프다."},
+      {t:"운동을 꾸준히 하면 몸이 건강해진다."},
+      {t:"학교 도서관에서 책을 빌려 왔다."},
+      {t:"나는 그림일기를 쓰기로 마음먹었다."},
+      {t:"저녁 노을이 붉게 물들었다."},
+      {t:"할머니께서는 나를 무릎에 앉히셨다."},
+      {t:"그 소식을 듣고 나는 깜짝 놀랐다."},
+      {t:"나는 어제 산 책을 아직 펼치지 못했다."},
+      {t:"바닷가에서 조개껍질을 주웠다.",tip:"‘껍질’이 바른 표기예요. ‘껍데기’는 다른 말이에요."},
+      {t:"우리는 정해진 규칙을 잘 지켰다."},
+      {t:"친구가 넘어져서 무릎에 상처가 났다."},
+      {t:"엄마는 내가 우유를 다 마시길 바라신다."},
+      {t:"나는 오래 걸려서 겨우 숙제를 끝냈다."},
+      {t:"소풍 날 아침, 하늘은 아주 맑았다."},
+      {t:"그는 사과를 한 개 먹고 또 하나를 꺼냈다."},
+      {t:"나는 친구의 말을 끝까지 들어 주었다."},
+      {t:"책상 서랍을 열어 연필을 찾았다."},
+      {t:"겨울이 오면 낮이 짧아진다.",tip:"‘짧아진다’는 겹받침 ‘ㅉ’을 살려 적어요."},
+      {t:"우리는 서로의 의견을 존중했다."},
+      {t:"나는 혼자서 김밥을 만들었다."},
+      {t:"아침에 일어나자마자 창문을 열었다."},
+      {t:"비가 올 것 같아서 우산을 챙겼다."},
+      {t:"나는 처음에는 서툴렀지만 곧 익숙해졌다."},
+      {t:"우리 반은 교실 뒷벽을 꾸몄다."},
+      {t:"그 친구는 웃음이 참 밝다."},
+      {t:"나는 하루에 두 번 이를 닦는다."},
+      {t:"무거운 가방을 메고 버스를 탔다."},
+      {t:"시장 골목에는 좋은 냄새가 가득했다."},
+      {t:"나는 새 자전거를 받고 무척 기뻤다."},
+      {t:"선생님은 우리에게 옛이야기를 들려주셨다."},
+      {t:"친구와 나는 역할을 나누어 준비했다."},
+      {t:"나는 지난주에 산 화분을 창가에 두었다."},
+      {t:"숲길을 걸으니 마음이 편안해졌다."},
+      {t:"나는 숙제를 하다가 잠깐 쉬었다."},
+      {t:"우리는 도시락을 나누어 먹었다."},
+      {t:"종소리가 울리자 모두 교실로 들어갔다."},
+      {t:"나는 실수한 것을 솔직하게 말했다."},
+      {t:"공원 벤치에 앉아 사람들을 구경했다."},
+      {t:"할아버지께서는 신문을 읽으시며 끄덕이셨다."},
+      {t:"나는 친구와 함께 미술관에 갔다."},
     ]},
-    l3: { name:'3급 · 5~6학년 헷갈리는 문장', icon:'🌳', items:[
-      {t:'그 일은 내가 할게요, 걱정 마세요.', tip:'‘할게요’는 ㄹ 받침 ‘할게’로 씁니다. ‘할께’는 틀린 표기예요.'},
-      {t:'왠지 오늘은 좋은 일이 생길 것 같았다.', tip:'‘왠지’는 ‘왜인지’의 준말이에요.'},
-      {t:'금세 해가 지더니 어느새 깜깜해졌다.', tip:'‘금세’는 ‘금시에’의 준말이에요.'},
-      {t:'며칠 동안이나 기다렸는지 모른다.', tip:'‘며칠’이 바른 말이에요. ‘몇일’은 쓰지 않아요.'},
-      {t:'그렇게 하면 안 돼, 다시 생각해 봐.', tip:'‘돼’는 ‘되어’의 준말이에요.'},
-      {t:'꽃이 활짝 피어서 가슴이 설렌다.', tip:'‘설레다’가 바른 말이에요. ‘설레이다’는 틀린 표기예요.'},
-      {t:'네가 꼭 합격하길 바라.', tip:'‘바래’가 아니라 ‘바라’예요.'},
-      {t:'동생에게 우표 붙이는 법을 가르쳤다.', tip:'‘가르치다’가 바른 말이에요.'},
-      {t:'정답을 맞힌 친구에게 박수를 보냈다.', tip:'‘맞히다’는 정답을 알아맞힐 때, ‘맞추다’는 서로 맞춰 볼 때 써요.'},
-      {t:'이번 시험은 생각보다 어렵지 않았다.', tip:'‘않았다’는 ‘아니하였다’의 준말이에요.'},
-      {t:'학생으로서 지켜야 할 예절이 있다.', tip:'‘으로서’는 자격·신분을 나타내요.'},
-      {t:'오랜만에 만난 친구와 밤늦도록 이야기를 나눴다.', tip:'‘오랜만’이 바른 표기예요.'}
+    l3: { name:"3급 · 5~6학년 헷갈리는 문장", icon:"🌳", items:[
+      {t:"그렇게 하면 안 돼, 다시 생각해 봐.",tip:"‘돼’는 ‘되어’의 준말이에요. ‘되’로 쓰면 어색해요."},
+      {t:"그 일은 내가 할게요, 걱정 마세요.",tip:"‘-ㄹ게’는 소리가 나도 ‘께’가 아니라 ‘게’로 적어요."},
+      {t:"네가 꼭 합격하길 바라.",tip:"‘바라다’의 활용은 ‘바라’예요. ‘바래’는 색이 바랠 때 써요."},
+      {t:"왠지 오늘은 좋은 일이 생길 것 같았다.",tip:"‘왠지’는 ‘왜인지’의 준말이에요."},
+      {t:"금세 해가 지더니 어느새 깜깜해졌다.",tip:"‘금세’는 ‘금시에’의 준말이에요."},
+      {t:"며칠 동안이나 기다렸는지 모른다.",tip:"‘며칠’이 바른 표기예요. ‘몇일’은 쓰지 않아요."},
+      {t:"꽃이 활짝 피어서 가슴이 설렌다.",tip:"‘설레다’가 바른 말이에요. ‘설레이다’는 틀려요."},
+      {t:"동생에게 한글을 가르쳤다.",tip:"‘가르치다’가 바른 말이에요. ‘가르키다’는 틀려요."},
+      {t:"정답을 맞힌 친구에게 박수를 보냈다.",tip:"정답을 알아내는 것은 ‘맞히다’예요."},
+      {t:"이번 시험은 생각보다 어렵지 않았다.",tip:"‘않았다’는 ‘아니하였다’의 준말이에요."},
+      {t:"학생으로서 지켜야 할 예절이 있다.",tip:"‘으로서’는 자격·신분을 나타내요."},
+      {t:"오랜만에 만난 친구와 밤늦도록 이야기를 나눴다.",tip:"‘오랜만’이 바른 표기예요. ‘오랫만’은 틀려요."},
+      {t:"나는 아침을 거르지 않으려고 노력한다.",tip:"‘않으려고’는 ‘아니하-’가 줄어든 말이에요."},
+      {t:"그 영화는 재미있던데 한 번 보는 게 좋겠다.",tip:"직접 겪은 일을 회상할 때는 ‘-던데’예요."},
+      {t:"어디에서든 규칙을 지켜야 한다.",tip:"‘든’은 선택을 나타내요. ‘던’은 과거 회상이에요."},
+      {t:"하든지 말든지 네가 결정해.",tip:"‘하든지’는 선택이에요. ‘하던지’로 적지 않아요."},
+      {t:"할 수 있는 일부터 해 보자.",tip:"‘수’는 의존 명사라서 앞말과 띄어 써요."},
+      {t:"아는 것이 힘이다.",tip:"‘것’은 의존 명사라서 띄어 써요."},
+      {t:"먹을 만큼만 덜어서 먹어라.",tip:"‘만큼’은 의존 명사라서 띄어 써요."},
+      {t:"오늘은 쉬는 날이라 집에만 있었다.",tip:"‘날’은 의존 명사라서 ‘쉬는 날’처럼 띄어 써요."},
+      {t:"이제는 지난 일을 후회하지 않기로 했다.",tip:"‘않기로’는 ‘아니하기로’의 준말이에요."},
+      {t:"갑자기 비가 오면 어떡해?",tip:"‘어떡해’는 ‘어떻게 해’의 준말이에요."},
+      {t:"이 문제를 어떻게 풀어야 할지 모르겠다.",tip:"‘어떻게’는 ‘어떠하게’의 준말로 방법을 물을 때 써요."},
+      {t:"오늘은 웬일로 일찍 일어났네?",tip:"‘웬일’이 바른 표기예요. ‘왠일’은 틀려요."},
+      {t:"저 사람은 웬 사람인지 궁금하다.",tip:"‘웬’은 ‘어찌 된’의 뜻이에요."},
+      {t:"이번 시험의 합격률은 생각보다 높았다.",tip:"받침이 ‘ㄴ’이 아니면 ‘률’로 적어요."},
+      {t:"이번 실험에서는 성공 비율이 높았다.",tip:"모음 뒤에는 ‘율’로 적어요. ‘비률’은 틀려요."},
+      {t:"성공할 확률이 높으니 포기하지 마라.",tip:"‘확률’처럼 받침 뒤에는 ‘률’이에요."},
+      {t:"우리 반의 출석률이 아주 좋다.",tip:"‘출석률’도 받침 뒤라서 ‘률’이에요."},
+      {t:"그 말을 듣고서야 사정을 알았다.",tip:"‘-고서야’는 앞의 일이 있은 뒤에야라는 뜻이에요."},
+      {t:"어제 그곳에 가 봤는데 사람이 아주 많더라.",tip:"내가 직접 겪은 일은 ‘-는데’, ‘-더라’로 말해요."},
+      {t:"선생님께서 내일 소풍을 간대.",tip:"남에게서 들은 말을 전할 때는 ‘-대’예요."},
+      {t:"같은 값이면 더 좋은 것을 사자.",tip:"‘값’은 겹받침을 그대로 살려 적어요."},
+      {t:"우리는 마주 앉아 오래 이야기했다.",tip:"‘마주’는 부사라서 뒤의 말과 띄어 써요."},
+      {t:"연필을 쥐고 공책에 이름을 썼다.",tip:"손에 힘을 주는 것은 ‘쥐다’예요. ‘쥐이다’는 남이 쥐게 할 때 써요."},
+      {t:"아이가 엄마 손을 꼭 쥐고 있었다.",tip:"‘쥐고’가 바른 표기예요. ‘쥐이고’는 뜻이 달라요."},
+      {t:"부모님께 편지를 부쳤다.",tip:"편지나 짐은 ‘부치다’, 우표는 ‘붙이다’예요."},
+      {t:"봉투에 우표를 붙였다.",tip:"떼어 붙이는 것은 ‘붙이다’예요."},
+      {t:"감기가 다 나았다.",tip:"병이 좋아지는 것은 ‘낫다’예요. ‘낳다’는 알을 낳을 때 써요."},
+      {t:"닭이 알을 낳는다.",tip:"알이나 아이를 낳을 때는 ‘낳다’예요."},
+      {t:"오늘은 어저께보다 훨씬 쌀쌀하다.",tip:"‘어저께’가 바른 표기예요. ‘어제’를 높여 이르는 말이에요."},
+      {t:"걱정하지 않아도 될 일이었다.",tip:"‘않아도’는 ‘아니하여도’의 준말이에요."},
+      {t:"이 문제는 누구든지 풀 수 있다.",tip:"‘누구든지’는 사람을 가리지 않는다는 뜻이에요."},
+      {t:"그는 두 사람의 취향이 다르다고 말했다.",tip:"서로 같지 않은 것은 ‘다르다’예요."},
+      {t:"답이 틀린 부분을 다시 확인했다.",tip:"답이 맞지 않은 것은 ‘틀리다’예요."},
+      {t:"사과의 개수를 세어 보자.",tip:"‘개수’가 바른 표기예요. 한자어 뒤에는 사이시옷을 넣지 않아요."},
+      {t:"시간이 되면 다시 연락드리겠다.",tip:"‘되면’은 ‘되다’의 활용이에요. ‘돼면’은 틀려요."},
+      {t:"그 책은 내가 산 것이 아니라 빌린 것이다.",tip:"‘것’은 의존 명사라서 앞말과 띄어 써요."},
+      {t:"밤새도록 눈이 내려 길이 미끄러웠다.",tip:"‘밤새도록’이 바른 표기예요. ‘밤새도록’은 한 낱말이에요."},
+      {t:"버스를 놓칠 뻔했는데 다행히 탔다.",tip:"‘뻔하다’는 앞말과 띄어 써요."},
+      {t:"오늘은 기온이 몇 도까지 오를까?",tip:"‘몇 도’처럼 ‘몇’ 뒤의 단위는 띄어 써요."},
+      {t:"토요일에는 몇 시까지 문을 여나요?",tip:"‘몇 시’도 띄어 써요. ‘몇시’는 틀려요."},
+      {t:"책을 읽으면서 메모하는 습관을 들였다.",tip:"‘-으면서’는 두 일이 함께 일어남을 나타내요."},
+      {t:"우리는 어려운 문제를 함께 의논했다.",tip:"‘의논’이 바른 표기예요. ‘의논’은 서로 뜻을 모으는 일이에요."},
+      {t:"작년 겨울에는 눈이 무척 많이 왔다.",tip:"‘작년’과 ‘겨울’은 각각의 말이라 띄어 써요."},
+      {t:"그 영화를 보려고 표를 미리 예매했다.",tip:"‘-려고’는 의도나 목적을 나타내요."},
+      {t:"실수한 부분을 깨끗이 지우고 다시 썼다.",tip:"‘깨끗이’가 바른 표기예요. ‘깨끗히’는 틀려요."},
+      {t:"틈틈이 시간을 내어 운동한다.",tip:"‘틈틈이’가 바른 표기예요. ‘틈틈히’는 틀려요."},
+      {t:"일일이 확인하기는 어렵다.",tip:"‘일일이’가 바른 표기예요. ‘일일히’는 틀려요."},
+      {t:"곰곰이 생각한 뒤에 결정했다.",tip:"‘곰곰이’가 바른 표기예요. ‘곰곰히’는 틀려요."},
+      {t:"간간이 비가 내렸다.",tip:"‘간간이’가 바른 표기예요. ‘간간히’는 틀려요."},
+      {t:"굳이 그렇게까지 할 필요는 없다.",tip:"‘굳이’가 바른 표기예요. ‘구지’는 틀려요."},
+      {t:"그는 목소리를 높여 말했다.",tip:"소리를 크게 하는 것은 ‘높이다’예요."},
+      {t:"우리는 교실을 넓히기로 했다.",tip:"공간을 크게 하는 것은 ‘넓히다’예요."},
+      {t:"웃어른께 먼저 인사를 드렸다.",tip:"‘웃어른’이 바른 표기예요. ‘윗어른’은 틀려요."},
+      {t:"그는 셋째 아들로 태어났다.",tip:"‘셋째’가 바른 표기예요. ‘세째’는 틀려요."},
+      {t:"오뚝이는 쓰러져도 다시 일어난다.",tip:"‘오뚝이’가 바른 표기예요. ‘오뚜기’는 회사 이름이에요."},
+      {t:"꽃잎이 하나둘 떨어졌다.",tip:"‘꽃잎’이 바른 표기예요. ‘꽃닢’은 틀려요."},
+      {t:"오랫동안 기다린 소식이었다.",tip:"‘오랫동안’은 ‘오래’와 ‘동안’ 사이에 사이시옷을 넣어요."},
+      {t:"남의 물건을 함부로 만지지 마라.",tip:"‘함부로’가 바른 표기예요. ‘함부러’는 틀려요."},
+      {t:"오랜 가뭄 끝에 비가 내렸다.",tip:"‘가뭄’이 바른 표기예요. ‘가믐’은 틀려요."},
+      {t:"저녁으로 김치찌개를 끓였다.",tip:"‘찌개’가 바른 표기예요. ‘찌게’는 틀려요."},
+      {t:"그 일은 이제 와서 후회해도 소용없다.",tip:"‘소용없다’는 ‘쓸모가 없다’는 뜻의 한 낱말이에요."},
+      {t:"내가 어렸을 때 살던 집이 그립다.",tip:"지난 일을 회상할 때는 ‘-던’이에요. ‘-든’은 선택이에요."},
+      {t:"이것으로써 모든 준비가 끝났다.",tip:"수단이나 도구를 나타낼 때는 ‘-으로써’예요."},
+      {t:"비가 오므로 우산을 챙긴다.",tip:"까닭을 나타낼 때는 ‘-므로’예요."},
+      {t:"미리 준비할걸 그랬다.",tip:"아쉬움을 나타낼 때는 ‘-ㄹ걸’로 적어요."},
+      {t:"아니요, 저는 괜찮습니다.",tip:"대답할 때는 ‘아니요’예요. ‘아니오’는 서술할 때 써요."},
+      {t:"웬만하면 오늘 안에 끝내자.",tip:"‘웬만하면’이 바른 표기예요. ‘왠만하면’은 틀려요."},
+      {t:"그는 끝내 그 사실을 인정하지 않았다.",tip:"‘않았다’는 ‘아니하였다’의 준말이에요."},
+      {t:"네가 원하는 대로 해 보아라.",tip:"‘대로’는 의존 명사라서 앞말과 띄어 써요."},
+      {t:"그는 아는 바가 많다.",tip:"‘바’는 의존 명사라서 앞말과 띄어 써요."},
+      {t:"아무도 모르는 사이에 시간이 흘렀다.",tip:"‘사이’는 의존 명사라서 앞말과 띄어 써요."},
+      {t:"그는 학생일 뿐 아니라 선수이기도 하다.",tip:"‘뿐’은 의존 명사라서 앞말과 띄어 써요."},
+      {t:"세 사람이 모였을 뿐이다.",tip:"‘뿐이다’도 띄어 써요. ‘뿐이다’를 붙여 쓰면 틀려요."},
+      {t:"지금 가면 늦을지도 모른다.",tip:"‘지’는 의존 명사라서 ‘늦을지도’처럼 띄어 써요."},
+      {t:"얼마나 더웠던지 땀이 났다.",tip:"지난 일을 회상할 때는 ‘-던지’예요."},
+      {t:"그 사람이 올지 안 올지 모르겠다.",tip:"‘올지’의 ‘지’는 의존 명사라서 띄어 써요."},
+      {t:"이제 갈 데가 없다.",tip:"곳을 뜻하는 ‘데’는 의존 명사라서 띄어 써요."},
+      {t:"그 일은 내가 책임질 테니 걱정 마라.",tip:"‘테니’는 의존 명사 ‘터’에 ‘-이니’가 붙은 말이라 띄어 써요."},
+      {t:"잊어버리지 않도록 메모해 두자.",tip:"‘않도록’은 ‘아니하도록’의 준말이에요."},
+      {t:"그 책은 읽을 만한 가치가 있다.",tip:"‘만하다’는 앞말과 띄어 써요."},
+      {t:"그 일은 내가 하겠다고 했잖아.",tip:"‘-잖아’는 ‘-지 않아’가 줄어든 말이에요."},
+      {t:"어찌나 빠른지 따라갈 수가 없다.",tip:"‘어찌나’ 뒤에는 ‘-ㄴ지’를 붙여 써요."},
+      {t:"그는 가방을 챙기지 않고 나갔다.",tip:"‘않고’는 ‘아니하고’의 준말이에요."},
+      {t:"오늘이 며칠인지 알고 있니?",tip:"‘며칠’이 바른 표기예요. ‘몇일’은 쓰지 않아요."},
+      {t:"몇 개를 샀는지 세어 보자.",tip:"‘몇 개’처럼 ‘몇’ 뒤의 단위는 띄어 써요."},
+      {t:"창밖으로 눈이 소리 없이 내린다.",tip:"‘소리 없이’는 ‘없다’가 쓰였으니 ‘없이’로 적어요."},
+      {t:"그는 좀처럼 화를 내지 않는다.",tip:"‘않는다’는 ‘아니한다’의 준말이에요."},
+      {t:"고맙다는 말을 제대로 들은 적이 없다.",tip:"‘적’은 의존 명사라서 앞말과 띄어 써요."},
     ]},
-    custom: { name:'우리 반 맞춤', icon:'✏️', items:[] }
+    custom: { name:"우리 반 맞춤", icon:"✏️", items:[] }
   };
 
   /* ─────────── 받아쓰기 상태 ─────────── */
-  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, pens:null, score:null, scores:[], answerOn:false, savedText:'' };   /* savedText: 정답 보기 전에 내가 쓴 글 */
+  /* sess : 지금 세션에 뽑힌 10문항(문장 풀에서 고른 번호). 한 세션은 sess 순서대로만 이동합니다. */
+  const D = { key:'l1', i:0, sess:[], text:'', marks:null, markAns:null, pens:null, score:null, scores:[], answerOn:false, savedText:'' };   /* savedText: 정답 보기 전에 내가 쓴 글 */
+
+  /* ─────────── 10문항 뽑기 (Fisher–Yates) ─────────── */
+  const SET_SIZE = 10;        /* 한 세션 문항 수 */
+  const RECENT_MAX = 36;      /* 최근에 낸 문장은 새 세트에서 뒤로 미룹니다 */
+  function readRecent(key){
+    try{
+      const raw = localStorage.getItem('ms_recent_' + key);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(n=>Number.isInteger(n)) : [];
+    }catch(e){ return []; }
+  }
+  function writeRecent(key, arr){
+    try{ localStorage.setItem('ms_recent_' + key, JSON.stringify(arr.slice(-RECENT_MAX))); }catch(e){}
+  }
+  function shuffleIdx(n){
+    const a = Array.from({length:n}, (_,k)=>k);
+    for(let i=n-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+  function drawSet(key){
+    const list = SETS[key].items, n = list.length;
+    if(!n) return [];
+    if(n <= SET_SIZE) return Array.from({length:n}, (_,k)=>k);   /* 10개 이하면 넣은 순서 그대로 전부 */
+    if(key === 'custom') return shuffleIdx(n).slice(0, SET_SIZE);
+    /* 최근에 출제한 문장은 뒤로 미루고, 아직 안 낸 문장에서 먼저 10개를 고릅니다 */
+    const recent = readRecent(key);
+    const recentSet = new Set(recent);
+    const fresh = [], stale = [];
+    shuffleIdx(n).forEach(k=> (recentSet.has(k) ? stale : fresh).push(k));
+    const picked = fresh.slice(0, SET_SIZE);
+    if(picked.length < SET_SIZE) picked.push(...stale.slice(0, SET_SIZE - picked.length));
+    writeRecent(key, recent.concat(picked));
+    return shuffleIdx(picked.length).map(k=>picked[k]);   /* 뽑힌 10개 순서도 섞기 */
+  }
 
   /* 원고지 접기 상태 (받아쓰기 기본은 1/3 접힘) */
   const dictFold = makeFold({ key:'dict', paper:'dictPaper', fold:'dictFold', btn:'dictToggle', note:'dictFoldNote' });
@@ -741,7 +1047,7 @@
       toast('한 줄에 한 문장씩 적고 ‘저장하고 시작’을 눌러 주세요.');
       return;
     }
-    D.key = key; D.i = 0; D.text=''; D.marks=null; D.markAns=null; D.score=null; D.scores=[];
+    D.key = key; D.i = 0; D.sess = drawSet(key); D.text=''; D.marks=null; D.markAns=null; D.score=null; D.scores=[];
     $('dictInput').value='';
     exitAnswerMode();
     $('dictResult').innerHTML='';
@@ -749,15 +1055,37 @@
     buildChips(); refreshSentence(); markCaret(-1); paintDict();
   }
 
+  /* 🎲 새 문제 10개 — 지금 급수에서 중복 없이 다시 뽑습니다 */
+  function drawNewSet(){
+    const list = items();
+    if(!list.length){
+      if(D.key === 'custom'){ $('customEditor').open = true; $('customInput').focus(); }
+      toast('먼저 문장을 넣어 주세요.');
+      return;
+    }
+    D.sess = drawSet(D.key);
+    D.i = 0; D.text=''; D.marks=null; D.markAns=null; D.pens=null; D.score=null; D.scores=[];
+    $('dictInput').value='';
+    exitAnswerMode();
+    $('dictResult').innerHTML='';
+    $('dictStamp').classList.add('hidden');
+    markCaret(-1); refreshSentence(); paintDict();
+    if('speechSynthesis' in window){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+    if(D.key === 'custom' && list.length <= SET_SIZE) toast(`우리 반 맞춤 문장 ${list.length}개를 처음부터 다시 시작해요.`);
+    else toast(`새 문제 ${D.sess.length}개를 뽑았어요!`);
+  }
+
   function items(){ return SETS[D.key].items; }
-  function cur(){ return items()[D.i] || {t:''}; }
+  function cur(){ return items()[D.sess[D.i]] || {t:''}; }
 
   function refreshSentence(){
-    const list = items();
     $('dictLvl').textContent = `${SETS[D.key].icon} ${SETS[D.key].name}`;
-    $('dictProg').textContent = `${Math.min(D.i+1, list.length)} / ${list.length}`;
+    $('dictProg').textContent = `${Math.min(D.i+1, D.sess.length)} / ${D.sess.length}`;
+    $('setNote').textContent = D.key === 'custom'
+      ? (D.sess.length <= SET_SIZE ? `우리 반 맞춤 문장 ${D.sess.length}개를 넣은 순서대로 내요.` : `우리 반 맞춤 문장 ${items().length}개에서 ${D.sess.length}문항을 뽑았어요.`)
+      : `${SETS[D.key].name.split(' · ')[0]} ${items().length}문장 중 ${D.sess.length}문항을 뽑았어요.`;
     $('prevBtn').disabled = D.i === 0;
-    $('nextBtn').disabled = D.i >= list.length-1;
+    $('nextBtn').disabled = D.i >= D.sess.length-1;
     exitAnswerMode();
     $('dictResult').innerHTML = '';
     $('dictStamp').classList.add('hidden');
@@ -832,7 +1160,7 @@
         r.pen.innerHTML = penSVG(kinds);
         r.pen.className = 'pen on' + (kinds[0] === 'del' ? ' mid' : '');
         r.pen.style.aspectRatio = String(kinds.length);
-        r.pen.style.height = kinds.length > 1 ? Math.max(34, 62 - (kinds.length - 1) * 12) + '%' : '';
+        r.pen.style.height = kinds.length > 1 ? Math.max(24, 42 - (kinds.length - 1) * 8) + '%' : '';
         if(kinds[0] !== 'del' && i % cols === 0) r.el.classList.add('pen-edge');
       } else {
         r.pen.className = 'pen';
@@ -1088,9 +1416,8 @@
   });
 
   function move(delta){
-    const list = items();
     const next = D.i + delta;
-    if(next < 0 || next >= list.length) return;
+    if(next < 0 || next >= D.sess.length) return;
     D.i = next;
     D.text=''; dictInput.value='';
     $('dictResult').innerHTML=''; $('dictStamp').classList.add('hidden');
@@ -1099,18 +1426,19 @@
   }
   $('prevBtn').addEventListener('click', ()=> move(-1));
   $('nextBtn').addEventListener('click', ()=>{
-    if(D.i >= items().length-1){
+    if(D.i >= D.sess.length-1){
       const done = D.scores.filter(v=>typeof v === 'number');
       if(done.length){
         const avg = Math.round(done.reduce((a,b)=>a+b,0)/done.length);
-        toast(`이번 세트 마지막 문장이에요. 평균 ${avg}점!`);
+        toast(`10문항을 마쳤어요. 평균 ${avg}점! 🎲 새 문제 10개로 이어 가요.`);
       } else {
-        toast('이번 세트의 마지막 문장이에요.');
+        toast('이번 세트의 마지막 문장이에요. 🎲 새 문제 10개를 눌러 보세요.');
       }
       return;
     }
     move(1);
   });
+  $('newSetBtn').addEventListener('click', drawNewSet);
 
   /* ─────────── 우리 반 맞춤 저장 ─────────── */
   $('saveCustom').addEventListener('click', ()=>{
@@ -1118,7 +1446,7 @@
     if(!lines.length){ toast('문장을 한 줄에 하나씩 적어 주세요.'); $('customInput').focus(); return; }
     SETS.custom.items = lines.map(t=>({t}));
     try{ localStorage.setItem('ms_custom', lines.join('\n')); }catch(e){ toast('저장 공간을 쓸 수 없어 이번에만 사용할게요.'); }
-    updateCustomCount(); D.key='custom'; D.i=0; D.text=''; dictInput.value='';
+    updateCustomCount(); D.key='custom'; D.i=0; D.sess = drawSet('custom'); D.text=''; dictInput.value='';
     D.marks=null; D.markAns=null; D.score=null; D.scores=[];
     buildChips(); refreshSentence(); paintDict();
     toast(`${lines.length}문장을 우리 반 맞춤 세트로 만들었어요!`);
@@ -1132,6 +1460,7 @@
     toast('맞춤 문장을 지웠어요.');
   });
 
+  D.sess = drawSet(D.key);
   buildChips(); refreshSentence(); paintDict();
 
   /* ═══════════ 쓰기 연습 & 규칙 ═══════════ */
