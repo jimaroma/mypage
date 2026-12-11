@@ -154,11 +154,25 @@
   .paper-wrap{position:relative;padding:2px 0 4px;}
   .paper-box{position:relative;max-width:430px;margin:0 auto;}
   @media (min-width:640px){ .paper-box{max-width:740px;} }
-  .paper{width:100%;max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(var(--cols,12),minmax(0,1fr));background:var(--paper);border:2.5px solid var(--grid-strong);border-radius:4px;padding:0;overflow:hidden;box-shadow:0 4px 14px rgba(120,70,50,.13), inset 0 0 0 1px rgba(255,255,255,.35);}
+  /* 원고지 접기/펼치기 — 칸 크기는 그대로 두고 보이는 높이만 잘라 냅니다(입력 중 레이아웃 고정) */
+  .paper-fold{position:relative;overflow:hidden;overscroll-behavior:contain;touch-action:manipulation;transition:max-height .26s ease;}
+  .paper-fold.closed{max-height:var(--fold-h,150px);}
+  .paper-fold.closed::after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;pointer-events:none;background:linear-gradient(to bottom, rgba(255,252,242,0), var(--paper) 82%);border-bottom:2.5px solid var(--grid-strong);}
+  html[data-theme="dark"] .paper-fold.closed::after{background:linear-gradient(to bottom, rgba(43,36,29,0), var(--paper) 82%);}
+  .fold-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 9px;margin-top:9px;}
+  .fold-btn{border:1.5px dashed var(--grid-strong);background:var(--chip);color:var(--accent-ink);border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 2px rgba(80,50,20,.06);-webkit-tap-highlight-color:transparent;transition:background .15s, border-color .15s, box-shadow .15s;}
+  .fold-btn:hover{background:var(--paper);border-style:solid;}
+  .fold-btn .fold-ico{font-size:14px;line-height:1;}
+  .fold-btn.need{border-color:var(--red);color:var(--red);animation:needpulse 1.7s ease-in-out infinite;}
+  @keyframes needpulse{0%,100%{box-shadow:0 0 0 0 rgba(201,51,31,0)}50%{box-shadow:0 0 0 4px rgba(201,51,31,.16)}}
+  .fold-note{flex:1 1 100%;text-align:center;font-size:11.5px;color:var(--muted);font-weight:600;min-height:0;}
+  .fold-note:empty{display:none;}
+  .fold-note.alert{color:var(--red);font-weight:800;}
+  .paper{width:100%;max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(var(--cols,12),minmax(0,1fr));background:var(--paper);border:2.5px solid var(--grid-strong);border-radius:4px;padding:0;overflow:hidden;box-shadow:0 4px 14px rgba(120,70,50,.13), inset 0 0 0 1px rgba(255,255,255,.35);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
   @media (min-width:640px){
     .paper{max-width:740px;--cols:20;}
   }
-  .cell{position:relative;aspect-ratio:1/1;box-shadow:inset -1px -1px 0 0 var(--grid);display:flex;align-items:center;justify-content:center;background:transparent;}
+  .cell{position:relative;aspect-ratio:1/1;box-shadow:inset -1px -1px 0 0 var(--grid);display:flex;align-items:center;justify-content:center;background:transparent;touch-action:manipulation;}
   .cell .ch{font-family:"Gowun Batang","Noto Serif KR",serif;font-size:clamp(12px,3.35vw,17px);line-height:1;color:var(--ink);position:relative;z-index:1;white-space:nowrap;}
   .cell .ch.pair{font-size:clamp(9.5px,2.5vw,13px);letter-spacing:-.6px;}
   .cell .ans{position:absolute;top:0;right:0;min-width:15px;text-align:center;font-size:clamp(9px,2.3vw,12px);font-weight:900;color:var(--red);line-height:1.2;z-index:6;background:var(--paper);border:1.5px solid var(--red);border-bottom-left-radius:5px;padding:0 2px;}
@@ -190,7 +204,7 @@
   .cell.name{background:rgba(44,122,82,.07);}
   .cell.indent{background:rgba(176,124,34,.10);}
   .cell.body{}
-  .stamp{position:absolute;right:max(-8px,0px);top:12%;width:clamp(66px,18vw,92px);height:clamp(66px,18vw,92px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
+  .stamp{position:absolute;right:6px;top:8px;width:clamp(62px,16vw,84px);height:clamp(62px,16vw,84px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
   html[data-theme="dark"] .stamp{background:rgba(43,36,29,.78);}
   .stamp b{font-size:clamp(20px,5.4vw,28px);line-height:1;font-weight:400;}
   .stamp small{font-size:11px;}
@@ -367,8 +381,14 @@
 
       <div class="paper-wrap">
         <div class="paper-box">
-          <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
+          <div class="paper-fold closed" id="dictFold">
+            <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
+          </div>
           <div class="stamp hidden" id="dictStamp" aria-hidden="true"><b>0</b><small>점</small></div>
+        </div>
+        <div class="fold-bar">
+          <button class="fold-btn" id="dictToggle" type="button" aria-expanded="false" aria-controls="dictPaper"><span class="fold-ico">📖</span><span class="fold-txt">원고지 전체 펼치기 (200칸)</span></button>
+          <p class="fold-note" id="dictFoldNote"></p>
         </div>
       </div>
 
@@ -419,7 +439,13 @@
         <span class="mini-note" id="usedCells">0칸 사용</span>
       </div>
       <div class="paper-wrap">
-        <div class="paper" id="writePaper" aria-label="원고지 연습장"></div>
+        <div class="paper-fold closed" id="writeFold">
+          <div class="paper" id="writePaper" aria-label="원고지 연습장"></div>
+        </div>
+        <div class="fold-bar">
+          <button class="fold-btn" id="writeToggle" type="button" aria-expanded="false" aria-controls="writePaper"><span class="fold-ico">📖</span><span class="fold-txt">원고지 전체 펼치기 (200칸)</span></button>
+          <p class="fold-note" id="writeFoldNote"></p>
+        </div>
       </div>
       <div class="checks" id="writeChecks"></div>
     </div>
@@ -494,6 +520,7 @@
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     Object.keys(panels).forEach(k=>panels[k].classList.toggle('active', k===name));
+    if(name === 'dictation'){ syncFold(dictFold, false); }
     if(name === 'writing') paintWriting();
     if(name === 'quiz' && !quiz.started) startQuiz(null);
     try{ history.replaceState(null,'','#'+name); }catch(e){}
@@ -535,6 +562,69 @@
   }
   const dictCells = buildPaper($('dictPaper'), true);
   const writeCells = buildPaper($('writePaper'), false);
+
+  /* ─────────── 원고지 접기 / 펼치기 ───────────
+     칸 크기와 그리드는 그대로 두고 보이는 높이만 잘라 내어,
+     입력·터치 중에 원고지가 흔들리거나 페이지가 점프하지 않게 합니다. */
+  const folds = [];
+  function makeFold(cfg){
+    const st = { key: cfg.key, paper: $(cfg.paper), fold: $(cfg.fold), btn: $(cfg.btn), note: $(cfg.note), open: false, visible: 0 };
+    st.ico = st.btn.querySelector('.fold-ico');
+    st.txt = st.btn.querySelector('.fold-txt');
+    st.btn.addEventListener('click', ()=> setFold(st, !st.open));
+    folds.push(st);
+    return st;
+  }
+  function foldGeometry(st){
+    const first = st.paper.firstElementChild;
+    if(!first) return null;
+    const cell = first.getBoundingClientRect().height;
+    const paperH = st.paper.getBoundingClientRect().height;
+    if(!cell || !paperH) return null;   /* 숨겨진 탭에서는 잴 수 없어 건너뜁니다 */
+    const cols = COLS();
+    const rows = Math.ceil(COL / cols);
+    const showRows = Math.max(2, Math.floor(rows / 3));
+    return { cell, paperH, cols, rows, showRows, border: Math.max(0, paperH - cell * rows) };
+  }
+  function syncFold(st, animate){
+    const g = foldGeometry(st);
+    if(!g) return;
+    st.visible = g.showRows * g.cols;
+    const closedH = g.cell * g.showRows + g.border;
+    st.fold.style.setProperty('--fold-h', closedH + 'px');
+    if(!animate) st.fold.style.transition = 'none';
+    st.fold.style.maxHeight = (st.open ? g.paperH : closedH) + 'px';
+    if(!animate) requestAnimationFrame(()=>{ st.fold.style.transition = ''; });
+    updateFoldNote(st);
+  }
+  function setFold(st, open){
+    st.open = open;
+    st.fold.classList.toggle('closed', !open);
+    st.btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    st.ico.textContent = open ? '🔼' : '📖';
+    st.txt.textContent = open ? '1/3로 접기' : '원고지 전체 펼치기 (200칸)';
+    syncFold(st, true);
+  }
+  function lastUsedIndex(cells){
+    for(let i=cells.length-1;i>=0;i--){ if(cells[i].ch.textContent) return i; }
+    return -1;
+  }
+  function updateFoldNote(st){
+    if(!st.note) return;
+    st.note.classList.remove('alert');
+    st.btn.classList.remove('need');
+    if(st.open || !st.visible){ st.note.textContent = ''; return; }
+    let msg = '';
+    if(st.key === 'dict'){
+      const used = Array.from(D.text || '').length;
+      if(D.marks && D.marks.length > st.visible) msg = '빨간 채점 표시가 접힌 아래쪽에 있어요 — 펼쳐서 함께 봐요.';
+      else if(used > st.visible) msg = '지금 쓴 곳이 접힌 아래쪽에 있어요 — 펼쳐서 확인해요.';
+    } else if(st.key === 'write'){
+      if(lastUsedIndex(writeCells) >= st.visible) msg = '쓴 내용이 접힌 아래쪽에 있어요 — 펼쳐서 확인해요.';
+    }
+    st.note.textContent = msg;
+    if(msg){ st.note.classList.add('alert'); st.btn.classList.add('need'); }
+  }
 
   /* ─────────── 문장 데이터 ─────────── */
   const SETS = {
@@ -585,6 +675,14 @@
 
   /* ─────────── 받아쓰기 상태 ─────────── */
   const D = { key:'l1', i:0, text:'', marks:null, markAns:null, score:null, scores:[], answerOn:false };
+
+  /* 원고지 접기 상태 (받아쓰기 기본은 1/3 접힘) */
+  const dictFold = makeFold({ key:'dict', paper:'dictPaper', fold:'dictFold', btn:'dictToggle', note:'dictFoldNote' });
+  const writeFold = makeFold({ key:'write', paper:'writePaper', fold:'writeFold', btn:'writeToggle', note:'writeFoldNote' });
+  setFold(dictFold, false);
+  setFold(writeFold, false);
+  window.addEventListener('load', ()=> folds.forEach(st=> syncFold(st, false)));
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=> folds.forEach(st=> syncFold(st, false))); }
 
   function loadCustom(){
     let raw = '';
@@ -707,6 +805,7 @@
     const used = chars.filter(ch=>ch !== undefined).length;
     $('cellCount').textContent = `${used} / ${COL}칸`;
     if(used > COL) $('cellCount').textContent = `${used} / ${COL}칸 — 원고지를 넘었어요!`;
+    if(typeof updateFoldNote === 'function') updateFoldNote(dictFold);
   }
 
   /* ─────────── 읽어 주기 ─────────── */
@@ -1114,6 +1213,7 @@
       ? `${res.used}칸 사용 · 200칸을 ${res.overflow}칸 넘었어요`
       : `${res.used}칸 사용 / 200칸`;
     renderChecks(res);
+    syncFold(writeFold, false);
   }
 
   function renderChecks(res){
@@ -1335,6 +1435,7 @@
       $('writePaper').style.setProperty('--cols', COLS());
       paintDict();
       if(panels.writing.classList.contains('active')) paintWriting();
+      folds.forEach(st=> syncFold(st, false));
     }, 160);
   });
 
