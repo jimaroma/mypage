@@ -36,6 +36,7 @@
     --grid-strong:#A94A36;
     --red:#C9331F;
     --red-soft:rgba(201,51,31,.10);
+    --pen:#dc2626;
     --accent:#8C3B2E;
     --accent-ink:#7A2F23;
     --good:#2C7A52;
@@ -56,6 +57,7 @@
     --grid-strong:#D0806C;
     --red:#FF7261;
     --red-soft:rgba(255,114,97,.14);
+    --pen:#ef4444;
     --accent:#C06A55;
     --accent-ink:#E9B4A5;
     --good:#7FD6A3;
@@ -175,10 +177,15 @@
   .cell .ch{font-family:"Gowun Batang","Noto Serif KR",serif;font-size:clamp(12px,3.35vw,17px);line-height:1;color:var(--ink);position:relative;z-index:1;white-space:nowrap;}
   .cell .ch.pair{font-size:clamp(9.5px,2.5vw,13px);letter-spacing:-.6px;}
   .cell .ans{position:absolute;top:0;right:0;min-width:15px;text-align:center;font-size:clamp(9px,2.3vw,12px);font-weight:900;color:var(--red);line-height:1.2;z-index:6;background:var(--paper);border:1.5px solid var(--red);border-bottom-left-radius:5px;padding:0 2px;}
-  .cell .mk{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(8px,2.2vw,12px);font-weight:900;color:var(--red);line-height:1;z-index:5;background:var(--paper);border-radius:4px;padding:0 2px;}
-  .cell .ans:empty, .cell .mk:empty{display:none;}
-  .cell .mk.up{top:-2px;}
-  .cell .mk.dn{bottom:-2px;}
+  .cell .ans:empty{display:none;}
+  /* 빨간 펜 교정 부호 — 칸과 칸 사이 경계에 걸치도록 (봄이 V 오면) */
+  .cell .pen{position:absolute;left:0;top:50%;height:86%;aspect-ratio:1;transform:translate(-50%,-50%);display:none;z-index:7;pointer-events:none;}
+  .cell .pen.on{display:block;}
+  .cell .pen.mid{left:50%;height:54%;}
+  .cell.pen-edge .pen{transform:translate(1%,-50%);}
+  .cell .pen svg{width:100%;height:100%;display:block;overflow:visible;}
+  .cell .pen .halo{fill:none;stroke:var(--paper);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;}
+  .cell .pen .ink{fill:none;stroke:var(--pen);stroke-width:5.6;stroke-linecap:round;stroke-linejoin:round;}
   .cell .circ{position:absolute;inset:8%;border:1.7px solid var(--red);border-radius:50%;opacity:0;transform:rotate(-5deg);z-index:2;pointer-events:none;}
   .cell .cross{position:absolute;inset:3%;opacity:0;z-index:2;pointer-events:none;
     background:
@@ -193,7 +200,7 @@
   .cell.bad .ch{color:var(--red);text-decoration:line-through;text-decoration-thickness:2px;font-weight:700;}
   .cell.warn{background:var(--red-soft);}
   .cell.warn .ch{color:var(--red);font-weight:700;}
-  .cell.extra-space .ch{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1.5px;text-underline-offset:2px;}
+  .cell.space-extra{background:rgba(201,51,31,.05);}
   .cell.empty .ch{display:none;}
   .cell.extra .ch{color:var(--red);}
   .cell.only-space .circ{opacity:.25;}
@@ -221,8 +228,8 @@
   .actions .btn{flex:1 1 150px;}
   .nav-row{display:flex;gap:7px;margin-top:7px;}
   .nav-row .btn{flex:1;}
-  .answer-line{margin-top:9px;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:13px;display:none;}
-  .answer-line.on{display:block;}
+  .answer-line{margin-top:0;max-height:0;overflow:hidden;padding:0 10px;border-radius:10px;background:var(--chip);font-size:13px;opacity:0;transition:max-height .2s ease, margin-top .2s ease, padding .2s ease, opacity .2s ease;}
+  .answer-line.on{max-height:9em;margin-top:8px;padding:8px 10px;opacity:1;}
   .answer-line b{color:var(--accent-ink);}
 
   /* ── 채점 결과 ── */
@@ -388,6 +395,12 @@
         <button class="linkish" id="clearBtn" type="button">지우기</button>
       </div>
 
+      <div class="actions grade-row">
+        <button class="btn primary" id="gradeBtn" type="button">🖍️ 빨간 펜 채점</button>
+        <button class="btn ghost" id="answerBtn" type="button">👀 정답 보기</button>
+      </div>
+      <div class="answer-line" id="answerLine"></div>
+
       <div class="paper-wrap top-gap">
         <div class="paper-box">
           <div class="paper-fold closed" id="dictFold">
@@ -401,12 +414,6 @@
         </div>
       </div>
 
-      <div class="answer-line" id="answerLine"></div>
-
-      <div class="actions">
-        <button class="btn primary" id="gradeBtn" type="button">🖍️ 빨간 펜 채점</button>
-        <button class="btn ghost" id="answerBtn" type="button">👀 정답 보기</button>
-      </div>
       <div class="nav-row">
         <button class="btn ghost" id="prevBtn" type="button">◀ 이전 문장</button>
         <button class="btn ghost" id="nextBtn" type="button">다음 문장 ▶</button>
@@ -554,13 +561,13 @@
       const cross = document.createElement('span'); cross.className='cross';
       const ch = document.createElement('span'); ch.className='ch';
       const ans = document.createElement('span'); ans.className='ans';
-      const mk = document.createElement('span'); mk.className='mk';
-      cell.append(circ, cross, ch, ans, mk);
+      const pen = document.createElement('span'); pen.className='pen'; pen.setAttribute('aria-hidden','true');
+      cell.append(circ, cross, ch, ans, pen);
       if(clickable){
         cell.addEventListener('click', ()=> focusCell(i));
       }
       frag.appendChild(cell);
-      refs.push({el:cell, circ, cross, ch, ans, mk});
+      refs.push({el:cell, circ, cross, ch, ans, pen});
     }
     el.appendChild(frag);
     return refs;
@@ -679,7 +686,7 @@
   };
 
   /* ─────────── 받아쓰기 상태 ─────────── */
-  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, score:null, scores:[], answerOn:false };
+  const D = { key:'l1', i:0, text:'', marks:null, markAns:null, pens:null, score:null, scores:[], answerOn:false };
 
   /* 원고지 접기 상태 (받아쓰기 기본은 1/3 접힘) */
   const dictFold = makeFold({ key:'dict', paper:'dictPaper', fold:'dictFold', btn:'dictToggle', note:'dictFoldNote' });
@@ -771,17 +778,28 @@
   }
 
   /* ─────────── 받아쓰기 그리기 ─────────── */
+  /* 빨간 펜 교정 부호 SVG — kinds: 'V'(띄어쓰기 넣기) · 'caret'(빠진 글자) · 'del'(띄어쓰기 지움) */
+  function penSVG(kinds){
+    const paths = kinds.map((k, idx)=>{
+      const dx = idx * 24;
+      if(k === 'del') return `M${6+dx} 6 L${18+dx} 18 M${18+dx} 6 L${6+dx} 18`;
+      if(k === 'caret') return `M${3+dx} 20 L${12+dx} 4 L${21+dx} 20`;
+      return `M${3+dx} 4 L${12+dx} 20 L${21+dx} 4`;
+    }).join(' ');
+    return `<svg viewBox="0 0 ${24*kinds.length} 24" aria-hidden="true" focusable="false"><path class="halo" d="${paths}"/><path class="ink" d="${paths}"/></svg>`;
+  }
+
   function paintDict(){
     const chars = Array.from(D.text);
     const ans = D.markAns || Array.from(cur().t);
+    const pens = (D.marks && D.pens) ? D.pens : null;
+    const cols = COLS();
     for(let i=0;i<COL;i++){
       const r = dictCells[i];
       const c = chars[i];
       r.el.className = 'cell' + (c === ' ' ? ' sp' : '');
       r.ch.textContent = (c && c !== ' ') ? c : '';
       r.ans.textContent = '';
-      r.mk.textContent = '';
-      r.mk.className = 'mk';
       r.circ.style.opacity = '';
       if(D.marks && D.marks[i]){
         const m = D.marks[i];
@@ -791,18 +809,28 @@
         } else if(m === 'wrong'){
           r.el.classList.add('bad');
           r.ans.textContent = ans[i] || '';
-        } else if(m === 'missing' || m === 'wrong-space'){
+        } else if(m === 'missing'){
           r.el.classList.add('warn','empty');
           r.ans.textContent = ans[i] || '';
-          r.mk.textContent = '∧';
-          r.mk.classList.add('dn');
-        } else if(m === 'extra-space'){
-          r.el.classList.add('warn','extra-space');
-          r.mk.textContent = '∨';
-          r.mk.classList.add('up');
+        } else if(m === 'space-extra'){
+          r.el.classList.add('space-extra');
         } else if(m === 'extra'){
           r.el.classList.add('bad','extra');
         }
+        /* 'space-need' — 글자는 맞은 글자이므로 칸은 그대로 두고 아래 펜 표시만 */
+      }
+      const kinds = pens && pens[i];
+      if(kinds && kinds.length){
+        r.pen.innerHTML = penSVG(kinds);
+        r.pen.className = 'pen on' + (kinds[0] === 'del' ? ' mid' : '');
+        r.pen.style.aspectRatio = String(kinds.length);
+        r.pen.style.height = (kinds.length > 1 && kinds[0] !== 'del') ? '60%' : '';
+        if(kinds[0] !== 'del' && i % cols === 0) r.el.classList.add('pen-edge');
+      } else {
+        r.pen.className = 'pen';
+        r.pen.innerHTML = '';
+        r.pen.style.aspectRatio = '';
+        r.pen.style.height = '';
       }
       r.el.classList.remove('title','name','indent','body');
     }
@@ -869,6 +897,11 @@
     const typedMarks = new Array(m).fill('');
     const charFor = new Array(m).fill('');
     const missing = [];
+    const pens = {};   /* 칸 번호 → 그 칸 왼쪽 경계에 그릴 빨간 펜 부호들 */
+    const addPen = (idx, kind)=>{
+      if(typeof idx !== 'number' || idx < 0 || idx >= COL) return;
+      (pens[idx] = pens[idx] || []).push(kind);
+    };
     const problem = { space:0, punct:0, extra:0, missing:0, wrong:0 };
     let ok = 0, i = n, j = m;
     while(i > 0 || j > 0){
@@ -878,8 +911,8 @@
       } else if(i > 0 && j > 0 && here === dp[i-1][j-1] + 1){
         const ac = a[i-1], tc = t[j-1];
         charFor[j-1] = ac;
-        if(tc === ' ' && ac !== ' '){ typedMarks[j-1] = 'wrong-space'; problem.space++; }
-        else if(tc !== ' ' && ac === ' '){ typedMarks[j-1] = 'extra-space'; problem.space++; }
+        if(tc === ' ' && ac !== ' '){ typedMarks[j-1] = 'space-extra'; problem.space++; addPen(j-1, 'del'); }
+        else if(tc !== ' ' && ac === ' '){ typedMarks[j-1] = 'space-need'; problem.space++; addPen(j-1, 'V'); }
         else { typedMarks[j-1] = 'wrong'; problem.wrong++; if(/[.,!?]/.test(ac)) problem.punct++; }
         i--; j--;
       } else if(j > 0 && (i === 0 || here === dp[i][j-1] + 1)){
@@ -887,16 +920,20 @@
       } else {
         const ac = a[i-1];
         if(ac === ' '){
-          if(j < m) typedMarks[j] = 'extra-space';
+          /* 띄어쓰기가 빠졌습니다 — 그 자리(다음 칸 왼쪽 경계)에 빨간 V */
+          if(j < m) typedMarks[j] = 'space-need';
           problem.space++;
+          addPen(j, 'V');
         } else {
+          /* 빠진 글자 — 빠진 자리 경계에 빨간 ^ */
           missing.push(ac); problem.missing++; if(/[.,!?]/.test(ac)) problem.punct++;
+          addPen(j, 'caret');
         }
         i--;
       }
     }
     missing.reverse();
-    return { typedMarks, charFor, missing, ok, problem };
+    return { typedMarks, charFor, missing, ok, problem, pens };
   }
 
   function grade(){
@@ -914,7 +951,7 @@
     });
     const denom = Math.max(a.length, t.length);
     const score = Math.max(0, Math.round(res.ok / Math.max(1, denom) * 100));
-    D.marks = marks; D.markAns = markAns; D.score = score; D.scores[D.i] = score; D.text = typedRaw;
+    D.marks = marks; D.markAns = markAns; D.pens = res.pens; D.score = score; D.scores[D.i] = score; D.text = typedRaw;
     $('dictInput').value = typedRaw;
     markCaret(-1);
     paintDict();
@@ -951,7 +988,7 @@
           <div><b>내 답</b>${escapeHtml(typedRaw)}</div>
           <div><b>정답</b>${escapeHtml(answer)}</div>
         </div>
-        <div class="legend"><span><b>○</b> 맞은 글자</span><span><b><s>가</s></b> 틀린 글자</span><span><b>∧</b> 빠진 글자</span><span><b>∨</b> 띄어쓰기</span><span><b class="ansdemo">가</b> 고친 글자</span></div>
+        <div class="legend"><span><b>○</b> 맞은 글자</span><span><b><s>가</s></b> 틀린 글자</span><span><b>^</b> 빠진 글자</span><span><b>V</b> 띄어쓰기</span><span><b>×</b> 지운 띄어쓰기</span><span><b class="ansdemo">가</b> 고친 글자</span></div>
         <ul class="tips">${tips.map(s=>`<li>${s}</li>`).join('')}</ul>
         ${tip}
       </div>`;
@@ -1214,7 +1251,10 @@
       r.ch.textContent = c ? c.text : '';
       r.ch.classList.toggle('pair', !!(c && Array.from(c.text).length > 1));
       r.ans.textContent = '';
-      r.mk.textContent = '';
+      r.pen.className = 'pen';
+      r.pen.innerHTML = '';
+      r.pen.style.aspectRatio = '';
+      r.pen.style.height = '';
     });
     $('usedCells').textContent = res.overflow
       ? `${res.used}칸 사용 · 200칸을 ${res.overflow}칸 넘었어요`
