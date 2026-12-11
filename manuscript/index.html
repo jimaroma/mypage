@@ -230,10 +230,16 @@
   .cell.name{background:rgba(44,122,82,.07);}
   .cell.indent{background:rgba(176,124,34,.10);}
   .cell.body{}
-  .stamp{position:absolute;right:-8px;top:-8px;width:clamp(56px,15vw,80px);height:clamp(56px,15vw,80px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
+  /* 점수 도장 — 원고지 칸을 절대 가리지 않도록 원고지 바깥,
+     ‘내가 쓴 글’ 라벨 줄 오른쪽(입력창 위 오른쪽 여백)에 둡니다 */
+  .answer-head{display:flex;align-items:center;gap:10px;margin:12px 0 5px;}
+  .answer-head:has(.stamp:not(.hidden)){min-height:clamp(56px,14.5vw,64px);}
+  .answer-head.stamped{min-height:clamp(56px,14.5vw,64px);}
+  .answer-head .input-label{flex:1 1 auto;min-width:0;margin:0;}
+  .stamp{flex:none;width:clamp(54px,14vw,60px);height:clamp(54px,14vw,60px);border:3px solid var(--red);border-radius:50%;display:grid;place-items:center;align-content:center;color:var(--red);font-family:"Jua",sans-serif;transform:rotate(-13deg);background:rgba(255,252,242,.72);box-shadow:0 0 0 2px rgba(201,51,31,.18) inset;pointer-events:none;z-index:6;animation:stampin .35s cubic-bezier(.2,1.6,.4,1);}
   html[data-theme="dark"] .stamp{background:rgba(43,36,29,.78);}
-  .stamp b{font-size:clamp(20px,5.4vw,28px);line-height:1;font-weight:400;}
-  .stamp small{font-size:11px;}
+  .stamp b{font-size:clamp(17px,4.6vw,23px);line-height:1;font-weight:400;letter-spacing:-.5px;}
+  .stamp small{font-size:10.5px;line-height:1.1;}
   .stamp.hidden{display:none;}
   @keyframes stampin{0%{transform:rotate(-13deg) scale(1.8);opacity:0}100%{transform:rotate(-13deg) scale(1);opacity:1}}
 
@@ -411,7 +417,10 @@
       </div>
       <div class="speak-status" id="speakStatus"><span class="dot"></span><span>문장을 들은 뒤 원고지 칸에 그대로 써 보세요.</span></div>
 
-      <label class="input-label tight" for="dictInput">내가 쓴 글 <span class="mini-note">(띄어쓰기도 한 칸으로 들어가요 · 칸을 누르면 그 자리부터 고칠 수 있어요)</span></label>
+      <div class="answer-head">
+        <label class="input-label tight" for="dictInput">내가 쓴 글 <span class="mini-note">(띄어쓰기도 한 칸으로 들어가요 · 칸을 누르면 그 자리부터 고칠 수 있어요)</span></label>
+        <div class="stamp hidden" id="dictStamp" aria-hidden="true"><b>0</b><small>점</small></div>
+      </div>
       <textarea id="dictInput" class="write-area" rows="2" placeholder="여기에 쓰면 원고지 칸에 한 글자씩 들어가요." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
       <div class="input-foot">
         <span id="cellCount">0 / 200칸</span>
@@ -428,7 +437,6 @@
           <div class="paper-fold closed" id="dictFold">
             <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
           </div>
-          <div class="stamp hidden" id="dictStamp" aria-hidden="true"><b>0</b><small>점</small></div>
         </div>
         <div class="fold-bar">
           <button class="fold-btn" id="dictToggle" type="button" aria-expanded="false" aria-controls="dictPaper"><span class="fold-ico">📖</span><span class="fold-txt">원고지 전체 펼치기 (200칸)</span></button>
@@ -513,6 +521,17 @@
   const $ = (id) => document.getElementById(id);
   const COL = 200;
   const COLS = () => (window.matchMedia('(min-width:640px)').matches ? 20 : 12);
+
+  /* 점수 도장이 보일 때는 라벨 줄 높이를 확보해 입력창·원고지와 겹치지 않게 합니다
+     (:has를 못 쓰는 브라우저를 위해 클래스로도 같은 규칙을 겁니다) */
+  (function watchStamp(){
+    const stampEl = $('dictStamp');
+    const head = stampEl && stampEl.closest('.answer-head');
+    if(!head) return;
+    const sync = ()=> head.classList.toggle('stamped', !stampEl.classList.contains('hidden'));
+    try{ new MutationObserver(sync).observe(stampEl, {attributes:true, attributeFilter:['class']}); }catch(e){}
+    sync();
+  })();
 
   /* ─────────── 토스트 ─────────── */
   let toastTimer = null;
