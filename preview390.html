@@ -6,7 +6,7 @@
 <style>
   html,body{margin:0;padding:0;background:#666;}
   #box{width:390px;margin:0 auto;background:#fff;}
-  iframe{width:390px;border:0;display:block;background:#fff;}
+  iframe{width:390px;height:900px;border:0;display:block;background:#fff;}
 </style>
 </head>
 <body>
@@ -14,29 +14,32 @@
 <script>
 (async function(){
   const f = document.getElementById('f');
+  const trap = '<scr'+'ipt>window.__errs=[];(function(){var e=window.__errs;window.addEventListener("error",function(ev){e.push("error: "+(ev.message||ev.type)+" @"+(ev.filename||"")+":"+(ev.lineno||""));});window.addEventListener("unhandledrejection",function(ev){e.push("rejection: "+ev.reason);});var ce=console.error.bind(console);console.error=function(){e.push("console.error: "+Array.prototype.map.call(arguments,String).join(" "));ce.apply(console,arguments);};})();</scr'+'ipt>';
+  let html = await fetch('manuscript/index.html?v=14', {cache:'no-store'}).then(r => r.text());
+  html = html.replace('<head>', '<head>' + trap);
+  f.srcdoc = html;
   const w = f.contentWindow;
-  w.__errs = [];
-  const trap = (tag) => (e) => w.__errs.push(tag + ': ' + (e.message || e.reason || e.type) + ' @' + (e.filename || '') + ':' + (e.lineno || ''));
-  w.addEventListener('error', trap('error'));
-  w.addEventListener('unhandledrejection', trap('rejection'));
-  const html = await fetch('manuscript/index.html?v=14', {cache:'no-store'}).then(r => r.text());
-  const d = f.contentDocument;
-  d.open(); d.write(html); d.close();
-  w.addEventListener('error', trap('error-after-write'));
-  function fit(){
+  f.addEventListener('load', () => {
+    const d = f.contentDocument;
+    setTimeout(() => {
+      const h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      f.style.height = h + 'px';
+      w.__docH = h;
+    }, 300);
+  });
+  w.__fit = () => {
+    const d = f.contentDocument;
     const h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
-    f.style.height = h + 'px';
-    w.__docH = h;
-  }
-  [400, 1000, 2000, 3500].forEach(t => setTimeout(fit, t));
-  w.addEventListener('load', fit);
-  w.__fit = fit;
+    f.style.height = h + 'px'; w.__docH = h; return h;
+  };
   w.__m = () => {
+    const d = f.contentDocument;
     const t = id => Math.round(d.getElementById(id).getBoundingClientRect().top + w.scrollY);
     return {w: w.innerWidth, cols: getComputedStyle(d.getElementById('dictPaper')).gridTemplateColumns.split(' ').length,
       input: t('dictInput'), count: t('cellCount'), paper: t('dictPaper'), toggle: t('dictToggle'),
       answer: t('answerLine'), grade: t('gradeBtn'), foldH: Math.round(d.getElementById('dictFold').getBoundingClientRect().height),
-      paperH: Math.round(d.getElementById('dictPaper').getBoundingClientRect().height), docH: w.__docH};
+      paperH: Math.round(d.getElementById('dictPaper').getBoundingClientRect().height), cells: d.querySelectorAll('#dictPaper .cell').length, chips: d.querySelectorAll('#setChips .chip').length,
+      errs: d.defaultView.__errs, docH: w.__docH};
   };
 })();
 </script>
