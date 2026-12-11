@@ -240,7 +240,7 @@
   <div id="roundRangeModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
       <div class="flex items-center justify-between">
-        <h3 id="roundRangeTitle" class="text-sm font-black text-slate-900">⏱️ 제외 라운드 선택</h3>
+        <h3 id="roundRangeTitle" class="text-sm font-black text-slate-900 min-w-0 truncate pr-1">⏱️ 제외 라운드 선택</h3>
         <button type="button" onclick="closeRoundRangeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
       </div>
       <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5 text-center">
@@ -2651,7 +2651,11 @@
       __roundRangeCtx = { mode: 'plan', ym, dateStr, rowIndex, name, picks, isNewAdd: !!isNewAdd };
       const titleEl = document.getElementById('roundRangeTitle');
       const dayLabel = absentShortLabel(dateStr);
-      if (titleEl) titleEl.textContent = `⏰ ${name} · ${dayLabel} 지각·조퇴`;
+      const compactDay = (() => {
+        const m = dayLabel.match(/^(\d+)월\s*(\d+)일\((.)\)$/);
+        return m ? `${m[1]}/${m[2]}(${m[3]})` : dayLabel;
+      })();
+      if (titleEl) titleEl.textContent = `⏰ ${name} · ${compactDay}`;
       setRoundRangeFooterMode('plan');
       renderRoundRangeModalBody();
       document.getElementById('roundRangeModal')?.classList.remove('hidden');
@@ -2698,7 +2702,7 @@
       }
       if (hintEl) {
         if (__roundRangeCtx.mode === 'plan') {
-          if (from === 0) hintEl.textContent = '1개 누르면 해당 R만, 2개 누르면 구간 선택';
+          if (from === 0) hintEl.textContent = '라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)';
           else if (picks.length === 1) hintEl.textContent = `${from}R만 제외 (한 번 더 누르면 구간 지정)`;
           else hintEl.textContent = `${from}R ~ ${to}R 배정 제외`;
         } else if (from === 0) hintEl.textContent = '1개 누르면 해당 R만, 2개 누르면 구간 선택';
