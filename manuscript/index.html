@@ -382,7 +382,7 @@
       <img class="logo" src="../jr-logo-circle.png" alt="JIMAROMA JR 자전거 로고" width="46" height="46">
       <div class="brand-txt">
         <h1>✍️ 원고지 받아쓰기 <span class="amp">&amp;</span> 맞춤법 교실</h1>
-        <p>200자 원고지에 듣고 쓰고, 빨간 펜으로 채점까지</p>
+        <p>받아쓰기 원고지에 듣고 쓰고, 빨간 펜으로 채점까지</p>
       </div>
     </div>
     <button id="themeBtn" class="theme-btn" type="button" aria-label="다크 모드 켜기" aria-pressed="false" title="다크 모드">🌙</button>
@@ -441,7 +441,7 @@
       </div>
       <textarea id="dictInput" class="write-area" rows="2" placeholder="여기에 쓰면 원고지 칸에 한 글자씩 들어가요." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
       <div class="input-foot">
-        <span id="cellCount">0 / 200칸</span>
+        <span id="cellCount">0 / 48칸</span>
         <button class="linkish" id="clearBtn" type="button">지우기</button>
       </div>
 
@@ -452,13 +452,7 @@
 
       <div class="paper-wrap top-gap">
         <div class="paper-box">
-          <div class="paper-fold closed" id="dictFold">
-            <div class="paper" id="dictPaper" aria-label="200자 원고지"></div>
-          </div>
-        </div>
-        <div class="fold-bar">
-          <button class="fold-btn" id="dictToggle" type="button" aria-expanded="false" aria-controls="dictPaper"><span class="fold-ico">📖</span><span class="fold-txt">원고지 전체 펼치기 (200칸)</span></button>
-          <p class="fold-note" id="dictFoldNote"></p>
+          <div class="paper" id="dictPaper" aria-label="받아쓰기 원고지 4줄 48칸"></div>
         </div>
       </div>
 
@@ -537,8 +531,11 @@
 (function(){
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const COL = 200;
+  const COL = 200;              /* 쓰기 연습장 — 200자 원고지 */
+  const DICT_COL = 48;          /* 받아쓰기 — 12칸 × 4줄 = 48칸 고정 */
   const COLS = () => (window.matchMedia('(min-width:640px)').matches ? 20 : 12);
+  /* 받아쓰기 원고지의 기본 칸 수 — 모바일 48칸(4줄), 데스크톱 60칸(20칸 × 3줄)로 줄을 꽉 채웁니다 */
+  const DICT_BASE = () => { const c = COLS(); return (c >= 20 ? 3 : 4) * c; };
 
   /* 점수 도장이 보일 때는 라벨 줄 높이를 확보해 입력창·원고지와 겹치지 않게 합니다
      (:has를 못 쓰는 브라우저를 위해 클래스로도 같은 규칙을 겁니다) */
@@ -586,7 +583,6 @@
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     Object.keys(panels).forEach(k=>panels[k].classList.toggle('active', k===name));
-    if(name === 'dictation'){ syncFold(dictFold, false); }
     if(name === 'writing') paintWriting();
     if(name === 'quiz' && !quiz.started) startQuiz(null);
     try{ history.replaceState(null,'','#'+name); }catch(e){}
@@ -604,11 +600,17 @@
   });
 
   /* ─────────── 막대(원고지) 만들기 ─────────── */
-  function buildPaper(el, clickable){
+  function buildPaper(el, clickable, count){
     const refs = [];
     el.innerHTML = '';
+    growPaper(el, refs, count, clickable);
+    return refs;
+  }
+  /* 칸을 필요한 만큼만 덧붙입니다(받아쓰기 원고지가 48칸을 넘을 때 한 줄씩 늘어남) */
+  function growPaper(el, refs, count, clickable){
+    if(count <= refs.length) return;
     const frag = document.createDocumentFragment();
-    for(let i=0;i<COL;i++){
+    for(let i=refs.length;i<count;i++){
       const cell = document.createElement('div');
       cell.className = 'cell';
       const circ = document.createElement('span'); circ.className='circ';
@@ -624,10 +626,20 @@
       refs.push({el:cell, circ, cross, ch, ans, pen});
     }
     el.appendChild(frag);
-    return refs;
   }
-  const dictCells = buildPaper($('dictPaper'), true);
-  const writeCells = buildPaper($('writePaper'), false);
+  let dictCells = buildPaper($('dictPaper'), true, DICT_BASE());
+  const writeCells = buildPaper($('writePaper'), false, COL);
+  /* 받아쓰기 원고지를 기본 줄 수에 맞춰 늘이고 줄입니다 — 48칸을 넘게 쓰면 줄이 늘어나고,
+     지우면 다시 기본 칸으로 돌아옵니다. */
+  function fitDictPaper(need){
+    const cols = COLS();
+    const rows = Math.max(cols >= 20 ? 3 : 4, Math.ceil(need / cols));
+    const want = rows * cols;
+    if(want > dictCells.length) growPaper($('dictPaper'), dictCells, want, true);
+    else if(want < dictCells.length){
+      while(dictCells.length > want){ dictCells.pop().el.remove(); }
+    }
+  }
 
   /* ─────────── 원고지 접기 / 펼치기 ───────────
      칸 크기와 그리드는 그대로 두고 보이는 높이만 잘라 내어,
@@ -681,11 +693,7 @@
     st.btn.classList.remove('need');
     if(st.open || !st.visible){ st.note.textContent = ''; return; }
     let msg = '';
-    if(st.key === 'dict'){
-      const used = Array.from(D.text || '').length;
-      if(D.marks && D.marks.length > st.visible) msg = '빨간 채점 표시가 아래쪽에 있어요';
-      else if(used > st.visible) msg = '쓴 곳이 접힌 아래쪽에 있어요';
-    } else if(st.key === 'write'){
+    if(st.key === 'write'){
       if(lastUsedIndex(writeCells) >= st.visible) msg = '쓴 내용이 접힌 아래쪽에 있어요';
     }
     st.note.textContent = msg;
@@ -1480,10 +1488,8 @@
     return shuffleIdx(picked.length).map(k=>picked[k]);   /* 뽑힌 10개 순서도 섞기 */
   }
 
-  /* 원고지 접기 상태 (받아쓰기 기본은 1/3 접힘) */
-  const dictFold = makeFold({ key:'dict', paper:'dictPaper', fold:'dictFold', btn:'dictToggle', note:'dictFoldNote' });
+  /* 원고지 접기 상태 (쓰기 연습장만 — 받아쓰기는 4줄 48칸 고정으로 접지 않습니다) */
   const writeFold = makeFold({ key:'write', paper:'writePaper', fold:'writeFold', btn:'writeToggle', note:'writeFoldNote' });
-  setFold(dictFold, false);
   setFold(writeFold, false);
   window.addEventListener('load', ()=> folds.forEach(st=> syncFold(st, false)));
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=> folds.forEach(st=> syncFold(st, false))); }
@@ -1668,7 +1674,9 @@
     const ans = D.markAns || Array.from(cur().t);
     const pens = (D.marks && D.pens) ? D.pens : null;
     const cols = COLS();
-    for(let i=0;i<COL;i++){
+    fitDictPaper(Math.max(chars.length, (D.marks && D.marks.length) || 0));
+    const nCell = dictCells.length;
+    for(let i=0;i<nCell;i++){
       const r = dictCells[i];
       const c = chars[i];
       r.el.className = 'cell' + (c === ' ' ? ' sp' : '');
@@ -1708,11 +1716,11 @@
       }
       r.el.classList.remove('title','name','indent','body');
     }
-    if(caretCell >= 0 && caretCell < COL) dictCells[caretCell].el.classList.add('caret');
+    if(caretCell >= 0 && caretCell < nCell) dictCells[caretCell].el.classList.add('caret');
     const used = chars.filter(ch=>ch !== undefined).length;
-    $('cellCount').textContent = `${used} / ${COL}칸`;
-    if(used > COL) $('cellCount').textContent = `${used} / ${COL}칸 — 원고지를 넘었어요!`;
-    if(typeof updateFoldNote === 'function') updateFoldNote(dictFold);
+    $('cellCount').textContent = used > DICT_COL
+      ? `${used} / ${DICT_COL}칸 — 원고지가 늘어났어요`
+      : `${used} / ${DICT_COL}칸`;
   }
 
   /* ─────────── 읽어 주기 ─────────── */
@@ -1852,7 +1860,7 @@
     if(res.problem.punct) tips.push('마침표·쉼표·따옴표도 한 칸에 꼭 써요. 빠뜨린 곳을 확인해 보세요.');
     if(res.problem.wrong) tips.push('빨간색으로 적어 준 칸이 바른 글자예요. 그 글자를 다시 써 보세요.');
     if(res.problem.missing) tips.push('빠진 글자는 원고지 뒤쪽에 빨간 글씨로 적어 두었어요. 그 글자를 넣어 다시 써 보세요.');
-    if(res.problem.extra) tips.push('원고지 칸보다 많이 썼어요. 200칸을 넘지 않게 해요.');
+    if(res.problem.extra) tips.push('원고지 칸보다 많이 썼어요. 문장을 다시 들어 보고 맞는 글자만 남겨 보세요.');
     if(score === 100) tips.push('띄어쓰기와 문장부호까지 모두 맞혔어요. 최고예요!');
     const tip = cur().tip ? `<div class="tipbox"><b>오늘의 맞춤법</b> · ${cur().tip}</div>` : '';
 
@@ -1887,7 +1895,7 @@
     let v = dictInput.value.replace(/\r/g,'');
     v = v.replace(/\n+/g, ' ');
     const arr = Array.from(v);
-    if(arr.length > COL){ v = arr.slice(0, COL).join(''); toast('원고지는 200칸까지 쓸 수 있어요.'); }
+    if(arr.length > COL){ v = arr.slice(0, COL).join(''); toast('원고지는 200칸까지 쓸 수 있어요.'); }   /* 안전장치 — 48칸을 넘으면 원고지가 줄을 늘려 줍니다 */
     if(v !== dictInput.value){ dictInput.value = v; }
     D.text = v;
     caretCell = dictInput.selectionStart;
