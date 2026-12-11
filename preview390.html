@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>manuscript 390 검증용</title>
+<style>
+  html,body{margin:0;padding:0;background:#666;}
+  #box{width:390px;margin:0 auto;background:#fff;}
+  iframe{width:390px;border:0;display:block;background:#fff;}
+</style>
+</head>
+<body>
+<div id="box"><iframe id="f" title="manuscript 390"></iframe></div>
+<script>
+(async function(){
+  const f = document.getElementById('f');
+  const w = f.contentWindow;
+  w.__errs = [];
+  const trap = (tag) => (e) => w.__errs.push(tag + ': ' + (e.message || e.reason || e.type) + ' @' + (e.filename || '') + ':' + (e.lineno || ''));
+  w.addEventListener('error', trap('error'));
+  w.addEventListener('unhandledrejection', trap('rejection'));
+  const html = await fetch('manuscript/index.html?v=14', {cache:'no-store'}).then(r => r.text());
+  const d = f.contentDocument;
+  d.open(); d.write(html); d.close();
+  w.addEventListener('error', trap('error-after-write'));
+  function fit(){
+    const h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+    f.style.height = h + 'px';
+    w.__docH = h;
+  }
+  [400, 1000, 2000, 3500].forEach(t => setTimeout(fit, t));
+  w.addEventListener('load', fit);
+  w.__fit = fit;
+  w.__m = () => {
+    const t = id => Math.round(d.getElementById(id).getBoundingClientRect().top + w.scrollY);
+    return {w: w.innerWidth, cols: getComputedStyle(d.getElementById('dictPaper')).gridTemplateColumns.split(' ').length,
+      input: t('dictInput'), count: t('cellCount'), paper: t('dictPaper'), toggle: t('dictToggle'),
+      answer: t('answerLine'), grade: t('gradeBtn'), foldH: Math.round(d.getElementById('dictFold').getBoundingClientRect().height),
+      paperH: Math.round(d.getElementById('dictPaper').getBoundingClientRect().height), docH: w.__docH};
+  };
+})();
+</script>
+</body>
+</html>
