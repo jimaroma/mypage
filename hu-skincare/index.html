@@ -590,6 +590,9 @@ var SHOP = {
 };
 var LS_KEY = 'hu_skincare_v1';
 var SS_KEY = 'hu_skincare_session_v1';
+var ADOPT_KEY = 'hu_skincare_adopt_v1';
+/* 공용 구글 시트(Apps Script 웹 앱) 기본 주소 — 따로 붙여넣지 않아도 어느 기기에서나 이 시트로 저장·불러옵니다. */
+var DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbzJJA6rD8-qYr7totDCRmW4y3hYl0KpOdAj9npb6tpsuPwUxAxp1lpscPuA5ZOaXt2uYw/exec';
 var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 var CARE_TYPES = [
   { id: 'skin', name: '스킨케어', icon: '💧', desc: '수분·진정·톤 케어' },
@@ -683,7 +686,8 @@ function defaultSettings() {
     sundayClosed: false,
     slotMinutes: 60,
     customHolidays: {},
-    cloudUrl: '',
+    cloudUrl: DEFAULT_SYNC_URL,
+    syncRev: 1,
     updatedAt: nowISO()
   };
 }
@@ -732,6 +736,10 @@ function seedState() {
   };
   return st;
 }
+function emptyState() {
+  /* 공용 구글 시트를 쓰는 실제 운영용 첫 상태 — 샘플 회원 없이 비어 있습니다. */
+  return { v: 1, members: [], bookings: [], notifications: [], settings: defaultSettings() };
+}
 function normalize(s) {
   var d = seedState();
   if (!s || typeof s !== 'object') return d;
@@ -764,6 +772,11 @@ function normalize(s) {
   out.settings.pin = String(out.settings.pin || '0803');
   if (Number(savedSettings.pinRev || 0) < 2 && out.settings.pin === '4886') out.settings.pin = '0803';
   out.settings.pinRev = 2;
+  // 구글 시트 연동 주소: 한 번도 설정한 적 없는 기기는 기본 주소로 자동 연결합니다.
+  // (연동 탭에서 주소를 지우거나 바꿔 저장하면 그 값이 그대로 유지됩니다.)
+  var savedSyncRev = Number(savedSettings.syncRev || 0);
+  out.settings.cloudUrl = savedSyncRev >= 1 ? String(savedSettings.cloudUrl || '') : DEFAULT_SYNC_URL;
+  out.settings.syncRev = 1;
   return out;
 }
 var storageOK = true;
@@ -777,7 +790,7 @@ function writeLocal() {
   if (!storageOK) return;
   try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { storageOK = false; }
 }
-var state = normalize(readLocal() || seedState());
+var state = normalize(readLocal() || emptyState());
 
 var session = { memberId: '', admin: false };
 try {
@@ -909,6 +922,9 @@ function updateCloudBadge() {
   if (!el) return;
   if (!cloudUrl()) { el.className = 'status-pill sp-off'; el.textContent = '● 체험 모드'; return; }
   if (cloudStatus.state === 'error') { el.className = 'status-pill sp-err'; el.textContent = '● 연결 오류'; return; }
+  if (cloudStatus.state === 'off' || cloudStatus.state === 'connecting') {
+    el.className = 'status-pill sp-off'; el.textContent = '● 연결 중…'; return;
+  }
   el.className = 'status-pill sp-on';
   el.textContent = '● 구글 시트 연결' + (cloudStatus.last ? ' · ' + cloudStatus.last : '');
 }
@@ -940,9 +956,39 @@ function cloudPush(silent) {
     return false;
   });
 }
+/* 이 기기에만 있던 실제 회원·예약을 시트가 비어 있을 때 한 번만 올려 줍니다. (샘플 회원·샘플 예약은 제외) */
+function isSampleMember(m) {
+  return DEMO_MEMBERS.some(function (d) {
+    return m.name === d.name && phoneDigits(m.phone).slice(-4) === d.last;
+  });
+}
+function localRealData() {
+  var members = state.members.filter(function (m) { return !isSampleMember(m); });
+  var ids = {};
+  members.forEach(function (m) { ids[m.id] = 1; });
+  var bookings = state.bookings.filter(function (b) { return ids[b.memberId]; });
+  var bIds = {};
+  bookings.forEach(function (b) { bIds[b.id] = 1; });
+  var notifs = state.notifications.filter(function (n) { return !n.bookingId || bIds[n.bookingId]; });
+  return { members: members, bookings: bookings, notifications: notifs };
+}
+function adoptLocalOnce(remoteState) {
+  var done = false;
+  try { done = localStorage.getItem(ADOPT_KEY) === '1'; } catch (e) { done = true; }
+  if (done) return null;
+  try { localStorage.setItem(ADOPT_KEY, '1'); } catch (e) {}
+  var remoteEmpty = !(remoteState.members && remoteState.members.length) &&
+                    !(remoteState.bookings && remoteState.bookings.length);
+  if (!remoteEmpty) return null;
+  var real = localRealData();
+  if (!real.members.length) return null;
+  return real;
+}
 function cloudPull(silent) {
   var url = cloudUrl();
   if (!url) return Promise.resolve(false);
+  if (cloudStatus.state !== 'connected') cloudStatus.state = 'connecting';
+  updateCloudBadge();
   return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=load&t=' + Date.now(), {
     method: 'GET', redirect: 'follow', cache: 'no-store'
   }).then(function (res) { return res.text(); }).then(function (txt) {
@@ -950,9 +996,17 @@ function cloudPull(silent) {
     try { data = JSON.parse(txt); } catch (e) { data = null; }
     if (!data || data.ok === false || !data.state) throw new Error('bad payload');
     var localUrl = state.settings.cloudUrl;
-    state = normalize(data.state);
-    state.settings.cloudUrl = localUrl;
-    writeLocal();
+    var adopt = adoptLocalOnce(data.state);
+    if (adopt) {
+      state = normalize({ members: adopt.members, bookings: adopt.bookings, notifications: adopt.notifications, settings: data.state.settings || {} });
+      state.settings.cloudUrl = localUrl;
+      writeLocal();
+      cloudPush(true);
+    } else {
+      state = normalize(data.state);
+      state.settings.cloudUrl = localUrl;
+      writeLocal();
+    }
     cloudStatus.state = 'connected';
     cloudStatus.last = new Date().toTimeString().slice(0, 5);
     updateCloudBadge();
@@ -1104,7 +1158,9 @@ function viewLogin() {
       '</form>' +
       '<div class="gold-line"></div>' +
       '<div class="hint-box">' +
-        '<b>대표이사님이 등록한 회원만</b> 예약할 수 있어요. 등록이 안 되어 있으면 샵으로 연락해 주세요.' +
+        (state.members.length
+          ? '<b>대표이사님이 등록한 회원만</b> 예약할 수 있어요. 등록이 안 되어 있으면 샵으로 연락해 주세요.'
+          : '아직 등록된 회원이 없어요. <b>운영자(대표이사)</b>로 들어가 회원을 등록하면 예약할 수 있어요.') +
         (chips ? '<br><b>체험용 샘플 회원</b>으로 바로 눌러 볼 수 있어요.<div class="demo-chips">' + chips + '</div>' : '') +
       '</div>' +
     '</div>' +
@@ -1491,10 +1547,12 @@ function adminSettings() {
       '<div style="display:flex;gap:7px;flex-wrap:wrap">' +
         '<button class="btn btn-ghost btn-sm" data-act="export-json">📥 백업 내려받기</button>' +
         '<button class="btn btn-ghost btn-sm" data-act="import-json">📤 백업 불러오기</button>' +
-        '<button class="btn btn-rose btn-sm" data-act="reset-demo">↺ 샘플 데이터로 초기화</button>' +
+        '<button class="btn btn-rose btn-sm" data-act="reset-demo">↺ ' + (cloudUrl() ? '전체 비우기' : '샘플 데이터로 초기화') + '</button>' +
       '</div>' +
       '<input type="file" id="importFile" accept="application/json,.json" class="hidden">' +
-      '<div class="notice-sub" style="text-align:left;margin-top:10px">이 기기에 저장된 예약은 백업 파일로 옮길 수 있어요. 여러 기기에서 함께 쓰려면 <b>연동</b> 탭에서 구글 시트를 연결해 주세요.</div>' +
+      '<div class="notice-sub" style="text-align:left;margin-top:10px">' + (cloudUrl()
+        ? '회원·예약은 <b>구글 시트</b>에 저장되어 어느 기기에서나 같게 보입니다. 백업은 파일로도 받아 둘 수 있어요.'
+        : '이 기기에 저장된 예약은 백업 파일로 옮길 수 있어요. 연동 탭에서 구글 시트를 연결하면 여러 기기에서 함께 봐요.') + '</div>' +
     '</div>';
 }
 function codeText() {
@@ -1505,11 +1563,17 @@ function adminSync() {
   var url = cloudUrl();
   var notifs = state.notifications.slice(0, 30);
   var un = unreadCount();
+  var isDefault = url === DEFAULT_SYNC_URL;
+  var stateTxt = !url ? '● 체험 모드'
+    : (cloudStatus.state === 'error' ? '● 연결 오류'
+    : ((cloudStatus.state === 'off' || cloudStatus.state === 'connecting') ? '● 연결 중…' : '● 연결됨'));
   return '<div class="card" style="margin-top:14px">' +
       '<div style="display:flex;align-items:center;justify-content:space-between">' +
-        '<div class="sec-title" style="margin:0">구글 시트 연동</div><span id="cloudBadge2" class="status-pill ' + (url ? (cloudStatus.state === 'error' ? 'sp-err' : 'sp-on') : 'sp-off') + '">' + (url ? (cloudStatus.state === 'error' ? '● 연결 오류' : '● 연결됨') : '● 체험 모드') + '</span>' +
+        '<div class="sec-title" style="margin:0">구글 시트 연동</div><span id="cloudBadge2" class="status-pill ' + (!url ? 'sp-off' : (cloudStatus.state === 'error' ? 'sp-err' : (cloudStatus.state === 'connected' ? 'sp-on' : 'sp-off'))) + '">' + stateTxt + '</span>' +
       '</div>' +
-      '<div class="tiny muted" style="margin-top:8px;line-height:1.6">지금은 <b>이 기기에만</b> 저장됩니다. 구글 시트를 연결하면 회원·예약·알림이 여러 기기에서 함께 보입니다.</div>' +
+      (url
+        ? '<div class="tiny muted" style="margin-top:8px;line-height:1.6">회원·예약·알림이 <b>구글 시트에 함께 저장</b>됩니다. 이 주소로 연 기기(카카오톡·삼성 인터넷·피클 앱 등)에서는 <b>어디서든 같은 내용</b>을 보고 예약할 수 있어요.' + (isDefault ? '<br>지금은 <b>기본 연동 주소</b>로 연결되어 있어 따로 설정하지 않아도 됩니다.' : '') + '</div>'
+        : '<div class="tiny muted" style="margin-top:8px;line-height:1.6">지금은 <b>이 기기에만</b> 저장됩니다. 구글 시트를 연결하면 회원·예약·알림이 여러 기기에서 함께 보입니다.</div>') +
       '<div class="field" style="margin-top:10px"><label for="cloudUrlInput">Apps Script 웹 앱 주소</label>' +
         '<input class="input url-in" id="cloudUrlInput" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(url) + '"></div>' +
       '<div style="display:flex;gap:7px;flex-wrap:wrap">' +
@@ -1517,11 +1581,12 @@ function adminSync() {
         '<button class="btn btn-primary btn-sm" data-act="save-cloud">저장</button>' +
         '<button class="btn btn-soft btn-sm" data-act="pull-cloud">↓ 불러오기</button>' +
         '<button class="btn btn-soft btn-sm" data-act="push-cloud">↑ 올리기</button>' +
+        '<button class="btn btn-ghost btn-sm" data-act="reset-cloud">기본 주소로</button>' +
       '</div>' +
     '</div>' +
 
-    '<div class="card">' +
-      '<div class="sec-title" style="margin-top:0">연결 3단계</div>' +
+    '<details class="fold card"><summary>연결 3단계 (직접 새 시트를 쓸 때)</summary>' +
+      '<div class="sec-title" style="margin-top:10px">연결 3단계</div>' +
       '<div class="step"><div class="n">1</div><div class="tx"><b>구글 시트 새로 만들기</b><br>시트를 열고 메뉴에서 <b>확장 프로그램 → Apps Script</b>를 누릅니다.</div></div>' +
       '<div class="step"><div class="n">2</div><div class="tx"><b>Code.gs 붙여넣기</b><br>아래 <b>코드 복사</b>를 눌러 기존 내용을 지우고 붙여넣은 뒤 저장(💾)합니다.</div></div>' +
       '<div class="step"><div class="n">3</div><div class="tx"><b>웹 앱으로 배포</b><br>배포 → 새 배포 → 유형 <b>웹 앱</b>, 실행 <b>나</b>, 액세스 <b>모든 사용자</b>로 배포하고 주소를 위에 붙여넣습니다.</div></div>' +
@@ -1531,7 +1596,7 @@ function adminSync() {
       '</div>' +
       '<details class="fold"><summary>Code.gs 미리 보기</summary><div class="code-box" id="codePreview">' + esc(codeText().slice(0, 4000)) + '</div></details>' +
       '<div class="sync-note">💡 시트에는 <b>members · bookings · notifications · settings</b> 네 탭이 자동으로 만들어집니다. 대표님이 시트에서 직접 예약을 확인할 수도 있어요.</div>' +
-    '</div>' +
+    '</details>' +
 
     '<div class="card">' +
       '<div class="sec-title" style="margin-top:0">피클 통보 <span class="tiny muted" style="font-weight:600">' + (un ? '대기 ' + un + '건' : '대기 없음') + '</span></div>' +
@@ -1798,18 +1863,21 @@ function importJsonFile(file) {
   reader.readAsText(file);
 }
 function resetDemo() {
+  var synced = !!cloudUrl();
   confirmSheet({
-    title: '샘플 데이터로 초기화할까요?',
-    body: '지금 이 기기에 저장된 회원·예약·알림이 모두 지워지고 처음 샘플 상태가 됩니다.<br>필요하면 먼저 <b>백업 내려받기</b>를 해 두세요.',
-    okText: '초기화', danger: true,
+    title: synced ? '회원·예약을 모두 지울까요?' : '샘플 데이터로 초기화할까요?',
+    body: (synced
+      ? '구글 시트에 저장된 <b>회원·예약·알림이 모든 기기에서</b> 함께 지워집니다. 되돌릴 수 없으니 꼭 필요하면 먼저 <b>백업 내려받기</b>를 해 두세요.'
+      : '지금 이 기기에 저장된 회원·예약·알림이 모두 지워집니다.<br>필요하면 먼저 <b>백업 내려받기</b>를 해 두세요.'),
+    okText: synced ? '모두 지우기' : '초기화', danger: true,
     onOk: function () {
       var url = state.settings.cloudUrl;
-      state = seedState();
+      state = synced ? emptyState() : seedState();
       state.settings.cloudUrl = url;
       session.memberId = ''; session.admin = false; saveSession();
       ui.memberId = ''; ui.admin = false;
       save(); closeSheet(); go('login');
-      toast('샘플 데이터로 되돌렸어요');
+      toast(synced ? '회원·예약을 모두 지웠어요' : '샘플 데이터로 되돌렸어요');
     }
   });
 }
@@ -1922,9 +1990,19 @@ document.addEventListener('click', function (e) {
     var u2 = input2 ? input2.value.trim() : '';
     if (u2 && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u2)) { toast('Apps Script 웹 앱 주소 형식을 확인해 주세요'); return; }
     state.settings.cloudUrl = u2;
+    state.settings.syncRev = 1;
     save(false);
     if (u2) { cloudPush(); } else { cloudStatus.state = 'off'; updateCloudBadge(); }
     render(); toast(u2 ? '☁️ 구글 시트 연동을 켰어요' : '체험 모드로 돌아왔어요');
+    return;
+  }
+  if (act === 'reset-cloud') {
+    state.settings.cloudUrl = DEFAULT_SYNC_URL;
+    state.settings.syncRev = 1;
+    save(false);
+    cloudStatus.state = 'connecting';
+    cloudPull(false).then(function (ok) { if (ok) render(); });
+    render(); toast('☁️ 기본 연동 주소로 되돌렸어요');
     return;
   }
   if (act === 'pull-cloud') { cloudPull(false).then(function (ok) { if (ok) render(); }); return; }
@@ -1993,9 +2071,7 @@ document.addEventListener('keydown', function (e) {
   render();
   if (cloudUrl()) {
     cloudPull(true).then(function (ok) {
-      if (ok) {
-        if (ui.view === 'member' || ui.view === 'admin') render();
-      }
+      if (ok) render();
     });
     setInterval(function () {
       if (document.visibilityState === 'visible' && cloudUrl()) {
