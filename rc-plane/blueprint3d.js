@@ -155,27 +155,34 @@
     box(-S.Wf / 2, S.Wf / 2, S.wingY + S.cr * 0.3 - 3, S.wingY + S.cr * 0.3 + 3,
       S.wingZ - 1.5, S.wingZ + wt + 1.5, { top: C.spar, side: '#6f8199' });
 
-    /* KFm 단(step) */
+    /* KFm 단(step) — 윗면 표시(오버레이) */
+    var topMarks = [];
     if (st.foil !== 'flat') {
       var fr = st.foil === 'kfm3' ? [0.5, 0.75] : [0.5];
       fr.forEach(function (f) {
         [-1, 1].forEach(function (sg) {
-          line([0, leAt(0) + cAt(0) * f, zAt(0) + wt + 0.8],
-            [sg * half, leAt(half) + cAt(half) * f, zAt(half) + wt + 0.8], '#7c3aed', [3, 2], 1.0, 0.85);
+          topMarks.push({
+            pts: [[0, leAt(0) + cAt(0) * f, zAt(0) + wt + 0.8],
+              [sg * half, leAt(half) + cAt(half) * f, zAt(half) + wt + 0.8]],
+            stroke: '#7c3aed', dash: [3, 2], lw: 1.0
+          });
         });
       });
     }
 
-    /* 에일러론 */
+    /* 에일러론 — 윗면 표시(오버레이) */
     if (st.ch === 4) {
       [-1, 1].forEach(function (sg) {
         var xi = sg * half * 0.55, xo = sg * half * 0.95;
-        face([
-          [xi, leAt(xi) + cAt(xi) * 0.76, zAt(xi) + wt + 0.9],
-          [xo, leAt(xo) + cAt(xo) * 0.76, zAt(xo) + wt + 0.9],
-          [xo, leAt(xo) + cAt(xo) * 0.995, zAt(xo) + wt + 0.9],
-          [xi, leAt(xi) + cAt(xi) * 0.995, zAt(xi) + wt + 0.9]
-        ], C.ail, { alpha: 0.95 });
+        topMarks.push({
+          pts: [
+            [xi, leAt(xi) + cAt(xi) * 0.76, zAt(xi) + wt + 0.9],
+            [xo, leAt(xo) + cAt(xo) * 0.76, zAt(xo) + wt + 0.9],
+            [xo, leAt(xo) + cAt(xo) * 0.995, zAt(xo) + wt + 0.9],
+            [xi, leAt(xi) + cAt(xi) * 0.995, zAt(xi) + wt + 0.9]
+          ],
+          fill: C.ail, stroke: '#d97706', lw: 0.8
+        });
       });
     }
 
@@ -228,6 +235,9 @@
       });
       if (tail === 'twin') {
         [-1, 1].forEach(function (sg) { fin(sg * S.hSpan * 0.32, hz, S.vH * 0.82, S.vRootC * 0.86, S.vTipC * 0.86); });
+      } else if (tail === 'ttail') {
+        /* T-테일: 수평미익이 수직미익 꼭대기에 오도록 수직미익은 붐 위에서 시작 */
+        fin(0, S.boomZ1, S.vH, S.vRootC, S.vTipC);
       } else {
         fin(0, hz, S.vH, S.vRootC, S.vTipC);
       }
@@ -270,7 +280,7 @@
     return {
       F: F, L: LN, T: TX,
       guides: { disc: disc, cgTop: cgTop, cgBot: cgBot, thA: thA, thB: thB, propR: S.propR, propLabel: S.pwr ? S.pwr.p : '',
-        propC: [S.propR * 0.72, S.motorY + 3, S.motorZ - S.propR * 0.72] },
+        propC: [S.propR * 0.72, S.motorY + 3, S.motorZ - S.propR * 0.72], topMarks: topMarks },
       center: center, radius: radius, fitPts: fitPts,
       ext: [dx, dy, dz]
     };
@@ -423,8 +433,31 @@
       ctx.setLineDash([]);
     }
 
-    /* 프롭 회전 원반 */
+    /* 윗면 표시(에일러론·KFm 단) — 위에서 볼 때만 */
     var G = model.guides;
+    if (cam.pos[2] > model.center[2] + 10 && G.topMarks && G.topMarks.length) {
+      for (i = 0; i < G.topMarks.length; i++) {
+        var mk = G.topMarks[i];
+        ctx.beginPath();
+        var m0 = P(mk.pts[0]);
+        ctx.moveTo(m0[0], m0[1]);
+        for (j = 1; j < mk.pts.length; j++) { var m1 = P(mk.pts[j]); ctx.lineTo(m1[0], m1[1]); }
+        if (mk.fill) {
+          ctx.closePath();
+          ctx.globalAlpha = 0.95;
+          ctx.fillStyle = mk.fill;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+        ctx.strokeStyle = mk.stroke || '#d97706';
+        ctx.lineWidth = mk.lw || 0.9;
+        ctx.setLineDash(mk.dash || []);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    /* 프롭 회전 원반 */
     if (G.disc && G.disc.length) {
       ctx.beginPath();
       var q0 = P(G.disc[0]);
