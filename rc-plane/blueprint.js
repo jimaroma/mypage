@@ -1225,9 +1225,35 @@
     if (!wrap || !cv) return;
     var v = getView(view, spec);
     lastView = v;
-    var bb = bboxOf(zoom ? v.ops : v.ops.filter(function (o) { return !o.zo; }));
     $('bp-vtitle').textContent = v.title;
     $('bp-vsub').textContent = v.sub;
+    $('bp-zoom').textContent = zoom ? '↩️ 전체 보기' : '🔍 확대';
+
+    var B3 = global.RCBlueprint3D;
+    var is3 = !!B3 && view === 'assembly';
+    var ui = $('bp-3d-ui');
+    if (ui) ui.classList.toggle('hidden', !is3);
+
+    if (is3) {
+      /* ---- 3D 투시도: canvas 직접 렌더 · 360° 회전 ---- */
+      wrap.classList.add('bp-3d');
+      wrap.classList.toggle('bp-3d-zoom', !!zoom);
+      var W3 = Math.max(280, (wrap.clientWidth || 340) - 2);
+      wrap.style.height = zoom ? '' : Math.round(clamp(W3 * 0.9, 300, 470)) + 'px';
+      $('bp-vsub').textContent = v.sub + ' · 끌어서 360° 회전';
+      var fb = $('bp-3d-fbar');
+      if (fb) fb.classList.toggle('hidden', !zoom);
+      B3.activate(cv, spec, { zoom: !!zoom });
+      return;
+    }
+
+    wrap.classList.remove('bp-3d', 'bp-3d-zoom');
+    document.body.classList.remove('bp-3d-lock');
+    var fb2 = $('bp-3d-fbar');
+    if (fb2) fb2.classList.add('hidden');
+    if (B3) B3.deactivate();
+
+    var bb = bboxOf(zoom ? v.ops : v.ops.filter(function (o) { return !o.zo; }));
     var W = Math.max(280, (wrap.clientWidth || 340) - 2);
     var H = Math.round(clamp(W * 0.86, 300, 500));
     if (zoom) { W = Math.round(W * 2.6); H = Math.round(Math.max(W * (bb.h / bb.w), 260)); }
@@ -1236,7 +1262,6 @@
       minFont: zoom ? 11 : 8.2, minW: zoom ? 1.1 : 0.85
     });
     wrap.style.height = zoom ? '58vh' : H + 'px';
-    $('bp-zoom').textContent = zoom ? '↩️ 전체 보기' : '🔍 확대';
   }
 
   function renderBadges() {
@@ -1446,6 +1471,16 @@
     setTimeout(function () { $('bp-concept').parentElement.classList.remove('ring-2', 'ring-fuchsia-300'); }, 900);
   }
 
+  function blurView() {
+    zoom = false;
+    var wrap = $('bp-canvas-wrap');
+    if (wrap) wrap.classList.remove('bp-3d-zoom');
+    document.body.classList.remove('bp-3d-lock');
+    var fb = $('bp-3d-fbar');
+    if (fb) fb.classList.add('hidden');
+    if (global.RCBlueprint3D) global.RCBlueprint3D.deactivate();
+  }
+
   function bind() {
     var sec = $('tab-blueprint');
     sec.addEventListener('click', function (e) {
@@ -1454,7 +1489,7 @@
       if (t.classList.contains('bp-chip')) { state[t.dataset.k] = isNaN(+t.dataset.v) ? t.dataset.v : +t.dataset.v; }
       else if (t.classList.contains('bp-mode')) { state.mode = t.dataset.mode; }
       else if (t.classList.contains('bp-preset')) { state.span = +t.dataset.span; }
-      else if (t.classList.contains('bp-view')) { view = t.dataset.view; }
+      else if (t.classList.contains('bp-view')) { view = t.dataset.view; if (view !== 'assembly') zoom = false; }
       refresh();
     });
     $('bp-span').addEventListener('input', function (e) {
@@ -1463,6 +1498,34 @@
     });
     $('bp-random').addEventListener('click', randomize);
     $('bp-zoom').addEventListener('click', function () { zoom = !zoom; renderCanvas(); });
+
+    /* ---- 3D 회전 조작부 ---- */
+    var ui3 = $('bp-3d-ui');
+    if (ui3) {
+      ui3.addEventListener('click', function (e) {
+        var t = e.target.closest('.bp-3d-p');
+        if (t) { if (global.RCBlueprint3D) global.RCBlueprint3D.setView(t.dataset.p); return; }
+        if (e.target.closest('#bp-3d-rot')) { if (global.RCBlueprint3D) global.RCBlueprint3D.toggleAuto(); return; }
+        if (e.target.closest('#bp-3d-in')) { if (global.RCBlueprint3D) global.RCBlueprint3D.zoomBy(1.22); return; }
+        if (e.target.closest('#bp-3d-out')) { if (global.RCBlueprint3D) global.RCBlueprint3D.zoomBy(1 / 1.22); return; }
+      });
+    }
+    var fbar = $('bp-3d-fbar');
+    if (fbar) {
+      fbar.addEventListener('click', function (e) {
+        var b = e.target.closest('.bp-fb');
+        if (!b) return;
+        var f = b.dataset.f;
+        if (f === 'close') { zoom = false; renderCanvas(); return; }
+        if (f === 'rot') { if (global.RCBlueprint3D) global.RCBlueprint3D.toggleAuto(); return; }
+        if (f === 'in') { if (global.RCBlueprint3D) global.RCBlueprint3D.zoomBy(1.22); return; }
+        if (f === 'out') { if (global.RCBlueprint3D) global.RCBlueprint3D.zoomBy(1 / 1.22); return; }
+        if (global.RCBlueprint3D) global.RCBlueprint3D.setView(f);
+      });
+    }
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && zoom && view === 'assembly') { zoom = false; renderCanvas(); }
+    });
     $('bp-print-sel').addEventListener('change', function (e) { printTarget = e.target.value; renderPrintBar(); });
     $('bp-svg').addEventListener('click', function () { exportSvg(spec, view === 'assembly' ? 'wing' : view); });
     $('bp-print').addEventListener('click', function () {
@@ -1496,7 +1559,7 @@
   }
 
   var API = {
-    init: init, refresh: refresh, randomize: randomize,
+    init: init, refresh: refresh, randomize: randomize, blurView: blurView,
     computeSpec: computeSpec, getView: getView, buildPages: buildPages, tilesFor: tilesFor,
     buildBOM: buildBOM, PARTS: PARTS, buildPart: buildPart, stlBytes: stlBytes,
     state: function () { return state; }, spec: function () { return spec; }

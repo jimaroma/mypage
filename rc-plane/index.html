@@ -77,8 +77,34 @@
     .bp-range::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
       background:#fff; border:3px solid #2563eb; box-shadow:0 2px 6px rgba(0,0,0,.25); }
     .bp-range::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#fff; border:3px solid #2563eb; }
-    .bp-cvwrap { overflow:auto; scroll-margin-top: 132px; background:#ffffff; border:1px solid #dbeafe; border-radius:12px; height:320px; }
+    .bp-cvwrap { overflow:auto; scroll-margin-top: 132px; background:#ffffff; border:1px solid #dbeafe; border-radius:12px; height:320px; position:relative; }
     .bp-cvwrap canvas { display:block; background:#ffffff; }
+
+    /* ---- 3D 투시도 (canvas 직접 렌더) ---- */
+    .bp-cvwrap.bp-3d { overflow:hidden; background:#f7fbff; touch-action:none; }
+    .bp-cvwrap.bp-3d canvas { width:100%; height:100%; display:block; background:#ffffff;
+      touch-action:none; cursor:grab; outline:none; -webkit-user-select:none; user-select:none; }
+    .bp-cvwrap.bp-3d canvas:active { cursor:grabbing; }
+    .bp-cvwrap.bp-3d-zoom { position:fixed; left:0; top:0; right:0; bottom:0; width:100vw;
+      height:100vh !important; height:100dvh !important; border-radius:0; border:0; z-index:90;
+      background:#0b1220; box-shadow:0 0 0 100vmax rgba(2,6,23,.55); }
+    body.bp-3d-lock { overflow:hidden; }
+    #bp-3d-ui.hidden { display:none; }
+    .bp-3d-p { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:6px 2px; -webkit-appearance:none; }
+    .bp-3d-p.bp-on { border-color:#7c3aed; background:#ede9fe; color:#5b21b6; }
+    .bp-tool { border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:10px;
+      font-size:11px; font-weight:800; padding:7px 2px; -webkit-appearance:none; }
+    .bp-tool.bp-on { border-color:#c2410c; background:#ffedd5; color:#9a3412; }
+    #bp-3d-fbar { position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+      display:flex; gap:5px; z-index:6; padding:6px 8px; border-radius:999px;
+      background:rgba(15,23,42,.74); box-shadow:0 8px 22px rgba(2,6,23,.35); }
+    #bp-3d-fbar.hidden { display:none; }
+    .bp-fb { min-width:32px; height:30px; padding:0 9px; border-radius:999px; border:0;
+      background:rgba(255,255,255,.16); color:#e2e8f0; font-size:11px; font-weight:800;
+      -webkit-appearance:none; }
+    .bp-fb.bp-on { background:#f97316; color:#fff; }
+    .bp-fb[data-f="close"] { background:#ef4444; color:#fff; }
     #bp-print-root { display:none; }
     @media print {
       @page { size: A4 landscape; margin: 10mm; }
@@ -986,7 +1012,34 @@
           <button type="button" id="bp-zoom" class="shrink-0 text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">🔍 확대</button>
         </div>
 
-        <div id="bp-canvas-wrap" class="bp-cvwrap"><canvas id="bp-canvas"></canvas></div>
+        <div id="bp-canvas-wrap" class="bp-cvwrap"><canvas id="bp-canvas"></canvas>
+          <div id="bp-3d-fbar" class="hidden">
+            <button type="button" class="bp-fb" data-f="close">✕</button>
+            <button type="button" class="bp-fb" data-f="rot">🔄</button>
+            <button type="button" class="bp-fb" data-f="iso">입체</button>
+            <button type="button" class="bp-fb" data-f="top">위</button>
+            <button type="button" class="bp-fb" data-f="side">옆</button>
+            <button type="button" class="bp-fb" data-f="front">앞</button>
+            <button type="button" class="bp-fb" data-f="in">＋</button>
+            <button type="button" class="bp-fb" data-f="out">－</button>
+          </div>
+        </div>
+
+        <!-- 3D 회전 조작부 (투시도에서만) -->
+        <div id="bp-3d-ui" class="hidden space-y-1.5">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" class="bp-3d-p bp-on" data-p="iso">🌀 입체</button>
+            <button type="button" class="bp-3d-p" data-p="top">🛩️ 위</button>
+            <button type="button" class="bp-3d-p" data-p="side">📐 옆</button>
+            <button type="button" class="bp-3d-p" data-p="front">👁️ 앞</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="bp-3d-rot" class="bp-tool">🔄 자동회전</button>
+            <button type="button" id="bp-3d-in" class="bp-tool">➕ 확대</button>
+            <button type="button" id="bp-3d-out" class="bp-tool">➖ 축소</button>
+          </div>
+          <p class="text-[9.5px] text-slate-400 leading-relaxed text-center">👆 화면을 끌면 360° 회전 · 두 손가락(마우스 휠)로 확대·축소 · 설계를 바꾸면 바로 반영됩니다</p>
+        </div>
 
         <div id="bp-badges" class="flex flex-wrap gap-1.5"></div>
 
@@ -1076,7 +1129,8 @@
   </footer>
   </div> <!-- /#app-shell -->
 
-  <script src="blueprint.js?v=9"></script>
+  <script src="blueprint3d.js?v=1"></script>
+  <script src="blueprint.js?v=10"></script>
   <script>
     // 0. 웰컴 시작화면 <-> 공방 본문 전환
     const welcomeScreen = document.getElementById('welcome-screen');
@@ -1121,6 +1175,8 @@
           if (!window.__bpReady) { window.__bpReady = true; window.RCBlueprint.init(); }
           else { window.RCBlueprint.refresh(); }
         }, 50);
+      } else if (window.RCBlueprint && window.RCBlueprint.blurView) {
+        window.RCBlueprint.blurView();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
