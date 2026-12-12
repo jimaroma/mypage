@@ -305,15 +305,15 @@
       <button id="oct" type="button" aria-label="한 옥타브 올려서 연주" aria-pressed="false">+1<span>OCT</span></button>
     </div>
 
-    <div class="valve-col" role="group" aria-label="밸브 1 2 3">
-      <button class="valve" type="button" data-valve="0" aria-label="밸브 1, 검지">
-        <span class="vnum">1</span><span class="vsub">검지</span>
+    <div class="valve-col" role="group" aria-label="밸브 3 2 1 (위에서 약지·중지·검지)">
+      <button class="valve" type="button" data-valve="2" aria-label="밸브 3, 약지">
+        <span class="vnum">3</span><span class="vsub">약지</span>
       </button>
       <button class="valve" type="button" data-valve="1" aria-label="밸브 2, 중지">
         <span class="vnum">2</span><span class="vsub">중지</span>
       </button>
-      <button class="valve" type="button" data-valve="2" aria-label="밸브 3, 약지">
-        <span class="vnum">3</span><span class="vsub">약지</span>
+      <button class="valve" type="button" data-valve="0" aria-label="밸브 1, 검지">
+        <span class="vnum">1</span><span class="vsub">검지</span>
       </button>
     </div>
   </section>
@@ -487,211 +487,435 @@
   const rings = [];
   let ringClock = 0;
   let baseDist = 4.2;
-  const look = new THREE.Vector3(0, 0.16, 0);
-  const view = { yaw: 0, pitch: 0.055, tYaw: 0, tPitch: 0.055 };
+  const bellRim = new THREE.Vector3(2.90, 0.028, -0.15);
+  const look = new THREE.Vector3(0, 0.02, 0);
+  const view = { yaw: 0.02, pitch: 0.10, tYaw: 0.02, tPitch: 0.10 };
 
   function buildEnvTexture() {
     const c = document.createElement('canvas');
     c.width = 1024; c.height = 512;
     const g = c.getContext('2d');
     const lg = g.createLinearGradient(0, 0, 0, 512);
-    lg.addColorStop(0, '#f0e6cc');
-    lg.addColorStop(0.30, '#c9a76a');
-    lg.addColorStop(0.46, '#8d6c2c');
-    lg.addColorStop(0.58, '#4a3a17');
-    lg.addColorStop(0.78, '#1d1710');
-    lg.addColorStop(1, '#070707');
+    lg.addColorStop(0.00, '#fffdf6');
+    lg.addColorStop(0.10, '#fff6e2');
+    lg.addColorStop(0.22, '#e9d3a6');
+    lg.addColorStop(0.32, '#b78e4c');
+    lg.addColorStop(0.42, '#6a4d21');
+    lg.addColorStop(0.50, '#2a2010');
+    lg.addColorStop(0.62, '#0d0b07');
+    lg.addColorStop(1.00, '#050505');
     g.fillStyle = lg;
     g.fillRect(0, 0, 1024, 512);
-    const blobs = [
-      [250, 90, 180, 'rgba(255,240,205,0.55)'],
-      [780, 120, 150, 'rgba(255,246,220,0.5)'],
-      [520, 40, 120, 'rgba(255,252,240,0.5)'],
-      [980, 290, 150, 'rgba(255,214,140,0.30)']
-    ];
-    blobs.forEach(function (b) {
-      const rg = g.createRadialGradient(b[0], b[1], 0, b[0], b[1], b[2]);
-      rg.addColorStop(0, b[3]);
-      rg.addColorStop(1, 'rgba(255,255,255,0)');
+
+    function soft(x, y, rx, ry, col, a) {
+      const R = Math.max(rx, ry);
+      const rg = g.createRadialGradient(x, y, R * 0.03, x, y, R);
+      rg.addColorStop(0, 'rgba(' + col + ',' + a + ')');
+      rg.addColorStop(0.45, 'rgba(' + col + ',' + (a * 0.55).toFixed(3) + ')');
+      rg.addColorStop(1, 'rgba(' + col + ',0)');
+      g.save();
+      g.translate(x, y);
+      g.scale(rx / R, ry / R);
+      g.translate(-x, -y);
       g.fillStyle = rg;
       g.beginPath();
-      g.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+      g.arc(x, y, R, 0, Math.PI * 2);
       g.fill();
-    });
+      g.restore();
+    }
+    // 긴 strip 반사 — 금관 표면의 날카로운 하이라이트
+    soft(150, 96, 44, 210, '255,253,246', 1.0);
+    soft(196, 250, 24, 130, '255,238,206', 0.75);
+    soft(700, 84, 70, 230, '255,252,240', 0.98);
+    soft(772, 210, 34, 150, '255,229,182', 0.7);
+    soft(420, 40, 260, 56, '255,255,252', 0.9);
+    soft(950, 300, 150, 130, '255,190,120', 0.22);
+
     const tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
     return tex;
   }
 
+  let _engrave = null;
+  function engraveTexture() {
+    if (_engrave) return _engrave;
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(S * 0.46, S * 0.40, S * 0.04, S * 0.5, S * 0.5, S * 0.56);
+    rg.addColorStop(0, '#f5d585');
+    rg.addColorStop(0.62, '#e3b85c');
+    rg.addColorStop(1, '#c99a3c');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(92,58,8,0.78)';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // 테두리 3겹
+    [0.452, 0.428, 0.392].forEach(function (rr, i) {
+      g.lineWidth = i === 0 ? 6 : (i === 1 ? 3 : 1.6);
+      g.beginPath();
+      g.arc(S / 2, S / 2, S * rr, 0, Math.PI * 2);
+      g.stroke();
+    });
+    // 클로버(세잎) 문장
+    const cx = S / 2, cy = S * 0.47, r0 = S * 0.088;
+    g.lineWidth = 3.4;
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + k * Math.PI * 2 / 3;
+      const x = cx + Math.cos(a) * r0 * 1.18;
+      const y = cy + Math.sin(a) * r0 * 1.18;
+      g.beginPath(); g.arc(x, y, r0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(x, y, r0 * 0.52, 0, Math.PI * 2); g.stroke();
+    }
+    g.beginPath(); g.arc(cx, cy, r0 * 0.46, 0, Math.PI * 2); g.stroke();
+    // 줄기
+    g.beginPath();
+    g.moveTo(cx, cy + r0 * 2.05);
+    g.quadraticCurveTo(cx + r0 * 0.95, cy + r0 * 2.9, cx - r0 * 0.35, cy + r0 * 3.5);
+    g.stroke();
+    // 덩굴 장식
+    g.lineWidth = 2.2;
+    for (let k = 0; k < 10; k++) {
+      const a0 = k * Math.PI / 5 + 0.15;
+      g.beginPath();
+      g.arc(cx + Math.cos(a0) * S * 0.245, cy + Math.sin(a0) * S * 0.245, S * 0.07, a0 - 2.1, a0 - 0.5);
+      g.stroke();
+    }
+    // 작은 점 장식
+    g.fillStyle = 'rgba(118,78,16,0.4)';
+    for (let k = 0; k < 24; k++) {
+      const a1 = k * Math.PI / 12;
+      g.beginPath();
+      g.arc(cx + Math.cos(a1) * S * 0.345, cy + Math.sin(a1) * S * 0.345, 2.4, 0, Math.PI * 2);
+      g.fill();
+    }
+    _engrave = new THREE.CanvasTexture(c);
+    _engrave.anisotropy = 4;
+    return _engrave;
+  }
+
   function buildTrumpet() {
-    const brass = new THREE.MeshStandardMaterial({ color: 0xE0B23C, metalness: 1, roughness: 0.205, envMapIntensity: 1.0 });
-    const brassDS = new THREE.MeshStandardMaterial({ color: 0xE0B23C, metalness: 1, roughness: 0.26, envMapIntensity: 0.95, side: THREE.DoubleSide });
-    const brassDark = new THREE.MeshStandardMaterial({ color: 0xB0861F, metalness: 1, roughness: 0.32, envMapIntensity: 0.9 });
-    const silver = new THREE.MeshStandardMaterial({ color: 0xDFE2E8, metalness: 1, roughness: 0.2, envMapIntensity: 1.0 });
+    const ZF = 0.17;    // 리드파이프 앞쪽 깊이
+    const ZB = -0.19;   // 벨 파이프 뒤쪽 깊이
+
+    const M = {
+      brass: new THREE.MeshStandardMaterial({ color: 0xDCA649, metalness: 1.0, roughness: 0.125, envMapIntensity: 1.05 }),
+      plate: new THREE.MeshStandardMaterial({ color: 0xD8A03C, metalness: 1.0, roughness: 0.22, envMapIntensity: 0.95 }),
+      brassSoft: new THREE.MeshStandardMaterial({ color: 0xE1AF4E, metalness: 1.0, roughness: 0.19, envMapIntensity: 1.10 }),
+      brassDark: new THREE.MeshStandardMaterial({ color: 0xA9761F, metalness: 1.0, roughness: 0.30, envMapIntensity: 0.95 }),
+      brassInner: new THREE.MeshStandardMaterial({ color: 0x6E4A12, metalness: 1.0, roughness: 0.62, envMapIntensity: 0.32, side: THREE.BackSide }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xEFC257, metalness: 1.0, roughness: 0.105, envMapIntensity: 1.30 }),
+      silver: new THREE.MeshStandardMaterial({ color: 0xE4E7EC, metalness: 1.0, roughness: 0.15, envMapIntensity: 1.25 }),
+      black: new THREE.MeshStandardMaterial({ color: 0x171614, metalness: 0.3, roughness: 0.62, envMapIntensity: 0.5 })
+    };
+    const JEWEL_COLORS = [0xD21A2E, 0x0E8F5C, 0x75298F, 0xE06A18, 0xD2A61E, 0xF6F4EC, 0x12B0A4, 0x2149B8, 0x96133E, 0x59C2E2];
+    const jewelMats = JEWEL_COLORS.map(function (col) {
+      const mm = new THREE.MeshBasicMaterial({ color: col });
+      mm.toneMapped = false;
+      return mm;
+    });
 
     const g = new THREE.Group();
 
-    function tube(pts, r, mat, tub) {
-      const v = pts.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2] || 0); });
-      const curve = new THREE.CatmullRomCurve3(v, false, 'catmullrom', 0.22);
-      const geo = new THREE.TubeGeometry(curve, Math.max(26, v.length * 18), r, tub || 12, false);
-      return new THREE.Mesh(geo, mat || brass);
+    /* ── 작은 도우미들 ── */
+    function V(x, y, z) { return new THREE.Vector3(x, y, z || 0); }
+
+    function addTube(pts, r, mat, rad) {
+      const curve = new THREE.CatmullRomCurve3(
+        pts.map(function (p) { return V(p[0], p[1], p[2]); }), false, 'catmullrom', 0.4
+      );
+      const len = curve.getLength();
+      const seg = Math.max(22, Math.min(190, Math.round(len * 22)));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, seg, r, rad || 16, false), mat || M.brass);
+      g.add(m);
+      return m;
+    }
+    function arc(cx, cy, r, a0, a1, z, n) {
+      const out = [];
+      const steps = n || 16;
+      for (let i = 0; i <= steps; i++) {
+        const a = a0 + (a1 - a0) * (i / steps);
+        out.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z]);
+      }
+      return out;
+    }
+    function addCyl(rTop, rBot, h, x, y, z, axis, mat, seg) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, seg || 24), mat || M.brass);
+      if (axis === 'x') m.rotation.z = -Math.PI / 2;
+      else if (axis === 'z') m.rotation.x = Math.PI / 2;
+      m.position.set(x, y, z || 0);
+      g.add(m);
+      return m;
+    }
+    function addRing(r, tr, x, y, z, axis, mat, seg) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, tr, 10, seg || 28), mat || M.brassDark);
+      if (axis === 'x') m.rotation.y = Math.PI / 2;
+      else if (axis === 'y') m.rotation.x = Math.PI / 2;
+      m.position.set(x, y, z || 0);
+      g.add(m);
+      return m;
+    }
+    function jewel(x, y, z, r, ci) {
+      const grp = new THREE.Group();
+      const bez = new THREE.Mesh(new THREE.TorusGeometry(r * 1.12, r * 0.34, 8, 20), M.brassSoft);
+      bez.position.z = r * 0.28;
+      grp.add(bez);
+      const gem = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), jewelMats[ci % jewelMats.length]);
+      gem.scale.z = 0.62;
+      gem.position.z = r * 0.34;
+      grp.add(gem);
+      grp.position.set(x, y, z);
+      g.add(grp);
+      return grp;
+    }
+    function plate(w, h, rad, x, y, z, rz, mat) {
+      const s = new THREE.Shape();
+      const x0 = -w / 2, y0 = -h / 2;
+      s.moveTo(x0 + rad, y0);
+      s.lineTo(x0 + w - rad, y0);
+      s.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + rad);
+      s.lineTo(x0 + w, y0 + h - rad);
+      s.quadraticCurveTo(x0 + w, y0 + h, x0 + w - rad, y0 + h);
+      s.lineTo(x0 + rad, y0 + h);
+      s.quadraticCurveTo(x0, y0 + h, x0, y0 + h - rad);
+      s.lineTo(x0, y0 + rad);
+      s.quadraticCurveTo(x0, y0, x0 + rad, y0);
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.014, bevelEnabled: true, bevelSize: 0.005,
+        bevelThickness: 0.004, bevelSegments: 2, curveSegments: 10
+      });
+      const m = new THREE.Mesh(geo, mat || M.brassSoft);
+      m.position.set(x, y, z);
+      if (rz) m.rotation.z = rz;
+      g.add(m);
+      return m;
     }
 
-    /* ── 리드파이프: 마우스피스 → 밸브 1 ── */
-    g.add(tube([
-      [-1.90, 0.56], [-1.10, 0.56], [-0.78, 0.54], [-0.58, 0.44], [-0.50, 0.28], [-0.40, 0.18]
-    ], 0.056));
+    function polyPlate(pts, z, mat) {
+      const s = new THREE.Shape();
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+      s.closePath();
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth: 0.012, bevelEnabled: true, bevelSize: 0.004,
+        bevelThickness: 0.003, bevelSegments: 2, curveSegments: 6
+      });
+      const m = new THREE.Mesh(geo, mat || M.brassSoft);
+      m.position.z = z;
+      g.add(m);
+      return m;
+    }
 
-    /* ── 마우스피스 (은색) ── */
-    const recv = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.057, 0.13, 26), brass);
-    recv.rotation.z = Math.PI / 2; recv.position.set(-1.905, 0.56, 0); g.add(recv);
+    /* ══════ 1. 마우스피스 (은색) ══════ */
+    const mpY = 0.505;
+    addCyl(0.062, 0.112, 0.15, -2.965, mpY, ZF, 'x', M.silver, 34);   // 컵
+    addRing(0.113, 0.021, -3.048, mpY, ZF, 'x', M.silver, 40);        // 림
+    addCyl(0.050, 0.062, 0.07, -2.855, mpY, ZF, 'x', M.silver, 30);   // 컵 목
+    addCyl(0.047, 0.050, 0.20, -2.725, mpY, ZF, 'x', M.silver, 30);   // 생크
+    addRing(0.061, 0.013, -2.795, mpY, ZF, 'x', M.silver, 28);        // 생크 링
+    addRing(0.057, 0.011, -2.690, mpY, ZF, 'x', M.silver, 28);
+    addCyl(0.070, 0.079, 0.17, -2.545, mpY, ZF, 'x', M.brass, 30);    // 리시버
+    addRing(0.082, 0.012, -2.462, mpY, ZF, 'x', M.brassDark, 28);     // 리시버 링
+    addRing(0.073, 0.010, -2.625, mpY, ZF, 'x', M.brassDark, 28);
 
-    const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.051, 0.10, 26), silver);
-    shank.rotation.z = Math.PI / 2; shank.position.set(-2.01, 0.56, 0); g.add(shank);
+    /* ══════ 2. 리드파이프 — 밸브 앞을 지나 오른쪽 메인 튜닝 슬라이드까지 ══════ */
+    addTube([
+      [-2.49, mpY, ZF], [-2.20, 0.500, ZF], [-1.60, 0.487, ZF], [-0.90, 0.465, ZF],
+      [-0.20, 0.437, ZF], [0.40, 0.388, ZF], [0.82, 0.330, ZF], [0.96, 0.262, ZF],
+      [1.01, 0.150, ZF], [1.02, 0.045, ZF]
+    ], 0.058, M.brass, 20);
+    // 리드파이프 연결 슬리브
+    addCyl(0.068, 0.068, 0.075, -2.42, mpY, ZF, 'x', M.brassSoft, 26);
+    addRing(0.064, 0.010, -2.372, mpY, ZF, 'x', M.brassDark, 24);
 
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.046, 0.07, 26), silver);
-    cup.rotation.z = Math.PI / 2; cup.position.set(-2.085, 0.56, 0); g.add(cup);
+    /* ══════ 3. 메인 튜닝 슬라이드 (오른쪽 U) ══════ */
+    addTube(
+      [[1.02, 0.045, ZF], [1.16, 0.055, ZF]]
+        .concat(arc(1.30, -0.222, 0.278, Math.PI / 2, -Math.PI / 2, ZF, 22))
+        .concat([[1.16, -0.500, ZF], [0.72, -0.505, ZF]]),
+      0.062, M.brass, 20
+    );
+    addCyl(0.068, 0.068, 0.085, 1.015, 0.110, ZF, 'y', M.brassSoft, 26);  // 슬라이드 리시버
+    addRing(0.067, 0.011, 1.015, 0.062, ZF, 'y', M.black, 24);           // 검정 링
+    addCyl(0.072, 0.072, 0.13, 0.845, -0.505, ZF, 'x', M.brassSoft, 26); // 아래 다리 슬리브
+    addRing(0.067, 0.012, 0.912, -0.505, ZF, 'x', M.black, 24);
+    addRing(0.067, 0.011, 1.186, 0.056, ZF, 'x', M.black, 24);
+    addRing(0.067, 0.011, 1.186, -0.500, ZF, 'x', M.black, 24);
 
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.073, 0.0085, 10, 30), silver);
-    rim.rotation.y = Math.PI / 2; rim.position.set(-2.118, 0.56, 0); g.add(rim);
+    /* ══════ 4. 밸브 케이싱 3개 ══════ */
+    const VX = [-0.78, -0.42, -0.06];
+    const CASE_TOP = 0.64, CASE_BOT = -0.66;
+    VX.forEach(function (x) {
+      addCyl(0.108, 0.104, CASE_TOP - CASE_BOT, x, (CASE_TOP + CASE_BOT) / 2, 0, 'y', M.brass, 32);
+      addCyl(0.131, 0.122, 0.068, x, CASE_TOP - 0.033, 0, 'y', M.brassSoft, 30);  // 위 칼라(컵)
+      addCyl(0.122, 0.131, 0.018, x, CASE_TOP - 0.076, 0, 'y', M.brassSoft, 30);
+      addRing(0.114, 0.010, x, CASE_TOP - 0.013, 0, 'y', M.brassSoft, 28);
+      addCyl(0.1134, 0.1134, 0.024, x, 0.285, 0, 'y', M.brassSoft, 28);           // 돌림 장식
+      addCyl(0.1134, 0.1134, 0.024, x, -0.335, 0, 'y', M.brassSoft, 28);
+      addRing(0.1135, 0.011, x, -0.560, 0, 'y', M.black, 28);                      // 검정 링
+      addCyl(0.108, 0.100, 0.075, x, -0.645, 0, 'y', M.brassDark, 28);             // 아래 캡
+      addRing(0.092, 0.011, x, 0.632, 0, 'y', M.black, 26);                        // 보어
+    });
 
-    /* ── 밸브 케이싱 3개 ── */
-    const CAS = [-0.38, -0.10, 0.18];
-    const CAS_TOP = 0.30, CAS_BOT = -0.22;
-    const capColors = [0xC0392B, 0x1E8449, 0x1F6FB2];
-
-    CAS.forEach(function (x, i) {
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.09, CAS_TOP - CAS_BOT, 26), brass);
-      body.position.set(x, (CAS_TOP + CAS_BOT) / 2, 0);
-      g.add(body);
-
-      const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.099, 0.099, 0.05, 26), brassDark);
-      capTop.position.set(x, CAS_TOP + 0.015, 0);
-      g.add(capTop);
-
-      const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.097, 0.095, 0.045, 26), brassDark);
-      capBot.position.set(x, CAS_BOT - 0.012, 0);
-      g.add(capBot);
-
-      // 보석 장식 (사진 속 밸브 캡)
-      const jewel = new THREE.Mesh(
-        new THREE.SphereGeometry(0.021, 16, 12),
-        new THREE.MeshStandardMaterial({ color: capColors[i], metalness: 0.35, roughness: 0.28, emissive: capColors[i], emissiveIntensity: 0.18 })
-      );
-      jewel.position.set(x, CAS_TOP + 0.03, 0.086);
-      g.add(jewel);
-
-      /* ── 피스톤 (누르면 아래로 내려감) ── */
+    /* ══════ 5. 피스톤 (금색 버튼) ══════ */
+    VX.forEach(function (x) {
       const piston = new THREE.Group();
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.051, 0.22, 22), silver);
-      stem.position.set(0, 0.40, 0);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.17, 18), M.gold);
+      stem.position.set(0, 0.718, 0);
       piston.add(stem);
-
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.066, 0.026, 22), brassDark);
-      collar.position.set(0, 0.505, 0);
-      piston.add(collar);
-
-      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.026, 26), brass);
-      btn.position.set(0, 0.529, 0);
-      piston.add(btn);
-
-      const btnTop = new THREE.Mesh(new THREE.SphereGeometry(0.08, 26, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass);
-      btnTop.position.set(0, 0.542, 0);
-      btnTop.scale.y = 0.3;
-      piston.add(btnTop);
-
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.062, 0.05, 20), M.brassSoft);
+      base.position.set(0, 0.660, 0);
+      piston.add(base);
+      const under = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.056, 0.020, 20), M.brassDark);
+      under.position.set(0, 0.800, 0);
+      piston.add(under);
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.073, 0.077, 0.034, 26), M.gold);
+      knob.position.set(0, 0.826, 0);
+      piston.add(knob);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.073, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2), M.gold);
+      dome.position.set(0, 0.842, 0);
+      dome.scale.y = 0.30;
+      piston.add(dome);
       piston.position.x = x;
       g.add(piston);
       valveMeshes.push({ group: piston, baseY: 0 });
     });
 
-    /* ── 밸브 사이 연결관 · 브레이스 ── */
-    g.add(tube([[-0.38, 0.15], [0.18, 0.15]], 0.048, brass));
-    g.add(tube([[-0.38, -0.05], [0.18, -0.05]], 0.044, brassDark));
+    // 밸브 사이 연결 포트
+    addCyl(0.086, 0.086, 0.27, -0.60, -0.275, 0.015, 'x', M.brass, 20);
+    addCyl(0.086, 0.086, 0.27, -0.24, -0.275, 0.015, 'x', M.brass, 20);
 
-    /* ── 1번 밸브 슬라이드 (왼쪽 아래 고리) ── */
-    g.add(tube([
-      [-0.38, -0.19], [-0.47, -0.40], [-0.66, -0.45], [-0.75, -0.27], [-0.70, -0.06]
-    ], 0.045, brass));
+    /* ══════ 6. 1번 밸브 슬라이드 (왼쪽 · 엄지 고리) ══════ */
+    addTube(
+      [[-0.76, -0.20, 0.08], [-0.92, -0.20, 0.08]]
+        .concat(arc(-1.06, -0.33, 0.13, Math.PI / 2, Math.PI * 1.5, 0.08, 14))
+        .concat([[-0.92, -0.46, 0.08], [-0.76, -0.46, 0.08]]),
+      0.060, M.brass, 16
+    );
+    addCyl(0.068, 0.068, 0.10, -0.74, -0.20, 0.08, 'x', M.brassSoft, 22);
+    addCyl(0.068, 0.068, 0.10, -0.74, -0.46, 0.08, 'x', M.brassSoft, 22);
+    addRing(0.126, 0.019, -1.00, -0.040, 0.10, null, M.brass, 30);   // 엄지 고리
+    addCyl(0.017, 0.017, 0.075, -1.00, -0.135, 0.10, 'y', M.brass, 12);
 
-    /* ── 2번 밸브 슬라이드 (뒤쪽 짧은 고리) ── */
-    g.add(tube([
-      [-0.10, -0.12, 0.0], [-0.10, -0.15, -0.22], [-0.02, -0.17, -0.34], [0.06, -0.15, -0.30], [0.06, -0.12, 0.0]
-    ], 0.042, brass));
+    /* ══════ 7. 2번 밸브 슬라이드 (앞쪽 짧은 U) ══════ */
+    addTube([
+      [-0.42, -0.27, 0.06], [-0.42, -0.30, 0.19], [-0.42, -0.335, 0.30],
+      [-0.42, -0.405, 0.355], [-0.42, -0.470, 0.295], [-0.42, -0.500, 0.17], [-0.42, -0.510, 0.06]
+    ], 0.050, M.brass, 16);
 
-    /* ── 3번 밸브 슬라이드 (앞쪽 고리 + 엄지 고리) ── */
-    g.add(tube([
-      [0.18, -0.19], [0.27, -0.44], [0.48, -0.53], [0.68, -0.42], [0.70, -0.18]
-    ], 0.045, brass));
-    const thumbRing = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.014, 10, 26), brassDark);
-    thumbRing.rotation.y = Math.PI / 2;
-    thumbRing.position.set(0.60, -0.50, 0.0);
-    g.add(thumbRing);
+    /* ══════ 8. 3번 밸브 슬라이드 (오른쪽 · 약지 고리) ══════ */
+    addTube(
+      [[-0.02, -0.245, 0.02], [0.58, -0.245, 0.02]]
+        .concat(arc(0.76, -0.375, 0.13, Math.PI / 2, -Math.PI / 2, 0.02, 14))
+        .concat([[0.58, -0.505, 0.02], [-0.02, -0.505, 0.02]]),
+      0.060, M.brass, 16
+    );
+    addCyl(0.070, 0.070, 0.09, 0.04, -0.24, 0.02, 'x', M.brassSoft, 22);
+    addCyl(0.070, 0.070, 0.09, 0.04, -0.50, 0.02, 'x', M.brassSoft, 22);
+    addRing(0.130, 0.019, 0.28, -0.120, 0.055, null, M.brass, 30);   // 약지 고리
+    addCyl(0.017, 0.017, 0.075, 0.30, -0.175, 0.055, 'y', M.brass, 12);
 
-    /* ── 벨 파이프 → 벨 ── */
-    g.add(tube([
-      [0.18, 0.15], [0.34, 0.205], [0.56, 0.26], [0.80, 0.30]
-    ], 0.05, brass));
+    /* ══════ 9. 벨 활(왼쪽 큰 고리) → 뒤쪽 상단 → 벨 ══════ */
+    addTube(
+      [[0.72, -0.450, ZF], [0.56, -0.458, 0.06], [0.43, -0.452, -0.06], [0.31, -0.442, -0.155]]
+        .concat([[0.02, -0.430, ZB], [-1.00, -0.421, ZB]])
+        .concat(arc(-1.92, 0.089, 0.510, -Math.PI / 2, -Math.PI * 1.5, ZB, 30))
+        .concat([
+          [-1.20, 0.600, ZB], [-0.60, 0.588, ZB], [0.20, 0.556, ZB],
+          [0.72, 0.516, ZB], [0.94, 0.486, -0.168], [1.10, 0.450, -0.150]
+        ]),
+      0.066, M.brass, 20
+    );
 
-    // 벨(나팔) — 부드럽게 퍼지는 Lathe 프로파일
-    const L = 1.15, N = 40, prof = [];
-    const RIM_R = 0.53;
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      prof.push(new THREE.Vector2(0.052 + (RIM_R - 0.052) * Math.pow(t, 2.05), t * L));
+    /* ══════ 10. 벨 (라테 — 부드러운 나팔) ══════ */
+    const bellGroup = new THREE.Group();
+    bellGroup.position.set(1.10, 0.450, -0.150);
+    bellGroup.rotation.z = -0.245;
+    g.add(bellGroup);
+
+    const BL = 1.80, RIM_R = 0.800, NB = 84;
+    const prof = [];
+    for (let i = 0; i <= NB; i++) {
+      const t = i / NB;
+      const r = 0.066 + (RIM_R - 0.066) * Math.pow(t, 2.05);
+      prof.push(new THREE.Vector2(r, t * BL));
     }
-    prof.push(new THREE.Vector2(RIM_R + 0.016, L * 0.998));
-    prof.push(new THREE.Vector2(RIM_R + 0.008, L * 0.975));
-    const bellGeo = new THREE.LatheGeometry(prof, 84);
+    const bellGeo = new THREE.LatheGeometry(prof, 100);
     bellGeo.rotateZ(-Math.PI / 2);
-    const bell = new THREE.Mesh(bellGeo, brass);
-    bell.position.set(0.80, 0.30, 0);
-    g.add(bell);
+    bellGroup.add(new THREE.Mesh(bellGeo, M.brass));
+    bellGroup.add(new THREE.Mesh(bellGeo, M.brassInner));
 
-    // 벨 안쪽(어두운 황동)
-    const brassInner = new THREE.MeshStandardMaterial({
-      color: 0xD2A233, metalness: 1, roughness: 0.5, envMapIntensity: 0.85, side: THREE.BackSide
+    const rimT = new THREE.Mesh(new THREE.TorusGeometry(RIM_R - 0.006, 0.022, 12, 100), M.brass);
+    rimT.rotation.y = Math.PI / 2;
+    rimT.position.x = BL;
+    bellGroup.add(rimT);
+    const throatT = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.010, 10, 40), M.brassDark);
+    throatT.rotation.y = Math.PI / 2;
+    throatT.position.x = 0.03;
+    bellGroup.add(throatT);
+
+    /* ══════ 11. 벨 활 장식판 (문양 각인) ══════ */
+    const plateMat = new THREE.MeshStandardMaterial({
+      map: engraveTexture(), color: 0x9C7026, metalness: 0.88, roughness: 0.44, envMapIntensity: 0.55
     });
-    const bellIn = new THREE.Mesh(bellGeo, brassInner);
-    bellIn.position.copy(bell.position);
-    g.add(bellIn);
+    const bowPlate = new THREE.Mesh(new THREE.CircleGeometry(0.345, 64), plateMat);
+    bowPlate.position.set(-1.92, 0.089, ZB + 0.052);
+    g.add(bowPlate);
+    addRing(0.346, 0.011, -1.92, 0.089, ZB + 0.052, null, M.brassSoft, 64);
 
-    // 벨 테두리 링
-    const bellRim = new THREE.Mesh(new THREE.TorusGeometry(RIM_R + 0.006, 0.014, 12, 64), brass);
-    bellRim.rotation.y = Math.PI / 2;
-    bellRim.position.set(0.80 + L, 0.30, 0);
-    g.add(bellRim);
+    /* ══════ 12. 보석 장식 (사진의 컬러 주얼) ══════ */
+    // (a) 리드파이프 위 보석 띠 — 파이프에 바짝 붙여
+    [[-1.50, 0], [-1.28, 3], [-1.06, 0], [-0.84, 1], [-0.62, 2], [-0.40, 4], [-0.18, 1], [0.30, 5], [0.52, 1], [0.74, 3]].forEach(function (j, i) {
+      const py = 0.487 - (j[0] + 1.60) * 0.048;
+      jewel(j[0], py + 0.045, ZF + 0.012, 0.022, j[1]);
+    });
+    // (b) 오른쪽 큰 판 — 사진의 흐르는 오각 장식판
+    polyPlate([[0.30, 0.205], [0.84, 0.150], [0.90, -0.055], [0.72, -0.285],
+               [0.50, -0.320], [0.31, -0.130], [0.275, 0.045]], 0.225, M.plate);
+    [[0.60, 0.135, 0], [0.72, 0.075, 1], [0.50, 0.055, 2], [0.40, 0.125, 5],
+     [0.63, 0.010, 3], [0.75, -0.045, 6], [0.52, -0.065, 1], [0.66, -0.135, 4],
+     [0.44, -0.150, 2], [0.80, -0.120, 0], [0.60, -0.215, 3], [0.36, -0.055, 5]].forEach(function (j) {
+      jewel(j[0], j[1], 0.252, 0.024, j[2]);
+    });
+    // (c) 오른쪽 아래 판
+    polyPlate([[0.88, -0.140], [1.16, -0.175], [1.19, -0.360], [1.03, -0.470],
+               [0.86, -0.400], [0.83, -0.255]], 0.235, M.plate);
+    [[1.00, -0.215, 1], [1.09, -0.275, 0], [0.94, -0.300, 2],
+     [1.05, -0.355, 3], [0.97, -0.405, 5], [1.12, -0.345, 6]].forEach(function (j) {
+      jewel(j[0], j[1], 0.262, 0.022, j[2]);
+    });
 
-    /* ── 메인 튜닝 슬라이드 (앞쪽 U자) ── */
-    g.add(tube([
-      [0.10, -0.10], [0.22, -0.35], [0.46, -0.47], [0.70, -0.39], [0.84, -0.14], [0.80, 0.14], [0.72, 0.27]
-    ], 0.05, brass));
+    /* ══════ 13. 새끼손가락 고리 · 엄지 받침 ══════ */
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.014, 10, 26, Math.PI * 1.45), M.brass);
+    hook.position.set(0.945, 0.340, 0.205);
+    hook.rotation.z = -Math.PI * 0.30;
+    g.add(hook);
+    addCyl(0.015, 0.015, 0.055, 0.945, 0.295, 0.19, 'y', M.brass, 12);
 
-    // 물 빼기 키
-    const waterKey = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 14), brassDark);
-    waterKey.rotation.z = Math.PI / 2;
-    waterKey.position.set(0.60, -0.47, 0.02);
-    g.add(waterKey);
+    const saddle = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.013, 8, 22, Math.PI * 1.1), M.brass);
+    saddle.position.set(-0.60, -0.245, 0.135);
+    saddle.rotation.z = Math.PI * 0.55;
+    g.add(saddle);
 
-    /* ── 검지(새끼손가락) 고리 · 브레이스 ── */
-    const fingerRing = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.014, 10, 28), brassDark);
-    fingerRing.position.set(-1.02, 0.635, 0.02);
-    g.add(fingerRing);
+    /* ══════ 14. 물빼기 키 (튜닝 슬라이드 아래) ══════ */
+    addCyl(0.021, 0.024, 0.055, 1.30, -0.518, ZF, 'y', M.brassDark, 14);
+    addTube([[1.30, -0.552, ZF], [1.385, -0.600, ZF], [1.472, -0.575, ZF], [1.515, -0.520, ZF]], 0.017, M.brass, 10);
+    const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.032, 12), M.black);
+    cork.position.set(1.517, -0.512, ZF);
+    g.add(cork);
 
-    const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.30, 12), brassDark);
-    brace.position.set(-0.10, 0.44, 0);
-    g.add(brace);
+    /* ══════ 15. 브레이스(연결 지지대) ══════ */
+    addTube([[-1.56, 0.470, ZF], [-1.56, 0.585, ZB + 0.02]], 0.012, M.brassDark, 8);
+    addTube([[0.42, 0.512, -0.15], [0.42, 0.385, 0.16]], 0.012, M.brassDark, 8);
+    addTube([[1.00, 0.470, -0.14], [1.00, 0.180, ZF]], 0.012, M.brassDark, 8);
 
-    const brace2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 12), brassDark);
-    brace2.rotation.z = Math.PI / 2.6;
-    brace2.position.set(0.42, 0.33, 0);
-    g.add(brace2);
-
-    /* ── 소리 파형 고리(벨에서 나오는 금빛 파동) ── */
+    /* ══════ 16. 소리 파동 고리 ══════ */
+    bellRim.set(1.10 + BL * Math.cos(0.245), 0.450 - BL * Math.sin(0.245), -0.150);
     ringGroup = new THREE.Group();
     g.add(ringGroup);
-    const ringGeo = new THREE.TorusGeometry(1, 0.010, 8, 72);
+    const ringGeo = new THREE.TorusGeometry(1, 0.011, 8, 72);
     ringGeo.rotateY(Math.PI / 2);
     for (let i = 0; i < 7; i++) {
       const mat = new THREE.MeshBasicMaterial({
@@ -700,13 +924,13 @@
       });
       mat.toneMapped = false;
       const m = new THREE.Mesh(ringGeo, mat);
-      m.position.set(1.99, 0.30, 0);
+      m.position.copy(bellRim);
       m.visible = false;
       ringGroup.add(m);
       rings.push({ mesh: m, age: 0, active: false });
     }
 
-    g.rotation.y = -0.14;
+    g.rotation.y = 0.075;
     return g;
   }
 
@@ -787,10 +1011,10 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 1.06;
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(36, 1.6, 0.1, 60);
+    camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 60);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = buildEnvTexture();
@@ -798,9 +1022,9 @@
     envTex.dispose();
     pmrem.dispose();
 
-    scene.add(new THREE.HemisphereLight(0xfff3d6, 0x141210, 0.55));
+    scene.add(new THREE.HemisphereLight(0xfff3d6, 0x141210, 0.42));
 
-    const key = new THREE.DirectionalLight(0xfff1cf, 1.5);
+    const key = new THREE.DirectionalLight(0xfff1cf, 2.10);
     key.position.set(-2.4, 3.4, 3.0);
     scene.add(key);
 
@@ -808,12 +1032,17 @@
     rimL.position.set(3.0, 1.0, -2.6);
     scene.add(rimL);
 
-    const fill = new THREE.DirectionalLight(0xffe9bb, 0.45);
+    const fill = new THREE.DirectionalLight(0xffe9bb, 0.52);
     fill.position.set(0.5, -2.2, 2.2);
     scene.add(fill);
 
+    // 앞쪽 스트립 하이라이트 (금관의 길고 밝은 반사)
+    const strip = new THREE.DirectionalLight(0xfff8e8, 1.25);
+    strip.position.set(0.4, 3.2, 5.2);
+    scene.add(strip);
+
     // 벨 앞쪽 따뜻한 하이라이트
-    const bellLight = new THREE.PointLight(0xffd9a0, 1.15, 7, 2);
+    const bellLight = new THREE.PointLight(0xffd9a0, 0.95, 7, 2);
     bellLight.position.set(2.6, 0.9, 1.4);
     scene.add(bellLight);
 
@@ -843,7 +1072,7 @@
     canvas.addEventListener('pointercancel', endDrag);
 
     document.getElementById('camreset').addEventListener('click', function () {
-      view.tYaw = 0; view.tPitch = 0.055;
+      view.tYaw = 0.02; view.tPitch = 0.10;
     });
 
     animate();
@@ -881,10 +1110,10 @@
         if (!r.active) continue;
         r.age += dt * 1.55;
         if (r.age >= 1) { r.active = false; r.mesh.visible = false; r.mesh.material.opacity = 0; continue; }
-        const s = 0.56 + r.age * 0.46;
+        const s = 0.82 + r.age * 0.50;
         r.mesh.scale.set(s, s, s);
-        r.mesh.position.x = 1.97 + r.age * 0.30;
-        r.mesh.material.opacity = 0.38 * Math.pow(1 - r.age, 1.5) * (state.volume > 0.02 ? 1 : 0);
+        r.mesh.position.x = bellRim.x + 0.03 + r.age * 0.26;
+        r.mesh.material.opacity = 0.46 * Math.pow(1 - r.age, 1.3) * (state.volume > 0.02 ? 1 : 0);
       }
     }
     renderer.render(scene, camera);
