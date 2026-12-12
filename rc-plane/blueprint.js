@@ -399,7 +399,9 @@
       d.poly(hs, { fill: '#bbf7d0', stroke: '#15803d', w: 0.5 });
     }
     if (S.st.tail === 'cross' || S.st.tail === 'ttail') {
-      var vs = [Q(S.L - 5 - S.vRootC, S.hz), Q(S.L - 5, S.hz), Q(S.L - 5, S.hz + S.vH), Q(S.L - 5 - S.vTipC, S.hz + S.vH)];
+      /* T-테일은 수평미익이 수직미익 '위'에 오므로 수직미익은 붐 위에서 시작 */
+      var hzBase = (S.st.tail === 'ttail') ? S.boomZ1 : S.hz;
+      var vs = [Q(S.L - 5 - S.vRootC, hzBase), Q(S.L - 5, hzBase), Q(S.L - 5, hzBase + S.vH), Q(S.L - 5 - S.vTipC, hzBase + S.vH)];
       d.poly(vs, { fill: '#dcfce7', stroke: '#15803d', w: 0.5 });
     }
 
