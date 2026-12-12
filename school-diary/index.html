@@ -417,7 +417,7 @@
       <button type="button" class="ctoggle" id="colorToggle" aria-pressed="false">
         <span class="knob" aria-hidden="true"></span><span>🎨 컬러</span>
       </button>
-      <span class="colorhint" id="colorHint">켜면 이름을 눌러 상태 색을 칠합니다</span>
+      <span class="colorhint" id="colorHint">켜면 1번 색칠 · 같은 사람 다시 누르면 순환</span>
       <button type="button" class="minireset" id="colorReset">컬러 초기화</button>
     </div>
     <div class="brushes" id="brushes" hidden role="group" aria-label="색 붓 선택">
@@ -661,6 +661,8 @@
 
   var staff = [];
   var meta = { school:'○○초등학교', colorMode:false, brush:'cycle', selectedId:null, tab:'grid' };
+  var HINT_OFF = '켜면 1번 색칠 · 같은 사람 다시 누르면 순환';
+  var HINT_ON = '이름을 누르면 선택한 색이 칠해집니다';
   var view = { filter:'all', query:'' };
   var edit = { index:-1, photo:null, photoChanged:false, color:0 };
   var bulkMode = 'append';
@@ -1009,12 +1011,13 @@
     renderSelCard(); renderGrid(); renderTable();
     if (!opts || opts.memo !== false) renderMemo();
   }
-  function applyColor(s){
+  function applyColor(s, brushOverride){
     if (!s) return;
-    if (meta.brush === 'cycle'){
+    var brush = (brushOverride === undefined) ? meta.brush : brushOverride;
+    if (brush === 'cycle'){
       s.color = ((Number(s.color)||0) + 1) % 5;
     } else {
-      s.color = Math.max(0, Math.min(4, Number(meta.brush)||0));
+      s.color = Math.max(0, Math.min(4, Number(brush)||0));
     }
     saveStaff(); renderGrid(); renderLegend(); renderSelCard();
     var c = COLORS[s.color] || COLORS[0];
@@ -1238,9 +1241,7 @@
       this.classList.toggle('on', meta.colorMode);
       this.setAttribute('aria-pressed', meta.colorMode ? 'true' : 'false');
       $('#brushes').hidden = !meta.colorMode;
-      $('#colorHint').textContent = meta.colorMode
-        ? '이름을 누르면 선택한 색이 칠해집니다'
-        : '켜면 이름을 눌러 상태 색을 칠합니다';
+      $('#colorHint').textContent = meta.colorMode ? HINT_ON : HINT_OFF;
       if (meta.colorMode) toast('컬러 모드 · 이름을 눌러 색을 칠하세요');
     });
     $$('#brushes .brush').forEach(function(b){
@@ -1263,8 +1264,9 @@
       if (!t) return;
       var s = findById(t.dataset.id);
       if (!s) return;
-      if (meta.colorMode && !meta.brush){ /* noop */ }
+      /* 컬러 OFF : 처음 누르면 선택만, 이미 선택된 사람을 다시 누르면 색 순환 */
       if (meta.colorMode){ select(s.id); applyColor(s); }
+      else if (s.id === meta.selectedId){ select(s.id); applyColor(s, 'cycle'); }
       else { select(s.id); }
     });
 
@@ -1415,7 +1417,7 @@
     $('#colorToggle').setAttribute('aria-pressed', meta.colorMode ? 'true' : 'false');
     $('#brushes').hidden = !meta.colorMode;
     $$('#brushes .brush').forEach(function(b){ b.classList.toggle('active', String(b.dataset.brush) === String(meta.brush)); });
-    if (meta.colorMode) $('#colorHint').textContent = '이름을 누르면 선택한 색이 칠해집니다';
+    $('#colorHint').textContent = meta.colorMode ? HINT_ON : HINT_OFF;
     renderSelCard(); renderLegend(); renderGrid(); renderTable(); renderMemo();
     wire();
     if (meta.tab && meta.tab !== 'grid'){ switchTab(meta.tab, true); }
