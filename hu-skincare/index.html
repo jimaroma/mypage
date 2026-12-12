@@ -209,11 +209,18 @@
 
   /* admin */
   .stat-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
-  .stat{background:#FFFDFB;border:1px solid #EEE1D0;border-radius:15px;padding:11px 10px;text-align:center}
-  .stat .n{font-family:"Noto Serif KR",serif;font-size:21px;font-weight:700;color:#3B2A20;line-height:1.1}
-  .stat .l{font-size:10.5px;color:#9A8878;font-weight:700;margin-top:3px}
+  .stat{position:relative;display:block;width:100%;background:#FFFDFB;border:1px solid #EEE1D0;border-radius:15px;padding:11px 10px 10px;text-align:center;
+    box-shadow:0 2px 8px rgba(120,86,44,.05);cursor:pointer;transition:transform .09s ease,box-shadow .16s ease,border-color .16s ease}
+  .stat .n{display:block;font-family:"Noto Serif KR",serif;font-size:21px;font-weight:700;color:#3B2A20;line-height:1.1}
+  .stat .l{display:block;font-size:10.5px;color:#9A8878;font-weight:700;margin-top:3px}
+  .stat .arw{position:absolute;top:6px;right:8px;font-size:12px;font-weight:800;line-height:1;color:#C6A15B;opacity:.9}
   .stat.warn .n{color:#B4772A}
   .stat.rose .n{color:#A5442F}
+  .stat:active{transform:scale(.965);border-color:#DCC49A;box-shadow:0 1px 4px rgba(120,86,44,.1)}
+  .stat:focus-visible{outline:none;border-color:#C6A15B;box-shadow:0 0 0 3px rgba(198,161,91,.22)}
+  @media (hover:hover){ .stat:hover{border-color:#DCC49A;box-shadow:0 5px 14px rgba(120,86,44,.1)} }
+  @keyframes ringpulse{0%{box-shadow:0 0 0 3px rgba(198,161,91,.55)}100%{box-shadow:0 0 0 3px rgba(198,161,91,0)}}
+  .bk.jump-flash{animation:ringpulse 1.6s ease}
   .notice-card{display:flex;gap:11px;align-items:center;margin-top:12px;background:linear-gradient(135deg,#FFF7E6,#FBEFD6);
     border:1px solid #EFDDB4;border-radius:16px;padding:13px 14px}
   .notice-card .bell{font-size:21px}
@@ -1348,9 +1355,12 @@ function adminQueue() {
   var un = unreadCount();
 
   var html = '<div class="stat-row">' +
-    '<div class="stat warn"><div class="n">' + pending.length + '</div><div class="l">승인 대기</div></div>' +
-    '<div class="stat rose"><div class="n">' + cancelReq.length + '</div><div class="l">취소 요청</div></div>' +
-    '<div class="stat"><div class="n">' + confirmedUp.length + '</div><div class="l">확정 예약</div></div>' +
+    '<button type="button" class="stat warn" data-act="stat-card" data-target="pending" aria-label="승인 대기 ' + pending.length + '건 목록 보기">' +
+      '<span class="n">' + pending.length + '</span><span class="l">승인 대기</span><span class="arw" aria-hidden="true">›</span></button>' +
+    '<button type="button" class="stat rose" data-act="stat-card" data-target="cancel" aria-label="취소 요청 ' + cancelReq.length + '건 목록 보기">' +
+      '<span class="n">' + cancelReq.length + '</span><span class="l">취소 요청</span><span class="arw" aria-hidden="true">›</span></button>' +
+    '<button type="button" class="stat" data-act="stat-card" data-target="confirmed" aria-label="확정 예약 ' + confirmedUp.length + '건 목록 보기">' +
+      '<span class="n">' + confirmedUp.length + '</span><span class="l">확정 예약</span><span class="arw" aria-hidden="true">›</span></button>' +
     '</div>';
 
   html += '<div class="notice-card">' +
@@ -1359,11 +1369,11 @@ function adminQueue() {
     '<div class="s">' + (un ? '은희 님 피클(' + SHOP.pickle + ')에게 전달할 알림이 있어요.' : '새 예약·취소 요청이 들어오면 여기에 쌓입니다.') + '</div></div>' +
     '<button class="go" data-act="admin-tab" data-tab="sync">내역 보기</button></div>';
 
-  html += '<div class="sec-title">승인 대기 예약</div>';
+  html += '<div class="sec-title" id="pendingSection">승인 대기 예약</div>';
   html += pending.length ? pending.map(function (b) { return adminBookingCard(b, 'pending'); }).join('')
     : '<div class="card"><div class="empty"><span class="e">🌿</span>대기 중인 예약이 없어요</div></div>';
 
-  html += '<div class="sec-title">취소 요청</div>';
+  html += '<div class="sec-title" id="cancelReqSection">취소 요청</div>';
   html += cancelReq.length ? cancelReq.map(function (b) { return adminBookingCard(b, 'cancel'); }).join('')
     : '<div class="card"><div class="empty"><span class="e">🍃</span>취소 요청이 없어요</div></div>';
   return html;
@@ -1550,6 +1560,27 @@ function adminSync() {
    동작
    ========================================================= */
 function go(view) { ui.view = view; render(); window.scrollTo(0, 0); }
+/* 요약 숫자 버튼 — 해당 목록으로 바로 이동 */
+function jumpToStat(target) {
+  if (target === 'confirmed') {
+    ui.adminTab = 'schedule';
+    ui.schedFilter = 'confirmed';
+    render();
+    window.scrollTo(0, 0);
+    return;
+  }
+  ui.adminTab = 'queue';
+  render();
+  var sec = document.getElementById(target === 'cancel' ? 'cancelReqSection' : 'pendingSection');
+  if (!sec) return;
+  var y = sec.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 62;
+  window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  var first = sec.nextElementSibling;
+  if (first && first.classList && first.classList.contains('bk')) {
+    first.classList.add('jump-flash');
+    setTimeout(function () { first.classList.remove('jump-flash'); }, 1700);
+  }
+}
 
 function doMemberLogin(name, last) {
   var nm = String(name || '').trim().replace(/\s+/g, '');
@@ -1810,6 +1841,7 @@ document.addEventListener('click', function (e) {
   if (act === 'tab') { ui.tab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
   if (act === 'admin-tab') { ui.adminTab = el.dataset.tab; render(); window.scrollTo(0, 0); return; }
   if (act === 'sched-filter') { ui.schedFilter = el.dataset.f; render(); return; }
+  if (act === 'stat-card') { jumpToStat(el.dataset.target); return; }
 
   if (act === 'pick-care') { ui.selCare = el.dataset.id; render(); return; }
   if (act === 'cal-prev' || act === 'cal-next') {
