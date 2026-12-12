@@ -927,6 +927,14 @@ function publicState() {
   };
 }
 function cloudUrl() { return String(state.settings.cloudUrl || '').trim(); }
+function stateSig() {
+  return JSON.stringify({
+    m: state.members.map(function (x) { return x.id + x.name + x.phone + x.note; }),
+    b: state.bookings.map(function (x) { return x.id + x.status + x.date + x.time + x.updatedAt; }),
+    n: state.notifications.map(function (x) { return x.id + (x.read ? 1 : 0); }),
+    s: state.settings.updatedAt || ''
+  });
+}
 function updateCloudBadge() {
   var el = document.getElementById('cloudBadge');
   if (!el) return;
@@ -1000,6 +1008,7 @@ function cloudPull(silent) {
   if (cloudStatus.state !== 'connected') cloudStatus.state = 'connecting';
   updateCloudBadge();
   var revAtStart = localRev;
+  var sigBefore = stateSig();
   return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=load&t=' + Date.now(), {
     method: 'GET', redirect: 'follow', cache: 'no-store'
   }).then(function (res) { return res.text(); }).then(function (txt) {
@@ -1011,25 +1020,29 @@ function cloudPull(silent) {
       cloudStatus.state = 'connected';
       cloudStatus.last = new Date().toTimeString().slice(0, 5);
       updateCloudBadge();
-      return true;
+      return false;
     }
     var localUrl = state.settings.cloudUrl;
     var adopt = adoptLocalOnce(data.state);
+    var changed = false;
     if (adopt) {
       state = normalize({ members: adopt.members, bookings: adopt.bookings, notifications: adopt.notifications, settings: data.state.settings || {} });
       state.settings.cloudUrl = localUrl;
       writeLocal();
       cloudPush(true);
+      changed = true;
     } else {
       state = normalize(data.state);
       state.settings.cloudUrl = localUrl;
       writeLocal();
+      changed = stateSig() !== sigBefore;
     }
     cloudStatus.state = 'connected';
     cloudStatus.last = new Date().toTimeString().slice(0, 5);
     updateCloudBadge();
-    if (!silent) { render(); toast('☁️ 구글 시트에서 최신 예약을 불러왔어요'); }
-    return true;
+    /* 바뀐 내용이 있을 때만 다시 그립니다 — 45초마다 화면이 새로 그려져 입력이 끊기지 않게 */
+    if (!silent && changed) { render(); toast('☁️ 구글 시트에서 최신 예약을 불러왔어요'); }
+    return changed;
   }).catch(function (err) {
     console.warn('cloud load failed', err);
     cloudStatus.state = 'error';
