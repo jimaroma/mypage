@@ -678,7 +678,7 @@
 
   function viewFrames(sp) {
     var d = new DW(), S = sp;
-    var W = S.Wf, H = S.Hf;
+    var W = S.Wf, H = S.Hf, gap = 30;
 
     /* ---- 1. 기수 격벽 ---- */
     var bx = 0, by = 0;
@@ -686,65 +686,66 @@
     var ix = W * 0.13, iy = H * 0.16;
     d.poly([[bx + ix, by + iy], [bx + W - ix, by + iy], [bx + W - ix, by + H - iy], [bx + ix, by + H - iy]], { fill: '#fff', stroke: '#94a3b8', w: 0.4, dash: [3, 2] });
     d.text(bx + W / 2, by + H / 2 + 2, '경량 홀', ST.txtS, { anc: 'middle' });
-    d.dimH(bx, bx + W, by - 12, W + 'mm');
-    d.dimV(bx - 12, by, by + H, H + 'mm');
-    d.text(bx, by + H + 12, '① 기수 격벽 ×1 · 4mm', ST.txtB);
-    d.text(bx, by + H + 19, '배터리 트레이 앞판 · 벨크로 슬릿 2개', ST.txtS);
+    d.dimH(bx, bx + W, by - 10, W + 'mm');
+    d.dimV(bx - 10, by, by + H, H + '');
+    d.text(bx, by + H + 11, '① 기수 격벽 ×1 · 4mm', ST.txt);
+    d.text(bx, by + H + 17, '배터리 트레이 앞판', ST.txtS);
 
     /* ---- 2. 날개 안장 프레임 ---- */
-    var sx = W + 80;
+    var sx = W + gap;
     d.poly([[sx, by], [sx + W, by], [sx + W, by + H], [sx, by + H]], { fill: '#f8fafc', stroke: '#334155', w: 0.65 });
     var slotA = H - (S.wingZ + S.thick + 0.4), slotB = H - S.wingZ;
     d.poly([[sx, by + slotA], [sx + W, by + slotA], [sx + W, by + slotB], [sx, by + slotB]], { fill: '#dbeafe', stroke: '#1d4ed8', w: 0.5 });
-    d.text(sx + W / 2, by + (slotA + slotB) / 2 + 2, '날개 슬롯 ' + S.thick + '.4mm', { fill: '#1d4ed8', fs: 5.4, fw: 700 }, { anc: 'middle' });
-    d.dimV(sx + W + 14, by + slotA, by + slotB, (S.thick + 0.4).toFixed(1));
-    d.dimH(sx, sx + W, by - 12, W + 'mm');
-    d.text(sx, by + H + 12, '② 날개 안장 프레임 ×2 · 4mm', ST.txtB);
-    d.text(sx, by + H + 19, '간격 ' + R5(S.cr * 0.45) + 'mm · ' + LABEL.pos[S.st.pos] + ' 높이 ' + S.wingZ + 'mm', ST.txtS);
+    d.text(sx + W / 2, by + (slotA + slotB) / 2 + 2, 'WING SLOT', { fill: '#1d4ed8', fs: 4.6, fw: 700 }, { anc: 'middle' });
+    d.dimH(sx, sx + W, by - 10, W + '');
+    d.text(sx, by + H + 11, '② 날개 안장 ×2 · 4mm', ST.txt);
+    d.text(sx, by + H + 17, LABEL.pos[S.st.pos] + ' 높이 ' + S.wingZ, ST.txtS);
 
     /* ---- 3. 모터 마운트 ---- */
-    var mx = 2 * W + 160, mw = 46;
+    var mx = 2 * W + 2 * gap, mw = 46;
     d.poly([[mx, by], [mx + mw, by], [mx + mw, by + mw], [mx, by + mw]], { fill: '#f8fafc', stroke: '#334155', w: 0.65 });
     d.circle(mx + mw / 2, by + mw / 2, 3.2, { fill: '#fff', stroke: '#334155', w: 0.4 });
     d.circle(mx + mw / 2, by + mw / 2, 11, { stroke: '#94a3b8', w: 0.35, dash: [2, 2] });
     [[8, 9.5], [-8, 9.5], [8, -9.5], [-8, -9.5]].forEach(function (p) {
       d.circle(mx + mw / 2 + p[0], by + mw / 2 + p[1], 1.6, { fill: '#fff', stroke: '#334155', w: 0.4 });
     });
-    d.dimH(mx, mx + mw, by - 12, '46');
-    d.text(mx, by + mw + 12, '③ 모터 마운트 ×1', ST.txtB);
-    d.text(mx, by + mw + 19, 'M3 16×19 패턴 · Ø' + S.propD + ' 프롭', ST.txtS);
+    d.text(mx, by + mw + 11, '③ 모터 마운트 ×1', ST.txt);
+    d.text(mx, by + mw + 17, 'M3 16×19 · 4mm', ST.txtS);
 
     /* ---- 4. 테일 붐 커넥터 ---- */
-    var cx0 = mx, cy0 = by + mw + 60;
-    var ow = S.boomW + 6;
+    var cx0 = mx + mw + gap, cy0 = by + 8, ow = S.boomW + 6;
     d.poly([[cx0, cy0], [cx0 + ow, cy0], [cx0 + ow, cy0 + ow], [cx0, cy0 + ow]], { fill: '#e2e8f0', stroke: '#334155', w: 0.6 });
     d.poly([[cx0 + 3, cy0 + 3], [cx0 + ow - 3, cy0 + 3], [cx0 + ow - 3, cy0 + ow - 3], [cx0 + 3, cy0 + ow - 3]], { fill: '#fff', stroke: '#334155', w: 0.45 });
-    d.text(cx0 + ow / 2, cy0 + ow / 2 + 2, 'Ø' + S.boomW, ST.txtS, { anc: 'middle' });
-    d.dimV(cx0 + ow + 14, cy0, cy0 + ow, ow + '');
-    d.text(cx0, cy0 + ow + 60, '④ 붐 커넥터 ×1 · 길이 55', ST.txtB);
+    d.text(cx0 + ow / 2, cy0 + ow / 2 + 1.8, 'Ø' + S.boomW, { fill: '#334155', fs: 4.6, fw: 700 }, { anc: 'middle' });
+    d.text(cx0 - 2, by + H + 11, '④ 붐 커넥터 ×1', ST.txt);
+    d.text(cx0 - 2, by + H + 17, '길이 55mm', ST.txtS);
 
     /* ---- 5. 주익 리브 ---- */
-    var rx = 0, ry = H + 120;
+    var ry = H + 76;
     var rr = ribPath(S.cr, 0.11, 0.03);
-    d.poly(rr.map(function (p) { return [rx + p[0], ry + p[1]]; }), { fill: '#e0f2fe', stroke: '#0369a1', w: 0.6 });
-    d.circle(rx + S.cr * 0.30, ry - foilY(0.30, S.cr, 0.11, 0.03) / 2, (S.sparD + 0.4) / 2, { fill: '#fff', stroke: '#b91c1c', w: 0.45 });
-    d.circle(rx + S.cr * 0.58, ry - foilY(0.58, S.cr, 0.11, 0.03) / 2, Math.min(S.cr * 0.075, 9), { fill: '#fff', stroke: '#94a3b8', w: 0.4 });
-    d.dimH(rx, rx + S.cr, ry + 18, '익현 ' + S.cr);
-    d.text(rx, ry + 32, '⑤ 주익 리브(루트) ×' + Math.max(2, Math.round(S.span / 300)), ST.txtB);
-    d.text(rx, ry + 39, '스파 홀 Ø' + (S.sparD + 0.4) + ' · 3mm · 팁 리브는 익현 ' + S.ct, ST.txtS);
+    d.poly(rr.map(function (p) { return [p[0], ry + p[1]]; }), { fill: '#e0f2fe', stroke: '#0369a1', w: 0.6 });
+    d.circle(S.cr * 0.30, ry - foilY(0.30, S.cr, 0.11, 0.03) / 2, (S.sparD + 0.4) / 2, { fill: '#fff', stroke: '#b91c1c', w: 0.45 });
+    d.circle(S.cr * 0.58, ry - foilY(0.58, S.cr, 0.11, 0.03) / 2, Math.min(S.cr * 0.075, 9), { fill: '#fff', stroke: '#94a3b8', w: 0.4 });
+    d.dimH(0, S.cr, ry + 14, '루트 ' + S.cr);
+    d.text(0, ry + 27, '⑤ 주익 리브(루트) ×' + Math.max(2, Math.round(S.span / 300)), ST.txt);
+    d.text(0, ry + 33, '스파 홀 Ø' + (S.sparD + 0.4) + ' · 3mm', ST.txtS);
 
-    /* ---- 6. 카본 시트 재단 ---- */
-    var kx = 0, ky = ry + 90;
-    var half = S.span / 2;
-    var skin = [[kx, ky], [kx + half, ky], [kx + half, ky + S.ct * 1.04], [kx, ky + S.cr * 1.04]];
-    d.poly(skin, { fill: '#f1f5f9', stroke: '#0f172a', w: 0.7, dash: [7, 3] });
-    d.dimH(kx, kx + half, ky - 12, '스킨 반폭 ' + R1(half) + ' (+겹침 10)');
-    d.dimV(kx - 12, ky, ky + S.cr * 1.04, R1(S.cr * 1.04) + '');
-    d.text(kx, ky + S.cr * 1.04 + 18, '⑥ 카본 스킨 재단(주익 상·하 ×좌우 4장) · 두께 ' + S.st.carbon + 'mm', ST.txtB);
-    d.text(kx, ky + S.cr * 1.04 + 25, '겹침 10mm · 사포 400 후 에폭시', ST.txtS);
-    var fx = kx + half + 70;
-    d.poly([[fx, ky], [fx + S.Lbody * 0.9, ky], [fx + S.Lbody * 0.9, ky + S.Hf * 1.1], [fx, ky + S.Hf * 1.1]], { fill: '#f1f5f9', stroke: '#0f172a', w: 0.6, dash: [7, 3] });
-    d.text(fx, ky + S.Hf * 1.1 + 10, '동체 옆판 2장', ST.txtS);
+    var tx = S.cr + gap, tr = ribPath(S.ct, 0.11, 0.03);
+    d.poly(tr.map(function (p) { return [tx + p[0], ry + p[1]]; }), { fill: '#e0f2fe', stroke: '#0369a1', w: 0.6 });
+    d.circle(tx + S.ct * 0.30, ry - foilY(0.30, S.ct, 0.11, 0.03) / 2, (S.sparD + 0.4) / 2, { fill: '#fff', stroke: '#b91c1c', w: 0.45 });
+    d.dimH(tx, tx + S.ct, ry + 14, '팁 ' + S.ct);
+    d.text(tx, ry + 27, '⑥ 주익 리브(팁) ×2', ST.txt);
+    d.text(tx, ry + 33, '중간 리브는 루트·팁 사이', ST.txtS);
+
+    /* ---- 6. 카본 시트 재단 (1:3 축소 도해) ---- */
+    var k = 0.34, ky = ry + 58;
+    var half = S.span / 2 * k;
+    var skin = [[0, ky], [half, ky], [half, ky + S.ct * 1.04 * k], [0, ky + S.cr * 1.04 * k]];
+    d.poly(skin, { fill: '#f1f5f9', stroke: '#0f172a', w: 0.7, dash: [6, 3] });
+    d.dimH(0, half, ky - 8, '반폭 ' + R1(S.span / 2 + 10) + 'mm');
+    d.dimV(-8, ky, ky + S.cr * 1.04 * k, R1(S.cr * 1.04) + '');
+    d.text(0, ky + S.cr * 1.04 * k + 10, '⑦ 카본 스킨 재단 (1:3 도해) · 상·하 ×좌우 4장', ST.txt);
+    d.text(0, ky + S.cr * 1.04 * k + 16, '두께 ' + S.st.carbon + 'mm · 겹침 10mm · 사포 400 후 에폭시', ST.txtS);
 
     return { ops: d.ops, title: '3D 프린트 프레임 · 카본 재단', sub: '프레임 7종 · 리브 ' + Math.max(2, Math.round(S.span / 300)) + '개 · 카본 ' + S.st.carbon + 'mm' };
   }
