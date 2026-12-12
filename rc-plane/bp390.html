@@ -9,25 +9,23 @@ f.src='bpcheck.html?x='+Date.now();
 var n=0;
 var timer=setInterval(function(){
   n++;
-  var d=null,w=null;
+  var d,w;
   try{ d=f.contentDocument; w=f.contentWindow; }catch(e){ return; }
-  if(!d || !d.getElementById('btn-start-workshop')){ if(n>60) clearInterval(timer); return; }
+  if(!d || !d.getElementById('btn-start-workshop') || typeof w.enterWorkshop!=='function'){ if(n>80) clearInterval(timer); return; }
   clearInterval(timer);
   try{
     if(q.get('auto')){
-      var s=d.getElementById('btn-start-workshop'); if(s) s.click();
+      w.enterWorkshop('blueprint');
       setTimeout(function(){
-        var b=Array.prototype.find.call(d.querySelectorAll('.tab-btn'),function(x){return x.dataset.tab==='blueprint';});
-        if(b) b.click();
+        d=f.contentDocument; w=f.contentWindow;
+        if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
+        if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
         setTimeout(function(){
-          if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
-          if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
-          setTimeout(function(){
-            if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'start'});}
-            document.title='ready '+n;
-          },250);
-        },250);
-      },150);
+          if(q.get('zoom')){var zb=d.getElementById('bp-zoom'); if(zb) zb.click();}
+          if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'start'});}
+          document.title='ready '+n;
+        },300);
+      },250);
     } else { document.title='ready '+n; }
   }catch(err){ document.title='ERR '+err.message; }
 },200);
