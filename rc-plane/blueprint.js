@@ -1077,7 +1077,7 @@
   }
 
   function svgDoc(ops, x0, y0, w, h, mm) {
-    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (mm ? w + 'mm' : f1(w)) + '" height="' + (mm ? h + 'mm' : f1(h)) +
+    var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (mm ? f1(w) + 'mm' : f1(w)) + '" height="' + (mm ? f1(h) + 'mm' : f1(h)) +
       '" viewBox="' + f1(x0) + ' ' + f1(y0) + ' ' + f1(w) + ' ' + f1(h) + '" shape-rendering="geometricPrecision">';
     s += '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(w) + '" height="' + f1(h) + '" fill="#ffffff"/>';
     s += svgBody(ops);
