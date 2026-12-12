@@ -107,6 +107,7 @@ function applyMode(m){
     b.classList.toggle('on', b.dataset.mode===m);
   });
   var cfg = MODES[m];
+  routine = null;
   document.getElementById('radar-chip').textContent = cfg.chip;
   document.getElementById('hero-title').textContent = cfg.heroTitle;
   document.getElementById('hero-desc').textContent = cfg.heroDesc;
@@ -149,6 +150,8 @@ function hexA(hex, a){
 var activeId = 'home';
 function go(id){
   if(activeId !== id && activeId !== 'home' && window.BT && window.BT.stop) window.BT.stop(+activeId);
+  // 다른 화면으로 떠날 때는 결과 창을 닫는다(돌아왔을 때 옛 결과가 덮지 않도록)
+  document.querySelectorAll('.ov.on').forEach(function(o){ o.classList.remove('on'); });
   activeId = id;
   document.querySelectorAll('.screen').forEach(function(s){
     s.classList.toggle('on', s.id === 'screen-'+id);
@@ -232,10 +235,10 @@ function drawRadar(){
     ctx.textBaseline = vbase;
     ctx.font = '900 11px "Noto Sans KR", sans-serif';
     ctx.fillStyle = AXES[i4].color;
-    ctx.fillText(AXES[i4].name, cx+dx4*(R+20), cy+dy4*(R+20));
+    ctx.fillText(AXES[i4].name, cx+dx4*(R+34), cy+dy4*(R+34));
     ctx.font = '800 10px "Noto Sans KR", sans-serif';
     ctx.fillStyle = '#8fa9c7';
-    ctx.fillText((state.axes[AXES[i4].k]||0)+'점', cx+dx4*(R+34), cy+dy4*(R+34));
+    ctx.fillText((state.axes[AXES[i4].k]||0)+'점', cx+dx4*(R+20), cy+dy4*(R+20));
   }
 }
 
