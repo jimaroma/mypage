@@ -260,6 +260,7 @@
     text([half * 0.58, leAt(half * 0.58) + cAt(half * 0.58) * 0.45, zAt(half * 0.58) + wt],
       '주익 ' + S.span, '#1d4ed8', 6, -13);
     text([S.Wf / 2, LB * 0.46, H * 0.45], '동체 ' + S.L, '#1e293b', 8, 2);
+    TX[TX.length - 1].minW = 430;   /* 좁은 화면(휴대폰)에서는 라벨이 겹치므로 생략 */
 
     /* ---- 경계상자 (실제 형상만 — 주석선은 제외) ---- */
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -531,6 +532,7 @@
     ctx.textBaseline = 'middle';
     for (i = 0; i < model.T.length; i++) {
       var t = model.T[i];
+      if (t.minW && W < t.minW) continue;
       var pt = P(t.p);
       if (pt[2] <= 1) continue;
       var fs = Math.max(9.5, Math.min(13, W / 26));

@@ -23,6 +23,7 @@
   <button data-a="lowv">저익+V테일</button>
   <button data-a="zoom">확대</button>
   <button data-a="reset">입체로</button>
+  <button data-a="drag">드래그(360 회전)</button>
   <button data-a="err">오류/상태</button>
 </div>
 <div id="log"></div>
@@ -49,6 +50,22 @@
       }
       if (a === 'zoom') d.getElementById('bp-zoom').click();
       if (a === 'reset') w.RCBlueprint3D.setView('iso');
+      if (a === 'drag') {
+        var cv = d.getElementById('bp-canvas'), r = cv.getBoundingClientRect();
+        var before = JSON.parse(JSON.stringify(w.RCBlueprint3D.state()));
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        function pe(type, x, y) {
+          cv.dispatchEvent(new PointerEvent(type, { pointerId: 11, pointerType: 'touch',
+            isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+        }
+        pe('pointerdown', cx, cy);
+        for (var i = 1; i <= 6; i++) pe('pointermove', cx + i * 22, cy + i * 5);
+        pe('pointerup', cx + 132, cy + 30);
+        var after = w.RCBlueprint3D.state();
+        L.textContent = 'drag yaw ' + before.yaw.toFixed(1) + '→' + after.yaw.toFixed(1) +
+          ' / pitch ' + before.pitch.toFixed(1) + '→' + after.pitch.toFixed(1) +
+          ' / preset ' + after.preset;
+      }
       if (a === 'err') {
         var st = w.RCBlueprint3D ? w.RCBlueprint3D.state() : null;
         L.textContent = 'errors(' + (w.__errs || []).length + '): ' + (w.__errs || []).join(' | ') +
