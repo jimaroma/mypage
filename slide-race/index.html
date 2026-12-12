@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#bfe9ff" />
+<title>🛝 미끄럼틀 경주 물리 실험실 | JIMAROMA</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="../jr-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/slide-race/">
+<meta name="description" content="1~4번 미끄럼틀을 골라 출발시키고 도착 시간을 0.01초까지 재어 보는 초등 과학 물리 시뮬레이션. 직선·물결·S자·나선의 경로 길이, 경사각, 마찰력, 원심력을 실제로 계산해 순위를 매기고, 사이클로이드·루프·나선 같은 창발 실험으로 탑승 수단과 마찰을 바꿔 가며 비교합니다.">
+<meta property="og:title" content="🛝 미끄럼틀 경주 물리 실험실">
+<meta property="og:description" content="직선·물결·S자·나선 미끄럼틀 4종을 동시에 출발시켜 도착 시간과 순위를 재는 물리 시뮬레이션. 창발 실험으로 사이클로이드와 루프까지!">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/slide-race/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/jr-logo-circle.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"🛝 미끄럼틀 경주 물리 실험실","description":"미끄럼틀 4종(직선·바퀴 수레, 물결·맨몸, S자·플라스틱 통, 나선·할머니)을 골라 출발시키고 도착 시간을 재는 초등 과학 물리 시뮬레이션입니다. 경로 길이와 경사각, 마찰 계수, 원심력을 시간 단계마다 적분해 실제 도착 시간과 순위를 보여 줍니다. 창발 실험 모드에서는 사이클로이드(최단강하곡선)·급강하+평탄·스피드 웨이브·루프·나선을 같은 조건의 직선과 겨루고, 탑승 수단(바퀴 수레·맨몸·썰매)을 바꾸어 마찰의 영향을 비교할 수 있습니다.","applicationCategory":"EducationalApplication","operatingSystem":"All","inLanguage":"ko","author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/slide-race/","educationalLevel":"초등 3~6학년 과학 · 힘과 운동","learningResourceType":"시뮬레이션"}</script>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: light only;
+    --sky:#0284c7; --sky-d:#075985; --ink:#0f172a; --line:#dbeafe;
+    --sand:#f7e3a1; --card:#ffffff; --muted:#64748b;
+    --c1:#ef4444; --c2:#f59e0b; --c3:#10b981; --c4:#8b5cf6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Noto Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;
+    color:var(--ink);
+    background:#e8f6ff;
+    background-image:radial-gradient(#bae6fd 1px,transparent 1px);
+    background-size:18px 18px;
+    -webkit-text-size-adjust:100%;
+    user-select:none;
+    padding-bottom:14px;
+  }
+  .wrap{max-width:430px;margin:0 auto;padding:0 8px}
+  header.top{
+    display:flex;align-items:center;gap:9px;
+    padding:8px 2px 8px;
+  }
+  header.top img.logo{width:42px;height:42px;border-radius:50%;box-shadow:0 1px 4px rgba(2,132,199,.25);flex:0 0 auto}
+  .brand{min-width:0;flex:1}
+  .brand h1{font-family:'Jua',sans-serif;font-size:18px;line-height:1.15;margin:0;letter-spacing:-.3px;color:#0c4a6e}
+  .brand p{margin:2px 0 0;font-size:11px;color:#47738f;font-weight:500;line-height:1.25}
+  .tag{flex:0 0 auto;font-size:9.5px;font-weight:800;color:#0369a1;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:999px;padding:3px 7px;line-height:1.2;text-align:center}
+
+  /* 탭 */
+  .tabs{display:flex;gap:6px;background:#dbeafe;border-radius:14px;padding:4px;margin:2px 0 8px}
+  .tab{flex:1;border:0;background:transparent;font-family:'Jua',sans-serif;font-size:13px;color:#3b6b8a;padding:8px 4px;border-radius:11px;cursor:pointer;transition:.15s}
+  .tab.active{background:#fff;color:#0c4a6e;box-shadow:0 1px 4px rgba(2,132,199,.22)}
+
+  .card{background:var(--card);border:2px solid #bae6fd;border-radius:18px;box-shadow:0 2px 10px rgba(2,132,199,.10);overflow:hidden}
+  .stagewrap{position:relative;background:#bfe9ff}
+  canvas#stage{display:block;width:100%;touch-action:manipulation}
+
+  /* 조작 */
+  .pad{padding:8px 8px 4px}
+  .row{display:flex;gap:6px;margin-bottom:6px}
+  .row:last-child{margin-bottom:0}
+  .btn{
+    border:0;border-radius:12px;font-family:'Jua',sans-serif;cursor:pointer;
+    padding:9px 6px;font-size:13px;line-height:1.15;color:#fff;
+    box-shadow:0 2px 0 rgba(0,0,0,.16);transition:transform .07s,filter .15s;
+    display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;
+  }
+  .btn:active{transform:translateY(2px);box-shadow:none}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.sel{outline:3px solid #fde047;outline-offset:-3px}
+  .b1{background:#ef4444}.b2{background:#f59e0b}.b3{background:#10b981}.b4{background:#8b5cf6}
+  .bgo{background:linear-gradient(180deg,#0ea5e9,#0284c7);flex:1.35}
+  .brs{background:linear-gradient(180deg,#94a3b8,#64748b);flex:.95}
+  .bsmall{font-size:11.5px;padding:7px 5px}
+  .slidebtn{flex:1;font-size:12px;flex-direction:column;gap:1px;padding:7px 3px}
+  .slidebtn small{font-size:9px;font-weight:700;opacity:.92;font-family:'Noto Sans KR',sans-serif;letter-spacing:-.4px}
+
+  /* 표 */
+  .secttl{display:flex;align-items:center;gap:6px;font-family:'Jua',sans-serif;font-size:13px;color:#0c4a6e;margin:10px 2px 5px}
+  .secttl span.dot{width:7px;height:7px;border-radius:50%;background:#0ea5e9}
+  table.rec{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;background:#fff;border:2px solid #bae6fd;border-radius:14px;overflow:hidden}
+  table.rec th{background:#eff8ff;color:#0369a1;font-size:10.5px;font-weight:800;padding:5px 6px;text-align:left;border-bottom:1px solid #dbeafe}
+  table.rec th:nth-child(1){width:44px;text-align:center}
+  table.rec th:nth-child(3){width:88px;text-align:right}
+  table.rec td{padding:6px;border-bottom:1px solid #eef6ff;vertical-align:middle}
+  table.rec tr:last-child td{border-bottom:0}
+  table.rec td.rk{text-align:center;font-family:'Jua',sans-serif;font-size:13px;color:#94a3b8}
+  table.rec td.tm{text-align:right;font-variant-numeric:tabular-nums;font-weight:800;color:#94a3b8;font-size:12.5px}
+  table.rec tr.done td.tm{color:#0f172a}
+  table.rec tr.win td{background:#fefce8}
+  table.rec tr.win td.tm{color:#b45309}
+  .nm{display:flex;align-items:center;gap:5px;min-width:0}
+  .chipno{width:17px;height:17px;border-radius:50%;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-family:'Jua',sans-serif}
+  .nm span.txt{font-weight:700;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
+  .nm span.ln{font-size:10px;color:#94a3b8;font-weight:700;font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+  /* 과학 포인트 */
+  .why{margin-top:8px;background:#f0f9ff;border:2px solid #bae6fd;border-radius:14px;padding:9px 10px}
+  .why h3{margin:0 0 3px;font-family:'Jua',sans-serif;font-size:12.5px;color:#0369a1;display:flex;align-items:center;gap:4px}
+  .why p{margin:0;font-size:11.5px;line-height:1.5;color:#334155;word-break:keep-all}
+  .why .facts{margin-top:5px;display:flex;flex-wrap:wrap;gap:4px}
+  .why .facts i{font-style:normal;font-size:10px;font-weight:800;color:#075985;background:#e0f2fe;border:1px solid #bae6fd;border-radius:999px;padding:2px 7px;font-variant-numeric:tabular-nums}
+  .note{font-size:10px;color:#64748b;line-height:1.45;margin:6px 3px 0;word-break:keep-all}
+
+  /* 창발 실험 */
+  .chips{display:flex;gap:5px;overflow-x:auto;padding:1px 0 3px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips .btn{flex:0 0 auto;font-size:11.5px;padding:7px 9px;border-radius:11px;background:#e2e8f0;color:#334155;box-shadow:0 1px 0 rgba(0,0,0,.1)}
+  .chips .btn.on{background:linear-gradient(180deg,#0ea5e9,#0284c7);color:#fff;box-shadow:0 2px 0 #075985}
+  .sublbl{font-size:10px;font-weight:800;color:#64748b;margin:2px 2px 3px}
+  .verdict{margin-top:8px;border-radius:14px;padding:9px 10px;font-size:12px;line-height:1.45;font-weight:700;display:none}
+  .verdict.show{display:block}
+  .verdict.win{background:#fef9c3;border:2px solid #fde047;color:#713f12}
+  .verdict b{font-family:'Jua',sans-serif;font-size:14px}
+
+  footer.foot{display:flex;align-items:center;gap:8px;margin:14px 2px 0;padding-top:10px;border-top:1px solid #bae6fd}
+  footer.foot img{width:30px;height:30px;border-radius:50%}
+  footer.foot .fc{font-size:10.5px;color:#64748b;line-height:1.35;flex:1}
+  footer.foot a{font-size:10.5px;color:#0284c7;font-weight:800;text-decoration:none;white-space:nowrap}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <img class="logo" src="../jr-logo-circle.png" alt="JIMAROMA JR 자전거 로고" width="42" height="42">
+    <div class="brand">
+      <h1>🛝 미끄럼틀 경주 물리 실험실</h1>
+      <p>골라서 출발! 도착 시간을 0.01초까지 재요</p>
+    </div>
+    <div class="tag">초등 과학<br>힘과 운동</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-mode="base" role="tab" aria-selected="true">🏁 1~4번 경주</button>
+    <button class="tab" data-mode="exp" role="tab" aria-selected="false">✨ 창발 실험</button>
+  </div>
+
+  <div class="card">
+    <div class="stagewrap">
+      <canvas id="stage" aria-label="미끄럼틀 경주 무대"></canvas>
+    </div>
+
+    <div class="pad">
+      <!-- 기본 경주 조작 -->
+      <div id="padBase">
+        <div class="row">
+          <button class="btn slidebtn b1" data-lane="0">1번<small>직선·수레</small></button>
+          <button class="btn slidebtn b2" data-lane="1">2번<small>물결·맨몸</small></button>
+          <button class="btn slidebtn b3" data-lane="2">3번<small>S자·통</small></button>
+          <button class="btn slidebtn b4" data-lane="3">4번<small>나선·할머니</small></button>
+        </div>
+        <div class="row">
+          <button class="btn bgo" id="btnAll">🏁 모두 동시 출발</button>
+          <button class="btn brs" id="btnReset">↺ 초기화</button>
+        </div>
+      </div>
+
+      <!-- 창발 실험 조작 -->
+      <div id="padExp" class="hide">
+        <div class="sublbl">✨ 미끄럼틀 모양</div>
+        <div class="chips" id="shapeChips"></div>
+        <div class="sublbl">🎽 탑승 수단 · 마찰</div>
+        <div class="chips" id="riderChips"></div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn bgo" id="btnExp">🏁 비교 출발</button>
+          <button class="btn brs" id="btnReset2">↺ 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="secttl"><span class="dot"></span>기록표 <span style="font-weight:500;font-size:10.5px;color:#64748b">— 도착하는 순간 시간이 멈춰요</span></div>
+  <table class="rec">
+    <thead><tr><th>순위</th><th>미끄럼틀</th><th>도착 시간</th></tr></thead>
+    <tbody id="recBody"></tbody>
+  </table>
+
+  <div class="why" id="whyCard">
+    <h3 id="whyTitle">💡 왜 이 시간일까?</h3>
+    <p id="whyText">미끄럼틀을 누르면 여기에 과학 포인트가 나와요.</p>
+    <div class="facts" id="whyFacts"></div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <p class="note">도착 시간은 경로 길이·경사각·마찰 계수·원심력을 매 순간 계산해 적분한 실제 값이에요. 같은 조건이면 언제나 같은 시간이 나옵니다.</p>
+
+  <footer class="foot">
+    <img src="../jr-logo-circle.png" alt="JIMAROMA JR 자전거 로고" width="30" height="30">
+    <div class="fc">© 2026 JIMAROMA · 미끄럼틀 경주 물리 실험실</div>
+    <a href="../apps.html">다른 웹앱 →</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================
+   1. 물리 기반 경로·시뮬레이션 엔진
+   ========================================================= */
+const G = 9.81;          // 중력가속도 (m/s²)
+const STEP = 0.004;      // 경로 재표본 간격 (m)
+
+/* --- 거북이 방식 경로 생성기 (월드 좌표: x 오른쪽, y 위쪽) --- */
+class Turtle{
+  constructor(x,y,h){ this.x=x; this.y=y; this.h=h||0; this.pts=[[x,y]]; }
+  go(d){ this.x+=d*Math.cos(this.h*Math.PI/180); this.y+=d*Math.sin(this.h*Math.PI/180); this.pts.push([this.x,this.y]); }
+  fwd(d){
+    const n=Math.max(1,Math.ceil(d/0.01)), dl=d/n;
+    for(let i=0;i<n;i++) this.go(dl);
+    return this;
+  }
+  arc(r,sweep){
+    if(Math.abs(sweep)<0.05 || r<=0) return this;
+    const total=Math.abs(sweep)*Math.PI/180*r;
+    const n=Math.max(2,Math.ceil(total/0.01));
+    const dh=sweep/n, dl=total/n;
+    for(let i=0;i<n;i++){ this.h+=dh; this.go(dl); }
+    return this;
+  }
+  /* 현재 지점에서 y=target 높이까지 직선으로 내려가기 */
+  fwdToY(target){
+    const s=Math.abs(Math.sin(this.h*Math.PI/180));
+    if(s>1e-6) this.fwd((this.y-target)/s);
+    return this;
+  }
+  /* 진행 방향을 수평(0°)으로 만들기 */
+  toFlat(r){
+    const sw=-this.h;
+    return Math.abs(sw)<0.05 ? this : this.arc(r,sw);
+  }
+}
+
+/* --- 점 목록 → 등간격 표본 + 접선각(연속) + 곡률 --- */
+function buildPath(pts){
+  const n0=pts.length;
+  const cum=new Float64Array(n0);
+  for(let i=1;i<n0;i++) cum[i]=cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  const L=cum[n0-1];
+  const N=Math.max(3,Math.floor(L/STEP)+1);
+  const x=new Float32Array(N), y=new Float32Array(N);
+  let j=0;
+  for(let i=0;i<N;i++){
+    const target=i*STEP;
+    while(j<n0-2 && cum[j+1]<target) j++;
+    const seg=cum[j+1]-cum[j]||1e-9;
+    let f=(target-cum[j])/seg; if(f<0)f=0; else if(f>1)f=1;
+    x[i]=pts[j][0]+(pts[j+1][0]-pts[j][0])*f;
+    y[i]=pts[j][1]+(pts[j+1][1]-pts[j][1])*f;
+  }
+  const t=new Float32Array(N);
+  for(let i=0;i<N;i++){
+    const a=Math.max(0,i-2), b=Math.min(N-1,i+2);
+    t[i]=Math.atan2(y[b]-y[a], x[b]-x[a]);
+  }
+  for(let i=1;i<N;i++){                    // 접선각 연속화(루프에서 360° 회전 처리)
+    let d=t[i]-t[i-1];
+    while(d>Math.PI) d-=2*Math.PI;
+    while(d<-Math.PI) d+=2*Math.PI;
+    t[i]=t[i-1]+d;
+  }
+  const k=new Float32Array(N), ks=new Float32Array(N);
+  for(let i=0;i<N;i++){
+    const a=Math.max(0,i-4), b=Math.min(N-1,i+4);
+    k[i]=(t[b]-t[a])/Math.max(1e-6,(b-a)*STEP);
+  }
+  for(let i=0;i<N;i++){                    // 곡률 평활화
+    const a=Math.max(0,i-6), b=Math.min(N-1,i+6);
+    let acc=0; for(let q=a;q<=b;q++) acc+=k[q];
+    ks[i]=acc/(b-a+1);
+  }
+  return {x,y,t,k:ks,L,N,kind:'planar'};
+}
+
+function sampleAt(p,s){
+  const N=p.N;
+  let idx=s/STEP;
+  if(idx<0) idx=0;
+  if(idx>N-2) idx=N-2;
+  const i0=idx|0, f=idx-i0;
+  return {
+    x:p.x[i0]+(p.x[i0+1]-p.x[i0])*f,
+    y:p.y[i0]+(p.y[i0+1]-p.y[i0])*f,
+    t:p.t[i0]+(p.t[i0+1]-p.t[i0])*f,
+    k:p.k[i0]
+  };
+}
+
+/* --- 평면 경로 시뮬레이션: 시간 단계마다 접선방향 힘 적분 ---
+   N/m = g·cosθ + v²·k      (k>0 오목한 골 → 원심력이 벽을 누름, k<0 볼록 → 뜨기)
+   a  = g·sinθ − μN/m − c|k|v²  (c: 코너 저항)
+*/
+function simulate(path, mu, opt){
+  opt=opt||{};
+  const corner=opt.corner||0, contact=opt.contact||0;
+  const dt=1/2000;
+  let s=0, v=0.02, t=0, next=0;
+  const ts=[], ss=[];
+  while(s<path.L && t<70){
+    const q=sampleAt(path,s);
+    const c=Math.cos(q.t);
+    let N=G*c + v*v*q.k;
+    if(contact>0 && c>0 && N<contact*G*c) N=contact*G*c;
+    if(N<0) N=0;
+    const a=G*(-Math.sin(q.t)) - mu*N - corner*Math.abs(q.k)*v*v;
+    v+=a*dt;
+    if(v<0.02) v=0.02;
+    s+=v*dt; t+=dt;
+    if(t>=next){ ts.push(t); ss.push(Math.min(s,path.L)); next+=0.004; }
+  }
+  const lastS=ss.length?ss[ss.length-1]:0;
+  const over=Math.max(0,lastS-path.L);
+  const T=Math.max(0.05, t - over/Math.max(v,0.02));
+  ts.push(T); ss.push(path.L);
+  return {T, L:path.L, ts, ss, vEnd:v};
+}
+
+/* --- 나선(헬릭스) 경로: 원심력이 옆벽을 누르는 3D 트랙 --- */
+function helixPath(H, turns, r){
+  const pitch=H/turns, circ=2*Math.PI*r;
+  const theta=Math.atan(pitch/circ);
+  const L=Math.hypot(circ,pitch)*turns;
+  return {kind:'helix', H, turns, r, pitch, theta, L, circ};
+}
+function simulateHelix(hp, mu){
+  const dt=1/2000;
+  let s=0, v=0.02, t=0, next=0;
+  const ts=[], ss=[];
+  const ct=Math.cos(hp.theta), st=Math.sin(hp.theta);
+  while(s<hp.L && t<70){
+    const side=v*v*ct*ct/hp.r;                  // 측면(원심) 가속도
+    const N=Math.hypot(G*ct, side);             // 벽이 받는 수직력
+    const a=G*st - mu*N;
+    v+=a*dt;
+    if(v<0.02) v=0.02;
+    s+=v*dt; t+=dt;
+    if(t>=next){ ts.push(t); ss.push(Math.min(s,hp.L)); next+=0.004; }
+  }
+  const T=Math.max(0.05,t);
+  ts.push(T); ss.push(hp.L);
+  return {T, L:hp.L, ts, ss, vEnd:v};
+}
+/* --- 나선 위 위치 --- */
+function helixAt(hp, s){
+  const ct=Math.cos(hp.theta);
+  const phi=s*ct/hp.r;                 // 진행 방위각
+  return {
+    x: hp.r*Math.sin(phi),
+    z: hp.r*Math.cos(phi),            // +1 가까운 쪽, -1 먼 쪽
+    y: hp.H - s*Math.sin(hp.theta),
+    phi
+  };
+}
+
+/* --- 경로 유틸 --- */
+function shiftToGround(p){
+  let mn=1e9; for(let i=0;i<p.y.length;i++) if(p.y[i]<mn) mn=p.y[i];
+  if(mn!==0){ for(let i=0;i<p.y.length;i++) p.y[i]-=mn; }
+  p.pts=p.pts.map(q=>[q[0],q[1]-mn]);
+  return p;
+}
+function addTail(p,len){
+  const pts=p.pts.slice();
+  const [x,y]=pts[pts.length-1];
+  const n=Math.max(1,Math.round(len/0.01));
+  for(let i=1;i<=n;i++) pts.push([x+len*i/n, y]);
+  return buildPath(pts);
+}
+function bboxOf(p){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<p.N;i+=4){
+    if(p.x[i]<x0)x0=p.x[i]; if(p.x[i]>x1)x1=p.x[i];
+    if(p.y[i]<y0)y0=p.y[i]; if(p.y[i]>y1)y1=p.y[i];
+  }
+  return {w:x1-x0, h:y1-y0, x0, x1};
+}
+
+/* =========================================================
+   2. 미끄럼틀 정의
+   ========================================================= */
+/* 1번: 가파른 직선 */
+function mkSlide1(){
+  const t=new Turtle(0,5.0,-90);
+  t.arc(0.5,24).fwdToY(0.42).arc(0.6,66);
+  return addTail(shiftToGround(buildPath(t.pts)),0.55);
+}
+/* 2·7번: 물결 */
+function mkWave(H,R,k,amp,tailLen){
+  const pts=[]; const dx=0.004;
+  for(let x=0;x<=R+1e-9;x+=dx){
+    const u=x/R;
+    const env=Math.pow(Math.sin(Math.PI*Math.min(1,u)),0.75);
+    pts.push([x, H*(1-u)+amp*env*Math.sin(2*Math.PI*k*u)]);
+  }
+  const last=pts[pts.length-1];
+  const n=Math.max(1,Math.round(tailLen/0.01));
+  for(let i=1;i<=n;i++) pts.push([last[0]+tailLen*i/n,last[1]]);
+  let mn=1e9; for(const q of pts) if(q[1]<mn) mn=q[1];
+  return buildPath(pts.map(q=>[q[0],q[1]-mn]));
+}
+/* 3번: S자 뱀 모양 */
+function mkSnake(H,r,bends){
+  const t=new Turtle(0,H,-80);
+  t.arc(r*1.1,22);
+  for(let i=0;i<bends;i++){ t.arc(r,-70); t.arc(r,70); }
+  t.arc(r*0.9,38);
+  return addTail(shiftToGround(buildPath(t.pts)),0.6);
+}
+/* 5번: 사이클로이드(최단강하곡선) */
+function mkCycloid(H,W){
+  const a=H/2, pts=[], n=4000;
+  for(let i=0;i<=n;i++){
+    const th=Math.PI*i/n;
+    pts.push([a*(th-Math.sin(th)), H-a*(1-Math.cos(th))]);
+  }
+  const raw=buildPath(pts);
+  const sx=W/bboxOf(raw).x1;
+  return buildPath(raw.pts.map(q=>[q[0]*sx,q[1]]));
+}
+/* 6번: 급강하 → 긴 평탄 */
+function mkDropFlat(H){
+  const t=new Turtle(0,H,-90);
+  t.arc(0.5,22).fwdToY(0.5).toFlat(0.55).fwd(1.6);
+  return shiftToGround(buildPath(t.pts));
+}
+/* 8번: 루프 더 루프 */
+function mkLoop(H,R){
+  const t=new Turtle(0,H,-90);
+  t.arc(0.5,26).fwdToY(0.95).toFlat(R*1.05).arc(R,360).fwd(0.6);
+  return shiftToGround(buildPath(t.pts));
+}
+/* 비교용 직선 미끄럼틀 (같은 출발점·도착점) */
+function mkStraightRef(H,W){
+  const t=new Turtle(0,H,-90);
+  const ang=Math.atan2(-H,W+0.001)*180/Math.PI;
+  t.arc(0.45, ang+90);
+  const tx=W-0.5, ty=0.3;
+  const d=Math.hypot(tx-t.x, ty-t.y);
+  t.fwd(Math.max(0.2,d)).toFlat(0.5).fwd(0.45);
+  return shiftToGround(buildPath(t.pts));
+}
+
+/* =========================================================
+   3. 경주 참가자(레인) 정의
+   ========================================================= */
+const RIDERS={
+  cart : {key:'cart',  label:'바퀴 수레', icon:'🛞', mu:0.012, contact:0,    corner:0},
+  body : {key:'body',  label:'맨몸',      icon:'🧍', mu:0.28,  contact:0.25, corner:0},
+  sled : {key:'sled',  label:'썰매',      icon:'🛷', mu:0.05,  contact:0,    corner:0},
+  bin  : {key:'bin',   label:'플라스틱 통',icon:'🪣', mu:0.18,  contact:0.25, corner:0.32},
+  granny:{key:'granny',label:'할머니',    icon:'👵', mu:0.10,  contact:0,    corner:0}
+};
+
+function baseLanes(){
+  const p1=mkSlide1(), p2=mkWave(4.6,2.45,2.4,0.42,0.5), p3=mkSnake(5.2,0.44,5);
+  const h1=helixPath(5.0,4,0.9);
+  return [
+    {no:'1', color:'#ef4444', title:'직선 + 바퀴 수레', short:'직선·수레', rider:'cart',
+     path:p1, mu:0.012, corner:0, contact:0,
+     why:'가장 짧고 가파른 직선에 바퀴까지! 중력이 가파른 쪽으로 세게 당기고, 바퀴는 미끄러지지 않고 굴러서 마찰(μ=0.012)이 거의 없어요. 그래서 1등!'},
+    {no:'2', color:'#f59e0b', title:'물결 + 맨몸', short:'물결·맨몸', rider:'body',
+     path:p2, mu:0.28, corner:0, contact:0.25,
+     why:'물결을 따라 오르내려 경로가 길어지고, 옷이 금속에 쓸리는 마찰(μ=0.28)이 큽니다. 오르막에서는 중력이 뒤로 당겨 속도가 줄어요.'},
+    {no:'3', color:'#10b981', title:'S자 급커브 + 플라스틱 통', short:'S자·통', rider:'bin',
+     path:p3, mu:0.18, corner:0.32, contact:0.25,
+     why:'S자 커브에서 원심력이 몸을 벽에 밀어 붙이고, 그만큼 마찰이 확 커져요(코너 저항). 통이 굽은 벽에 쓸리며 감속!'},
+    {no:'4', color:'#8b5cf6', title:'나선 기둥 + 할머니', short:'나선·할머니', rider:'granny',
+     helix:h1, mu:0.10, corner:0, contact:0,
+     why:'나선은 경로가 23m로 가장 길어요. 빙글빙글 돌 때마다 원심력이 옆벽을 계속 눌러 마찰이 커지고, 그래서 가장 오래 걸립니다.'}
+  ];
+}
+
+/* 창발 미끄럼틀 */
+const SHAPES=[
+  {key:'cycloid', icon:'✨', name:'사이클로이드', sub:'최단강하곡선',
+   build:()=>mkCycloid(5.0,3.3), rider:'cart',
+   why:'같은 출발점·도착점에서 가장 빨리 내려가는 곡선이에요. 처음에는 가파르게 떨어져 속도를 빨리 얻고, 끝에서는 완만해져요.',
+   tag:'최단강하곡선'},
+  {key:'dropflat', icon:'🪂', name:'급강하 → 평탄', sub:'떨어진 뒤 긴 평지',
+   build:()=>mkDropFlat(5.0), rider:'cart',
+   why:'처음에 확 떨어져 속도를 모으지만, 긴 평지에서는 중력이 앞으로 당기지 않아요. 남은 것은 마찰뿐이라 조금씩 느려집니다.',
+   tag:'에너지 전환'},
+  {key:'wave', icon:'🌊', name:'스피드 웨이브', sub:'깊은 물결·매끄러운 표면',
+   build:()=>mkWave(4.95,2.5,1.5,0.8,0.5), rider:'sled',
+   why:'깊은 물결의 꼭대기에서는 몸이 살짝 떠서 마찰이 줄어요. 표면이 아주 매끄럽다면 직선보다 빨라질 수도 있답니다!',
+   tag:'원심력과 접촉'},
+  {key:'loop', icon:'🎢', name:'루프 더 루프', sub:'360° 한 바퀴',
+   build:()=>mkLoop(5.0,0.6), rider:'cart',
+   why:'루프 꼭대기에서는 v² ≥ gR 만큼 빨라야 떨어지지 않아요. 속도가 충분하면 360°를 돌아 다시 나옵니다.',
+   tag:'원심력 v²/R'},
+  {key:'helix', icon:'🌀', name:'더블 나선', sub:'2.5바퀴 나선',
+   build:()=>{ const hp=helixPath(5.0,2.5,1.05); return hp; }, rider:'cart',
+   why:'나선은 같은 높이에서도 경로가 훨씬 길어요. 2.5바퀴만 돌아도 직선보다 훨씬 오래 걸린다는 걸 확인해 보세요.',
+   tag:'경로 길이'}
+];
+
+/* =========================================================
+   4. 화면·레이아웃
+   ========================================================= */
+const canvas=document.getElementById('stage');
+const ctx=canvas.getContext('2d');
+const DPR=Math.min(3,Math.max(1,window.devicePixelRatio||1));
+
+const state={
+  mode:'base',
+  lanes:[],
+  shape:'cycloid',
+  rider:null,           // 창발 실험에서 고른 탑승 수단
+  raceId:0,
+  startedAt:0,
+  speed:1,
+  layout:null,
+  ticking:false
+};
+
+function laneSetForMode(){
+  if(state.mode==='base') return baseLanes();
+  return expLanes();
+}
+
+function expLanes(){
+  const sh=SHAPES.find(s=>s.key===state.shape)||SHAPES[0];
+  const riderKey=state.rider||sh.rider;
+  const r=RIDERS[riderKey];
+  const built=sh.build();
+  let hp=null, path=null, H, W;
+  if(built.kind==='helix'){ hp=built; H=built.H; W=built.r*2; }
+  else { path=built; H=bboxOf(path).h; W=bboxOf(path).w; }
+  const ref=mkStraightRef(H, W);
+  return [
+    {no:'A', color:'#0ea5e9', title:'직선 미끄럼틀', short:'직선(같은 출발·도착)', rider:riderKey,
+     path:ref, mu:r.mu, corner:0, contact:r.contact,
+     why:'같은 출발점과 도착점을 잇는 직선 미끄럼틀이에요. '+r.label+'의 마찰은 μ='+r.mu.toFixed(3)+'.'},
+    {no:'B', color:'#f97316', title:sh.name, short:sh.name, rider:riderKey,
+     path:path, helix:hp, mu:r.mu, corner:0, contact:r.contact,
+     why:sh.why, shapeTag:sh.tag, shapeSub:sh.sub}
+  ];
+}
+
+/* 레이아웃 계산 */
+function layout(){
+  const wrapW=canvas.parentElement.clientWidth;
+  const L=state.lanes.length;
+  const laneW=wrapW/L;
+  const topOffset=56, groundBand=30;
+  const maxStagePx = state.mode==='base'?305:372;
+
+  // 최대 높이·폭
+  let maxH=0, maxW=0;
+  for(const ln of state.lanes){
+    if(ln.helix){ maxH=Math.max(maxH,ln.helix.H); maxW=Math.max(maxW,ln.helix.r*2); }
+    else{ const b=bboxOf(ln.path); maxH=Math.max(maxH,b.h); maxW=Math.max(maxW,b.w); }
+  }
+  let sx=(laneW-8)/Math.max(0.5,maxW);
+  let sy=sx/0.82;
+  const syCap=(maxStagePx-topOffset-groundBand)/maxH;
+  if(sy>syCap){ sy=syCap; sx=sy*0.82; }
+
+  const stageH=Math.round(topOffset+maxH*sy+groundBand);
+  canvas.style.height=stageH+'px';
+  canvas.style.width=wrapW+'px';
+  canvas.width=Math.round(wrapW*DPR);
+  canvas.height=Math.round(stageH*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+
+  const groundY=topOffset+maxH*sy;
+  state.lanes.forEach((ln,i)=>{
+    ln.cx=laneW*(i+0.5);
+    ln.laneW=laneW;
+    if(ln.helix) ln.w=ln.helix.r*2; else ln.w=bboxOf(ln.path).w;
+    ln.sx=sx; ln.sy=sy;
+    ln.groundY=groundY;
+    ln.screenX=(wx)=>ln.cx+(wx-ln.w/2)*sx;
+    ln.screenY=(wy)=>groundY-wy*sy;
+    ln.screenR=(w)=>w*sx;
+  });
+  state.layout={w:wrapW,h:stageH,groundY,sx,sy,laneW,topOffset};
+
+  // 정적 그림 캐시 생성
+  for(const ln of state.lanes) buildLaneArt(ln);
+}
+
+/* 화면 좌표 폴리라인 */
+function screenPoly(ln){
+  if(ln._poly) return ln._poly;
+  const p=ln.path, out=[];
+  const stride=3;
+  for(let i=0;i<p.N;i+=stride) out.push([ln.screenX(p.x[i]), ln.screenY(p.y[i])]);
+  const last=p.N-1;
+  out.push([ln.screenX(p.x[last]), ln.screenY(p.y[last])]);
+  ln._poly=out;
+  return out;
+}
+
+function buildLaneArt(ln){
+  ln._poly=null;
+  ln._art=null;
+  const polys=[];
+  if(ln.kind!=='helix'){}
+  if(!ln.helix) polys.push(screenPoly(ln));
+  else{
+    // 나선 코일 화면 좌표
+    const hp=ln.helix, seg=Math.max(120,Math.round(hp.turns*64));
+    const near=[], far=[];
+    let prev=null;
+    for(let i=0;i<=seg;i++){
+      const s=hp.L*i/seg;
+      const q=helixAt(hp,s);
+      const px=ln.cx+q.x*(ln.sx*1.0);
+      const py=ln.screenY(q.y)+q.z*3.2*(ln.sy/36);
+      const pt=[px,py,q.z];
+      if(prev){
+        (prev[2]>=0 && q.z>=0 ? near : far).push([prev,pt]);
+      }
+      prev=pt;
+    }
+    ln._coil={near,far};
+  }
+  ln._polys=polys;
+}
+
+/* =========================================================
+   5. 그리기
+   ========================================================= */
+function rr(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+function circle(c,x,y,r){ c.beginPath(); c.arc(x,y,r,0,Math.PI*2); }
+
+function drawSky(){
+  const {w,h,groundY}=state.layout;
+  const g=ctx.createLinearGradient(0,0,0,groundY);
+  g.addColorStop(0,'#8dd8f8');
+  g.addColorStop(.55,'#c7ecfb');
+  g.addColorStop(1,'#eef9ff');
+  ctx.fillStyle=g; ctx.fillRect(0,0,w,groundY+2);
+
+  // 해
+  const sun=ctx.createRadialGradient(w*0.86,18,2,w*0.86,18,54);
+  sun.addColorStop(0,'rgba(255,247,205,.95)');
+  sun.addColorStop(.5,'rgba(255,243,180,.45)');
+  sun.addColorStop(1,'rgba(255,243,180,0)');
+  ctx.fillStyle=sun; ctx.beginPath(); ctx.arc(w*0.86,18,54,0,Math.PI*2); ctx.fill();
+
+  // 구름
+  const clouds=[[0.16,0.14,1.0],[0.52,0.08,0.8],[0.78,0.22,0.62],[0.33,0.3,0.55]];
+  for(const [cx,cy,sc] of clouds){
+    const x=w*cx, y=groundY*cy;
+    ctx.fillStyle='rgba(255,255,255,.92)';
+    circle(ctx,x,y,11*sc); ctx.fill();
+    circle(ctx,x+11*sc,y+2*sc,8*sc); ctx.fill();
+    circle(ctx,x-11*sc,y+3*sc,7.5*sc); ctx.fill();
+    circle(ctx,x+2*sc,y-6*sc,8*sc); ctx.fill();
+  }
+
+  // 땅
+  const gg=ctx.createLinearGradient(0,groundY,0,h);
+  gg.addColorStop(0,'#f9e7ad');
+  gg.addColorStop(1,'#eccd85');
+  ctx.fillStyle=gg; ctx.fillRect(0,groundY,w,h-groundY);
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  ctx.fillRect(0,groundY,w,2.5);
+  // 모래 점
+  ctx.fillStyle='rgba(190,150,70,.28)';
+  for(let i=0;i<70;i++){
+    const px=((i*97)%1000)/1000*w;
+    const py=groundY+4+((i*53)%100)/100*(h-groundY-6);
+    ctx.fillRect(px,py,1.6,1.6);
+  }
+}
+
+/* 미끄럼틀 기둥·계단·난간 */
+function drawTower(ln){
+  const py=ln.screenY(ln.helix? ln.helix.H : 0);
+  const topY = ln.helix ? ln.screenY(ln.helix.H) : ln.screenY(pathTopY(ln));
+  const gy=ln.groundY;
+  const cx=ln.cx;
+  const half=Math.min(17, ln.laneW*0.20);
+
+  if(ln.helix){
+    // 중앙 기둥
+    const pg=ctx.createLinearGradient(cx-6,0,cx+6,0);
+    pg.addColorStop(0,'#93a3b6'); pg.addColorStop(.45,'#e3ecf5'); pg.addColorStop(1,'#7c8da1');
+    ctx.fillStyle=pg;
+    ctx.fillRect(cx-5.5,topY-4,11,gy-topY+4);
+    ctx.fillStyle='rgba(0,0,0,.10)';
+    for(let y=topY+8;y<gy;y+=16) ctx.fillRect(cx-5.5,y,11,1.6);
+    // 상단 원판
+    ctx.fillStyle='#cbd8e6';
+    ctx.beginPath(); ctx.ellipse(cx,topY,ln.laneW*0.30,5,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#93a3b6'; ctx.lineWidth=1.4; ctx.stroke();
+  }else{
+    const xL=cx-half-6, xR=cx+half+6;
+    // 다리
+    const lg=ctx.createLinearGradient(xL,0,xR,0);
+    lg.addColorStop(0,'#8c9db0'); lg.addColorStop(.5,'#dbe6f1'); lg.addColorStop(1,'#7f90a4');
+    ctx.strokeStyle=lg; ctx.lineWidth=4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(xL,gy); ctx.lineTo(xL,topY+2); ctx.moveTo(xR,gy); ctx.lineTo(xR,topY+2); ctx.stroke();
+    // 가새
+    ctx.strokeStyle='rgba(120,140,163,.75)'; ctx.lineWidth=1.3;
+    ctx.beginPath();
+    for(let y=gy-6;y>topY+10;y-=17){
+      ctx.moveTo(xL,y); ctx.lineTo(xR,y-15);
+      ctx.moveTo(xR,y); ctx.lineTo(xL,y-15);
+    }
+    ctx.stroke();
+    // 바닥 받침
+    ctx.fillStyle='#93a3b6';
+    ctx.fillRect(xL-3,gy-2.5,7,3.5); ctx.fillRect(xR-3.5,gy-2.5,7,3.5);
+    // 발판
+    ctx.fillStyle='#cfdae7';
+    rr(ctx,cx-half-9,topY-1,(half+9)*2,5.5,2.2); ctx.fill();
+    ctx.strokeStyle='#a8b7c8'; ctx.lineWidth=1; ctx.stroke();
+    // 난간
+    ctx.strokeStyle='#a9b8c9'; ctx.lineWidth=2; ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(cx-half-7,topY-1); ctx.lineTo(cx-half-7,topY-14);
+    ctx.moveTo(cx+half+7,topY-1); ctx.lineTo(cx+half+7,topY-14);
+    ctx.moveTo(cx-half-9,topY-13.5); ctx.lineTo(cx+half+9,topY-13.5);
+    ctx.stroke();
+    ctx.lineWidth=1.2; ctx.strokeStyle='#b9c6d5';
+    ctx.beginPath();
+    for(let x=cx-half-4;x<=cx+half+4;x+=6){ ctx.moveTo(x,topY-2); ctx.lineTo(x,topY-13); }
+    ctx.stroke();
+  }
+}
+function pathTopY(ln){
+  let mx=-1e9; for(let i=0;i<ln.path.N;i+=3) if(ln.path.y[i]>mx) mx=ln.path.y[i];
+  return mx;
+}
+
+/* 미끄럼틀 홈(금속) */
+function drawSlideBody(ln){
+  const poly=ln._polys&&ln._polys[0];
+  if(!poly||poly.length<2) return;
+  const path=new Path2D();
+  path.moveTo(poly[0][0],poly[0][1]);
+  for(let i=1;i<poly.length;i++) path.lineTo(poly[i][0],poly[i][1]);
+
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  // 아래쪽 두께
+  ctx.save(); ctx.translate(0,3.5);
+  ctx.strokeStyle='#6f8296'; ctx.lineWidth=13;
+  ctx.stroke(path); ctx.restore();
+  // 옆벽 그림자
+  ctx.save(); ctx.translate(0,6.5);
+  ctx.strokeStyle='rgba(80,100,120,.35)'; ctx.lineWidth=4;
+  ctx.stroke(path); ctx.restore();
+  // 몸체
+  const g=ctx.createLinearGradient(0,ln.groundY-200,0,ln.groundY);
+  g.addColorStop(0,'#f4f8fc');
+  g.addColorStop(.35,'#d5e0ec');
+  g.addColorStop(.72,'#b3c2d3');
+  g.addColorStop(1,'#93a5b8');
+  ctx.strokeStyle=g; ctx.lineWidth=12.5;
+  ctx.stroke(path);
+  // 왼쪽 하이라이트
+  ctx.save(); ctx.translate(-2.6,0);
+  ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=3.6;
+  ctx.stroke(path); ctx.restore();
+  // 오른쪽 어두운 가장자리
+  ctx.save(); ctx.translate(4.2,0);
+  ctx.strokeStyle='rgba(60,80,100,.28)'; ctx.lineWidth=2.2;
+  ctx.stroke(path); ctx.restore();
+
+  // 홈 리브(가로선)
+  ctx.strokeStyle='rgba(90,110,130,.28)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  const p=ln.path;
+  const every=Math.max(1,Math.round(0.42/STEP));
+  for(let i=0;i<p.N;i+= every){
+    const a=Math.max(0,i-3), b=Math.min(p.N-1,i+3);
+    const ang=Math.atan2(ln.screenY(p.y[b])-ln.screenY(p.y[a]), ln.screenX(p.x[b])-ln.screenX(p.x[a]));
+    const x=ln.screenX(p.x[i]), y=ln.screenY(p.y[i]);
+    const nx=Math.sin(ang), ny=-Math.cos(ang);
+    ctx.moveTo(x-nx*6,y-ny*6); ctx.lineTo(x+nx*6,y+ny*6);
+  }
+  ctx.stroke();
+}
+
+/* 나선 코일 */
+function drawHelix(ln, riderDepth){
+  const coil=ln._coil; if(!coil) return;
+  const drawSegs=(arr,alpha,width)=>{
+    ctx.lineCap='round';
+    for(const [a,b] of arr){
+      const shade=(a[2]+b[2])/2;
+      const g=ctx.createLinearGradient(0,a[1]-8,0,a[1]+8);
+      g.addColorStop(0,'#eef4fa'); g.addColorStop(.5,'#c3d1e0'); g.addColorStop(1,'#8b9db1');
+      ctx.globalAlpha=alpha;
+      ctx.strokeStyle=g; ctx.lineWidth=width;
+      ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+      ctx.globalAlpha=alpha*0.85;
+      ctx.strokeStyle='rgba(255,255,255,.75)'; ctx.lineWidth=Math.max(1,width*0.26);
+      ctx.beginPath(); ctx.moveTo(a[0]-1,a[1]-2); ctx.lineTo(b[0]-1,b[1]-2); ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+  };
+  drawSegs(coil.far,0.72,9.5);
+  if(riderDepth<0) drawRider(ln);
+  drawSegs(coil.near,1,11.5);
+  if(riderDepth>=0) drawRider(ln);
+}
+
+/* =========================================================
+   6. 캐릭터
+   ========================================================= */
+function drawRiderFigure(c,type,sc){
+  c.scale(sc,sc);
+  const skin='#f7cdae', skinD='#e0ac86';
+  if(type==='cart'){
+    // 목재 수레
+    c.fillStyle='#c98f3a'; rr(c,-12,-12,24,12,3); c.fill();
+    c.strokeStyle='#8d5c1e'; c.lineWidth=1.2; c.stroke();
+    c.strokeStyle='rgba(140,92,30,.55)'; c.lineWidth=.9;
+    c.beginPath(); for(let x=-8.5;x<=8.5;x+=4){ c.moveTo(x,-11); c.lineTo(x,-1); } c.stroke();
+    c.fillStyle='#b07c2c'; rr(c,-12,-13,24,3,1.5); c.fill();
+    // 바퀴
+    for(const wx of [-7,7]){
+      c.fillStyle='#3f4a5a'; circle(c,wx,0,3.4); c.fill();
+      c.fillStyle='#a9b7c6'; circle(c,wx,0,1.3); c.fill();
+    }
+    // 아이 (빨간 옷, 갈색 머리)
+    c.fillStyle='#3b6ea5'; rr(c,-4.5,-13,9,4,2); c.fill();          // 청바지
+    c.fillStyle='#e33b3b'; rr(c,-5.5,-24,11,12,4); c.fill();        // 상의
+    c.strokeStyle=skin; c.lineWidth=2.4; c.lineCap='round';
+    c.beginPath(); c.moveTo(-5,-22); c.lineTo(-9,-16); c.stroke();
+    c.beginPath(); c.moveTo(5,-22); c.lineTo(9,-17); c.stroke();
+    c.fillStyle=skin; circle(c,0,-28.5,5.1); c.fill();
+    c.fillStyle='#704022';
+    c.beginPath(); c.arc(0,-29.5,5.2,Math.PI*0.98,Math.PI*2.02); c.fill();
+    c.fillStyle='#3b2313'; circle(c,-1.8,-27.6,0.85); c.fill(); circle(c,1.8,-27.6,0.85); c.fill();
+    c.strokeStyle='#c98a6a'; c.lineWidth=.8;
+    c.beginPath(); c.arc(0,-26.2,1.8,0.25,Math.PI-0.25); c.stroke();
+  }else if(type==='body'){
+    // 노란 옷 소녀
+    c.fillStyle='#2f6fae'; rr(c,-5,-13,4.6,11,2); c.fill(); rr(c,0.6,-13,4.6,11,2); c.fill();
+    c.fillStyle='#f8fafc'; rr(c,-5.6,-14.5,11.2,3,1.5); c.fill();   // 운동화 밑창
+    c.fillStyle='#f3c216'; rr(c,-5.8,-25,11.6,11.5,4.5); c.fill();  // 노란 상의
+    c.strokeStyle=skin; c.lineWidth=2.3;
+    c.beginPath(); c.moveTo(-5,-23); c.lineTo(-9.5,-19); c.stroke();
+    c.beginPath(); c.moveTo(5,-23); c.lineTo(9.5,-19); c.stroke();
+    c.fillStyle=skin; circle(c,0,-29.3,5.2); c.fill();
+    // 갈색 긴 머리 + 묶은 머리
+    c.fillStyle='#4a2c18';
+    c.beginPath(); c.arc(0,-30,5.4,Math.PI*0.9,Math.PI*2.1); c.fill();
+    c.beginPath(); c.ellipse(-6.4,-27.5,2.6,4.6,0.5,0,Math.PI*2); c.fill();
+    c.fillStyle='#2b1a0e'; circle(c,-1.9,-28.4,0.85); c.fill(); circle(c,1.9,-28.4,0.85); c.fill();
+    c.strokeStyle='#c98a6a'; c.lineWidth=.8;
+    c.beginPath(); c.arc(0,-27,1.8,0.3,Math.PI-0.3); c.stroke();
+  }else if(type==='bin'){
+    // 회색 플라스틱 통
+    c.fillStyle='#9aa7b4'; rr(c,-13,-14,26,14,3.5); c.fill();
+    c.strokeStyle='#7b8896'; c.lineWidth=1.3; c.stroke();
+    c.fillStyle='#b9c4cf'; rr(c,-14,-16.5,28,4,2); c.fill();
+    c.strokeStyle='rgba(120,135,150,.7)'; c.lineWidth=1;
+    c.beginPath(); c.moveTo(-11,-12); c.lineTo(11,-12); c.moveTo(-11,-7); c.lineTo(11,-7); c.stroke();
+    // 파란 옷 남자
+    c.fillStyle='#6b5636'; rr(c,-5,-18,10,4,2); c.fill();           // 바지
+    c.fillStyle='#2f6ea8'; rr(c,-6,-29,12,12,4); c.fill();          // 남방
+    c.strokeStyle=skin; c.lineWidth=2.5;
+    c.beginPath(); c.moveTo(-6,-27); c.lineTo(-11,-22); c.stroke();
+    c.beginPath(); c.moveTo(6,-27); c.lineTo(11,-23); c.stroke();
+    c.fillStyle=skin; circle(c,0,-33.4,5.2); c.fill();
+    c.fillStyle='#3f2a15';
+    c.beginPath(); c.arc(0,-34.4,5.4,Math.PI*0.95,Math.PI*2.05); c.fill();
+    c.fillStyle='#2b1a0e'; circle(c,-1.8,-32.5,0.85); c.fill(); circle(c,1.8,-32.5,0.85); c.fill();
+    c.strokeStyle='#c98a6a'; c.lineWidth=.8;
+    c.beginPath(); c.arc(0,-31,1.8,0.3,Math.PI-0.3); c.stroke();
+  }else if(type==='granny'){
+    // 보라 카디건 할머니 (엎드려 타기)
+    c.fillStyle='#7b4b2a'; rr(c,-6,-13,12,5,2.5); c.fill();         // 갈색 바지
+    c.fillStyle='#9b6bb8'; rr(c,-6.5,-24,13,11.5,4.5); c.fill();    // 보라 카디건
+    c.fillStyle='#dbeafe'; rr(c,-2,-24,4,9,1.5); c.fill();          // 흰 블라우스
+    c.strokeStyle=skin; c.lineWidth=2.3;
+    c.beginPath(); c.moveTo(-6,-21); c.lineTo(-10.5,-19); c.stroke();
+    c.beginPath(); c.moveTo(6,-21); c.lineTo(10.5,-19); c.stroke();
+    c.fillStyle=skin; circle(c,0,-28,5); c.fill();
+    // 흰 머리 + 쪽머리
+    c.fillStyle='#f1f5f9';
+    c.beginPath(); c.arc(0,-28.6,5.4,Math.PI*0.92,Math.PI*2.08); c.fill();
+    c.beginPath(); c.arc(0,-33.6,2.6,0,Math.PI*2); c.fill();
+    c.strokeStyle='#cbd5e1'; c.lineWidth=.8;
+    c.beginPath(); c.arc(0,-28.6,5.4,Math.PI*0.92,Math.PI*2.08); c.stroke();
+    // 안경
+    c.strokeStyle='#475569'; c.lineWidth=.9;
+    circle(c,-1.9,-26.2,1.5); c.stroke(); circle(c,1.9,-26.2,1.5); c.stroke();
+    c.beginPath(); c.moveTo(-0.5,-26.2); c.lineTo(0.5,-26.2); c.stroke();
+  }else if(type==='sled'){
+    // 빨간 썰매
+    c.fillStyle='#e2402f'; rr(c,-13,-6,26,5,2.5); c.fill();
+    c.strokeStyle='#8f2316'; c.lineWidth=1.2; c.stroke();
+    c.strokeStyle='#b9c4cf'; c.lineWidth=1.6;
+    c.beginPath(); c.moveTo(-12,-1.2); c.lineTo(12,-1.2); c.stroke();
+    // 초록 옷 아이
+    c.fillStyle='#334b66'; rr(c,-5,-16,4.6,10,2); c.fill(); rr(c,0.6,-16,4.6,10,2); c.fill();
+    c.fillStyle='#16a34a'; rr(c,-6,-27,12,12,4.5); c.fill();
+    c.strokeStyle=skin; c.lineWidth=2.4;
+    c.beginPath(); c.moveTo(-6,-25); c.lineTo(-10.5,-21); c.stroke();
+    c.beginPath(); c.moveTo(6,-25); c.lineTo(11,-22); c.stroke();
+    c.fillStyle=skin; circle(c,0,-31.4,5.1); c.fill();
+    c.fillStyle='#f59e0b';                                  // 모자
+    c.beginPath(); c.arc(0,-32.6,5.6,Math.PI,Math.PI*2); c.fill();
+    c.fillRect(-6.6,-33.4,13.2,2.2);
+    c.fillStyle='#2b1a0e'; circle(c,-1.8,-30.4,0.85); c.fill(); circle(c,1.8,-30.4,0.85); c.fill();
+  }
+}
+
+/* 현재 위치의 라이더 그리기 */
+function drawRider(ln){
+  if(!ln._pos) return;
+  const {x,y,ang,sc}=ln._pos;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(ang);
+  ctx.shadowColor='rgba(15,23,42,.22)';
+  ctx.shadowBlur=4; ctx.shadowOffsetY=2;
+  drawRiderFigure(ctx,ln.rider,sc);
+  ctx.restore();
+}
+
+/* 번호 배지 + 시간 칩 */
+function drawBadge(ln){
+  const cx=ln.cx;
+  ctx.save();
+  // 번호 원
+  ctx.beginPath(); ctx.arc(cx,20,12.5,0,Math.PI*2);
+  ctx.fillStyle='#fff'; ctx.fill();
+  ctx.lineWidth=2.6; ctx.strokeStyle=ln.color; ctx.stroke();
+  ctx.fillStyle=ln.color;
+  ctx.font='900 15px Jua, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(ln.no,cx,21.5);
+
+  // 시간 칩
+  const t=ln.timeShown;
+  const txt=(t==null?'0.00':t.toFixed(2))+'초';
+  ctx.font='800 10.5px "Noto Sans KR", sans-serif';
+  const wpx=Math.max(38,ctx.measureText(txt).width+12);
+  const chipY=38;
+  ctx.fillStyle=ln.state==='done'?'#0f172a':'rgba(255,255,255,.92)';
+  rr(ctx,cx-wpx/2,chipY-8,wpx,16,8); ctx.fill();
+  if(ln.state!=='done'){ ctx.strokeStyle='rgba(2,132,199,.35)'; ctx.lineWidth=1; ctx.stroke(); }
+  ctx.fillStyle=ln.state==='done'?'#fde047':'#0369a1';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='800 10.5px "Noto Sans KR", sans-serif';
+  ctx.fillText(txt,cx,chipY+0.5);
+  ctx.restore();
+
+  // 도착 깃발
+  if(ln.state==='done'){
+    const end=ln.helix? null : ln._poly[ln._poly.length-1];
+    if(end){
+      const fx=end[0]+8, fy=end[1]-14;
+      ctx.strokeStyle='#475569'; ctx.lineWidth=1.6;
+      ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx,fy+16); ctx.stroke();
+      ctx.fillStyle='#fff'; ctx.fillRect(fx,fy,10,8);
+      ctx.fillStyle='#0f172a';
+      for(let i=0;i<2;i++) for(let j=0;j<2;j++) if((i+j)%2===0) ctx.fillRect(fx+i*5,fy+j*4,5,4);
+      ctx.strokeStyle='#475569'; ctx.lineWidth=.8; ctx.strokeRect(fx,fy,10,8);
+    }
+  }
+}
+
+/* 프레임 전체 */
+function draw(){
+  if(!state.layout) return;
+  const {w,h}=state.layout;
+  ctx.clearRect(0,0,w,h);
+  drawSky();
+
+  for(const ln of state.lanes){
+    drawTower(ln);
+    if(ln.helix){ drawHelix(ln, ln._pos? ln._pos.depth : 1); }
+    else{
+      drawSlideBody(ln);
+      drawRider(ln);
+    }
+    drawBadge(ln);
+  }
+}
+
+/* =========================================================
+   7. 경주 진행
+   ========================================================= */
+function resetLanes(){
+  state.ticking=false;
+  for(const ln of state.lanes){
+    ln.state='idle';
+    ln.run=null;
+    ln.startAt=0;
+    ln.timeShown=0;
+    ln.final=null;
+    ln._pos=null;
+    placeRiderAt(ln,0);
+  }
+  state.raceId++;
+  state.startedAt=0;
+  hideVerdict();
+  updateTable();
+}
+
+function riderScale(ln){
+  return state.mode==='base'? 0.78 : 0.98;
+}
+
+function ensureRun(ln){
+  if(ln.run) return ln.run;
+  ln.run = ln.helix? simulateHelix(ln.helix, ln.mu) : simulate(ln.path, ln.mu, {corner:ln.corner, contact:ln.contact});
+  return ln.run;
+}
+
+function startLane(ln){
+  ensureRun(ln);
+  if(!state.startedAt) state.startedAt=performance.now();
+  ln._startRef=performance.now();
+  ln.state='running';
+  ln.timeShown=0;
+  ln.final=null;
+  startTick();
+}
+function startAll(){
+  resetLanes();
+  const now=performance.now();
+  state.startedAt=now;
+  for(const ln of state.lanes) ensureRun(ln);
+  for(const ln of state.lanes){ ln.state='running'; ln._startRef=now; ln.timeShown=0; ln.final=null; }
+  startTick();
+}
+
+function startTick(){
+  if(state.ticking) return;
+  state.ticking=true;
+  requestAnimationFrame(loop);
+}
+
+function loop(now){
+  state.ticking=false;
+  if(!state.startedAt){ draw(); return; }
+  const speed=state.speed;
+  let anyRunning=false;
+
+  for(const ln of state.lanes){
+    if(ln.state==='running'){
+      anyRunning=true;
+      const elapsed=((now-ln._startRef)/1000)*speed;
+      const run=ln.run;
+      if(elapsed>=run.T){
+        ln.state='done';
+        ln.final=run.T;
+        ln.timeShown=run.T;
+        placeRider(ln, run.T);
+        ding(run.T);
+      }else{
+        ln.timeShown=elapsed;
+        placeRider(ln, elapsed);
+      }
+    }
+  }
+  draw();
+  updateTableLive();
+  if(anyRunning) startTick();
+  else { updateTable(); checkVerdict(); }
+}
+
+function placeRider(ln, elapsed){
+  placeRiderAt(ln, interpS(ln.run, elapsed));
+}
+
+function placeRiderAt(ln, s){
+  if(ln.helix){
+    const hp=ln.helix;
+    const q=helixAt(hp,s);
+    const sc=riderScale(ln);
+    ln._pos={
+      x: ln.cx+q.x*ln.sx,
+      y: ln.screenY(q.y)+q.z*3.2*(ln.sy/36)-5,
+      ang: -0.10*Math.sign(Math.cos(q.phi)||1),
+      depth: q.z,
+      sc: sc*(0.88+0.12*q.z),
+      s
+    };
+  }else{
+    const p=ln.path;
+    const q=sampleAt(p,s);
+    ln._pos={
+      x: ln.screenX(q.x),
+      y: ln.screenY(q.y)-5.5,
+      ang: q.t*0.85,
+      sc: riderScale(ln),
+      s
+    };
+  }
+}
+
+function interpS(run,t){
+  const {ts,ss}=run;
+  let lo=0, hi=ts.length-1;
+  if(t<=ts[0]) return ss[0];
+  if(t>=ts[hi]) return ss[hi];
+  while(lo+1<hi){
+    const mid=(lo+hi)>>1;
+    if(ts[mid]<=t) lo=mid; else hi=mid;
+  }
+  const f=(t-ts[lo])/Math.max(1e-9,(ts[hi]-ts[lo]));
+  return ss[lo]+(ss[hi]-ss[lo])*f;
+}
+
+/* 도착음 */
+let actx=null;
+function ding(t){
+  try{
+    if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(), g=actx.createGain();
+    o.type='sine'; o.frequency.value=740;
+    g.gain.setValueAtTime(0.0001,actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.14,actx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.16);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+0.18);
+  }catch(e){}
+}
+
+/* =========================================================
+   8. 기록표·과학 포인트
+   ========================================================= */
+const recBody=document.getElementById('recBody');
+const whyTitle=document.getElementById('whyTitle');
+const whyText=document.getElementById('whyText');
+const whyFacts=document.getElementById('whyFacts');
+const verdictEl=document.getElementById('verdict');
+
+function ranked(){
+  const done=state.lanes.filter(l=>l.state==='done').sort((a,b)=>a.final-b.final);
+  return done;
+}
+
+function fmtLen(ln){ return (ln.helix? ln.helix.L : ln.path.L).toFixed(2); }
+
+function updateTable(){
+  const done=ranked();
+  const rankOf=new Map(done.map((l,i)=>[l,l.rank=i+1]));
+  recBody.innerHTML='';
+  state.lanes.forEach(ln=>{
+    const tr=document.createElement('tr');
+    const r=rankOf.get(ln);
+    if(r===1 && done.length>1) tr.className='win';
+    if(ln.state==='done') tr.classList.add('done');
+    const medal = r? (r===1?'🥇':r===2?'🥈':r===3?'🥉':r+'위') : '—';
+    const timeTxt = ln.state==='done'? ln.final.toFixed(2)+'초' : (ln.state==='running'? ln.timeShown.toFixed(2)+'초' : '—');
+    tr.innerHTML =
+      '<td class="rk">'+medal+'</td>'+
+      '<td><div class="nm"><span class="chipno" style="background:'+ln.color+'">'+ln.no+'</span>'+
+        '<span class="txt">'+ln.short+'</span><span class="ln">'+fmtLen(ln)+'m</span></div></td>'+
+      '<td class="tm">'+timeTxt+'</td>';
+    recBody.appendChild(tr);
+  });
+}
+function updateTableLive(){
+  const rows=recBody.children;
+  if(rows.length!==state.lanes.length){ updateTable(); return; }
+  state.lanes.forEach((ln,i)=>{
+    const tr=rows[i];
+    if(!tr) return;
+    if(ln.state==='running'){
+      tr.classList.remove('done');
+      tr.lastElementChild.textContent=ln.timeShown.toFixed(2)+'초';
+    }
+  });
+}
+
+function showWhy(ln){
+  whyTitle.textContent='💡 왜 이 시간일까? — '+ln.no+'번 '+ln.title;
+  whyText.textContent=ln.why;
+  const muTxt='μ='+ln.mu.toFixed(3);
+  const extra=ln.corner? ' · 코너저항 '+ln.corner.toFixed(2) : '';
+  const parts=['경로 '+fmtLen(ln)+'m','마찰 '+muTxt+extra];
+  if(ln.state==='done') parts.push('도착 '+ln.final.toFixed(2)+'초');
+  else if(ln.helix) parts.push('나선 '+ln.helix.turns+'바퀴');
+  whyFacts.innerHTML=parts.map(t=>'<i>'+t+'</i>').join('');
+}
+
+function hideVerdict(){ verdictEl.className='verdict'; verdictEl.innerHTML=''; }
+function checkVerdict(){
+  if(state.mode!=='exp') return;
+  const done=state.lanes.filter(l=>l.state==='done');
+  if(done.length<2) return;
+  const [a,b]=done;
+  const d=Math.abs(a.final-b.final);
+  const fast=a.final<=b.final?a:b;
+  const slow=a.final<=b.final?b:a;
+  verdictEl.className='verdict show win';
+  verdictEl.innerHTML='🏆 <b>'+fast.no+' '+fast.short+'</b>가 <b>'+d.toFixed(2)+'초</b> 빨라요!<br>'+
+    '<span style="font-weight:600;font-size:11.5px">'+fast.no+' '+fast.final.toFixed(2)+'초 · '+slow.no+' '+slow.final.toFixed(2)+'초</span>';
+}
+
+/* =========================================================
+   9. 조작 배선
+   ========================================================= */
+function setMode(mode){
+  state.mode=mode;
+  document.querySelectorAll('.tab').forEach(b=>{
+    const on=b.dataset.mode===mode;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-selected',on?'true':'false');
+  });
+  document.getElementById('padBase').classList.toggle('hide',mode!=='base');
+  document.getElementById('padExp').classList.toggle('hide',mode!=='exp');
+  rebuild();
+}
+
+function rebuild(){
+  state.startedAt=0;
+  state.lanes=laneSetForMode();
+  layout();
+  resetLanes();
+  draw();
+  showWhy(state.lanes[0]);
+  updateTable();
+}
+
+/* 기본 조작 */
+document.querySelectorAll('[data-lane]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const i=+btn.dataset.lane;
+    const ln=state.lanes[i];
+    if(!ln) return;
+    showWhy(ln);
+    if(ln.state==='idle') startLane(ln);
+  });
+});
+
+document.getElementById('btnAll').addEventListener('click',()=>{ startAll(); showWhy(state.lanes[0]); });
+document.getElementById('btnReset').addEventListener('click',()=>{ resetLanes(); draw(); });
+document.getElementById('btnExp').addEventListener('click',()=>{ startAll(); });
+document.getElementById('btnReset2').addEventListener('click',()=>{ resetLanes(); draw(); hideVerdict(); });
+
+/* 탭 */
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+
+/* 창발 실험 칩 */
+const shapeChips=document.getElementById('shapeChips');
+const riderChips=document.getElementById('riderChips');
+function buildChips(){
+  shapeChips.innerHTML='';
+  SHAPES.forEach(s=>{
+    const b=document.createElement('button');
+    b.className='btn'+(state.shape===s.key?' on':'');
+    b.type='button';
+    b.innerHTML=s.icon+' '+s.name;
+    b.addEventListener('click',()=>{
+      state.shape=s.key;
+      state.rider=null;
+      buildChips();
+      rebuild();
+    });
+    shapeChips.appendChild(b);
+  });
+  riderChips.innerHTML='';
+  const cur=state.rider||SHAPES.find(s=>s.key===state.shape).rider;
+  [['cart','바퀴 수레','🛞'],['body','맨몸','🧍'],['sled','썰매','🛷']].forEach(([k,label,icon])=>{
+    const b=document.createElement('button');
+    b.className='btn'+(cur===k?' on':'');
+    b.type='button';
+    b.innerHTML=icon+' '+label;
+    b.addEventListener('click',()=>{
+      state.rider=k;
+      buildChips();
+      rebuild();
+    });
+    riderChips.appendChild(b);
+  });
+}
+
+/* 탭하면 그 미끄럼틀 출발 */
+canvas.addEventListener('pointerdown',(e)=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left;
+  let best=null, bd=1e9;
+  for(const ln of state.lanes){
+    const d=Math.abs(x-ln.cx);
+    if(d<bd){ bd=d; best=ln; }
+  }
+  if(!best) return;
+  if(state.mode==='base'){
+    showWhy(best);
+    if(best.state==='idle') startLane(best);
+  }else{
+    if(best.state==='idle') startAll();
+    else showWhy(best);
+  }
+});
+
+/* 참고: 느리게 보기는 물리 시간을 바꾸지 않음 */
+window.addEventListener('resize',()=>{
+  const keep=state.lanes.map(l=>({state:l.state, final:l.final, t:l.timeShown}));
+  layout();
+  state.lanes.forEach((l,i)=>{ if(l.state==='done'){ l.timeShown=keep[i].t; placeRider(l,l.final); } });
+  draw();
+});
+
+/* 시작 */
+buildChips();
+setMode('base');
+})();
+</script>
+</body>
+</html>
