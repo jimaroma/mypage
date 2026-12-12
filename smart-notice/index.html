@@ -584,6 +584,7 @@ var UI={
     saveImg:'카드 이미지 저장', share:'공유', langTitle:'언어 선택', fontBig:'큰글씨', fontNormal:'보통글씨',
     chalk:'칠판 모드', teacher:'선생님', today:'오늘의 알림장', readAll:'전체 읽어주기',
     emptyUnread:'미확인 알림이 없어요.<br>모두 확인했습니다! 👏', emptyRead:'아직 확인한 알림이 없어요.',
+    emptyNone:'아직 알림이 없어요.<br>👩‍🏫 선생님 모드에서 첫 알림을 써 보세요.',
     todayDue:'오늘 마감', overdue:'마감 지남', pinTitle:'선생님 모드', pinHint:'시범용 PIN은 1234예요 (알림장 앱 체험용)',
     pinWrong:'PIN이 맞지 않아요. 다시 입력해 주세요.', newNotice:'새 알림 쓰기', formNew:'새 알림 쓰기', formEdit:'알림 수정',
     myNotices:'쓴 알림 목록', lblTitle:'제목', lblSummary:'3초 요약 (한 줄에 하나, 최대 3줄)', lblBody:'자세한 내용',
@@ -606,6 +607,7 @@ var UI={
     saveImg:'Сохранить карточку', share:'Поделиться', langTitle:'Выбор языка', fontBig:'Крупный шрифт', fontNormal:'Обычный шрифт',
     chalk:'Режим доски', teacher:'Учитель', today:'Объявления на сегодня', readAll:'Прочитать всё',
     emptyUnread:'Непрочитанных объявлений нет.<br>Всё проверено! 👏', emptyRead:'Пока нет прочитанных объявлений.',
+    emptyNone:'Объявлений пока нет.<br>Напишите первое в режиме учителя.',
     todayDue:'срок сегодня', overdue:'срок прошёл', pinTitle:'Режим учителя', pinHint:'Демо-PIN: 1234 (для проверки приложения)',
     pinWrong:'Неверный PIN. Попробуйте ещё раз.', newNotice:'Новое объявление', formNew:'Новое объявление', formEdit:'Изменить объявление',
     myNotices:'Мои объявления', lblTitle:'Заголовок', lblSummary:'Краткое содержание (одна строка = один пункт, до 3)', lblBody:'Подробное содержание',
@@ -628,6 +630,7 @@ var UI={
     saveImg:'Lưu ảnh thẻ', share:'Chia sẻ', langTitle:'Chọn ngôn ngữ', fontBig:'Chữ lớn', fontNormal:'Chữ thường',
     chalk:'Chế độ bảng', teacher:'Giáo viên', today:'Thông báo hôm nay', readAll:'Đọc tất cả',
     emptyUnread:'Không có thông báo chưa xem.<br>Đã xem hết rồi! 👏', emptyRead:'Chưa có thông báo nào đã xem.',
+    emptyNone:'Chưa có thông báo nào.<br>Hãy viết thông báo đầu tiên trong chế độ giáo viên.',
     todayDue:'hạn hôm nay', overdue:'đã quá hạn', pinTitle:'Chế độ giáo viên', pinHint:'PIN dùng thử: 1234 (để trải nghiệm ứng dụng)',
     pinWrong:'PIN không đúng. Vui lòng nhập lại.', newNotice:'Viết thông báo mới', formNew:'Viết thông báo mới', formEdit:'Sửa thông báo',
     myNotices:'Danh sách thông báo đã viết', lblTitle:'Tiêu đề', lblSummary:'Tóm tắt 3 giây (mỗi dòng một ý, tối đa 3 dòng)', lblBody:'Nội dung chi tiết',
@@ -650,6 +653,7 @@ var UI={
     saveImg:'保存卡片图片', share:'分享', langTitle:'选择语言', fontBig:'大字号', fontNormal:'普通字号',
     chalk:'黑板模式', teacher:'老师', today:'今日通知', readAll:'全部朗读',
     emptyUnread:'没有未查看的通知。<br>全部看完啦！👏', emptyRead:'还没有已查看的通知。',
+    emptyNone:'还没有通知。<br>请在老师模式中写第一条通知。',
     todayDue:'今天截止', overdue:'已过期', pinTitle:'老师模式', pinHint:'演示用 PIN：1234（用于体验本应用）',
     pinWrong:'PIN 不正确，请重新输入。', newNotice:'写新通知', formNew:'写新通知', formEdit:'修改通知',
     myNotices:'已写通知列表', lblTitle:'标题', lblSummary:'3秒摘要（每行一条，最多3行）', lblBody:'详细内容',
@@ -672,6 +676,7 @@ var UI={
     saveImg:'Save card image', share:'Share', langTitle:'Choose language', fontBig:'Large text', fontNormal:'Normal text',
     chalk:'Board mode', teacher:'Teacher', today:"Today's notices", readAll:'Read all',
     emptyUnread:'No unread notices.<br>All caught up! 👏', emptyRead:'No read notices yet.',
+    emptyNone:'No notices yet.<br>Write the first one in Teacher mode.',
     todayDue:'due today', overdue:'overdue', pinTitle:'Teacher mode', pinHint:'Demo PIN: 1234 (for trying the app)',
     pinWrong:'Wrong PIN. Please try again.', newNotice:'Write new notice', formNew:'Write new notice', formEdit:'Edit notice',
     myNotices:'My notices', lblTitle:'Title', lblSummary:'3-second summary (one line each, up to 3)', lblBody:'Details',
@@ -1043,7 +1048,7 @@ if(LANGS.every(function(l){ return l.code!==state.lang; })) state.lang='ko';
 var savedRead=storeGet(K_READ,null);
 state.checks=storeGet(K_CHECK,{}) || {};
 var savedNotices=storeGet(K_NOTICE,null);
-if(Array.isArray(savedNotices)&&savedNotices.length){ state.notices=savedNotices; }
+if(Array.isArray(savedNotices)){ state.notices=savedNotices; }
 else { state.notices=sampleNotices(); storeSet(K_NOTICE,state.notices); }
 if(Array.isArray(savedRead)){ state.read={}; savedRead.forEach(function(id){ state.read[id]=1; }); }
 else { state.read={ n4:1, n5:1 }; storeSet(K_READ,['n4','n5']); }
@@ -1208,7 +1213,11 @@ function render(){
   var emptyBox=document.getElementById('emptyBox');
   if(!items.length){
     emptyBox.hidden=false;
-    emptyBox.innerHTML='<span class="big">'+(state.tab==='unread'?'🌤️':'📭')+'</span>'+(state.tab==='unread'?t('emptyUnread'):t('emptyRead'));
+    if(!state.notices.length){
+      emptyBox.innerHTML='<span class="big">🗒️</span>'+t('emptyNone');
+    }else{
+      emptyBox.innerHTML='<span class="big">'+(state.tab==='unread'?'🌤️':'📭')+'</span>'+(state.tab==='unread'?t('emptyUnread'):t('emptyRead'));
+    }
   }else{ emptyBox.hidden=true; emptyBox.innerHTML=''; }
 
   /* 상세/칠판 다시 그리기 */
