@@ -539,7 +539,7 @@ var MODES = {
     heroTitle:'3분이면 뇌가 깨어나요',
     heroDesc:'뇌발달·자기조절·집중력. 3개 모듈을 차례로 안내합니다.',
     routine:[1,3,5],
-    m1:{cubes:4, opts:4, time:70},
+    m1:{cubes:5, opts:4, time:70},
     m2:{dur:40, speed:82},
     m3:{span:3, show:820, gap:230, levels:5},
     m4:{dur:45, speed:0.30, tol:0.085, spawn:1.55},
@@ -561,7 +561,7 @@ var MODES = {
     heroTitle:'오늘 3분, 기억을 지켜요',
     heroDesc:'인지력·기억력·공간지각 유지. 큰 글씨와 넉넉한 시간으로 진행합니다.',
     routine:[3,1,2],
-    m1:{cubes:4, opts:3, time:120},
+    m1:{cubes:5, opts:3, time:120},
     m2:{dur:60, speed:62},
     m3:{span:3, show:1150, gap:340, levels:4},
     m4:{dur:60, speed:0.24, tol:0.115, spawn:2.0},
@@ -1069,6 +1069,7 @@ var cv, ctx, W=0, H=0;
 var view = {yaw:-0.62, pitch:0.44};
 var drag = null;
 var item = null, idx = 0, TOTAL = 6, score = 0;
+var sessionShapes = [];
 var timeLeft = 0, tickId = 0, rafId = 0;
 var running = false, locked = false, paused = false, pendingNext = false;
 var candCanvases = [];
@@ -1095,16 +1096,38 @@ function rotVox(vox, axis, times){
   }
   return out;
 }
+/* 정수 격자의 정회전 24개 (SO(3) ∩ 정수행렬) — 거울상(반사)은 포함하지 않는다 */
+var ROT24 = (function(){
+  var perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]], out = [];
+  perms.forEach(function(pp){
+    for(var s=0;s<8;s++){
+      var sg = [(s&1)?-1:1, (s&2)?-1:1, (s&4)?-1:1];
+      var M = [[0,0,0],[0,0,0],[0,0,0]];
+      for(var i=0;i<3;i++) M[i][pp[i]] = sg[i];
+      var det = M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])
+              - M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])
+              + M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0]);
+      if(det === 1) out.push(M);
+    }
+  });
+  return out;
+})();
+function rotM3(M, v){
+  return {x:M[0][0]*v.x+M[0][1]*v.y+M[0][2]*v.z,
+          y:M[1][0]*v.x+M[1][1]*v.y+M[1][2]*v.z,
+          z:M[2][0]*v.x+M[2][1]*v.y+M[2][2]*v.z};
+}
+/* 24개 회전 + 평행이동으로 겹치는 모든 자세의 키 집합 */
 function rotKeys(vox){
   var set = {};
-  for(var a=0;a<4;a++) for(var b=0;b<4;b++) for(var c=0;c<4;c++){
-    var v = rotVox(rotVox(rotVox(vox,'x',a),'y',b),'z',c);
-    set[keySet(v)] = 1;
-  }
+  for(var i=0;i<ROT24.length;i++) set[keySet(vox.map(function(v){ return rotM3(ROT24[i], v); }))] = 1;
   return set;
 }
-function equivalent(a,b){
-  return rotKeys(a)[keySet(b)] === 1;
+function equivalent(a,b){ return rotKeys(a)[keySet(b)] === 1; }
+function canonKey(vox){
+  var s = rotKeys(vox), best = null;
+  for(var k in s){ if(best === null || k < best) best = k; }
+  return best;
 }
 function mirror(vox){ return vox.map(function(v){ return {x:-v.x,y:v.y,z:v.z}; }); }
 function randRot(vox){
@@ -1112,24 +1135,80 @@ function randRot(vox){
   var t = 1 + Math.floor(Math.random()*3);
   return rotVox(vox, ax, t);
 }
-function bboxSpread(vox){
-  var mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
-  vox.forEach(function(v){ var a=[v.x,v.y,v.z]; for(var i=0;i<3;i++){ mn[i]=Math.min(mn[i],a[i]); mx[i]=Math.max(mx[i],a[i]); } });
-  var dims = [mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]];
-  return dims.filter(function(d){ return d>=1; }).length;
+function shuffleArr(a){
+  for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
 }
-function randShape(n){
-  var occ = {'0,0,0':1};
-  var cells = [{x:0,y:0,z:0}];
-  var guard = 0;
-  while(cells.length < n && guard++ < 400){
-    var base = cells[Math.floor(Math.random()*cells.length)];
-    var d = DIRS[Math.floor(Math.random()*6)];
-    var c = {x:base.x+d[0], y:base.y+d[1], z:base.z+d[2]};
-    if(occ[key(c)]) continue;
-    occ[key(c)] = 1; cells.push(c);
+
+/* ── 도형 풀 ────────────────────────────────────────────────
+   풀의 모든 도형은 3D 키랄(비대칭)이다.
+    · 회전 대칭이 없다 → 24가지 자세가 모두 다르다.
+    · 거울상이 어떤 정회전으로도 원본과 겹치지 않는다 → '거울에 비친 모양'이 언제나 오답.
+   5·6·7·8칸 도형을 섞어 두어 한 판 6문제가 서로 다른 모양으로 나온다. */
+var SHAPE_POOL = [
+  {n:5, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[1,1,0]]},
+  {n:5, c:[[0,0,0],[0,0,1],[0,1,1],[0,1,2],[1,0,1]]},
+  {n:5, c:[[0,0,0],[0,0,1],[0,1,0],[1,1,0],[1,2,0]]},
+  {n:5, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,1],[1,0,0]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[0,1,1],[1,0,1]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,2],[0,1,3],[1,1,3]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,1,0],[1,1,0],[2,1,0],[2,2,0]]},
+  {n:6, c:[[0,0,0],[0,0,1],[1,0,1],[1,1,1],[1,2,1],[1,2,2]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,1,1],[1,1,1],[1,1,2],[2,1,1]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[1,0,2],[1,0,3]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[0,2,0],[1,2,0]]},
+  {n:6, c:[[0,0,0],[0,0,1],[0,1,1],[0,1,2],[0,2,2],[1,1,2]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,2],[1,0,2],[1,0,3],[1,1,2]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[1,1,0],[1,2,0],[2,2,0]]},
+  {n:7, c:[[0,0,0],[0,0,1],[1,0,1],[1,0,2],[1,1,2],[1,2,2],[2,0,1]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,1,1],[0,2,1],[0,3,1],[1,3,1],[1,3,2]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,1,1],[1,1,1],[1,1,2],[2,1,1],[3,1,1]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,1,0],[0,2,0],[1,0,2]]},
+  {n:7, c:[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,0,4],[0,1,1],[1,0,0]]},
+  {n:7, c:[[0,0,1],[0,1,0],[0,1,1],[0,1,2],[1,1,0],[1,1,1],[1,2,1]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[0,1,1],[0,2,1],[0,3,1],[1,0,1]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,0,4],[1,0,4],[1,1,4],[1,1,5]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,0],[1,0,1],[2,0,1],[3,0,0],[3,0,1]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,0,2],[0,1,2],[1,1,2],[2,1,2],[2,2,1],[2,2,2]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,0,2],[0,0,3],[0,0,4],[0,1,1],[1,1,1],[2,1,1]]},
+  {n:8, c:[[0,0,0],[0,0,1],[0,1,0],[1,1,0],[1,1,1],[1,1,2],[1,1,3],[1,2,0]]}
+];
+
+/* 풀 준비: 키랄·비대칭 검증을 통과한 도형만 남긴다 (안전장치) */
+var POOL = [], GROUPS = {};
+(function preparePool(){
+  SHAPE_POOL.forEach(function(s){
+    var cells = s.c.map(function(c){ return {x:c[0], y:c[1], z:c[2]}; });
+    var mcell = mirror(cells);
+    var keys = rotKeys(cells), mkeys = rotKeys(mcell);
+    if(Object.keys(keys).length !== 24) return;   // 회전 대칭이 있으면 제외
+    if(keys[keySet(mcell)]) return;               // 거울상이 겹치면(비키랄) 제외
+    var sh = {n:s.n, cells:cells, mirrorCells:mcell, keys:keys, mkeys:mkeys,
+              ck:canonKey(cells), mk:canonKey(mcell)};
+    POOL.push(sh);
+    (GROUPS[s.n] = GROUPS[s.n] || []).push(sh);
+  });
+})();
+function poolOf(n){ return GROUPS[n] || []; }
+
+/* 한 판 6문제: 칸 수를 섞어 서로 다른 도형 6개를 뽑는다 (한 판 안에서 중복 없음) */
+function makeSession(){
+  var base = cfg().cubes || 6;
+  var want = [{n:base, k:2}, {n:base+1, k:2}, {n:base+2, k:2}];
+  var plan = [], used = {};
+  want.forEach(function(w){
+    var g = shuffleArr(poolOf(w.n).slice());
+    for(var i=0; i<g.length && i<w.k && plan.length<TOTAL; i++){
+      if(used[g[i].ck]) continue;
+      used[g[i].ck] = 1; plan.push(g[i]);
+    }
+  });
+  if(plan.length < TOTAL){
+    shuffleArr(POOL.slice()).forEach(function(s){
+      if(plan.length < TOTAL && !used[s.ck]){ used[s.ck] = 1; plan.push(s); }
+    });
   }
-  return cells;
+  return shuffleArr(plan).slice(0, TOTAL);
 }
 
 /* ── 3D 투영 ── */
@@ -1205,6 +1284,18 @@ function drawShape(c, vox, cx, cy, scale, yaw, pitch, bright){
 
 /* ── 무대 ── */
 var CAND_H = 108;
+/* 도형 크기에 맞춘 배율 (칸이 많은 도형이 칸을 넘지 않게) */
+function shapeExtent(vox){
+  var mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
+  vox.forEach(function(v){ var a=[v.x,v.y,v.z]; for(var i=0;i<3;i++){ mn[i]=Math.min(mn[i],a[i]); mx[i]=Math.max(mx[i],a[i]); } });
+  var e = 1;
+  for(var i=0;i<3;i++) e = Math.max(e, mx[i]-mn[i]+1);
+  return e;
+}
+function fitScale(vox, w, h){
+  var k = Math.min(w, h), e = shapeExtent(vox);
+  return Math.min(k*0.315, k*0.71/e);
+}
 function layout(){
   cv = document.getElementById('m1-target');
   var h = Math.round(Math.max(168, Math.min(226, (cv.clientWidth||330)*0.62)));
@@ -1232,7 +1323,7 @@ function drawTarget(){
   ctx.fillStyle = g;
   ctx.fillRect(0,0,W,H);
   if(!item) return;
-  var scale = Math.min(W,H)*0.20;
+  var scale = fitScale(item.voxels, W, H*0.92);
   drawShape(ctx, item.voxels, W/2, H*0.52, scale, view.yaw, view.pitch, true);
   // 바닥 그림자 링
   ctx.beginPath();
@@ -1243,7 +1334,7 @@ function drawTarget(){
 function drawCand(o){
   if(!o.ctx) return;
   o.ctx.clearRect(0,0,o.w,o.h);
-  var scale = Math.min(o.w, o.h)*0.205;
+  var scale = fitScale(o.vox, o.w, o.h);
   drawShape(o.ctx, o.vox, o.w/2, o.h*0.5, scale, view.yaw, view.pitch, false);
   if(o.state === 'ok'){
     o.ctx.strokeStyle = 'rgba(52,211,153,.9)';
@@ -1257,25 +1348,26 @@ function drawCand(o){
 /* ── 문제 만들기 ── */
 function newItem(){
   var c = cfg();
-  var tgt, guard = 0;
-  do {
-    tgt = randShape(c.cubes);
-  } while((bboxSpread(tgt) < 2 || equivalent(tgt, mirror(tgt))) && guard++ < 80);
-  var cands = [{vox:randRot(tgt), ok:true}];
-  var mir = randRot(mirror(tgt));
-  if(!equivalent(mir, tgt)) cands.push({vox:mir, ok:false});
-  var guard2 = 0;
-  while(cands.length < c.opts && guard2++ < 300){
-    var d = randShape(c.cubes);
-    if(equivalent(d, tgt)) continue;
-    cands.push({vox:randRot(d), ok:false});
+  if(!sessionShapes.length) sessionShapes = makeSession();
+  var tgt = sessionShapes[Math.min(idx, sessionShapes.length-1)];
+  if(!tgt) return;
+
+  /* 오답 후보: 목표도 그 거울상도 아닌, 같은 칸 수의 다른 도형만 */
+  var others = shuffleArr(poolOf(tgt.n).filter(function(s){
+    if(s === tgt) return false;
+    if(tgt.keys[keySet(s.cells)]) return false;    // 회전 동치면 정답이 되어 버린다
+    if(tgt.mkeys[keySet(s.cells)]) return false;   // 목표의 거울상과 동치면 거울상 보기와 중복
+    return true;
+  }));
+
+  var cands = [
+    {vox: randRot(tgt.cells), ok:true},        // 정답: 같은 모양, 다른 자세
+    {vox: randRot(tgt.mirrorCells), ok:false}  // 거울상: 정회전으로 절대 겹치지 않는 오답
+  ];
+  for(var i=0;i<others.length && cands.length<c.opts;i++){
+    cands.push({vox: randRot(others[i].cells), ok:false});
   }
-  // 섞기
-  for(var i=cands.length-1;i>0;i--){
-    var j = Math.floor(Math.random()*(i+1));
-    var t = cands[i]; cands[i] = cands[j]; cands[j] = t;
-  }
-  item = {voxels:tgt, cands:cands, tries:0};
+  item = {voxels:tgt.cells, cands:shuffleArr(cands), tries:0};
   buildCands();
   drawTarget();
   paintHud();
@@ -1411,6 +1503,7 @@ function tick(){
 /* ── 시작·일시정지·재개·정지 ── */
 function start(){
   layout();
+  sessionShapes = makeSession();
   idx = 0; score = 0; locked = false; running = true; paused = false; pendingNext = false;
   timeLeft = cfg().time;
   B.hideResult(1);
@@ -1455,6 +1548,7 @@ function stop(){
 function reset(){
   stop();
   item = null; idx = 0; score = 0; locked = false; pendingNext = false;
+  sessionShapes = [];
   document.getElementById('m1-cands').innerHTML = '';
   candCanvases = [];
   if(ctx){ ctx.clearRect(0,0,W,H); }
