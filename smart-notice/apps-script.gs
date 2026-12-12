@@ -41,6 +41,21 @@ function setMeta_(key, value) {
   sh.appendRow([key, value, '']);
 }
 
+/** 화면에 보이는 날짜 문자열 (상대 날짜(offset) 알림도 오늘 기준 날짜로 계산해 둔다) */
+function dateStr_(n, kind) {
+  var tz = Session.getScriptTimeZone();
+  var fmt = function(d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd'); };
+  var add = function(base, days) { var d = new Date(base.getTime()); d.setDate(d.getDate() + days); return d; };
+  if (kind === 'due') {
+    if (n.dueMode === 'date' && n.due) return String(n.due);
+    if (n.dueMode === 'offset') return fmt(add(new Date(), Number(n.offset) || 0));
+    return '';
+  }
+  if (n.postedMode === 'date' && n.posted) return String(n.posted);
+  if (n.postedMode === 'offset') return fmt(add(new Date(), Number(n.postedOffset) || 0));
+  return n.posted ? String(n.posted) : '';
+}
+
 function readNotices_() {
   var sh = sheet_(TAB_NOTICES);
   var values = sh.getDataRange().getValues();
@@ -91,8 +106,8 @@ function doPost(e) {
           rows.push([
             String(n.id || ''),
             String(n.cat || ''),
-            String(n.posted || ''),
-            String(n.due || ''),
+            dateStr_(n, 'posted'),
+            dateStr_(n, 'due'),
             String(ko.title || ''),
             JSON.stringify(n)
           ]);
@@ -102,7 +117,7 @@ function doPost(e) {
         if (rows.length) sh.getRange(2, 1, rows.length, 6).setValues(rows);
       }
       if (typeof body.className === 'string') setMeta_('className', body.className);
-      setMeta_('updatedAt', new Date());
+      setMeta_('updatedAt', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'));
       var v = Number(meta_().version || 0) + 1;
       setMeta_('version', v);
       return json_({ ok: true, count: readNotices_().length, version: v });
@@ -110,7 +125,7 @@ function doPost(e) {
 
     if (action === 'className') {
       setMeta_('className', String(body.className || ''));
-      setMeta_('updatedAt', new Date());
+      setMeta_('updatedAt', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'));
       return json_({ ok: true });
     }
 
@@ -127,5 +142,5 @@ function resetSheet() {
   sh.getRange(1, 1, 1, 6).setValues([['id', '분류', '작성일', '마감일', '제목', 'JSON']]);
   setMeta_('className', '');
   setMeta_('version', 0);
-  setMeta_('updatedAt', new Date());
+  setMeta_('updatedAt', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss'));
 }
