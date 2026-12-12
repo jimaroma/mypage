@@ -138,6 +138,10 @@ main{padding:12px 12px 0}
 .slot .x{font-size:11px;opacity:.7;margin-left:2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:12.5px;font-weight:700;color:var(--ink2);line-height:1.2}
+/* 추천 가치 칩: 6개씩 3줄로 가지런히 */
+#valueChips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#valueChips .chip{min-width:0;padding:6px 2px;font-size:12px;letter-spacing:-.3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#valueChips .chip.wide{grid-column:span 2;padding:6px 6px;letter-spacing:0;font-size:11.5px}
 .chip.on{background:var(--sage);border-color:var(--sage);color:var(--on-strong)}
 .chip.added{opacity:.45}
 .addrow{display:flex;gap:8px;margin-top:10px}
@@ -694,7 +698,8 @@ function parseYmd_(s) {
     '완벽하지 않아도, 오늘의 나는 충분히 나답다.'
   ];
 
-  var VALUE_POOL = ['정직', '배움', '여유', '따뜻함', '창의', '용기', '건강', '관계', '성실', '감사', '책임', '호기심'];
+  var VALUE_POOL = ['정직', '배움', '여유', '따뜻함', '창의', '용기', '건강', '관계', '성실', '감사', '책임', '호기심',
+    '절제', '배려', '도전', '유머', '집중', '평온'];
 
   var TIP_KEEP = ['아침 10분 걷기', '물 1L 마시기', '책 10쪽 읽기', '하루 한 가지 만들기', '저녁 30분 산책'];
   var TIP_STOP = ['잠들기 전 스마트폰 보기', '남과 비교하기', '밤 11시 넘은 야식', '무한 스크롤 유튜브'];
@@ -853,7 +858,8 @@ function parseYmd_(s) {
     for (var j = 0; j < pool.length; j++) {
       var val = pool[j];
       var on = S.values.indexOf(val) >= 0;
-      ch += '<button class="chip' + (on ? ' on' : '') + '" data-v="' + esc(val) + '">' + esc(val) + '</button>';
+      var long = val.length > 3 ? ' wide' : '';
+      ch += '<button class="chip' + (on ? ' on' : '') + long + '" data-v="' + esc(val) + '" title="' + esc(val) + '">' + esc(val) + '</button>';
     }
     $('#valueChips').innerHTML = ch;
     $('#valHint').textContent = S.values.length + '/3 선택';
