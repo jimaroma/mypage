@@ -312,27 +312,7 @@
     };
   }
 
-  /* 화면을 꽉 채우는 카메라 거리 (시점이 바뀌어도 일정한 여백) */
-  function fitDistance(w, h) {
-    if (!model || !model.fitPts || !model.fitPts.length) return 1600;
-    var padX = Math.max(16, w * 0.045), padY = Math.max(14, h * 0.06);
-    var av = Math.min(w / 2 - padX, h / 2 - padY);
-    if (av < 20) av = 20;
-    var d = (model.radius || 600) * 2.2;
-    for (var it = 0; it < 6; it++) {
-      var cam = camState(w, h, d);
-      var mx = 0;
-      for (var i = 0; i < model.fitPts.length; i++) {
-        var p = project(cam, model.fitPts[i], w, h);
-        var ex = Math.abs(p[0] - w / 2), ey = Math.abs(p[1] - h / 2);
-        var e = Math.max(ex / (w / 2 - padX), ey / (h / 2 - padY));
-        if (e > mx) mx = e;
-      }
-      if (mx < 0.02) mx = 0.02;
-      d = d * Math.pow(mx / 0.90, 0.75);
-    }
-    return d;
-  }
+  /* 화면 맞춤 계산은 fitView()로 이동 */
 
   function project(cam, p, w, h) {
     var v = sub(p, cam.pos);
@@ -340,7 +320,35 @@
     var vx = dot(v, cam.r);
     var vy = dot(v, cam.u);
     var z = Math.max(vz, 1);
-    return [w / 2 + cam.focal * vx / z, h / 2 - cam.focal * vy / z, vz];
+    return [w / 2 + cam.focal * vx / z + (cam.panX || 0),
+      h / 2 - cam.focal * vy / z + (cam.panY || 0), vz];
+  }
+
+  /* 화면을 꽉 채우는 거리 + 중심 이동 (투영된 경계상자에 정확히 맞춤) */
+  function fitView(w, h) {
+    var pts = (model && model.fitPts) ? model.fitPts : [];
+    var padX = Math.max(9, w * 0.032), padY = Math.max(9, h * 0.045);
+    var d = (model ? model.radius : 600) * 2.4;
+    var px = 0, py = 0;
+    for (var it = 0; it < 4; it++) {
+      var cam = camState(w, h, d);
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      for (var i = 0; i < pts.length; i++) {
+        var p = project(cam, pts[i], w, h);
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      }
+      if (!isFinite(minX)) break;
+      var bw = Math.max(1, maxX - minX), bh = Math.max(1, maxY - minY);
+      var k = Math.min((w - padX * 2) / bw, (h - padY * 2) / bh);
+      k = Math.max(0.2, Math.min(5, k));
+      d = d / k;
+      px = w / 2 - (minX + maxX) / 2;
+      py = h / 2 - (minY + maxY) / 2;
+    }
+    return { dist: d, px: px, py: py };
   }
 
   /* --------------------------------------------------------- 4. 그리기 */
@@ -362,7 +370,10 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    var cam = camState(W, H, fitDistance(W, H) / zoomF);
+    var fv = fitView(W, H);
+    var cam = camState(W, H, fv.dist / zoomF);
+    cam.panX = fv.px * zoomF;
+    cam.panY = fv.py * zoomF;
     var P = function (p) { return project(cam, p, W, H); };
 
     /* 바닥 그리드 (위에서 볼수록 진하게) */
