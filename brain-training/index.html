@@ -1297,7 +1297,7 @@ function makeSession(record){
       for(var i=0;i<g.length;i++){
         var c = g[i];
         if(inPlan(plan, c)) continue;
-        var s = minDiffTo(c, plan);                 // 앞서 고른 도형과 가장 비슷한 정도
+        var s = minDiffTo(c, plan) + Math.random()*8;  // 앞서 고른 도형과 가장 비슷한 정도(무작위 흔들림)
         if(recentShapes[c.ck]) s -= 1e6;            // 직전 판에 나온 도형은 뒤로
         if(s > bs){ bs = s; best = c; }
       }
@@ -1305,20 +1305,16 @@ function makeSession(record){
       plan.push(best);
     }
   });
-  /* 같은 칸 수 안에서 자리를 바꿔 가며 '서로 가장 다른' 조합으로 다듬기 */
-  for(var it=0; it<10; it++){
-    var cur = planMinDiff(plan), improved = false;
-    for(var pi=0; pi<plan.length; pi++){
-      var grp = poolOf(plan[pi].n);
-      for(var gi=0; gi<grp.length; gi++){
-        var cand = grp[gi];
-        if(inPlan(plan, cand) || recentShapes[cand.ck]) continue;
-        var trial = plan.slice(); trial[pi] = cand;
-        var nd = planMinDiff(trial);
-        if(nd > cur){ plan = trial; cur = nd; improved = true; }
-      }
-    }
-    if(!improved) break;
+  /* 같은 칸 수 안에서 자리를 무작위로 바꿔 보며 '서로 가장 다른' 조합으로 다듬기.
+     같은 점수면 가끔 받아들여, 판을 새로 열 때마다 같은 6개가 고정되지 않게 한다. */
+  for(var it=0; it<120; it++){
+    var pi = Math.floor(Math.random()*plan.length);
+    var grp = poolOf(plan[pi].n);
+    var cand = grp[Math.floor(Math.random()*grp.length)];
+    if(!cand || inPlan(plan, cand) || recentShapes[cand.ck]) continue;
+    var trial = plan.slice(); trial[pi] = cand;
+    var cur = planMinDiff(plan), nd = planMinDiff(trial);
+    if(nd > cur || (nd >= cur - 8 && Math.random() < 0.4)) plan = trial;
   }
   if(plan.length < TOTAL){
     var rest = shuffleArr(POOL.slice());
