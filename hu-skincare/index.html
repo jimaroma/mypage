@@ -1348,9 +1348,11 @@ function viewAdmin() {
     '</div>' + body;
 }
 function adminQueue() {
+  /* 최근에 들어온 것이 맨 위 — 새 예약·취소 요청을 스크롤 없이 바로 보이게 */
   var pending = state.bookings.filter(function (b) { return b.status === 'pending'; })
-    .sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); });
-  var cancelReq = state.bookings.filter(function (b) { return b.status === 'cancel_requested'; });
+    .sort(function (a, b) { return String(b.createdAt || b.updatedAt || '').localeCompare(String(a.createdAt || a.updatedAt || '')); });
+  var cancelReq = state.bookings.filter(function (b) { return b.status === 'cancel_requested'; })
+    .sort(function (a, b) { return String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')); });
   var confirmedUp = state.bookings.filter(function (b) { return b.status === 'confirmed' && b.date >= todayStr(); });
   var un = unreadCount();
 
