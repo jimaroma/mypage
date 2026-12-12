@@ -444,6 +444,14 @@
           <button class="btn cancel" id="syncToggle">☁️ 여러 기기</button>
         </div>
 
+        <div class="field" style="background:#fff;border:1px solid #E2E8F0;border-radius:13px;padding:10px 12px">
+          <label id="lblCls">학급 이름 (화면 맨 위에 표시)</label>
+          <div class="syncrow">
+            <input type="text" id="fCls" placeholder="3학년 2반 · 담임 김선생님" maxlength="40">
+            <button type="button" class="btn save" style="min-width:70px;min-height:38px" id="clsSave">저장</button>
+          </div>
+        </div>
+
         <div id="syncPanel" hidden>
           <details class="box" open>
             <summary>☁️ 여러 기기에서 함께 쓰기 (선택)</summary>
@@ -562,7 +570,7 @@ function doPost(e) {
 
 /* ---------- 저장소 ---------- */
 var K_READ='sn_n_read_v1', K_CHECK='sn_n_checks_v1', K_NOTICE='sn_n_notices_v1',
-    K_LANG='sn_n_lang_v1', K_FONT='sn_n_font_v1', K_SYNC='sn_n_sync_v1';
+    K_LANG='sn_n_lang_v1', K_FONT='sn_n_font_v1', K_SYNC='sn_n_sync_v1', K_CLS='sn_n_cls_v1';
 function storeGet(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
 function storeSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 
@@ -585,6 +593,7 @@ var UI={
     chalk:'칠판 모드', teacher:'선생님', today:'오늘의 알림장', readAll:'전체 읽어주기',
     emptyUnread:'미확인 알림이 없어요.<br>모두 확인했습니다! 👏', emptyRead:'아직 확인한 알림이 없어요.',
     emptyNone:'아직 알림이 없어요.<br>👩‍🏫 선생님 모드에서 첫 알림을 써 보세요.',
+    clsLabel:'학급 이름 (화면 맨 위에 표시)',
     todayDue:'오늘 마감', overdue:'마감 지남', pinTitle:'선생님 모드', pinHint:'시범용 PIN은 1234예요 (알림장 앱 체험용)',
     pinWrong:'PIN이 맞지 않아요. 다시 입력해 주세요.', newNotice:'새 알림 쓰기', formNew:'새 알림 쓰기', formEdit:'알림 수정',
     myNotices:'쓴 알림 목록', lblTitle:'제목', lblSummary:'3초 요약 (한 줄에 하나, 최대 3줄)', lblBody:'자세한 내용',
@@ -608,6 +617,7 @@ var UI={
     chalk:'Режим доски', teacher:'Учитель', today:'Объявления на сегодня', readAll:'Прочитать всё',
     emptyUnread:'Непрочитанных объявлений нет.<br>Всё проверено! 👏', emptyRead:'Пока нет прочитанных объявлений.',
     emptyNone:'Объявлений пока нет.<br>Напишите первое в режиме учителя.',
+    clsLabel:'Название класса (показывается вверху)',
     todayDue:'срок сегодня', overdue:'срок прошёл', pinTitle:'Режим учителя', pinHint:'Демо-PIN: 1234 (для проверки приложения)',
     pinWrong:'Неверный PIN. Попробуйте ещё раз.', newNotice:'Новое объявление', formNew:'Новое объявление', formEdit:'Изменить объявление',
     myNotices:'Мои объявления', lblTitle:'Заголовок', lblSummary:'Краткое содержание (одна строка = один пункт, до 3)', lblBody:'Подробное содержание',
@@ -631,6 +641,7 @@ var UI={
     chalk:'Chế độ bảng', teacher:'Giáo viên', today:'Thông báo hôm nay', readAll:'Đọc tất cả',
     emptyUnread:'Không có thông báo chưa xem.<br>Đã xem hết rồi! 👏', emptyRead:'Chưa có thông báo nào đã xem.',
     emptyNone:'Chưa có thông báo nào.<br>Hãy viết thông báo đầu tiên trong chế độ giáo viên.',
+    clsLabel:'Tên lớp (hiển thị ở đầu trang)',
     todayDue:'hạn hôm nay', overdue:'đã quá hạn', pinTitle:'Chế độ giáo viên', pinHint:'PIN dùng thử: 1234 (để trải nghiệm ứng dụng)',
     pinWrong:'PIN không đúng. Vui lòng nhập lại.', newNotice:'Viết thông báo mới', formNew:'Viết thông báo mới', formEdit:'Sửa thông báo',
     myNotices:'Danh sách thông báo đã viết', lblTitle:'Tiêu đề', lblSummary:'Tóm tắt 3 giây (mỗi dòng một ý, tối đa 3 dòng)', lblBody:'Nội dung chi tiết',
@@ -654,6 +665,7 @@ var UI={
     chalk:'黑板模式', teacher:'老师', today:'今日通知', readAll:'全部朗读',
     emptyUnread:'没有未查看的通知。<br>全部看完啦！👏', emptyRead:'还没有已查看的通知。',
     emptyNone:'还没有通知。<br>请在老师模式中写第一条通知。',
+    clsLabel:'班级名称（显示在顶部）',
     todayDue:'今天截止', overdue:'已过期', pinTitle:'老师模式', pinHint:'演示用 PIN：1234（用于体验本应用）',
     pinWrong:'PIN 不正确，请重新输入。', newNotice:'写新通知', formNew:'写新通知', formEdit:'修改通知',
     myNotices:'已写通知列表', lblTitle:'标题', lblSummary:'3秒摘要（每行一条，最多3行）', lblBody:'详细内容',
@@ -677,6 +689,7 @@ var UI={
     chalk:'Board mode', teacher:'Teacher', today:"Today's notices", readAll:'Read all',
     emptyUnread:'No unread notices.<br>All caught up! 👏', emptyRead:'No read notices yet.',
     emptyNone:'No notices yet.<br>Write the first one in Teacher mode.',
+    clsLabel:'Class name (shown at the top)',
     todayDue:'due today', overdue:'overdue', pinTitle:'Teacher mode', pinHint:'Demo PIN: 1234 (for trying the app)',
     pinWrong:'Wrong PIN. Please try again.', newNotice:'Write new notice', formNew:'Write new notice', formEdit:'Edit notice',
     myNotices:'My notices', lblTitle:'Title', lblSummary:'3-second summary (one line each, up to 3)', lblBody:'Details',
@@ -695,6 +708,7 @@ var UI={
     imgTip:'Open the link and tap “Mark as read” — it leaves the Unread list.'}
 };
 function t(k){ var o=UI[state.lang]||UI.ko; return o[k]!==undefined?o[k]:UI.ko[k]; }
+function clsText(){ return (state.cls && state.cls.trim()) ? state.cls : t('cls'); }
 
 /* ---------- 카테고리 ---------- */
 var CATS={
@@ -1041,6 +1055,7 @@ var state={
   tab:'unread',
   read:null, checks:null, notices:null,
   syncUrl: storeGet(K_SYNC,''),
+  cls: storeGet(K_CLS,''),
   detailId:null, editingId:null, speaking:false
 };
 if(LANGS.every(function(l){ return l.code!==state.lang; })) state.lang='ko';
@@ -1161,7 +1176,7 @@ function render(){
   /* 헤더 */
   document.getElementById('appTitle').textContent=t('app');
   document.getElementById('appSub').textContent=t('sub');
-  document.getElementById('classLine').textContent=t('cls');
+  document.getElementById('classLine').textContent=clsText();
   document.getElementById('todayLine').textContent=fmtDateLong(startOfToday());
   document.getElementById('langName').textContent=(LANGS.filter(function(l){return l.code===state.lang;})[0]||LANGS[0]).label;
   document.getElementById('fontName').textContent = state.font==='big'? t('fontBig') : t('fontNormal');
@@ -1174,7 +1189,7 @@ function render(){
   document.getElementById('langNote').textContent=t('langNote');
   document.getElementById('chalkH').textContent=t('today');
   document.getElementById('chalkDate').textContent=fmtDateLong(startOfToday());
-  document.getElementById('chalkClass').textContent=t('cls');
+  document.getElementById('chalkClass').textContent=clsText();
   document.getElementById('chalkSpeak').textContent='🔊 '+t('readAll');
   document.getElementById('chalkClose').textContent='✕ '+t('close');
   document.getElementById('teacherHead').textContent=t('teacher');
@@ -1183,6 +1198,9 @@ function render(){
   document.getElementById('pinGo').textContent=t('pinGo');
   document.getElementById('newBtn').textContent='✏️ '+t('newNotice');
   document.getElementById('myNoticesLabel').textContent=t('myNotices');
+  document.getElementById('lblCls').textContent = t('clsLabel');
+  document.getElementById('clsSave').textContent=t('save');
+  document.getElementById('fCls').value = state.cls||'';
   document.getElementById('lblTitle').textContent=t('lblTitle');
   document.getElementById('lblSummary').textContent=t('lblSummary');
   document.getElementById('lblBody').textContent=t('lblBody');
@@ -1445,7 +1463,7 @@ function saveCardImage(id){
   ctx.fillStyle='#fff'; ctx.font='bold 34px "Noto Sans KR",sans-serif';
   ctx.fillText(t('cardTitle'),x+48,y+82);
   ctx.font='bold 26px "Noto Sans KR",sans-serif'; ctx.globalAlpha=.9;
-  ctx.fillText(t('cls'),x+48,y+124); ctx.globalAlpha=1;
+  ctx.fillText(clsText(),x+48,y+124); ctx.globalAlpha=1;
   var dd=dday(n);
   if(dd.text){
     ctx.font='bold 34px "Noto Sans KR",sans-serif';
@@ -1783,6 +1801,12 @@ document.getElementById('tList').addEventListener('click',function(e){
     state.notices=state.notices.filter(function(x){return x.id!==del.dataset.tdel;});
     persistNotices(); renderTeacherList(); render(); pushCloud(); toast(t('del'));
   }
+});
+document.getElementById('clsSave').addEventListener('click',function(){
+  state.cls=document.getElementById('fCls').value.trim();
+  storeSet(K_CLS,state.cls);
+  render(); renderTeacherList();
+  toast(t('saved'));
 });
 document.getElementById('syncToggle').addEventListener('click',function(){
   var p=document.getElementById('syncPanel');
