@@ -1227,7 +1227,7 @@
     var bb = bboxOf(v.ops);
     $('bp-vtitle').textContent = v.title;
     $('bp-vsub').textContent = v.sub;
-    var W = Math.max(280, wrap.clientWidth || 340);
+    var W = Math.max(280, (wrap.clientWidth || 340) - 2);
     var H = Math.round(clamp(W * 0.86, 300, 500));
     if (zoom) { W = Math.round(W * 2.6); H = Math.round(Math.max(W * (bb.h / bb.w), 260)); }
     paint(cv, v.ops, bb, W, H, {
