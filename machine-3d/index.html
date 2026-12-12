@@ -116,31 +116,32 @@
       <h2>🎛️ 지레 조작 <small>받침점에서 먼 곳을 누르면 힘이 작아져요</small></h2>
       <div class="ctrl">
         <div class="ctrl-top"><span>⚓ 받침점 위치</span><b id="lvPivotTxt">가운데 (0칸)</b></div>
-        <input type="range" id="lvPivot" min="30" max="70" step="1" value="50" />
+        <input type="range" id="lvPivot" min="-4.5" max="4.5" step="0.5" value="0" />
       </div>
       <div class="ctrl">
         <div class="ctrl-top"><span>🟠 왼쪽 짐 무게</span><b id="lvMassLTxt">3 kg</b></div>
         <input type="range" id="lvMassL" min="1" max="5" step="1" value="3" />
       </div>
       <div class="ctrl">
-        <div class="ctrl-top"><span>🟠 왼쪽 짐 거리 (받침점에서)</span><b id="lvDistLTxt">2 칸</b></div>
-        <input type="range" id="lvDistL" min="1" max="3" step="1" value="2" />
+        <div class="ctrl-top"><span>🟠 왼쪽 짐 거리 (받침점에서)</span><b id="lvDistLTxt">2 칸 · 최대 6칸</b></div>
+        <input type="range" id="lvDistL" min="1" max="6" step="1" value="2" />
       </div>
       <div class="ctrl">
         <div class="ctrl-top"><span>🔵 오른쪽 힘 무게</span><b id="lvMassRTxt">2 kg</b></div>
         <input type="range" id="lvMassR" min="1" max="5" step="1" value="2" />
       </div>
       <div class="ctrl">
-        <div class="ctrl-top"><span>🔵 오른쪽 힘 거리 (받침점에서)</span><b id="lvDistRTxt">3 칸</b></div>
-        <input type="range" id="lvDistR" min="1" max="3" step="1" value="3" />
+        <div class="ctrl-top"><span>🔵 오른쪽 힘 거리 (받침점에서)</span><b id="lvDistRTxt">3 칸 · 최대 6칸</b></div>
+        <input type="range" id="lvDistR" min="1" max="6" step="1" value="3" />
       </div>
     </div>
     <div class="panel" style="border-bottom:0;">
       <div class="report">
         <div class="row"><span>🟠 왼쪽 돌림힘 (무게 × 거리)</span><b class="amber" id="lvTorqueL">9 kg·칸</b></div>
         <div class="row"><span>🔵 오른쪽 돌림힘 (무게 × 거리)</span><b class="cyan" id="lvTorqueR">6 kg·칸</b></div>
-        <div class="row"><span>⚖️ 막대 상태</span><b id="lvState">왼쪽이 아래로</b></div>
-        <div class="row"><span>💪 힘의 이득</span><b class="green" id="lvGain">2배 가볍게</b></div>
+        <div class="row"><span>📏 팔 길이 (왼쪽 / 오른쪽)</span><b id="lvArmTxt">6칸 / 6칸</b></div>
+        <div class="row"><span>⚖️ 막대 상태</span><b id="lvState">수평 균형!</b></div>
+        <div class="row"><span>💪 오른쪽에 필요한 힘</span><b class="green" id="lvGain">2 kg · 1.5배 가볍게</b></div>
       </div>
       <div class="balance tilt" id="lvBalance">균형을 맞추려면 오른쪽을 조절해 보세요</div>
       <div class="note">💡 <b>돌림힘 = 무게 × 받침점까지의 거리</b>. 양쪽 돌림힘이 같으면 막대가 수평이 돼요. 받침점에서 멀수록 작은 힘으로 들 수 있어요!</div>
@@ -293,10 +294,20 @@
   grid.material.opacity = 0.55;
   scene.add(grid);
 
+  function disposeObj(o) {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      });
+    }
+  }
+
   function clearGroup(g) {
     while (g.children.length) {
       const c = g.children.pop();
-      if (c.geometry) c.geometry.dispose();
+      c.traverse(disposeObj);
     }
   }
 
@@ -304,10 +315,7 @@
     return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.5, metalness: 0.35 }, opts || {}));
   }
 
-  function label(text, color, w) {
-    const c = document.createElement('canvas');
-    c.width = 512; c.height = 128;
-    const g = c.getContext('2d');
+  function drawLabel(g, text, color) {
     g.clearRect(0, 0, 512, 128);
     g.font = '900 66px "Noto Sans KR", sans-serif';
     g.textAlign = 'center';
@@ -317,6 +325,21 @@
     g.strokeText(text, 256, 68);
     g.fillStyle = color || '#e8f1fb';
     g.fillText(text, 256, 68);
+  }
+
+  // 라벨 글자만 다시 그린다(스프라이트·텍스처 재사용 → 드래그 중 부담 없음)
+  function setLabelText(sp, text, color) {
+    if (!sp || !sp.material || !sp.material.map) return;
+    const c = sp.material.map.image;
+    if (!c) return;
+    drawLabel(c.getContext('2d'), text, color);
+    sp.material.map.needsUpdate = true;
+  }
+
+  function label(text, color, w) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    drawLabel(c.getContext('2d'), text, color);
     const tex = new THREE.CanvasTexture(c);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
     const scale = w || 2.6;
@@ -330,20 +353,38 @@
   scene.add(rootLever, rootPulley, rootGear);
 
   // ================= 1. 지레 =================
-  const LEVER = { pivot: 50, massL: 3, distL: 2, massR: 2, distR: 3 };
-  const BAR_LEN = 12;
-  const BAR_Y = 2.35;
+  const LEVER = { pivot: 0, massL: 3, distL: 2, massR: 2, distR: 3 };
+  const BAR_LEN = 12, HALF_LEN = BAR_LEN / 2, BAR_Y = 2.35;
+  const PIVOT_MIN = -4.5, PIVOT_MAX = 4.5, STRING_LEN = 0.55;
+  const TICK_MAX = 10;                     // 받침점에서 최대 10칸까지 눈금 준비
   let leverTilt = 0;
   let leverTiltGoal = 0;
-  let lvBarTiltGroup = null;
-  let lvWeightL = null, lvWeightR = null, lvStrL = null, lvStrR = null;
-  let lvAnchorL = new THREE.Vector3(), lvAnchorR = new THREE.Vector3();
+  let lvBarTiltGroup = null, lvBar = null, lvFulcrum = null, lvFulcrumLabel = null;
+  const lvTicks = [];
+  let lvWeightL = null, lvWeightR = null, lvLabelL = null, lvLabelR = null;
+  let lvStrL = null, lvStrR = null;
 
-  function leverPivotX() { return (LEVER.pivot / 100 - 0.5) * BAR_LEN; }
+  function leverPivotX() { return LEVER.pivot; }   // 받침점 위치(칸) · 1칸 = 1 world unit
 
-  function buildLever() {
+  // 받침점 기준으로 막대 양쪽에 실제로 쓸 수 있는 눈금(칸) 수
+  function leverLimits() {
+    const px = LEVER.pivot;
+    return {
+      left: Math.max(1, Math.floor(HALF_LEN + px - 0.3)),
+      right: Math.max(1, Math.floor(HALF_LEN - px - 0.3))
+    };
+  }
+
+  function weightSize(m) {
+    return { r: 0.18 + m * 0.085, h: 0.25 + m * 0.095 };
+  }
+
+  function num1(v) { return (Math.round(v * 10) / 10).toString(); }
+
+  // 3D 장면은 처음 한 번만 만들고, 이후에는 위치·크기만 갱신한다(드래그 중 새로 만들지 않음)
+  function buildLeverScene() {
     clearGroup(rootLever);
-    const px = leverPivotX();
+    lvTicks.length = 0;
 
     // 받침대(테이블)
     const table = new THREE.Mesh(new THREE.BoxGeometry(16, 0.4, 2.6), mat(0x1a2634, { metalness: 0.15 }));
@@ -351,7 +392,7 @@
     table.receiveShadow = true;
     rootLever.add(table);
 
-    // 받침점 삼각대
+    // 받침점 삼각대 (위치만 이동)
     const tri = new THREE.Shape();
     tri.moveTo(-0.62, 0);
     tri.lineTo(0.62, 0);
@@ -360,103 +401,136 @@
     tri.closePath();
     const triGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.85, bevelEnabled: false });
     triGeo.translate(0, 0, -0.425);
-    const fulcrum = new THREE.Mesh(triGeo, mat(0x94a3b8, { metalness: 0.55, roughness: 0.35 }));
-    fulcrum.position.set(px, 0, 0);
-    fulcrum.castShadow = true;
-    rootLever.add(fulcrum);
+    lvFulcrum = new THREE.Mesh(triGeo, mat(0x94a3b8, { metalness: 0.55, roughness: 0.35 }));
+    lvFulcrum.castShadow = true;
+    rootLever.add(lvFulcrum);
 
-    // 막대 (받침점 기준 회전 그룹)
+    // 막대 (받침점을 축으로 회전하는 그룹)
     lvBarTiltGroup = new THREE.Group();
-    lvBarTiltGroup.position.set(px, BAR_Y, 0);
+    lvBarTiltGroup.position.set(0, BAR_Y, 0);
     rootLever.add(lvBarTiltGroup);
 
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(BAR_LEN, 0.3, 0.95), mat(0xd9a066, { metalness: 0.15, roughness: 0.6 }));
-    bar.position.set(-px, 0, 0);
-    bar.castShadow = true;
-    lvBarTiltGroup.add(bar);
+    lvBar = new THREE.Mesh(new THREE.BoxGeometry(BAR_LEN, 0.3, 0.95), mat(0xd9a066, { metalness: 0.15, roughness: 0.6 }));
+    lvBar.castShadow = true;
+    lvBarTiltGroup.add(lvBar);
 
-    // 눈금
-    for (let i = -5; i <= 5; i++) {
+    // 눈금 — 받침점(0)에서 1칸 간격. 받침점 기준 위치라 받침점을 옮겨도 그대로 1, 2, 3칸이다.
+    for (let i = -TICK_MAX; i <= TICK_MAX; i++) {
       if (i === 0) continue;
-      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.72), mat(0x7a4a1e, { metalness: 0 }));
-      tick.position.set(i - px, 0.18, 0);
+      const big = (i % 5 === 0);
+      const tick = new THREE.Mesh(
+        new THREE.BoxGeometry(big ? 0.1 : 0.06, big ? 0.1 : 0.07, big ? 0.9 : 0.7),
+        mat(big ? 0x5b3410 : 0x7a4a1e, { metalness: 0 })
+      );
+      tick.position.set(i, 0.18, 0);
+      tick.visible = false;
       lvBarTiltGroup.add(tick);
+      lvTicks.push({ i: i, mesh: tick });
     }
-    // 받침점 표시
+
+    // 받침점 핀
     const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 12), mat(0xf8fafc, { metalness: 0.7, roughness: 0.25 }));
     pin.rotation.x = Math.PI / 2;
-    pin.position.set(0, 0, 0);
     lvBarTiltGroup.add(pin);
 
-    // 추 (수직 유지 - 별도 그룹, 무게에 비례해 크기 변화 뚜렷하게)
-    const wl = 0.18 + LEVER.massL * 0.085;
-    const hl = 0.25 + LEVER.massL * 0.095;
-    lvWeightL = new THREE.Mesh(new THREE.CylinderGeometry(wl, wl, hl, 18), mat(0xf59e0b, { metalness: 0.5, roughness: 0.35 }));
+    // 추 — 단위 원기둥을 스케일해서 무게에 따라 크기만 바꾼다
+    lvWeightL = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), mat(0xf59e0b, { metalness: 0.5, roughness: 0.35 }));
     lvWeightL.castShadow = true;
     rootLever.add(lvWeightL);
-    const lb = label(LEVER.massL + 'kg', '#fbbf24', 1.9);
-    lb.position.y = hl / 2 + 0.32;
-    lvWeightL.add(lb);
+    lvLabelL = label(LEVER.massL + 'kg', '#fbbf24', 1.9);
+    rootLever.add(lvLabelL);
 
-    const wr = 0.18 + LEVER.massR * 0.085;
-    const hr = 0.25 + LEVER.massR * 0.095;
-    lvWeightR = new THREE.Mesh(new THREE.CylinderGeometry(wr, wr, hr, 18), mat(0x38bdf8, { metalness: 0.5, roughness: 0.35 }));
+    lvWeightR = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20), mat(0x38bdf8, { metalness: 0.5, roughness: 0.35 }));
     lvWeightR.castShadow = true;
     rootLever.add(lvWeightR);
-    const rb = label(LEVER.massR + 'kg', '#7dd3fc', 1.9);
-    rb.position.y = hr / 2 + 0.32;
-    lvWeightR.add(rb);
+    lvLabelR = label(LEVER.massR + 'kg', '#7dd3fc', 1.9);
+    rootLever.add(lvLabelR);
 
     // 줄
-    const sgeo = new THREE.CylinderGeometry(0.022, 0.022, 1, 6);
-    lvStrL = new THREE.Mesh(sgeo, mat(0xe2e8f0, { metalness: 0 }));
-    lvStrR = new THREE.Mesh(sgeo, mat(0xe2e8f0, { metalness: 0 }));
+    lvStrL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), mat(0xe2e8f0, { metalness: 0 }));
+    lvStrR = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), mat(0xe2e8f0, { metalness: 0 }));
     rootLever.add(lvStrL, lvStrR);
 
     // 받침점 라벨
-    const fl = label('받침점', '#cbd5e1', 1.9);
-    fl.position.set(px, -0.35, 1.1);
-    rootLever.add(fl);
+    lvFulcrumLabel = label('받침점', '#cbd5e1', 1.9);
+    lvFulcrumLabel.position.set(0, -0.35, 1.1);
+    rootLever.add(lvFulcrumLabel);
+  }
 
-    leverTilt = 0;
-    updateLever(0);
+  // 받침점 위치 · 거리 상한 · 눈금 표시를 한 번에 갱신
+  function layoutLever() {
+    LEVER.pivot = Math.max(PIVOT_MIN, Math.min(PIVOT_MAX, Math.round(LEVER.pivot * 2) / 2));
+    const px = leverPivotX();
+    const lim = leverLimits();
+
+    // 막대 끝을 넘어 허공에 뜨지 않도록 거리를 상한 안으로 자른다
+    LEVER.distL = Math.max(1, Math.min(lim.left, Math.round(LEVER.distL)));
+    LEVER.distR = Math.max(1, Math.min(lim.right, Math.round(LEVER.distR)));
+
+    lvFulcrum.position.x = px;
+    lvFulcrumLabel.position.x = px;
+    lvBarTiltGroup.position.x = px;
+    lvBar.position.x = -px;          // 막대는 늘 같은 자리에 있고 받침점만 움직인다
+
+    const dl = document.getElementById('lvDistL');
+    const dr = document.getElementById('lvDistR');
+    if (Number(dl.max) !== lim.left) dl.max = String(lim.left);
+    if (Number(dr.max) !== lim.right) dr.max = String(lim.right);
+    dl.value = String(LEVER.distL);
+    dr.value = String(LEVER.distR);
+
+    // 눈금: 받침점에서 i칸 → world x = px + i. 막대 안에 들어오는 눈금만 보인다
+    const spanLo = -HALF_LEN + 0.25, spanHi = HALF_LEN - 0.25;
+    for (let k = 0; k < lvTicks.length; k++) {
+      const t = lvTicks[k];
+      const wx = px + t.i;
+      t.mesh.visible = (wx >= spanLo && wx <= spanHi);
+    }
+  }
+
+  function applyLeverWeights() {
+    const sl = weightSize(LEVER.massL), sr = weightSize(LEVER.massR);
+    lvWeightL.scale.set(sl.r, sl.h, sl.r);
+    lvWeightR.scale.set(sr.r, sr.h, sr.r);
+    setLabelText(lvLabelL, LEVER.massL + 'kg', '#fbbf24');
+    setLabelText(lvLabelR, LEVER.massR + 'kg', '#7dd3fc');
   }
 
   function updateLever(dt) {
+    if (!lvBarTiltGroup) return;
+
+    // 돌림힘 = 무게 × 받침점까지 거리. 무거운 쪽이 아래로 내려간다.
     const tl = LEVER.massL * LEVER.distL;
     const tr = LEVER.massR * LEVER.distR;
     const net = tr - tl;
-    leverTiltGoal = -Math.max(-1, Math.min(1, net / 12)) * 0.19;
-    leverTilt += (leverTiltGoal - leverTilt) * Math.min(1, dt * 8);
+    const mag = 0.09 + 0.10 * Math.min(1, Math.abs(net) / 10);
+    leverTiltGoal = Math.abs(net) < 0.01 ? 0 : (net > 0 ? -mag : mag);
+    leverTilt += (leverTiltGoal - leverTilt) * Math.min(1, dt * 9);
+    if (Math.abs(leverTiltGoal - leverTilt) < 0.0004) leverTilt = leverTiltGoal;
 
-    if (lvBarTiltGroup) lvBarTiltGroup.rotation.z = leverTilt;
+    lvBarTiltGroup.rotation.z = leverTilt;
 
     const px = leverPivotX();
     const cos = Math.cos(leverTilt), sin = Math.sin(leverTilt);
+    const hl = weightSize(LEVER.massL).h, hr = weightSize(LEVER.massR).h;
+    const axL = px - LEVER.distL * cos, ayL = BAR_Y - LEVER.distL * sin;
+    const axR = px + LEVER.distR * cos, ayR = BAR_Y + LEVER.distR * sin;
 
-    const dxL = -LEVER.distL;
-    const dxR = LEVER.distR;
-    const axL = px + dxL * cos, ayL = BAR_Y + dxL * sin;
-    const axR = px + dxR * cos, ayR = BAR_Y + dxR * sin;
+    lvStrL.scale.y = STRING_LEN;
+    lvStrL.position.set(axL, ayL - STRING_LEN / 2, 0);
+    lvStrR.scale.y = STRING_LEN;
+    lvStrR.position.set(axR, ayR - STRING_LEN / 2, 0);
 
-    if (lvStrL) {
-      const len = 0.55;
-      lvStrL.scale.y = len;
-      lvStrL.position.set(axL, ayL - len / 2, 0);
-      lvStrR.scale.y = len;
-      lvStrR.position.set(axR, ayR - len / 2, 0);
-    }
-    if (lvWeightL) {
-      const hl = lvWeightL.geometry.parameters.height;
-      lvWeightL.position.set(axL, ayL - 0.55 - hl / 2, 0);
-      const hr = lvWeightR.geometry.parameters.height;
-      lvWeightR.position.set(axR, ayR - 0.55 - hr / 2, 0);
-    }
+    lvWeightL.position.set(axL, ayL - STRING_LEN - hl / 2, 0);
+    lvWeightR.position.set(axR, ayR - STRING_LEN - hr / 2, 0);
+    lvLabelL.position.set(axL, ayL - STRING_LEN + 0.30, 0);
+    lvLabelR.position.set(axR, ayR - STRING_LEN + 0.30, 0);
   }
 
   function leverReport() {
     const tl = LEVER.massL * LEVER.distL;
     const tr = LEVER.massR * LEVER.distR;
+    const lim = leverLimits();
     document.getElementById('lvTorqueL').textContent = tl + ' kg·칸';
     document.getElementById('lvTorqueR').textContent = tr + ' kg·칸';
     const diff = tr - tl;
@@ -471,38 +545,52 @@
       stateEl.textContent = '오른쪽이 아래로';
       stateEl.className = 'cyan';
       balEl.className = 'balance tilt';
-      balEl.textContent = '오른쪽이 더 무거워요. 왼쪽 거리를 늘리거나 오른쪽 무게를 줄여 보세요.';
+      balEl.textContent = '오른쪽 돌림힘이 ' + Math.abs(diff) + ' kg·칸 더 커요. 왼쪽 거리를 늘리거나 오른쪽 거리를 줄여 보세요.';
     } else {
       stateEl.textContent = '왼쪽이 아래로';
       stateEl.className = 'amber';
       balEl.className = 'balance tilt';
-      balEl.textContent = '왼쪽이 더 무거워요. 오른쪽 거리를 늘리거나 오른쪽 무게를 늘려 보세요.';
+      balEl.textContent = '왼쪽 돌림힘이 ' + Math.abs(diff) + ' kg·칸 더 커요. 오른쪽 거리를 늘리거나 오른쪽 무게를 늘려 보세요.';
     }
-    const need = (LEVER.massL * LEVER.distL) / LEVER.distR;
-    const gain = LEVER.massL / need;
-    const gainEl = document.getElementById('lvGain');
-    gainEl.textContent = gain >= 1.05 ? gain.toFixed(1) + '배 가볍게' : (gain < 0.95 ? (1 / gain).toFixed(1) + '배 무겁게' : '그대로');
-    gainEl.className = gain >= 1.05 ? 'green' : (gain < 0.95 ? 'rose' : '');
 
-    const pivotOff = Math.abs(LEVER.pivot - 50) / 100 * 12;
-    document.getElementById('lvPivotTxt').textContent = pivotOff < 0.01 ? '가운데 (0칸)' : (LEVER.pivot > 50 ? '오른쪽 ' : '왼쪽 ') + pivotOff.toFixed(1) + '칸';
+    // 힘의 이득: 수평을 만들려면 오른쪽에 필요한 힘(kg)을 왼쪽 짐 무게와 견준다
+    const need = (LEVER.massL * LEVER.distL) / LEVER.distR;
+    const gain = LEVER.massL / need;      // = 오른쪽 거리 / 왼쪽 거리
+    const gainEl = document.getElementById('lvGain');
+    let gainTxt = '그대로';
+    if (gain >= 1.05) gainTxt = gain.toFixed(1) + '배 가볍게';
+    else if (gain <= 0.95) gainTxt = (1 / gain).toFixed(1) + '배 무겁게';
+    gainEl.textContent = num1(need) + ' kg · ' + gainTxt;
+    gainEl.className = gain >= 1.05 ? 'green' : (gain <= 0.95 ? 'rose' : '');
+
+    const px = leverPivotX();
+    document.getElementById('lvPivotTxt').textContent =
+      Math.abs(px) < 0.01 ? '가운데 (0칸)' : (px > 0 ? '오른쪽 ' : '왼쪽 ') + num1(Math.abs(px)) + '칸';
+    document.getElementById('lvArmTxt').textContent = num1(HALF_LEN + px) + '칸 / ' + num1(HALF_LEN - px) + '칸';
     document.getElementById('lvMassLTxt').textContent = LEVER.massL + ' kg';
     document.getElementById('lvMassRTxt').textContent = LEVER.massR + ' kg';
-    document.getElementById('lvDistLTxt').textContent = LEVER.distL + ' 칸';
-    document.getElementById('lvDistRTxt').textContent = LEVER.distR + ' 칸';
+    document.getElementById('lvDistLTxt').textContent = LEVER.distL + ' 칸 · 최대 ' + lim.left + '칸';
+    document.getElementById('lvDistRTxt').textContent = LEVER.distR + ' 칸 · 최대 ' + lim.right + '칸';
+  }
+
+  // 슬라이더 조작: 3D를 다시 만들지 않고 값만 갱신 → 드래그하는 동안 바로 반응
+  function onLeverInput() {
+    layoutLever();
+    leverReport();
+    updateLever(0.06);
   }
 
   function bindLever() {
-    const ids = [
-      ['lvPivot', 'pivot'], ['lvMassL', 'massL'], ['lvDistL', 'distL'],
-      ['lvMassR', 'massR'], ['lvDistR', 'distR']
-    ];
-    ids.forEach(function (pair) {
-      const el = document.getElementById(pair[0]);
+    ['lvPivot', 'lvDistL', 'lvDistR', 'lvMassL', 'lvMassR'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
       el.addEventListener('input', function () {
-        LEVER[pair[1]] = Number(el.value);
-        buildLever();
-        leverReport();
+        if (id === 'lvPivot') LEVER.pivot = Number(el.value);
+        else if (id === 'lvDistL') LEVER.distL = Math.round(Number(el.value));
+        else if (id === 'lvDistR') LEVER.distR = Math.round(Number(el.value));
+        else if (id === 'lvMassL') { LEVER.massL = Math.round(Number(el.value)); applyLeverWeights(); }
+        else { LEVER.massR = Math.round(Number(el.value)); applyLeverWeights(); }
+        onLeverInput();
       });
     });
   }
@@ -510,7 +598,7 @@
   // ================= 2. 도르래 =================
   const PULLEY = { type: 'fixed', mass: 4, pull: 0 };
   let plDirty = false;
-  let plWheelFixed = null, plWheelMov = null, plLoad = null, plHand = null;
+  let plWheelFixed = null, plWheelMov = null, plLoad = null, plHand = null, plLoadLabel = null;
   let plRope = null, plFixedBeam = null, plAnchor = null, plPost = null;
 
   function buildPulley() {
@@ -547,20 +635,17 @@
       return g;
     }
 
-    const pScale = 0.65 + (PULLEY.mass - 1) * 0.09; // 1kg(0.65) ~ 10kg(1.46)
-    const loadW = 1.05 * pScale;
-    const loadH = 0.82 * pScale;
+    const loadH = pulleyLoadSize().h;
 
     if (!isMov) {
       plWheelFixed = makeWheel(0, 5.5, 0.55);
       rootPulley.add(plWheelFixed);
 
-      plLoad = new THREE.Mesh(new THREE.BoxGeometry(loadW, loadH, loadW), mat(0x38bdf8, { metalness: 0.35, roughness: 0.45 }));
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x38bdf8, { metalness: 0.35, roughness: 0.45 }));
       plLoad.castShadow = true;
       rootPulley.add(plLoad);
-      const ll = label(PULLEY.mass + 'kg', '#bae6fd', 1.7);
-      ll.position.set(0, -loadH / 2 - 0.34, 0);
-      plLoad.add(ll);
+      plLoadLabel = label(PULLEY.mass + 'kg', '#bae6fd', 1.7);
+      rootPulley.add(plLoadLabel);
 
       plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
       plHand.rotation.y = Math.PI / 2;
@@ -579,12 +664,11 @@
       plWheelMov = makeWheel(0, 3.4, 0.52);
       rootPulley.add(plWheelMov);
 
-      plLoad = new THREE.Mesh(new THREE.BoxGeometry(loadW, loadH, loadW), mat(0x34d399, { metalness: 0.35, roughness: 0.45 }));
+      plLoad = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat(0x34d399, { metalness: 0.35, roughness: 0.45 }));
       plLoad.castShadow = true;
       rootPulley.add(plLoad);
-      const ll2 = label(PULLEY.mass + 'kg', '#a7f3d0', 1.7);
-      ll2.position.set(0, -loadH / 2 - 0.34, 0);
-      plLoad.add(ll2);
+      plLoadLabel = label(PULLEY.mass + 'kg', '#a7f3d0', 1.7);
+      rootPulley.add(plLoadLabel);
 
       plHand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 8, 18), mat(0xf87171, { metalness: 0.3 }));
       plHand.rotation.y = Math.PI / 2;
@@ -614,6 +698,22 @@
     const g = new THREE.TubeGeometry(curve, Math.max(24, pts.length * 2), 0.035, 6, false);
     if (plRope.geometry) plRope.geometry.dispose();
     plRope.geometry = g;
+  }
+
+  function pulleyLoadSize() {
+    const pScale = 0.65 + (PULLEY.mass - 1) * 0.09; // 1kg(0.65) ~ 10kg(1.46)
+    return { w: 1.05 * pScale, h: 0.82 * pScale };
+  }
+
+  // 추 상자 크기·라벨만 갱신(다시 만들지 않음)
+  function applyPulleyLoad() {
+    if (!plLoad) return;
+    const sz = pulleyLoadSize();
+    plLoad.scale.set(sz.w, sz.h, sz.w);
+    if (plLoadLabel) {
+      plLoadLabel.position.set(plLoad.position.x, plLoad.position.y - sz.h / 2 - 0.34, 0);
+      setLabelText(plLoadLabel, PULLEY.mass + 'kg', PULLEY.type === 'movable' ? '#a7f3d0' : '#bae6fd');
+    }
   }
 
   function updatePulley(dt, rebuildRope) {
@@ -666,6 +766,7 @@
       setRope(pts);
     }
     void dt; void rebuildRope;
+    applyPulleyLoad();
   }
 
   function pulleyReport() {
@@ -699,8 +800,9 @@
     });
     document.getElementById('plMass').addEventListener('input', function () {
       PULLEY.mass = Number(this.value);
-      buildPulley();
+      applyPulleyLoad();
       pulleyReport();
+      updatePulley(0, false);
     });
     document.getElementById('plPull').addEventListener('input', function () {
       PULLEY.pull = Number(this.value);
@@ -918,7 +1020,10 @@
   bindLever();
   bindPulley();
   bindGear();
-  buildLever();
+  buildLeverScene();
+  layoutLever();
+  applyLeverWeights();
+  updateLever(0.05);
   buildPulley();
   buildGear();
   leverReport();
@@ -929,6 +1034,24 @@
   resize();
   setCam('lever');
   animate();
+
+  // 확인용(읽기 전용) — 화면 동작에는 관여하지 않는다
+  window.__m3d = {
+    tab: function () { return tab; },
+    lever: function () {
+      const lim = leverLimits();
+      return {
+        pivot: LEVER.pivot, massL: LEVER.massL, distL: LEVER.distL,
+        massR: LEVER.massR, distR: LEVER.distR,
+        tilt: lvBarTiltGroup ? lvBarTiltGroup.rotation.z : null,
+        maxL: lim.left, maxR: lim.right,
+        weightL: lvWeightL ? [lvWeightL.position.x, lvWeightL.position.y] : null,
+        weightR: lvWeightR ? [lvWeightR.position.x, lvWeightR.position.y] : null,
+        notchesL: lvTicks.filter(function (t) { return t.mesh.visible && t.i < 0; }).map(function (t) { return t.i; }),
+        notchesR: lvTicks.filter(function (t) { return t.mesh.visible && t.i > 0; }).map(function (t) { return t.i; })
+      };
+    }
+  };
 })();
 </script>
     </body>
