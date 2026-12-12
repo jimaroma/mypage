@@ -170,7 +170,7 @@
   </div>
 
   <div class="card">
-    <div class="qhead"><span class="round" id="round">1 / 6</span><span id="hint">정답을 고르면 용사가 나가요!</span></div>
+    <div class="qhead"><span class="round" id="round">1 / 10</span><span id="hint">정답을 고르면 용사가 나가요!</span></div>
     <p class="qtext" id="qtext"></p>
     <div class="figure" id="figure" hidden></div>
     <div class="opts" id="opts"></div>
@@ -214,18 +214,48 @@ function shuffle(arr){
   }
   return a;
 }
+/* "3/4" 같은 분수 보기에서 값(진분수) 비교용 */
+function fracVal(s){
+  const m = /^(\d+)\/(\d+)$/.exec(s);
+  return m ? Number(m[1]) / Number(m[2]) : null;
+}
+
+/* 보기 만들기: 정답 하나 + 서로 다른 오답 (값이 같은 분수 보기가 정답과 겹치지 않게) */
 function pickOptions(correct, pool, count){
+  const cv = fracVal(correct);
   const opts = [correct];
   for(const p of pool){
     if(opts.length >= count) break;
-    if(!opts.includes(p)) opts.push(p);
+    if(opts.includes(p)) continue;
+    const pv = fracVal(p);
+    if(cv != null && pv != null && Math.abs(cv - pv) < 1e-9) continue;
+    opts.push(p);
   }
   while(opts.length < count){
     const f = `${ri(1,9)}/${ri(2,9)}`;
-    if(!opts.includes(f)) opts.push(f);
+    const pv = fracVal(f);
+    if(opts.includes(f)) continue;
+    if(cv != null && Math.abs(pv - cv) < 1e-9) continue;
+    opts.push(f);
   }
   const mixed = shuffle(opts);
   return { options: mixed, answer: mixed.indexOf(correct) };
+}
+
+/* 숫자 보기 만들기: 항상 서로 다른 4개 */
+function numOptions(correct, pool){
+  const opts = [correct];
+  for(const p of pool){
+    if(opts.length >= 4) break;
+    if(!opts.includes(p)) opts.push(p);
+  }
+  let d = 1;
+  while(opts.length < 4){
+    const c = correct + d++;
+    if(c > 0 && !opts.includes(c)) opts.push(c);
+  }
+  const mixed = shuffle(opts);
+  return { options: mixed.map(String), answer: mixed.indexOf(correct) };
 }
 
 function buildQuiz(){
@@ -240,9 +270,8 @@ function buildQuiz(){
   };
 
   // 2. 분모 찾기
-  const n2 = ri(3, 9), k2 = ri(1, n2 - 1);
-  const o2 = pickOptions(`${n2}`,
-    [`${k2}`, `${n2 + k2}`, `${n2 - k2}`, `${n2 + 1}`], 4);
+  const n2 = ri(3, 9), k2 = ri(2, n2 - 1);
+  const o2 = numOptions(n2, [k2, n2 + k2, n2 - k2, n2 + 1]);
   const q2 = { text: `${n2}분의 ${k2}에서 분모는 얼마일까요?`, options: o2.options, answer: o2.answer };
 
   // 3. O/X
@@ -250,15 +279,17 @@ function buildQuiz(){
     { text: "분모가 클수록 한 조각의 크기는 작아진다.", ok: true },
     { text: "분모가 클수록 한 조각의 크기는 커진다.", ok: false },
     { text: "분자가 클수록 전체에서 차지하는 부분은 커진다.", ok: true },
-    { text: "분자가 클수록 한 조각의 크기는 커진다.", ok: false }
+    { text: "분자가 클수록 한 조각의 크기는 커진다.", ok: false },
+    { text: "7분의 4에서 7은 분모이다.", ok: true },
+    { text: "5분의 2에서 2는 분모이다.", ok: false }
   ];
   const oxPick = ox[ri(0, ox.length - 1)];
   const q3 = { text: oxPick.text, options: ["O", "X"], answer: oxPick.ok ? 0 : 1 };
 
   // 4. 크기가 같은 분수
-  const n4 = ri(2, 5), k4 = ri(1, n4 - 1), m4 = ri(2, 3);
+  const n4 = ri(2, 5), k4 = ri(1, n4 - 1), m4 = 2;
   const o4 = pickOptions(`${k4 * m4}/${n4 * m4}`,
-    [`${k4 + 1}/${n4 + 1}`, `${k4}/${n4 + m4}`, `${k4 * m4}/${n4}`, `${k4}/${n4}`], 4);
+    [`${k4 + 1}/${n4 + 1}`, `${k4}/${n4 + 1}`, `${k4}/${n4 + m4}`, `${k4 + m4}/${n4 + m4}`], 4);
   const q4 = { text: `${k4}/${n4}${josa(n4, '과', '와')} 크기가 같은 분수는?`, options: o4.options, answer: o4.answer };
 
   // 5. 피자
@@ -276,12 +307,39 @@ function buildQuiz(){
     [`${KOR[k6]}분의 ${KOR[n6]}`, `${KOR[n6]}의 ${KOR[k6]}`, `${KOR[k6]}의 ${KOR[n6]}`, `${KOR[n6]}분의 ${KOR[k6 + 1] || KOR[k6]}`], 4);
   const q6 = { text: `${n6}분의 ${k6}${josa(k6, '을', '를')} 바르게 읽은 것은?`, options: o6.options, answer: o6.answer };
 
-  return [q1, q2, q3, q4, q5, q6];
+  // 7. 단위분수 크기 비교 (분모가 작을수록 큰 조각)
+  const denPool = shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
+  const minDen = Math.min.apply(null, denPool);
+  const o7 = pickOptions(`1/${minDen}`, denPool.filter(d => d !== minDen).map(d => `1/${d}`), 4);
+  const q7 = { text: "다음 중 가장 큰 분수는?", options: o7.options, answer: o7.answer };
+
+  // 8. 분수의 뜻 (몇 개로 똑같이 나눈 것 중 몇 개)
+  let n8 = ri(4, 9), k8 = ri(1, n8 - 1);
+  while(k8 === n8 - k8) k8 = ri(1, n8 - 1);
+  const ph = (a, b)=>`${a}개로 똑같이 나눈 것 중 ${b}개`;
+  const o8 = pickOptions(ph(n8, k8), [ph(k8, n8), ph(n8, n8 - k8), ph(n8 + 1, k8)], 4);
+  const q8 = { text: `${n8}분의 ${k8}의 뜻으로 알맞은 것은?`, options: o8.options, answer: o8.answer };
+
+  // 9. 분자 찾기
+  const n9 = ri(3, 9), k9 = ri(1, n9 - 1);
+  const o9 = numOptions(k9, [n9, n9 + k9, n9 - k9, k9 + 1]);
+  const q9 = { text: `${n9}분의 ${k9}에서 분자는 얼마일까요?`, options: o9.options, answer: o9.answer };
+
+  // 10. 똑같이 나누기 (등분할)
+  const n10 = ri(3, 9);
+  const o10 = pickOptions(`1/${n10}`, [`1/${n10 - 1}`, `1/${n10 + 1}`, `${n10}/${n10}`], 4);
+  const q10 = { text: `케이크 1개를 ${n10}명이 똑같이 나눠 먹으면, 한 사람 몫은 전체의 얼마일까요?`, options: o10.options, answer: o10.answer };
+
+  return [q1, q2, q3, q4, q5, q6, q7, q8, q9, q10];
 }
 
 let quiz = shuffle(buildQuiz());
 
-const STEP = 18;
+/* 트랙 100을 문항 수로 똑같이 나눈다 → 10문항이면 한 칸 10,
+   마지막(10번째) 문제에서 둘이 정확히 만나고(=사이 거리 0),
+   10문제를 다 맞히면 용사가 100(결승선)에서 몬스터와 만난다. */
+const QCOUNT = 10;
+const STEP = 100 / QCOUNT;
 let idx = 0, heroPos = 0, monPos = 100, combo = 0, best = 0, correct = 0, locked = false, ended = false;
 let soundOn = true;
 
@@ -422,6 +480,7 @@ function render(){
     const b = document.createElement("button");
     b.className = "opt";
     b.textContent = label;
+    if(label.length > 12) b.style.fontSize = "16px";
     b.onclick = ()=> answer(i);
     box.appendChild(b);
   });
@@ -464,47 +523,59 @@ function answer(pick){
     spawnWind(prevMon, -1);
   }
 
-  setTimeout(()=>{
-    if(heroPos >= monPos){ collide(ok); return; }
-    if(idx === quiz.length - 1){ collide(heroPos > (100 - monPos)); return; }
-    $("nextBtn").style.display = "block";
-  }, 620);
+  setTimeout(()=>{ settle(); }, 620);
 }
 
-function collide(byHero){
+/* 문제를 푼 뒤: 둘이 만났거나(사이 거리 0 이하) 마지막 문제면 승부를 내고, 아니면 다음 문제 */
+function settle(){
+  if(ended) return;
+  if(monPos - heroPos <= 0 || idx === quiz.length - 1){ collide(); return; }
+  $("nextBtn").style.display = "block";
+}
+
+function collide(){
   ended = true;
   $("nextBtn").style.display = "none";
-  const winner = byHero ? $("hero") : $("mon");
-  const loser  = byHero ? $("mon") : $("hero");
-  const atPct  = byHero ? monPos : heroPos;
 
-  $("hint").textContent = "돌진!";
-  winner.classList.add(byHero ? "dash" : "dashL");
+  // 더 멀리 밀고 나간 쪽이 이긴다 (용사가 전진한 거리 vs 몬스터가 전진한 거리)
+  const heroLead = heroPos, monLead = 100 - monPos;
+  const result = heroLead > monLead ? "win" : (heroLead === monLead ? "draw" : "lose");
+  const meetAt = (heroPos + monPos) / 2;
+
+  $("hint").textContent = result === "win" ? "용사 돌진!" : (result === "lose" ? "몬스터 돌진!" : "정면 충돌!");
+  if(result !== "lose") $("hero").classList.add("dash");
+  if(result !== "win")  $("mon").classList.add("dashL");
   sfxCrash();
 
   setTimeout(()=>{
-    loser.classList.add("fall");
+    if(result !== "lose") $("mon").classList.add("fall");
+    if(result !== "win")  $("hero").classList.add("fall");
     const b = document.createElement("div");
     b.className = "boom";
-    b.style.left = pctOf(atPct) + "%";
+    b.style.left = pctOf(meetAt) + "%";
     b.textContent = "💥";
     $("track").appendChild(b);
-    popText("KO!", atPct);
-    $("hint").textContent = byHero ? "명중! 몬스터가 쓰러졌어요" : "용사가 쓰러졌어요…";
+    popText(result === "draw" ? "무승부" : "KO!", meetAt);
+    $("hint").textContent = result === "win" ? "명중! 몬스터가 쓰러졌어요"
+                          : (result === "draw" ? "둘이 함께 쓰러졌어요" : "용사가 쓰러졌어요…");
     setTimeout(()=>b.remove(), 800);
   }, 420);
 
-  setTimeout(()=>finish(byHero), 1700);
+  setTimeout(()=>finish(result), 1700);
 }
 
-function finish(win){
+function finish(result){
+  const win = result === "win", draw = result === "draw";
   $("end").classList.add("show");
-  $("endEmoji").textContent = win ? "🏆" : "😵";
-  $("endTitle").textContent = win ? "승리!" : "패배…";
+  $("endEmoji").textContent = win ? "🏆" : (draw ? "🤝" : "😵");
+  $("endTitle").textContent = win ? "승리!" : (draw ? "무승부!" : "패배…");
   $("endMsg").textContent = win
-    ? (correct === quiz.length ? "문제를 전부 맞혀서 몬스터가 손도 못 쓰고 쓰러졌어요! 분수 달인 👏"
-                                    : "몬스터를 쓰러뜨렸어요! 틀린 문제만 한 번 더 보면 완벽해요.")
-    : "용사가 쓰러졌어요. 몬스터가 " + Math.round(100 - monPos) + "만큼 다가왔어요. 한 번 더 붙어 볼까요?";
+    ? (correct === quiz.length
+        ? `${QCOUNT}문제를 전부 맞혀서 몬스터가 손도 못 쓰고 쓰러졌어요! 분수 달인 👏`
+        : `몬스터를 쓰러뜨렸어요! ${QCOUNT}문제 중 ${correct}문제를 맞혔어요. 틀린 문제만 한 번 더 보면 완벽해요.`)
+    : (draw
+        ? `${QCOUNT}문제 중 ${correct}문제를 맞혔어요. 용사와 몬스터가 똑같이 나가서 무승부! 한 문제만 더 맞혔으면 이겼어요.`
+        : `용사가 쓰러졌어요. ${QCOUNT}문제 중 ${correct}문제를 맞혔어요. 한 번 더 붙어 볼까요?`);
   $("endCorrect").textContent = correct;
   $("endDist").textContent = Math.round(100 - monPos);
 }
