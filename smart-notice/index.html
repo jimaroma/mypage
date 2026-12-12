@@ -1368,63 +1368,235 @@ function closeChalk(){
   stopSpeak();
 }
 
-/* ---------- 음성 읽기 ---------- */
-var voiceCache=[];
+/* ---------- 음성 읽기 (기기 음성 → 온라인 음성 자동 대체) ---------- */
+var voiceCache=[], voicesReady=false, voiceWaiters=[], speakSeq=0, audioEl=null;
+var TTS_HOSTS=[{url:'https://translate.google.com/translate_tts',client:'tw-ob'},
+               {url:'https://translate.googleapis.com/translate_tts',client:'gtx'}];
+var TTS_LIMIT=160;
+function flushVoiceWaiters(){
+  var w=voiceWaiters; voiceWaiters=[];
+  for(var i=0;i<w.length;i++){ try{ w[i](); }catch(e){} }
+}
 function loadVoices(){
   if(!('speechSynthesis' in window)) return;
-  voiceCache=window.speechSynthesis.getVoices()||[];
+  try{
+    var v=window.speechSynthesis.getVoices()||[];
+    if(v.length){ voiceCache=v; voicesReady=true; flushVoiceWaiters(); }
+  }catch(e){}
 }
 if('speechSynthesis' in window){
   loadVoices();
   window.speechSynthesis.onvoiceschanged=loadVoices;
+  try{ window.speechSynthesis.addEventListener('voiceschanged',loadVoices); }catch(e){}
+  /* 안드로이드 크롬·웹뷰는 음성 목록이 늦게 차는 경우가 있어 3초까지 다시 확인 */
+  var vTries=0;
+  var vTimer=setInterval(function(){
+    vTries++; loadVoices();
+    if(voicesReady || vTries>=12){ clearInterval(vTimer); if(!voicesReady) flushVoiceWaiters(); }
+  },250);
+}
+/* 목록이 처음에 비어 있어도 잠깐 기다렸다가 판단한다 (빈 목록 때문에 러시아어가 침묵하던 문제) */
+function whenVoices(cb,ms){
+  if(!('speechSynthesis' in window)) return cb();
+  loadVoices();
+  if(voicesReady || voiceCache.length) return cb();
+  var fired=false;
+  function once(){ if(fired) return; fired=true; cb(); }
+  voiceWaiters.push(once);
+  setTimeout(function(){
+    if(fired) return;
+    var i=voiceWaiters.indexOf(once); if(i>=0) voiceWaiters.splice(i,1);
+    loadVoices();
+    once();
+  }, ms||1500);
 }
 function langOf(code){ var l=LANGS.filter(function(x){return x.code===code;})[0]; return l?l.tts:'ko-KR'; }
+/* 그 언어(ru·vi·zh·en·ko)의 기기 음성이 실제로 있는지 확인 */
 function pickVoice(tts){
-  var prefix=tts.split('-')[0].toLowerCase();
-  var v=voiceCache.filter(function(x){ return (x.lang||'').toLowerCase().replace('_','-')===tts.toLowerCase(); })[0];
-  if(!v) v=voiceCache.filter(function(x){ return (x.lang||'').toLowerCase().indexOf(prefix)===0; })[0];
-  return v||null;
+  var want=String(tts||'ko-KR').toLowerCase().replace('_','-');
+  var prefix=want.split('-')[0];
+  var list=voiceCache.length? voiceCache : (('speechSynthesis' in window)? (function(){ try{ return window.speechSynthesis.getVoices()||[]; }catch(e){ return []; } })() : []);
+  var exact=null, loose=null;
+  for(var i=0;i<list.length;i++){
+    var vl=String(list[i].lang||'').toLowerCase().replace('_','-');
+    if(!exact && vl===want) exact=list[i];
+    if(!loose && vl.indexOf(prefix)===0) loose=list[i];
+    if(exact) break;
+  }
+  return exact||loose||null;
 }
 function chunkText(text){
-  var raw=String(text).replace(/\n+/g,'. ');
-  var parts=raw.split(/([.!?。！？])/);
-  var sentences=[],buf='';
+  var raw=String(text||'').replace(/\r/g,'').replace(/\s*\n+\s*/g,'. ');
+  var parts=raw.split(/([.!?。！？…])/);
+  var sentences=[], buf='';
   for(var i=0;i<parts.length;i++){
     buf+=parts[i];
-    if(/[.!?。！？]/.test(parts[i]||'')){ if(buf.trim()) sentences.push(buf.trim()); buf=''; }
+    if(/^[.!?。！？…]$/.test(parts[i]||'')){ if(buf.trim()) sentences.push(buf.trim()); buf=''; }
   }
   if(buf.trim()) sentences.push(buf.trim());
-  var out=[], line='';
+  var out=[];
+  function pushLine(s){
+    s=String(s||'').trim();
+    while(s.length>TTS_LIMIT){
+      var cut=-1;
+      for(var c=TTS_LIMIT;c>Math.floor(TTS_LIMIT*0.55);c--){
+        if(/[\s,;·、，]/.test(s.charAt(c))){ cut=c; break; }
+      }
+      if(cut<0) cut=TTS_LIMIT;
+      var head=s.slice(0,cut).trim();
+      if(head) out.push(head);
+      s=s.slice(cut).trim();
+    }
+    if(s) out.push(s);
+  }
+  var line='';
   sentences.forEach(function(s){
-    if((line+' '+s).length>160){ if(line) out.push(line); line=s; }
+    if((line? line.length+1 : 0)+s.length>TTS_LIMIT){ pushLine(line); line=s; }
     else line=line? line+' '+s : s;
   });
-  if(line) out.push(line);
-  return out.length?out:[String(text)];
+  pushLine(line);
+  return out.length? out : [String(text||'')];
 }
-function speak(text,tts){
-  if(!('speechSynthesis' in window)){ toast(t('ttsNo')); return; }
-  stopSpeak();
-  var chunks=chunkText(text);
+function finishSpeaking(){
+  state.speaking=false;
+  document.querySelectorAll('[data-act="speak"]').forEach(function(b){ delete b.dataset.speaking; });
+}
+/* 1) 기기 음성 */
+function speakNative(chunks,tts,onFail){
   var voice=pickVoice(tts);
-  state.speaking=true;
-  document.querySelectorAll('[data-act="speak"]').forEach(function(b){ b.dataset.speaking='1'; });
-  var i=0;
+  if(!voice) return onFail(0);
+  var rate=tts.indexOf('ko')===0?0.94:0.92;
+  var seq=speakSeq, i=0, dead=false;
+  function end(from){
+    if(dead) return; dead=true;
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    onFail(from||0);
+  }
   function next(){
-    if(i>=chunks.length){ state.speaking=false; return; }
-    var u=new SpeechSynthesisUtterance(chunks[i++]);
-    u.lang=tts; u.rate= tts.indexOf('ko')===0?0.94:0.92; u.pitch=1;
-    if(voice) u.voice=voice;
-    u.onend=next;
-    u.onerror=function(){ state.speaking=false; };
-    window.speechSynthesis.speak(u);
+    if(dead || seq!==speakSeq) return;
+    if(i>=chunks.length){ finishSpeaking(); return; }
+    var no=i, txt=chunks[i++];
+    var u;
+    try{ u=new SpeechSynthesisUtterance(txt); }catch(e){ return end(no); }
+    u.lang=tts; u.rate=rate; u.pitch=1; u.voice=voice;
+    var started=false, settled=false, startG=null, endG=null;
+    function settle(fn){
+      if(settled) return; settled=true;
+      if(startG){ clearTimeout(startG); startG=null; }
+      if(endG){ clearTimeout(endG); endG=null; }
+      if(fn) fn();
+    }
+    u.onstart=function(){ started=true; };
+    u.onend=function(){ settle(next); };
+    u.onerror=function(ev){
+      var er=(ev&&ev.error)||'';
+      if(er==='canceled'||er==='interrupted'){ settle(null); return; }
+      /* 첫 문장부터 실패하면 기기 음성 자체가 안 되는 것 → 온라인 음성으로.
+         뒤 문장에서 실패하면 그 문장만 건너뛴다 */
+      if(no===0) settle(function(){ end(0); });
+      else settle(next);
+    };
+    /* 소리가 시작되지 않으면 기기 음성이 고장난 것으로 보고 온라인 음성으로 넘어간다 */
+    startG=setTimeout(function(){
+      if(settled || started) return;
+      var pending=false, speaking=false;
+      try{ pending=!!window.speechSynthesis.pending; speaking=!!window.speechSynthesis.speaking; }catch(e){}
+      if(pending && no===0){ settle(function(){ end(0); }); return; }   /* 대기열에만 쌓이고 시작 안 됨 */
+      if(!speaking){ settle(function(){ end(no===0?0:no); }); return; }
+      /* 말한다고는 하는데 시작 신호가 없다 → 1.5초 더 기다려 보고 판단 */
+      startG=setTimeout(function(){
+        if(settled || started) return;
+        settle(function(){ end(no===0?0:no); });
+      },1500);
+    },2000);
+    endG=setTimeout(function(){
+      if(settled) return;
+      settle(function(){ try{ window.speechSynthesis.cancel(); }catch(e){} next(); });
+    }, Math.max(5000, Math.round(txt.length*280/rate)));
+    try{ window.speechSynthesis.resume(); }catch(e){}
+    try{ window.speechSynthesis.speak(u); }catch(e){ settle(function(){ end(no===0?0:no); }); }
   }
   next();
 }
+/* 2) 온라인 음성 (문장 단위 <audio> 재생, 참조(referer) 없이 요청해야 막히지 않음) */
+function stopAudioEl(){
+  if(!audioEl) return;
+  var a=audioEl; audioEl=null;
+  try{ a.onended=null; a.onerror=null; a.pause(); }catch(e){}
+  try{ a.removeAttribute('src'); a.load(); }catch(e){}
+}
+function playOnline(chunks,tts){
+  if(!window.Audio){ toast(t('ttsNo')); finishSpeaking(); return; }
+  var lang=(String(tts||'ko-KR').split('-')[0]||'ko').toLowerCase();
+  var seq=speakSeq, i=0, misses=0;
+  function alive(){ return seq===speakSeq; }
+  function giveUp(){ if(!alive()) return; stopAudioEl(); toast(t('ttsNo')); finishSpeaking(); }
+  function next(){
+    if(!alive()) return;
+    if(i>=chunks.length){ stopAudioEl(); finishSpeaking(); return; }
+    var no=i;
+    tryChunk(chunks[i++],0,no);
+  }
+  function tryChunk(text,attempt,no){
+    if(!alive()) return;
+    var host=TTS_HOSTS[attempt%TTS_HOSTS.length];
+    var a;
+    try{ a=new Audio(); }catch(e){ giveUp(); return; }
+    try{ a.setAttribute('referrerpolicy','no-referrer'); }catch(e){}
+    try{ a.referrerPolicy='no-referrer'; }catch(e){}
+    a.preload='auto';
+    a.src=host.url+'?ie=UTF-8&client='+host.client+'&tl='+encodeURIComponent(lang)+'&q='+encodeURIComponent(text);
+    audioEl=a;
+    var settled=false;
+    function again(){
+      if(settled) return; settled=true;
+      if(!alive()) return;
+      if(attempt+1<TTS_HOSTS.length*2){ tryChunk(text,attempt+1,no); return; }
+      misses++;
+      /* 첫 문장부터 모든 주소가 실패하면 온라인 음성도 막힌 것 */
+      if(no===0){ giveUp(); return; }
+      if(misses>=3){ giveUp(); return; }
+      next();
+    }
+    a.onended=function(){
+      if(settled) return; settled=true;
+      if(audioEl===a) audioEl=null;
+      next();
+    };
+    a.onerror=function(){ again(); };
+    var pr=null;
+    try{ pr=a.play(); }catch(e){ again(); return; }
+    if(pr && typeof pr.then==='function'){ pr.then(function(){},function(){ again(); }); }
+  }
+  next();
+}
+function speak(text,tts){
+  var body=String(text||'').trim();
+  if(!body) return;
+  var target=tts||'ko-KR';
+  stopSpeak();
+  var seq=speakSeq;
+  var chunks=chunkText(body);
+  state.speaking=true;
+  document.querySelectorAll('[data-act="speak"]').forEach(function(b){ b.dataset.speaking='1'; });
+  whenVoices(function(){
+    if(seq!==speakSeq) return;
+    var native=('speechSynthesis' in window) && !!pickVoice(target);
+    if(native){
+      speakNative(chunks,target,function(from){
+        if(seq!==speakSeq) return;
+        playOnline(chunks.slice(from||0),target);
+      });
+    }else{
+      playOnline(chunks,target);
+    }
+  });
+}
 function stopSpeak(){
+  speakSeq++;
   if('speechSynthesis' in window){ try{ window.speechSynthesis.resume(); window.speechSynthesis.cancel(); }catch(e){} }
-  state.speaking=false;
-  document.querySelectorAll('[data-act="speak"]').forEach(function(b){ delete b.dataset.speaking; });
+  stopAudioEl();
+  finishSpeaking();
 }
 function noticeSpeech(n){
   var c=contentOf(n);
