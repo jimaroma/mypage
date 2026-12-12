@@ -251,8 +251,9 @@
     }
 
     /* ---- CG · 추력선 ---- */
-    var cgTop = [0, S.cg, H + Math.max(66, H * 0.95)];
-    var cgBot = [0, S.cg, -26];
+    var cgY = S.wingY + S.cg;   /* S.cg는 주익 앞전 기준 → 동체 절대좌표로 변환 */
+    var cgTop = [0, cgY, H + Math.max(66, H * 0.95)];
+    var cgBot = [0, cgY, -26];
     var thA = [0, S.motorY, S.motorZ];
     var thB = [0, S.L + Math.max(150, S.L * 0.2), S.motorZ];
 
