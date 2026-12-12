@@ -79,6 +79,14 @@
   }
   .classbar .dot{ width:7px; height:7px; border-radius:50%; background:#16A34A; flex:0 0 auto; }
   .classbar .today{ margin-left:auto; color:var(--sub); font-weight:600; font-size:11.5px; }
+  .classbar .syncpill{
+    font-size:10.5px; font-weight:900; padding:2px 8px; border-radius:8px; white-space:nowrap;
+    border:1px solid #D5E3FB; background:#EEF4FF; color:#1E3A8A;
+  }
+  .classbar .syncpill.on{ background:#DCFCE7; border-color:#86EFAC; color:#047857; }
+  .classbar .syncpill.wait{ background:#FEF9C3; border-color:#FDE68A; color:#854D0E; }
+  .classbar .syncpill.no{ background:#FFE4E6; border-color:#FECDD3; color:#BE123C; }
+  .classbar .syncpill.off{ background:#F1F5F9; border-color:#E2E8F0; color:#64748B; }
 
   .tabs{ display:flex; gap:8px; margin:12px 0 12px; }
   .tab{
@@ -391,6 +399,7 @@
     <span class="dot"></span>
     <span id="classLine">3학년 2반 · 담임 김선생님</span>
     <span class="today" id="todayLine"></span>
+    <span class="syncpill off" id="syncPill">⚪ 이 기기에만</span>
   </div>
 
   <div class="tabs">
@@ -408,7 +417,7 @@
 
 <footer>
   © 2026 JIMAROMA · <a href="../apps.html">다른 웹앱 보기</a> · <a href="../index.html">개발자 프로필</a><br>
-  알림은 이 기기에 저장되며, 선생님이 서버 주소를 연결하면 여러 기기에서 함께 볼 수 있습니다.
+  알림은 구글 시트로 모든 기기에 자동 전달되며, 확인 완료·준비물 체크는 이 기기에 저장됩니다.
 </footer>
 
 <!-- ===================== 상세 시트 ===================== -->
@@ -491,35 +500,40 @@
           </div>
         </div>
 
+        <label class="noduetoog on" id="autoDelWrap" style="margin:10px 0 0">
+          <input type="checkbox" id="fAutoDel" checked>
+          <span id="lblAutoDel">🧹 마감 7일 지난 알림 자동 삭제 (켜짐)</span>
+        </label>
+        <p class="hintline" id="autoDelHint" style="margin:5px 0 0">마감일(행사일)이 지난 알림은 7일 뒤 알림장에서 저절로 사라집니다. 마감일이 없는 알림은 지우지 않습니다.</p>
+
         <div id="syncPanel" hidden>
           <details class="box" open>
-            <summary>☁️ 여러 기기에서 함께 쓰기 (선택)</summary>
-            <p>Google Apps Script 웹앱 주소를 넣으면, 선생님이 쓴 알림이 학부모 화면에도 나타납니다. 비워 두면 이 기기에만 저장되고 앱은 그대로 잘 동작합니다.</p>
+            <summary>☁️ 여러 기기에서 함께 쓰기 · 구글 시트 자동 연결</summary>
+            <p>이미 <b>구글 시트(스마트알림장_DB)</b>에 연결되어 있습니다. 선생님이 쓴 알림과 학급 이름은 시트에 저장되고, 학부모 화면은 30초마다 새 알림을 받아 갑니다. 학부모의 <b>확인 완료·준비물 체크</b>는 기기마다 따로 저장됩니다.</p>
             <div class="syncrow" style="margin-top:9px">
               <input id="syncUrl" type="text" placeholder="https://script.google.com/macros/s/…/exec">
               <button class="btn save" style="min-width:76px" id="syncSave">연결</button>
             </div>
             <div class="syncmsg" id="syncMsg"></div>
             <details class="box" style="margin-top:9px">
-              <summary>Apps Script 예시 코드 보기 (복사해서 붙여넣기)</summary>
-              <pre id="snippet">function doGet(e) {
-  var raw = PropertiesService.getScriptProperties().getProperty('notices') || '[]';
-  return ContentService.createTextOutput(JSON.stringify({ok:true, notices:JSON.parse(raw)}))
-    .setMimeType(ContentService.MimeType.JSON);
+              <summary>Apps Script 코드 보기 (스마트알림장_DB 시트에 연결된 서버)</summary>
+              <pre id="snippet">/* 스마트알림장_DB 시트 → 확장 프로그램 → Apps Script
+ * '알림' 시트: A=id B=분류 C=작성일 D=마감일 E=제목 F=JSON
+ * '설정' 시트: A=key B=value (className, updatedAt, version)  */
+function doGet(e) {
+  var m = meta_();
+  return json_({ ok:true, className:String(m.className||''),
+                 version:Number(m.version||0), notices:readNotices_() });
 }
 function doPost(e) {
-  try {
-    var body = JSON.parse(e.postData.contents);
-    if (body.action === 'save' && body.notices) {
-      PropertiesService.getScriptProperties().setProperty('notices', JSON.stringify(body.notices));
-      return ContentService.createTextOutput(JSON.stringify({ok:true}))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-  } catch (err) {}
-  return ContentService.createTextOutput(JSON.stringify({ok:false}))
-    .setMimeType(ContentService.MimeType.JSON);
+  var body = JSON.parse(e.postData.contents);
+  if (body.action === 'save' && Array.isArray(body.notices)) writeNotices_(body.notices);
+  if (typeof body.className === 'string') setMeta_('className', body.className);
+  setMeta_('updatedAt', new Date());
+  setMeta_('version', Number(meta_().version||0) + 1);
+  return json_({ ok:true, count:readNotices_().length });
 }</pre>
-              <p>① script.google.com → 새 프로젝트 → 위 코드 붙여넣기 ② 배포 → 새 배포 → 유형 '웹앱' ③ 실행 계정 '나' ④ 액세스 권한 <b>'모든 사용자'</b> ⑤ 배포 후 나온 <b>/exec</b> 주소를 위 칸에 넣고 [연결].</p>
+              <p>지금 쓰는 서버는 <b>스마트알림장_DB</b> 시트에 연결된 Apps Script 프로젝트로 이미 배포되어 있습니다. 같은 방식으로 새로 만들려면 ① 시트에서 확장 프로그램 → Apps Script ② 위 코드(전체는 시트의 Apps Script에 들어 있습니다)를 붙여넣기 ③ 배포 → 새 배포 → 유형 '웹앱' ④ 실행 계정 '나' ⑤ 액세스 권한 <b>'모든 사용자'</b> ⑥ 나온 <b>/exec</b> 주소를 위 칸에 넣고 [연결].</p>
             </details>
           </details>
         </div>
@@ -615,7 +629,12 @@ function doPost(e) {
 
 /* ---------- 저장소 ---------- */
 var K_READ='sn_n_read_v1', K_CHECK='sn_n_checks_v1', K_NOTICE='sn_n_notices_v1',
-    K_LANG='sn_n_lang_v1', K_FONT='sn_n_font_v1', K_SYNC='sn_n_sync_v1', K_CLS='sn_n_cls_v1';
+    K_LANG='sn_n_lang_v1', K_FONT='sn_n_font_v1', K_SYNC='sn_n_sync_v1', K_CLS='sn_n_cls_v1',
+    K_AUTO='sn_n_autodel_v1';
+/* 구글 시트(Apps Script 웹앱) 기본 주소 — 모든 기기가 따로 설정 없이 자동 연결 */
+var DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbyN5RssyeogB8WceclhVFvX01yp_ftYEUP0SXZY-WcKatDRurutGQVzMyu-mAzKgybtTw/exec';
+var POLL_MS=30000;      /* 학부모 화면이 새 알림을 받아 가는 주기 */
+var CLEANUP_DAYS=7;     /* 마감일이 지난 뒤 자동 정리까지 두는 유예 기간(일) */
 function storeGet(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
 function storeSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 
@@ -1141,8 +1160,9 @@ var state={
   font: storeGet(K_FONT,'normal'),
   tab:'unread',
   read:null, checks:null, notices:null,
-  syncUrl: storeGet(K_SYNC,''),
+  syncUrl: storeGet(K_SYNC,DEFAULT_SYNC_URL),
   cls: storeGet(K_CLS,''),
+  autoClean: storeGet(K_AUTO,true)!==false,
   detailId:null, editingId:null, speaking:false
 };
 if(LANGS.every(function(l){ return l.code!==state.lang; })) state.lang='ko';
@@ -1178,6 +1198,28 @@ function persistRead(){ storeSet(K_READ,Object.keys(state.read)); }
 function persistChecks(){ storeSet(K_CHECK,state.checks); }
 function persistNotices(){ storeSet(K_NOTICE,state.notices); }
 function isRead(id){ return !!state.read[id]; }
+
+/* ---------- 자동 정리 : 마감일(행사일)이 지난 뒤 7일이 지나면 알림장에서 내림 ---------- */
+function expiredNotice(n){
+  var d=dueDate(n);
+  if(!d) return false;                        /* 마감일 없는 알림은 지우지 않음 */
+  var days=Math.round((startOfToday()-d)/86400000);
+  return days > CLEANUP_DAYS;                 /* 마감일 + 7일 유예기간 초과 */
+}
+function autoCleanup(quiet){
+  if(!state.autoClean) return 0;
+  var keep=[], drop=[];
+  state.notices.forEach(function(n){ (expiredNotice(n)?drop:keep).push(n); });
+  if(!drop.length) return 0;
+  state.notices=keep;
+  drop.forEach(function(n){ delete state.read[n.id]; delete state.checks[n.id]; });
+  persistNotices(); persistRead(); persistChecks();
+  if(!quiet){
+    toast('🧹 마감 '+CLEANUP_DAYS+'일이 지난 알림 '+drop.length+'개를 정리했어요');
+    render(); renderTeacherList();
+  }
+  return drop.length;
+}
 
 /* ---------- 번역/표시 ---------- */
 function fill(s){ return String(s==null?'':s).replace(/\{d\}/g, currentDStr); }
@@ -1329,6 +1371,10 @@ function render(){
   document.getElementById('lblCls').textContent = t('clsLabel');
   document.getElementById('clsSave').textContent=t('save');
   document.getElementById('fCls').value = state.cls||'';
+  document.getElementById('fAutoDel').checked=state.autoClean;
+  document.getElementById('autoDelWrap').classList.toggle('on',state.autoClean);
+  document.getElementById('lblAutoDel').textContent='🧹 마감 '+CLEANUP_DAYS+'일 지난 알림 자동 삭제 ('+(state.autoClean?'켜짐':'꺼짐')+')';
+  paintSyncPill();
   document.getElementById('lblTitle').textContent=t('lblTitle');
   document.getElementById('lblSummary').textContent=t('lblSummary');
   document.getElementById('lblBody').textContent=t('lblBody');
@@ -2055,34 +2101,84 @@ function submitForm(e){
   toast(state.syncUrl? t('savedCloud') : t('savedLocal'), {label:t('viewParent'), fn:function(){ closeSheet('teacherSheet'); }});
 }
 
-/* ---------- Apps Script 동기화 ---------- */
+/* ---------- Apps Script(구글 시트) 동기화 ---------- */
+var syncState='none', pullBusy=false, syncTimer=null;
+function setSyncState(s){ syncState=s; paintSyncPill(); }
+function paintSyncPill(){
+  var el=document.getElementById('syncPill');
+  if(!el) return;
+  if(!state.syncUrl){ el.className='syncpill off'; el.textContent='⚪ 이 기기에만'; return; }
+  if(syncState==='pulling'){ el.className='syncpill wait'; el.textContent='🟡 연결 중…'; return; }
+  if(syncState==='ok'){ el.className='syncpill on'; el.textContent='🟢 구글 시트 연동'; return; }
+  if(syncState==='error'){ el.className='syncpill no'; el.textContent='🔴 연결 안 됨'; return; }
+  el.className='syncpill off'; el.textContent='⚪ 이 기기에만';
+}
+function noticesSig(list){ try{ return JSON.stringify(list||[]); }catch(e){ return ''; } }
+/* 서버 내용을 이 기기에 반영. 바뀐 것이 없으면 그리지 않는다(스크롤·입력 방해 없음) */
+function applyCloud(j){
+  var changed=false;
+  if(Array.isArray(j.notices) && j.notices.length){
+    var clean=migrateNotices(j.notices);
+    if(noticesSig(clean)!==noticesSig(state.notices)){ state.notices=clean; persistNotices(); changed=true; }
+  }
+  if(typeof j.className==='string' && j.className!==state.cls){
+    state.cls=j.className; storeSet(K_CLS,state.cls); changed=true;
+  }
+  return changed;
+}
 function pushCloud(){
   if(!state.syncUrl) return;
+  autoCleanup(true);                     /* 지난 알림은 시트로 보내기 전에 정리 */
   try{
     fetch(state.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'save',notices:state.notices})}).then(function(r){ return r.json().catch(function(){return{};}); })
-      .then(function(j){ if(j&&j.ok) setSyncMsg(t('savedCloud'),true); })
-      .catch(function(){ setSyncMsg(t('syncNo'),false); });
-  }catch(e){ setSyncMsg(t('syncNo'),false); }
+      body:JSON.stringify({action:'save',notices:state.notices,className:state.cls||''})})
+      .then(function(r){ return r.json().catch(function(){return{};}); })
+      .then(function(j){
+        if(j&&j.ok){ setSyncState('ok'); setSyncMsg(t('savedCloud'),true); }
+        else { setSyncState('error'); setSyncMsg(t('syncNo'),false); }
+      })
+      .catch(function(){ setSyncState('error'); setSyncMsg(t('syncNo'),false); });
+  }catch(e){ setSyncState('error'); setSyncMsg(t('syncNo'),false); }
 }
 function setSyncMsg(msg,ok){
   var el=document.getElementById('syncMsg');
+  if(!el) return;
   el.textContent=msg||''; el.className='syncmsg '+(ok?'ok':'no');
 }
-function pullCloud(){
-  if(!state.syncUrl){ setSyncMsg('',false); return; }
-  setSyncMsg(t('syncing'),true);
+/* 조용한 풀: 학부모 화면은 30초마다·화면으로 돌아올 때 새 알림을 받아 간다.
+   선생님이 알림을 쓰는 중(폼 열림)에는 로컬 편집을 덮지 않는다. */
+function pullCloud(silent){
+  if(!state.syncUrl){ setSyncState('none'); if(!silent) setSyncMsg('',false); return; }
+  if(pullBusy) return;
+  pullBusy=true;
+  setSyncState('pulling');
+  if(!silent) setSyncMsg(t('syncing'),true);
   fetch(state.syncUrl+'?action=list&t='+Date.now(),{cache:'no-store'})
     .then(function(r){ return r.json(); })
     .then(function(j){
-      if(j&&j.ok&&Array.isArray(j.notices)&&j.notices.length){
-        state.notices=j.notices; persistNotices(); render(); renderTeacherList();
-        setSyncMsg(t('syncOk'),true);
-      }else if(j&&j.ok){ setSyncMsg(t('syncOk'),true); }
-      else { setSyncMsg(t('syncNo'),false); }
+      pullBusy=false;
+      if(!j||!j.ok){ setSyncState('error'); if(!silent) setSyncMsg(t('syncNo'),false); return; }
+      var changed=applyCloud(j);
+      var cleaned=autoCleanup(true);
+      setSyncState('ok');
+      if(changed||cleaned){ render(); renderTeacherList(); }
+      if(!silent) setSyncMsg(t('syncOk'),true);
+      if(cleaned) pushCloud();            /* 정리된 목록을 시트에도 반영 */
     })
-    .catch(function(){ setSyncMsg(t('syncNo'),false); });
+    .catch(function(){ pullBusy=false; setSyncState('error'); if(!silent) setSyncMsg(t('syncNo'),false); });
 }
+function startPolling(){
+  if(syncTimer){ clearInterval(syncTimer); syncTimer=null; }
+  if(!state.syncUrl) return;
+  syncTimer=setInterval(function(){
+    if(document.hidden) return;
+    if(state.editingId) return;
+    var form=document.getElementById('noticeForm');
+    if(form && !form.hidden) return;
+    pullCloud(true);
+  }, POLL_MS);
+}
+/** 호환: 예전 호출부는 pullCloud() / pushCloud() 그대로 동작한다 */
 
 /* ---------- 이벤트 ---------- */
 document.getElementById('langBtn').addEventListener('click',function(){
@@ -2161,7 +2257,7 @@ document.getElementById('resetBtn').addEventListener('click',function(){
   if(!confirm(t('reset')+'?')) return;
   state.notices=sampleNotices(); state.read={n4:1,n5:1}; state.checks={};
   persistNotices(); persistRead(); persistChecks();
-  render(); renderTeacherList(); toast(t('resetOk'));
+  render(); renderTeacherList(); pushCloud(); toast(t('resetOk'));
 });
 document.getElementById('tList').addEventListener('click',function(e){
   var ed=e.target.closest('[data-tedit]'), del=e.target.closest('[data-tdel]');
@@ -2179,7 +2275,21 @@ document.getElementById('clsSave').addEventListener('click',function(){
   state.cls=document.getElementById('fCls').value.trim();
   storeSet(K_CLS,state.cls);
   render(); renderTeacherList();
+  pushCloud();
   toast(t('saved'));
+});
+document.getElementById('fAutoDel').addEventListener('change',function(){
+  state.autoClean=this.checked;
+  storeSet(K_AUTO,state.autoClean);
+  document.getElementById('autoDelWrap').classList.toggle('on',state.autoClean);
+  document.getElementById('lblAutoDel').textContent='🧹 마감 '+CLEANUP_DAYS+'일 지난 알림 자동 삭제 ('+(state.autoClean?'켜짐':'꺼짐')+')';
+  if(state.autoClean){
+    var n=autoCleanup(false);
+    if(n) pushCloud();
+    if(!n) toast('켜 두었어요. 마감 '+CLEANUP_DAYS+'일이 지난 알림은 저절로 정리됩니다.');
+  }else{
+    toast('자동 삭제를 껐어요. 알림은 선생님이 지울 때까지 남습니다.');
+  }
 });
 document.getElementById('syncToggle').addEventListener('click',function(){
   var p=document.getElementById('syncPanel');
@@ -2189,10 +2299,11 @@ document.getElementById('syncToggle').addEventListener('click',function(){
 document.getElementById('syncSave').addEventListener('click',function(){
   var v=document.getElementById('syncUrl').value.trim();
   state.syncUrl=v; storeSet(K_SYNC,v);
-  if(!v){ setSyncMsg('주소를 비웠어요. 이 기기에만 저장됩니다.',true); return; }
+  if(!v){ setSyncMsg('주소를 비웠어요. 이 기기에만 저장됩니다.',true); paintSyncPill(); startPolling(); return; }
   if(v.indexOf('https://script.google.com/')!==0){ setSyncMsg('Apps Script 주소(https://script.google.com/…)를 넣어 주세요.',false); return; }
   pullCloud();
   pushCloud();
+  startPolling();
 });
 
 /* 목록 이벤트 */
@@ -2257,10 +2368,13 @@ function handleHash(){
 
 /* ---------- 시작 ---------- */
 document.body.classList.toggle('big',state.font==='big');
+autoCleanup(true);                 /* 마감 7일 지난 알림 먼저 정리 */
 render();
 handleHash();
-if(state.syncUrl) pullCloud();
+paintSyncPill();
+if(state.syncUrl){ pullCloud(true); startPolling(); }
 window.addEventListener('hashchange',handleHash);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && state.syncUrl) pullCloud(true); });
 if('speechSynthesis' in window){ window.speechSynthesis.getVoices(); }
 })();
 </script>
