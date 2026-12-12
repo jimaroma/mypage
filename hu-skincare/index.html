@@ -204,6 +204,15 @@
   .bk-who{font-size:12px;color:#6B5643;font-weight:700;margin-top:6px}
   .bk-actions{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
   .bk-actions .btn{flex:1;min-width:104px}
+  .bk-actions.share-row{margin-top:8px}
+  .btn-kakao{background:linear-gradient(135deg,#FFDF6B,#F5CB3D);border-color:#E8C33B;color:#4A3413;box-shadow:0 4px 12px rgba(198,166,0,.16)}
+  .btn-kakao:active{filter:brightness(.97);transform:scale(.985)}
+  .share-preview{background:#FAF6EF;border:1px solid #EEE1D0;border-radius:14px;padding:12px 13px;font-size:12.5px;line-height:1.65;
+    color:#5B4636;white-space:pre-wrap;word-break:break-word}
+  .ok-badge{width:46px;height:46px;border-radius:50%;background:#EAF2E6;color:#4C6B48;display:flex;align-items:center;justify-content:center;
+    font-size:22px;font-weight:800;margin:2px auto 9px}
+  .share-fallback{width:100%;border:1px solid #E3D2B8;background:#FFFDF9;border-radius:12px;padding:11px 12px;font-size:12px;
+    line-height:1.6;color:#5B4636;min-height:150px;resize:vertical}
   .empty{text-align:center;padding:32px 10px;color:#A89785}
   .empty .e{font-size:30px;display:block;margin-bottom:8px;opacity:.7}
 
@@ -1329,6 +1338,144 @@ function bookingButton() {
   return '<button class="btn btn-primary btn-block" data-act="submit-booking" ' + (ready ? '' : 'disabled') + '>' +
     (ready ? '예약 신청하기' : '케어 · 날짜 · 시간을 선택해 주세요') + '</button>';
 }
+/* ---------- 💬 카톡 공유 ----------
+   카카오 SDK 없이, 예약 상태에 맞는 안내 문구(글자+링크)를 만들어
+   모바일에서는 공유 창(navigator.share)으로, 그 밖에서는 클립보드 복사로 보냅니다. */
+var SHARE_HOME = 'https://jimaroma.github.io/mypage/hu-skincare/';
+var SHARE_STATUS = {
+  pending: {
+    title: '예약 신청 안내',
+    guide: '예약 신청이 접수되었습니다. 대표이사님 확인 후 확정 여부를 다시 알려 드립니다.'
+  },
+  confirmed: {
+    title: '예약 확정 안내',
+    guide: '예약이 확정되었습니다. 시간에 맞춰 편안히 방문해 주세요.'
+  },
+  cancel_requested: {
+    title: '취소 요청 접수 안내',
+    guide: '취소 요청을 접수했습니다. 대표이사님 확인 후 취소가 처리됩니다.'
+  },
+  cancelled: {
+    title: '예약 취소 안내',
+    guide: '예약이 취소되었습니다. 다음에 다시 편하게 신청해 주세요.'
+  },
+  rejected: {
+    title: '예약 거절 안내',
+    guide: '아쉽지만 이번 예약은 진행이 어렵게 되었습니다. 다른 시간으로 다시 신청해 주시면 정성껏 모시겠습니다.'
+  },
+  done: {
+    title: '이용 완료 안내',
+    guide: '이용해 주셔서 감사합니다. 다음에 또 편하게 찾아 주세요.'
+  }
+};
+function shareStatusKey(b) {
+  if (!b) return 'pending';
+  if (b.status === 'confirmed' && b.date && b.date < todayStr()) return 'done';
+  return SHARE_STATUS[b.status] ? b.status : 'pending';
+}
+function shareStatusLabel(b) {
+  if (shareStatusKey(b) === 'done') return '이용 완료';
+  return (STATUS[b.status] && STATUS[b.status].label) || String(b.status || '');
+}
+function bookingShareText(b) {
+  if (!b) return '';
+  var meta = SHARE_STATUS[shareStatusKey(b)];
+  var out = [];
+  out.push('[후 스킨케어] ' + meta.title);
+  out.push('• 회원: ' + String(b.memberName || '').trim() + ' 님');
+  out.push('• 케어: ' + (b.careName || careName(b.careType) || ''));
+  out.push('• 일시: ' + fmtDateLong(b.date) + ' ' + b.time);
+  out.push('• 상태: ' + shareStatusLabel(b));
+  if (b.note && String(b.note).trim()) out.push('• 메모: ' + String(b.note).trim());
+  out.push('• 확인: ' + SHARE_HOME);
+  out.push('');
+  out.push(meta.guide);
+  return out.join('\n');
+}
+function shareButtonHtml(b) {
+  return '<button type="button" class="btn btn-kakao btn-sm" data-act="share-booking" data-id="' + esc(b.id) +
+    '" aria-label="카카오톡으로 예약 안내 공유">💬 카톡 공유</button>';
+}
+function shareRow(b) {
+  return '<div class="bk-actions share-row">' + shareButtonHtml(b) + '</div>';
+}
+function isMobileShare() {
+  var ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+  return (navigator.maxTouchPoints || 0) > 1;
+}
+function legacyCopy(text) {
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+    var ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) { return false; }
+}
+function copyPlain(text) {
+  return new Promise(function (resolve) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { resolve(true); })
+        .catch(function () { resolve(legacyCopy(text)); });
+    } else {
+      resolve(legacyCopy(text));
+    }
+  });
+}
+function showShareTextSheet(text, title) {
+  openSheet(
+    '<h3>' + esc(title || '카톡에 붙여넣을 안내') + '</h3>' +
+    '<p class="desc">아래 문구를 길게 눌러 복사한 뒤 카카오톡에 붙여넣어 주세요.</p>' +
+    '<textarea class="share-fallback" readonly>' + esc(text) + '</textarea>' +
+    '<div class="foot"><button class="btn btn-primary" data-act="close-modal">확인</button></div>'
+  );
+  setTimeout(function () {
+    var el = document.querySelector('.share-fallback');
+    if (el) { el.focus(); el.select(); }
+  }, 80);
+}
+function shareBooking(id) {
+  var b = state.bookings.find(function (x) { return x.id === id; });
+  if (!b) { toast('예약 정보를 찾을 수 없어요'); return; }
+  var text = bookingShareText(b);
+  var copyP = copyPlain(text);
+  var afterCopy = function (ok) {
+    if (ok) toast('카톡에 붙여넣을 안내 문구를 복사했어요!');
+    else showShareTextSheet(text);
+  };
+  if (navigator.share && isMobileShare()) {
+    navigator.share({ title: '후 스킨케어 예약 안내', text: text }).then(function () {
+      toast('💬 안내 문구를 공유했어요');
+    }).catch(function () {
+      copyP.then(afterCopy);
+    });
+    return;
+  }
+  copyP.then(afterCopy);
+}
+function showSubmittedSheet(b) {
+  openSheet(
+    '<div class="ok-badge">✓</div>' +
+    '<h3 style="text-align:center;margin:0">예약을 신청했어요</h3>' +
+    '<p class="desc" style="text-align:center;margin:5px 0 13px">대표이사님이 확인하면 확정됩니다.</p>' +
+    '<div class="share-preview">' + esc(bookingShareText(b)) + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:14px">' +
+      '<button type="button" class="btn btn-kakao" style="flex:1" data-act="share-booking" data-id="' + esc(b.id) + '">💬 카톡 공유</button>' +
+      '<button type="button" class="btn btn-primary" style="flex:1" data-act="close-modal">확인</button>' +
+    '</div>' +
+    '<div class="notice-sub" style="margin-top:11px">‘카톡 공유’를 누르면 위 안내 문구가 담겨 카카오톡에 바로 붙여넣을 수 있어요.</div>'
+  );
+}
+
 function memberMy(m) {
   var mine = state.bookings.filter(function (b) { return b.memberId === m.id; });
   var today = todayStr();
@@ -1374,6 +1521,7 @@ function bookingCard(b, isPast) {
     '<div class="bk-when">' + esc(fmtDate(b.date)) + '<span>' + esc(b.time) + '</span></div>' +
     (b.note ? '<div class="bk-note">' + esc(b.note) + '</div>' : '') +
     (actions ? '<div class="bk-actions">' + actions + '</div>' : '') +
+    shareRow(b) +
     '</div>';
 }
 function memberShop() {
@@ -1490,6 +1638,7 @@ function adminBookingCard(b, mode) {
     (b.note ? '<div class="bk-note">' + esc(b.note) + '</div>' : '') +
     '<div class="tiny muted" style="margin-top:6px">신청 ' + fmtTimeAgo(b.createdAt) + '</div>' +
     (acts ? '<div class="bk-actions">' + acts + '</div>' : '') +
+    shareRow(b) +
     '</div>';
 }
 function adminSchedule() {
@@ -1737,6 +1886,7 @@ function submitBooking() {
   ui.tab = 'my';
   render();
   toast('예약을 신청했어요 · 대표이사 승인 후 확정됩니다');
+  showSubmittedSheet(b);
 }
 function cancelPending(id) {
   var b = state.bookings.find(function (x) { return x.id === id; });
@@ -1959,6 +2109,7 @@ document.addEventListener('click', function (e) {
   }
   if (act === 'pick-time') { ui.selTime = el.dataset.time; render(); return; }
   if (act === 'submit-booking') { submitBooking(); return; }
+  if (act === 'share-booking') { shareBooking(id); return; }
   if (act === 'cancel-booking') {
     var cb = state.bookings.find(function (x) { return x.id === id; });
     confirmSheet({
