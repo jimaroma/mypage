@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>RC 비행기 공방</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="canonical" href="https://jimaroma.github.io/mypage/rc-plane/">
+    <meta name="description" content="스카이 서퍼 1480mm PNP 조립을 단계별 사진으로 따라가는 RC 비행기 공방입니다. 무게중심과 배선까지 정리했어요.">
+    <meta property="og:image" content="https://jimaroma.github.io/mypage/bts.jpg" />
+    <meta name="twitter:image" content="https://jimaroma.github.io/mypage/bts.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light only; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #EFF6FF;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+    .tab-btn {
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background-color: #1D4ED8;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+    }
+    .stick-pad {
+      touch-action: none;
+      user-select: none;
+      background: radial-gradient(circle at center, #F8FAFC 0%, #E2E8F0 100%);
+      border: 3px solid #1E3A8A;
+    }
+    .stick-knob {
+      background: radial-gradient(circle at 35% 35%, #60A5FA, #1D4ED8);
+      border: 3px solid #FEF9C3;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35);
+      touch-action: none;
+    }
+    .part-card {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .part-card:active { transform: scale(0.98); }
+    .part-card.selected {
+      border-color: #2563EB;
+      background-color: #DBEAFE;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+    }
+
+    /* ---- 자작 설계도 ---- */
+    .bp-chip, .bp-mode, .bp-preset, .bp-view { transition: all .15s ease; -webkit-appearance: none; }
+    .bp-chip { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+      border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:12px; padding:7px 3px;
+      font-size:11px; font-weight:800; line-height:1.15; }
+    .bp-chip em { font-style:normal; font-size:9px; font-weight:600; color:#94a3b8; }
+    .bp-chip.bp-on { border-color:#1d4ed8; background:#dbeafe; color:#1e3a8a; box-shadow:0 2px 8px rgba(29,78,216,.18); }
+    .bp-chip.bp-on em { color:#3b82f6; }
+    .bp-mode { border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:12px;
+      font-size:12px; font-weight:800; padding:10px 4px; }
+    .bp-mode.bp-on { border-color:#059669; background:#d1fae5; color:#065f46; }
+    .bp-preset { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:6px 2px; }
+    .bp-preset.bp-on { border-color:#1d4ed8; background:#1d4ed8; color:#fff; }
+    .bp-view { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:8px 2px; }
+    .bp-view.bp-on { border-color:#7c3aed; background:#ede9fe; color:#5b21b6; }
+    .bp-lab { font-size:11px; font-weight:800; color:#3730a3; }
+    .bp-range { -webkit-appearance:none; appearance:none; height:6px; border-radius:999px;
+      background:linear-gradient(90deg,#3b82f6,#8b5cf6); outline:none; }
+    .bp-range::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+      background:#fff; border:3px solid #2563eb; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    .bp-range::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#fff; border:3px solid #2563eb; }
+    .bp-cvwrap { overflow:auto; background:#ffffff; border:1px solid #dbeafe; border-radius:12px; height:320px; }
+    .bp-cvwrap canvas { display:block; background:#ffffff; }
+    #bp-print-root { display:none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body.bp-printing { background:#fff !important; }
+      body.bp-printing > *:not(#bp-print-root) { display:none !important; }
+      body.bp-printing #bp-print-root { display:block !important; }
+      .bp-page { width:277mm; height:188mm; overflow:hidden; page-break-after:always;
+        background:#fff; color:#000; }
+      .bp-page:last-child { page-break-after:auto; }
+      .bp-ph { height:9mm; display:flex; align-items:center; justify-content:space-between;
+        font-family:'Noto Sans KR',sans-serif; font-size:3.4mm; font-weight:700; }
+      .bp-pb { height:174mm; }
+      .bp-pb svg { display:block; width:277mm; height:174mm; }
+      .bp-pf { height:5mm; display:flex; align-items:center; justify-content:space-between;
+        font-family:'Noto Sans KR',sans-serif; font-size:2.6mm; color:#333; }
+      .bp-ruler { display:inline-block; width:100mm; height:2.6mm; border:0.25mm solid #000;
+        background:repeating-linear-gradient(90deg,#000 0 0.25mm,transparent 0.25mm 10mm); }
+    }
+    @keyframes spinProp {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .prop-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spinProp linear infinite;
+    }
+  </style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "RC 비행기 공방", "description": "국민 첫 RC로 불리는 스카이 서퍼 1480mm를 PNP로 조립하는 과정을 단계별 사진으로 담았습니다. 부품 확인부터 날개·꼬리 조립, 서보 배선, 무게중심(CG) 맞추기까지 순서대로 볼 수 있어요. 비행 원리를 3D로 설명하는 부분도 함께 들어 있습니다.", "applicationCategory": "EducationalApplication", "operatingSystem": "All", "inLanguage": "ko", "author": {"@type": "Person", "name": "서병태", "alternateName": "정암 서병태", "url": "https://jimaroma.github.io/mypage/"}, "url": "https://jimaroma.github.io/mypage/rc-plane/", "educationalLevel": "RC 비행기 첫 조립, 1인 1메이커 수업"}</script>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- ==================== 웰컴 시작화면 (마음씨앗 챌린지 30 스타일) ==================== -->
+  <section id="welcome-screen" class="min-h-screen bg-gradient-to-b from-sky-50 via-blue-50 to-indigo-50 px-4 pt-5 pb-8 flex flex-col items-center justify-start">
+    <div class="w-full max-w-md space-y-4">
+      <!-- 상단 브랜드 행 -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-sm">✈️</span>
+          <span class="font-jua text-base text-blue-950">스카이 서퍼 공방</span>
+        </div>
+        <span class="text-[11px] font-bold bg-sky-100 border border-sky-300 text-blue-900 px-2.5 py-1 rounded-full shadow-sm">
+          ● 국민 첫 RC · 1480mm
+        </span>
+      </div>
+
+      <!-- 대형 타이틀 (중앙 균형) -->
+      <div class="space-y-1.5 text-center pt-1">
+        <h1 class="font-jua text-3xl sm:text-4xl leading-tight text-slate-900">
+          내 첫 RC 비행기<br />
+          <span class="text-blue-600 underline decoration-amber-400 decoration-4 underline-offset-4">스카이 서퍼 1480mm</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+          <strong class="text-slate-800">3D 비행 원리</strong>부터 <strong class="text-slate-800">PNP 부품·배선·무게중심(CG)</strong>까지<br />
+          차근차근 배우고 <strong class="text-blue-700">파일럿 면허</strong>에 도전해 보세요!
+        </p>
+      </div>
+
+      <!-- 중앙 실사 히어로 카드 + 플로팅 칩 -->
+      <div class="relative rounded-3xl overflow-hidden border-4 border-sky-200 shadow-xl bg-slate-900">
+        <img src="sky-surfer.jpg" alt="스카이 서퍼 1480mm 실사" class="w-full h-56 object-cover" />
+        <div class="absolute top-3 left-3 bg-sky-100 text-slate-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
+          🛡️ 뒤쪽 푸셔 프롭
+        </div>
+        <div class="absolute bottom-3 right-3 bg-amber-300 text-slate-950 text-[11px] font-bold px-2.5 py-1 rounded-full shadow">
+          🎮 360° 3D 비행 실험
+        </div>
+      </div>
+
+      <!-- CTA 버튼 -->
+      <div class="space-y-2.5">
+        <button type="button" id="btn-start-workshop" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl p-4 shadow-lg flex items-center justify-between transition active:scale-[0.99]">
+          <div class="flex items-center gap-3 text-left">
+            <span class="text-2xl">🚀</span>
+            <div>
+              <div class="font-jua text-lg leading-tight">메이커 시작하기</div>
+              <div class="text-xs text-sky-100">왜 서퍼로 시작할까? · 4단계 미션 도전</div>
+            </div>
+          </div>
+          <span class="text-xl font-bold">→</span>
+        </button>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btn-start-3d-direct" class="w-full bg-sky-500 hover:bg-sky-600 text-white rounded-2xl py-3 px-3 font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition">
+            <span>🕹️</span> 바로 3D 비행 시뮬레이터
+          </button>
+          <button type="button" id="btn-start-manual-direct" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl py-3 px-3 font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 transition">
+            <span>🛠️</span> 바로 실사 조립 매뉴얼
+          </button>
+        </div>
+      </div>
+
+      <!-- 4대 핵심 영역 필 -->
+      <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] font-bold text-blue-950 pt-1">
+        <div class="bg-sky-100 rounded-xl py-2 px-1 border border-sky-200 shadow-sm">🕹️ 비행원리</div>
+        <div class="bg-emerald-100 rounded-xl py-2 px-1 border border-emerald-200 shadow-sm">🔍 PNP부품</div>
+        <div class="bg-amber-100 rounded-xl py-2 px-1 border border-amber-200 shadow-sm">🔌 수신기배선</div>
+        <div class="bg-indigo-100 rounded-xl py-2 px-1 border border-indigo-200 shadow-sm">🛠️ 조립</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 본문 공방 앱 (시작하기 후 표시) ==================== -->
+  <div id="app-shell" class="hidden">
+  <!-- 상단 헤더 -->
+  <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <button type="button" id="btn-go-welcome" class="flex items-center gap-2.5 min-w-0 text-left hover:opacity-90">
+        <span class="text-2xl sm:text-3xl shrink-0">✈️</span>
+        <div class="min-w-0">
+          <h1 class="font-jua text-lg sm:text-xl leading-tight truncate">RC 비행기 공방</h1>
+          <p class="text-[11px] sm:text-xs text-sky-100 truncate">왜 서퍼로 시작할까? KIT vs PNP · 3축 조종 · 수신기 배선 · CG</p>
+        </div>
+      </button>
+      <span id="license-badge" class="shrink-0 text-[11px] font-bold bg-amber-300 text-slate-900 px-2.5 py-1 rounded-full">🏅 미션 0 / 4</span>
+    </div>
+
+    <!-- 면허 진행 바 -->
+    <div class="max-w-3xl mx-auto px-4 pb-2 flex items-center gap-2 text-[11px] text-sky-100">
+      <span class="shrink-0 font-bold">파일럿 면허 도전:</span>
+      <div class="flex-1 h-2 bg-white/20 rounded-full overflow-hidden">
+        <div id="license-progress-bar" class="h-full bg-amber-300 transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <span id="license-status-text" class="shrink-0 font-bold text-amber-200">수습생</span>
+    </div>
+
+    <!-- 5개 탭 내비게이션 -->
+    <nav class="max-w-3xl mx-auto px-2 pb-2.5 grid grid-cols-6 gap-1" aria-label="공방 메뉴">
+      <button type="button" class="tab-btn active rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="home">
+        🏠 홈
+      </button>
+      <button type="button" class="tab-btn rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="flight">
+        🕹️ 비행원리
+      </button>
+      <button type="button" class="tab-btn rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="parts">
+        🔍 부품
+      </button>
+      <button type="button" class="tab-btn rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="wiring">
+        🔌 배선
+      </button>
+      <button type="button" class="tab-btn rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="checklist">
+        🛠️ 조립
+      </button>
+      <button type="button" class="tab-btn rounded-xl py-2 px-0.5 text-[10px] sm:text-sm font-bold bg-white/15 text-white hover:bg-white/25 whitespace-nowrap" data-tab="blueprint">
+        📐 설계도
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-2 space-y-3">
+
+    <!-- ==================== TAB 0: 메인화면 (홈) ==================== -->
+    <section id="tab-home" class="space-y-4">
+      <!-- 히어로 카드 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="relative rounded-xl overflow-hidden border border-sky-200">
+          <img src="sky-surfer.jpg" alt="빅 스카이 서퍼 1480mm" class="w-full h-44 sm:h-56 object-cover" />
+          <div class="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-transparent to-transparent flex flex-col justify-end p-3.5 text-white">
+            <span class="text-[11px] font-bold bg-amber-300 text-slate-900 px-2 py-0.5 rounded-full w-fit mb-1">국민 첫 RC 비행기</span>
+            <h2 class="font-jua text-lg sm:text-xl leading-tight">빅 스카이 서퍼 1480mm 입문 공방</h2>
+            <p class="text-xs text-sky-100">비행 원리 체험부터 부품 · 수신기 배선 · 무게중심(CG)까지 한 번에!</p>
+          </div>
+        </div>
+
+        <!-- 4대 메뉴 바로가기 버튼 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" class="quick-nav rounded-xl p-2.5 bg-sky-50 border border-sky-200 text-left hover:bg-sky-100 transition" data-go="flight">
+            <div class="text-lg">🕹️</div>
+            <div class="font-bold text-xs text-blue-950">1. 비행원리</div>
+            <div class="text-[10px] text-slate-600">4가지 힘 & 실사 스틱</div>
+          </button>
+          <button type="button" class="quick-nav rounded-xl p-2.5 bg-emerald-50 border border-emerald-200 text-left hover:bg-emerald-100 transition" data-go="parts">
+            <div class="text-lg">🔍</div>
+            <div class="font-bold text-xs text-emerald-950">2. PNP 부품</div>
+            <div class="text-[10px] text-slate-600">KIT vs PNP · 스펙</div>
+          </button>
+          <button type="button" class="quick-nav rounded-xl p-2.5 bg-amber-50 border border-amber-200 text-left hover:bg-amber-100 transition" data-go="wiring">
+            <div class="text-lg">🔌</div>
+            <div class="font-bold text-xs text-amber-950">3. 수신기 배선</div>
+            <div class="text-[10px] text-slate-600">CH1~4 꽂기 미션</div>
+          </button>
+          <button type="button" class="quick-nav rounded-xl p-2.5 bg-indigo-50 border border-indigo-200 text-left hover:bg-indigo-100 transition" data-go="checklist">
+            <div class="text-lg">🛠️</div>
+            <div class="font-bold text-xs text-indigo-950">4. 조립</div>
+            <div class="text-[10px] text-slate-600">12단계 실사 & CG</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 왜 스카이 서퍼로 시작해야 할까? -->
+      <div class="bg-gradient-to-br from-indigo-50 via-white to-sky-50 rounded-2xl p-4 shadow-sm border-2 border-indigo-200">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="font-jua text-[15px] sm:text-lg text-indigo-950 whitespace-nowrap">🌟 왜 '스카이 서퍼'로 시작할까?</h2>
+          <span class="shrink-0 text-[11px] font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full">국민 입문기</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-800">
+          <div class="bg-white rounded-xl p-2.5 border border-indigo-100">
+            <strong class="text-indigo-800">1. 🛡️ 뒤쪽 푸셔(Pusher) 프로펠러</strong><br/>프롭이 날개 뒤쪽 위에 있어서, 착륙하다 코를 박아도 프로펠러와 모터가 안 부러져요!
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-indigo-100">
+            <strong class="text-indigo-800">2. 🪶 1480mm 대형 글라이더 날개</strong><br/>모터를 꺼도 종이비행기처럼 천천히 활공해서 조종 생각할 시간 여유가 2~3배 길어요.
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-indigo-100">
+            <strong class="text-indigo-800">3. 📐 고익기 + 상반각 자동 복원</strong><br/>날개가 위쪽에 있고 끝이 살짝 들려 있어, 스틱을 놓으면 스스로 수평을 되찾으려 해요.
+          </div>
+          <div class="bg-white rounded-xl p-2.5 border border-indigo-100">
+            <strong class="text-indigo-800">4. 💪 탄성 EPO 폼 · 4채널 정석</strong><br/>찌그러져도 뜨거운 물·글루건으로 10초 수리! 4채널(롤·피치·요·스로틀) 기본기를 한 번에 떼요.
+          </div>
+        </div>
+
+        <!-- 고익기 vs 저익기 비교 -->
+        <div class="mt-3 pt-3 border-t border-indigo-200">
+          <div class="text-xs font-bold text-indigo-950 mb-2">📐 한눈에 보는 고익기 vs 저익기 차이</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-sky-50 rounded-xl p-2.5 border border-sky-200 text-center">
+              <svg viewBox="0 0 120 46" class="w-24 h-10 mx-auto mb-1">
+                <line x1="10" y1="14" x2="60" y2="18" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" />
+                <line x1="110" y1="14" x2="60" y2="18" stroke="#1D4ED8" stroke-width="5" stroke-linecap="round" />
+                <circle cx="60" cy="26" r="8" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2" />
+                <circle cx="60" cy="29" r="3" fill="#EF4444" />
+              </svg>
+              <div class="font-bold text-blue-900">고익기 (서퍼 · 입문용)</div>
+              <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">날개가 위, 무거운 동체가 아래! 시계추처럼 <strong>스스로 수평 복원</strong>이 잘 돼요.</p>
+            </div>
+            <div class="bg-rose-50 rounded-xl p-2.5 border border-rose-200 text-center">
+              <svg viewBox="0 0 120 46" class="w-24 h-10 mx-auto mb-1">
+                <line x1="12" y1="30" x2="108" y2="30" stroke="#E11D48" stroke-width="5" stroke-linecap="round" />
+                <circle cx="60" cy="22" r="8" fill="#FFFFFF" stroke="#881337" stroke-width="2" />
+                <circle cx="60" cy="19" r="3" fill="#EF4444" />
+              </svg>
+              <div class="font-bold text-rose-900">저익기 (곡예기 · 중상급)</div>
+              <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">날개가 아래, 동체가 위! 복원력은 적지만 <strong>회전·배면비행</strong>이 민첩해요.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 푸셔 vs 트랙터(앞프롭) 비교 -->
+        <div class="mt-3 pt-3 border-t border-indigo-200">
+          <div class="text-xs font-bold text-indigo-950 mb-2">🛡️ 푸셔(Pusher) 기체의 장점 (vs 앞프롭 트랙터)</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200 text-center">
+              <svg viewBox="0 0 140 44" class="w-28 h-9 mx-auto mb-1">
+                <path d="M22,26 Q18,19 38,19 L105,22 L120,10 L125,10 L118,26 Z" fill="#FFFFFF" stroke="#065F46" stroke-width="2" />
+                <rect x="64" y="13" width="6" height="9" fill="#334155" />
+                <line x1="72" y1="8" x2="72" y2="23" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
+                <text x="14" y="38" font-size="8" fill="#065F46" font-weight="bold">앞</text>
+              </svg>
+              <div class="font-bold text-emerald-900">푸셔 방식 (서퍼 · 입문용)</div>
+              <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">프롭이 날개 위뒤에 있어 <strong>코로 착륙해도 안 부러지고</strong>, 앞 시야(FPV 카메라)가 깔끔해요!</p>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-center">
+              <svg viewBox="0 0 140 44" class="w-28 h-9 mx-auto mb-1">
+                <path d="M26,26 L26,18 L105,21 L120,10 L125,10 L118,26 Z" fill="#FFFFFF" stroke="#334155" stroke-width="2" />
+                <line x1="21" y1="9" x2="21" y2="33" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
+                <text x="14" y="38" font-size="8" fill="#334155" font-weight="bold">앞</text>
+              </svg>
+              <div class="font-bold text-slate-800">트랙터 방식 (앞프롭)</div>
+              <p class="text-[11px] text-slate-700 mt-0.5 leading-snug">힘이 직접 전달돼 곡예에 좋지만, 초보가 땅에 박으면 <strong>프롭·모터 축이 잘 부러져요</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: 비행 원리 & 3축 조종 ==================== -->
+    <section id="tab-flight" class="hidden space-y-3">
+      <!-- 3D 비행 시뮬레이터 & 듀얼 스틱 (한 화면 최상단 배치) -->
+      <div class="bg-white rounded-2xl p-2.5 sm:p-3.5 shadow-sm border border-blue-100 space-y-2.5">
+        <div class="flex items-center justify-end gap-1.5">
+          <button type="button" id="btn-cam-reset" class="text-xs font-bold bg-sky-500 text-white px-2.5 py-1 rounded-xl">🎥 시점 초기화</button>
+          <button type="button" id="btn-reset-sticks" class="text-xs font-bold bg-slate-800 text-white px-2.5 py-1 rounded-xl hover:bg-slate-700">⏹️ 추력끄기</button>
+        </div>
+
+        <!-- Three.js 3D 비행기 캔버스 -->
+        <div class="bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 rounded-2xl p-2.5 border-2 border-sky-300 relative overflow-hidden space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-800 px-1">
+            <span id="sim-status-badge" class="bg-white/95 px-2.5 py-0.5 rounded-full border border-sky-300">✈️ 수평 순항 중</span>
+            <span id="sim-speed-badge" class="bg-amber-200 px-2.5 py-0.5 rounded-full text-slate-900">프로펠러: 0%</span>
+          </div>
+
+          <div class="relative w-full h-56 sm:h-64 rounded-xl overflow-hidden border-2 border-white shadow-inner bg-sky-300">
+            <canvas id="plane-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+            <div class="absolute bottom-2 left-2 bg-slate-900/65 text-white text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+              👆 드래그: 360° 회전 · 핀치: 확대/축소
+            </div>
+          </div>
+
+          <!-- 조종면 수치 표시 -->
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[11px] font-bold">
+            <div class="bg-white/90 rounded-lg py-1 px-1 border border-blue-200">
+              <div class="text-slate-500">스로틀(CH3)</div>
+              <div id="val-thr" class="text-blue-800">0%</div>
+            </div>
+            <div class="bg-white/90 rounded-lg py-1 px-1 border border-blue-200">
+              <div class="text-slate-500">러더(CH4)</div>
+              <div id="val-rud" class="text-amber-700">중립</div>
+            </div>
+            <div class="bg-white/90 rounded-lg py-1 px-1 border border-blue-200">
+              <div class="text-slate-500">엘리베이터(CH2)</div>
+              <div id="val-ele" class="text-sky-700">중립</div>
+            </div>
+            <div class="bg-white/90 rounded-lg py-1 px-1 border border-blue-200">
+              <div class="text-slate-500">에일러론(CH1)</div>
+              <div id="val-ail" class="text-rose-700">중립</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 듀얼 조종기 스틱 (Mode 2) -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <!-- 왼쪽 스틱: 스로틀(상하) + 러더(좌우) -->
+          <div class="bg-slate-100 rounded-2xl p-2.5 sm:p-3 border border-slate-300 flex flex-col items-center">
+            <div class="text-xs font-bold text-slate-800 mb-0.5">왼쪽 스틱</div>
+            <div class="text-[10px] text-slate-600 mb-1.5">스로틀 · 러더(좌우)</div>
+            <div id="stick-left" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl flex items-center justify-center">
+              <div class="absolute inset-x-3 h-0.5 bg-slate-400/60"></div>
+              <div class="absolute inset-y-3 w-0.5 bg-slate-400/60"></div>
+              <div id="knob-left" class="stick-knob absolute w-11 h-11 rounded-full cursor-grab active:cursor-grabbing" style="transform: translate(0px, 42px);"></div>
+            </div>
+          </div>
+
+          <!-- 오른쪽 스틱: 엘리베이터(상하) + 에일러론(좌우) -->
+          <div class="bg-slate-100 rounded-2xl p-2.5 sm:p-3 border border-slate-300 flex flex-col items-center">
+            <div class="text-xs font-bold text-slate-800 mb-0.5">오른쪽 스틱</div>
+            <div class="text-[10px] text-slate-600 mb-1.5">상승/하강 · 기울기</div>
+            <div id="stick-right" class="stick-pad relative w-32 h-32 sm:w-36 sm:h-36 rounded-2xl flex items-center justify-center">
+              <div class="absolute inset-x-3 h-0.5 bg-slate-400/60"></div>
+              <div class="absolute inset-y-3 w-0.5 bg-slate-400/60"></div>
+              <div id="knob-right" class="stick-knob absolute w-11 h-11 rounded-full cursor-grab active:cursor-grabbing" style="transform: translate(0px, 0px);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 설명들은 조종기 하단으로 배치 -->
+        <div class="space-y-2 pt-1 text-xs text-slate-700">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            📌 <strong>체험 팁:</strong> 스로틀이 0%일 땐 <strong>조종면(러더·엘리베이터·에일러론)</strong>만 움직이고, 프로펠러를 돌리면 속도에 따라 비행기 몸체가 함께 기울어져요! 화면은 손가락으로 360° 돌려 볼 수 있어요.
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-950">
+            💡 <strong>조종 꿀팁!</strong> 오른쪽 스틱을 <strong>아래로 당기면(Pull)</strong> 기수가 들려 <strong>상승</strong>하고, <strong>위로 밀면(Push)</strong> 기수가 숙여져 <strong>하강</strong>해요!
+          </div>
+        </div>
+      </div>
+
+      <!-- 4가지 비행의 힘 (조종기 하단) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-jua text-base sm:text-lg text-blue-900">하늘을 나는 4가지 힘</h2>
+          <span class="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">버튼을 눌러 확인</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 mb-2.5">
+          <button type="button" class="force-btn rounded-xl py-2 px-1 text-xs font-bold bg-sky-100 text-sky-900 border-2 border-sky-400" data-force="lift">⬆️ 양력</button>
+          <button type="button" class="force-btn rounded-xl py-2 px-1 text-xs font-bold bg-rose-50 text-rose-900 border-2 border-transparent" data-force="thrust">➡️ 추력</button>
+          <button type="button" class="force-btn rounded-xl py-2 px-1 text-xs font-bold bg-amber-50 text-amber-900 border-2 border-transparent" data-force="drag">⬅️ 항력</button>
+          <button type="button" class="force-btn rounded-xl py-2 px-1 text-xs font-bold bg-slate-100 text-slate-900 border-2 border-transparent" data-force="weight">⬇️ 중력</button>
+        </div>
+        <div id="force-desc" class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs sm:text-sm text-slate-800 leading-relaxed">
+          <strong class="text-sky-800">⬆️ 양력 (Lift)</strong>: 공기가 날개 위아래를 지나며 비행기를 <strong>위로 띄우는 힘</strong>! 프로펠러가 앞으로 밀어 속도가 붙어야 양력이 생겨요.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PNP 부품 도감 ==================== -->
+    <section id="tab-parts" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+          <div>
+            <h2 class="font-jua text-base sm:text-lg text-blue-900">스카이 서퍼 1480mm PNP 부품 도감</h2>
+            <p class="text-xs text-slate-600">아래 부품을 눌러 실제 스카이 서퍼에 들어가는 스펙과 역할을 확인해 봐요.</p>
+          </div>
+          <a href="https://ko.aliexpress.com/item/32281871405.html" target="_blank" rel="noopener" class="text-[11px] font-bold bg-blue-600 text-white px-3 py-1.5 rounded-xl hover:bg-blue-700">🛒 참고 기체 보기</a>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5 mb-3 text-center text-[11px]">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl py-1.5 px-1">
+            <div class="text-slate-500">날개폭</div>
+            <div class="font-bold text-blue-900">1480mm</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl py-1.5 px-1">
+            <div class="text-slate-500">이륙 중량</div>
+            <div class="font-bold text-blue-900">680~700g</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl py-1.5 px-1">
+            <div class="text-slate-500">배터리</div>
+            <div class="font-bold text-blue-900">3S LiPo</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl py-1.5 px-1">
+            <div class="text-slate-500">비행 시간</div>
+            <div class="font-bold text-blue-900">20~30분</div>
+          </div>
+        </div>
+
+        <div class="mb-2 flex items-center gap-2">
+          <span class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full">📦 PNP 상자에 포함됨</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4" id="pnp-included-grid"></div>
+
+        <div class="mb-2 flex items-center gap-2">
+          <span class="text-xs font-bold bg-rose-100 text-rose-900 px-2.5 py-0.5 rounded-full">🛒 내가 따로 준비할 부품</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-4" id="pnp-extra-grid"></div>
+
+        <!-- 선택 부품 상세 설명 박스 -->
+        <div id="part-detail-box" class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 text-sm space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span id="part-detail-icon" class="text-2xl">⚡</span>
+            <h3 id="part-detail-title" class="font-jua text-base text-blue-950">부품을 눌러 보세요!</h3>
+          </div>
+          <p id="part-detail-body" class="text-xs sm:text-sm text-slate-700 leading-relaxed">위 카드에서 궁금한 부품을 누르면 역할과 알리 직구 시 주의점을 알려 드릴게요.</p>
+          <p id="part-detail-tip" class="text-xs font-bold text-blue-800"></p>
+        </div>
+      </div>
+
+      <!-- KIT vs PNP 구분 경고 카드 -->
+      <div class="bg-amber-50 rounded-2xl p-4 shadow-sm border-2 border-amber-300 space-y-2">
+        <h2 class="font-jua text-base sm:text-lg text-amber-950">⚠️ 알리 직구 필수 확인: KIT vs PNP 차이!</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="bg-white rounded-xl p-3 border border-amber-200">
+            <div class="font-bold text-rose-700 mb-1">📦 KIT 옵션 (약 4~5만 원대)</div>
+            <p class="text-slate-700 leading-relaxed">전자부품이 <strong>전부 빠진 순수 기체 껍데기(EPO 폼)</strong>만 와요! 모터·변속기·서보 4개를 따로 사서 직접 달아야 해요.</p>
+          </div>
+          <div class="bg-white rounded-xl p-3 border border-emerald-300">
+            <div class="font-bold text-emerald-700 mb-1">⚡ PNP 옵션 (입문자 추천!)</div>
+            <p class="text-slate-700 leading-relaxed">기체에 <strong>모터·변속기(ESC)·서보 4개·프롭</strong>이 이미 장착돼 있어요! 조종기·수신기·배터리만 연결하면 바로 비행!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 수신기 배선 공방 ==================== -->
+    <section id="tab-wiring" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-blue-100 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="font-jua text-base sm:text-lg text-blue-900">🔌 3D 수신기(RX) 배선 실습</h2>
+            <p class="text-xs text-slate-600">직접 꽂아 보거나, <strong>완성 구성도</strong>로 전체 배선을 한눈에 확인해 봐요!</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btn-show-full-wiring" class="shrink-0 text-xs font-bold bg-blue-600 text-white px-2.5 py-1.5 rounded-xl">👀 완성 구성도</button>
+            <button type="button" id="btn-reset-wiring" class="shrink-0 text-xs font-bold bg-slate-800 text-white px-2.5 py-1.5 rounded-xl">↺ 다시 꽂기</button>
+          </div>
+        </div>
+
+        <!-- 3D 배선 작업대 -->
+        <div class="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border-2 border-slate-700 shadow-inner bg-slate-900">
+          <canvas id="wiring-3d-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+          <div class="absolute top-2 left-2 bg-slate-900/75 text-amber-300 text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+            📡 위: 수신기(RX) · 아래: 부품 4개
+          </div>
+          <div id="wiring-score" class="absolute top-2 right-2 text-[11px] font-bold bg-blue-600 text-white px-2.5 py-1 rounded-full">0 / 4 연결</div>
+          <div class="absolute bottom-2 left-2 bg-slate-900/70 text-white text-[10px] font-bold px-2.5 py-1 rounded-full pointer-events-none">
+            👆 드래그: 360° 회전 · 부품/포트 직접 터치도 가능!
+          </div>
+        </div>
+
+        <!-- 진행 상황 -->
+        <div id="wiring-feedback" class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-sky-950">
+          👉 아래 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!
+        </div>
+
+        <!-- 4개 연결 완료 시: 비행기에 장착하고 3D 테스트하기 버튼! -->
+        <button type="button" id="btn-mount-and-test" class="hidden w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl p-3.5 shadow-md font-jua text-base flex items-center justify-center gap-2 transition">
+          ✈️ 기체에 장착하고 3D 비행 테스트하기 →
+        </button>
+
+        <div class="relative bg-slate-800 text-white rounded-2xl p-2.5 border-2 border-slate-700">
+          <div class="grid grid-cols-[1fr_36px_1fr] sm:grid-cols-[1fr_56px_1fr] items-center gap-1 mb-2">
+            <span class="font-jua text-xs sm:text-sm text-sky-300">1단계: 부품 선</span>
+            <span class="text-center text-[10px] text-slate-400">연결</span>
+            <span class="font-jua text-xs sm:text-sm text-amber-300 text-right">2단계: 수신기 포트</span>
+          </div>
+          <div id="wiring-pair-board" class="relative grid grid-cols-[1fr_36px_1fr] sm:grid-cols-[1fr_56px_1fr] gap-1 items-stretch">
+            <div id="wire-source-list" class="space-y-2 relative z-10"></div>
+            <div class="relative">
+              <svg id="wiring-lines-svg" viewBox="0 0 100 200" preserveAspectRatio="none" class="w-full h-full overflow-visible pointer-events-none"></svg>
+            </div>
+            <div id="rx-channel-list" class="space-y-2 relative z-10"></div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 rounded-xl p-2.5 text-[11px] text-slate-300 leading-relaxed border border-slate-700">
+          ⚠️ <strong>극성 주의!</strong> <span class="text-amber-300 font-bold">노랑/주황(신호 S)</span>이 안쪽, <span class="text-rose-300 font-bold">빨강(+)</span>이 가운데, <span class="text-slate-400 font-bold">검정(-)</span>이 바깥쪽이에요!
+        </div>
+
+        <!-- 완전히 완성된 실제 전체 배선 구성도 (다크모드 면역 고해상도 캔버스!) -->
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-3 space-y-2">
+          <div class="font-jua text-sm text-amber-300">📐 스카이 서퍼 PNP 전체 완성 배선 구성도</div>
+          <canvas id="wiring-diagram-canvas" class="w-full h-auto rounded-xl border border-slate-700 block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 알리 PNP 조립 & CG 체크리스트 ==================== -->
+    <section id="tab-checklist" class="hidden space-y-4">
+      <!-- 실사 중심 단계별 조립 매뉴얼 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="font-jua text-base sm:text-lg text-blue-900">🛠️ 1. 스카이 서퍼 1480mm 12단계 조립</h2>
+          <span class="shrink-0 text-xs font-bold bg-blue-100 text-blue-900 px-2.5 py-1 rounded-full">12단계 상세</span>
+        </div>
+        <p class="text-xs text-slate-600">부품 하나하나가 <strong>어디에, 어떤 방향으로</strong> 조립되는지 실제 작업 순서대로 12단계로 나눴어요. <strong>준비물</strong>: 십자드라이버, 폼 전용 본드(EPO 글루), 3S 2200mAh 배터리, 송수신기</p>
+
+        <div class="space-y-3">
+          <!-- Step 1 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step1-unbox.jpg" alt="스카이 서퍼 1480mm PNP 구성품 펼치기" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 1</span>
+                <h3 class="font-bold text-sm text-slate-900">부품 전체 검수 & 공구·본드 준비</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 구성 부품:</span> 동체(모터·ESC·꼬리 서보 내장), 좌우 주날개(에일러론 서보 내장), 수평·수직 꼬리날개, 카본 스파 봉, 푸셔 프로펠러·스피너, 컨트롤 혼 4개, 푸시로드·클레비스</div>
+                <div><span class="font-bold text-emerald-700">🔧 준비 방법:</span> 작은 나사·클레비스는 작은 접시에 모아 두고, EPO 폼 전용 접착제(일반 순간접착제 금지!)와 작은 십자드라이버를 준비해요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step3b-horn.jpg" alt="날개 조종면 힌지 길들이기" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 2</span>
+                <h3 class="font-bold text-sm text-slate-900">조종면 힌지(접힘선) 부드럽게 길들이기</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 작업 위치:</span> 주날개 에일러론(2곳), 수평 꼬리날개 엘리베이터(1곳), 수직 꼬리날개 러더(1곳)의 힌지 접힘선</div>
+                <div><span class="font-bold text-emerald-700">🔧 작업 방법:</span> 새 기체는 폼 힌지가 뻣뻣해 서보에 무리가 가요. 연결 전 손으로 위아래(좌우) 10번씩 부드럽게 꺾어 움직임을 매끄럽게 만들어 주세요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step2b-servo.jpg" alt="9g 서보 중립 세팅 및 서보 혼 90도 장착" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 3</span>
+                <h3 class="font-bold text-sm text-slate-900">서보 중립(90°) 세팅 & 서보 혼(Arm) 장착</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 주날개 아래 파란 서보(2개) · 동체 옆면/내부 꼬리 서보(2개)</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 수신기에 배터리를 꽂아 서보를 <strong>정중앙(90°)</strong>으로 세팅한 뒤, 하얀 서보 혼을 서보 몸체와 <strong>직각(90°)</strong>이 되게 끼우고 중앙 작은 나사로 조여요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step3b-horn.jpg" alt="조종면 컨트롤 혼 나사 고정" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 4</span>
+                <h3 class="font-bold text-sm text-slate-900">컨트롤 혼(Control Horn) 4개 날개에 고정</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 에일러론(2)·엘리베이터(1)·러더(1) 움직이는 날개면의 힌지선 바로 뒤</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 혼의 구멍 라인이 힌지 접힘선 바로 위에 오도록 대고, 반대쪽 얇은 뒷판을 대어 나사 2개로 폼이 찌그러지지 않을 만큼만 단단히 조여요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step2-tail.jpg" alt="수평 꼬리날개 동체 후미 결합" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 5</span>
+                <h3 class="font-bold text-sm text-slate-900">수평 꼬리날개(엘리베이터) 동체 후미 장착</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 동체 맨 뒤쪽 가로 슬롯 홈</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 수평 꼬리날개를 뒤쪽 가로 홈에 끼운 뒤 뒤에서 바라보며 주날개 자리와 정확히 평행(수평)인지 확인하고, 폼 전용 본드나 고정 나사로 붙여요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 6 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step2-tail.jpg" alt="수직 꼬리날개 90도 결합 및 링키지 연결" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 6</span>
+                <h3 class="font-bold text-sm text-slate-900">수직 꼬리날개(러더) 90° 결합 & 꼬리 링키지</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 수평 꼬리날개 바로 위 세로 홈 & 동체 뒤쪽 푸시로드 끝</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 수직 꼬리날개를 수평 꼬리날개와 정확히 <strong>직각(90°)</strong>으로 세워 고정하고, 엘리베이터·러더 컨트롤 혼에 철사 푸시로드의 클레비스를 끼워 수평 일직선을 맞춰요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 7 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step3-wing.jpg" alt="카본 스파 결합 및 주날개 장착" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 7</span>
+                <h3 class="font-bold text-sm text-slate-900">카본 스파 끼우기 & 좌우 주날개 결합</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 동체 등 위쪽 날개 안착부(새들) & 양쪽 주날개 중앙 구멍</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 검정 카본 파이프를 한쪽 주날개에 절반 넣고 동체를 관통시켜 반대쪽 주날개를 빈틈없이 밀착해요. 양쪽 서보 선을 동체 안으로 내려보낸 뒤 날개 고정 볼트·테이프를 체결해요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 8 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step3b-horn.jpg" alt="에일러론 푸시로드 연결 및 수평 맞추기" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 8</span>
+                <h3 class="font-bold text-sm text-slate-900">에일러론 푸시로드 연결 & 수평 트림 맞추기</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 좌우 주날개 서보 혼 ↔ 에일러론 컨트롤 혼 사이</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> Z밴드(또는 L자) 푸시로드를 서보 혼에 걸고, 반대쪽 클레비스를 돌려서 에일러론 날개면이 주날개 뒤쪽과 정확히 <strong>일직선</strong>이 되도록 길이를 맞춘 뒤 끼워요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 9 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step4-wiring.jpg" alt="기수 캐노피 내부 배터리 ESC 수신기 배선" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 9</span>
+                <h3 class="font-bold text-sm text-slate-900">Y케이블 & 수신기(CH1~4) 배선 연결</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 기수 캐노피(앞쪽 덮개) 내부</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 좌우 에일러론 선 2개를 <strong>Y케이블</strong>로 합쳐 수신기 <strong>CH1</strong>에, 엘리베이터 <strong>CH2</strong>, ESC(모터 변속기) <strong>CH3</strong>, 러더 <strong>CH4</strong>에 신호선(주황/흰색) 방향을 맞춰 꽂아요.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 10 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step4-wiring.jpg" alt="프로펠러 없이 조종 방향 및 모터 회전 점검" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 10</span>
+                <h3 class="font-bold text-sm text-slate-900">조종기 바인딩 · 스틱 방향 · 모터 회전 점검</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 점검 대상:</span> 조종기 스틱 ↔ 4개 조종면 & 뒤쪽 모터 회전 방향</div>
+                <div><span class="font-bold text-emerald-700">🔧 점검 방법:</span> <strong>프로펠러를 뺀 상태</strong>로 배터리를 연결해 에일러론·엘리베이터·러더가 반대로 움직이면 조종기에서 Reverse 설정해요. 스로틀을 살짝 올려 모터가 뒤로 바람을 불어내는 방향인지 확인해요(반대면 ESC↔모터 3선 중 아무 2선 맞교환!).</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 11 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step6-motor.jpg" alt="뒤쪽 푸셔 모터 포드와 프로펠러 방향 장착" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 11</span>
+                <h3 class="font-bold text-sm text-slate-900">푸셔 프로펠러 · 스피너 최종 장착</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 조립 위치:</span> 주날개 뒤쪽 위 모터 포드(Pusher Pod) 축</div>
+                <div><span class="font-bold text-emerald-700">🔧 조립 방법:</span> 배터리를 분리한 상태에서 어댑터 축에 프로펠러를 끼우고 알루미늄 스피너 너트를 꽉 조여요. <strong>프로펠러 숫자·글자 면이 기체 앞쪽(머리 방향)</strong>을 보도록 끼워야 앞으로 추력이 생겨요!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 12 -->
+          <div class="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50">
+            <img src="images/step5-cg.jpg" alt="주날개 앞 1/3 지점 손가락 무게중심 확인" class="w-full h-48 sm:h-60 object-cover" />
+            <div class="p-3 space-y-1.5">
+              <div class="flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">STEP 12</span>
+                <h3 class="font-bold text-sm text-slate-900">배터리 고정 · 캐노피 닫기 & 무게중심(CG) 확인</h3>
+              </div>
+              <div class="text-xs text-slate-700 leading-relaxed space-y-1">
+                <div><span class="font-bold text-indigo-700">📍 확인 위치:</span> 기수 배터리 베이(벨크로 고정) & 주날개 앞전 <strong>뒤 65~70mm(1/3 지점)</strong></div>
+                <div><span class="font-bold text-emerald-700">🔧 맞추는 방법:</span> 배터리를 벨크로로 묶고 캐노피를 닫은 뒤 양손 두 손가락으로 CG 점을 받쳐 들었을 때, 기수가 <strong>수평~살짝 아래</strong>를 향하면 처녀비행 준비 완료!</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 무게중심(CG) 시뮬레이터 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-jua text-base sm:text-lg text-blue-900">⚖️ 2. 무게중심(CG) 맞추기 실험</h2>
+          <span id="cg-badge" class="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full">✅ 딱 좋아요!</span>
+        </div>
+        <p class="text-xs text-slate-600">배터리 위치를 앞뒤로 옮겨서 비행기 무게중심(주날개 앞전 25~30%)이 어긋나면 어떻게 되는지 확인해 봐요!</p>
+
+        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
+          <svg viewBox="0 0 320 110" class="w-full h-24">
+            <!-- 수평선 -->
+            <line x1="10" y1="60" x2="310" y2="60" stroke="#CBD5E1" stroke-dasharray="4 4" stroke-width="1.5" />
+            <!-- 받침점(CG 목표 위치) -->
+            <polygon points="160,62 152,85 168,85" fill="#1D4ED8" />
+            <text x="160" y="100" text-anchor="middle" font-size="10" font-weight="bold" fill="#1E3A8A">CG 기준점 (날개 앞 1/3)</text>
+            <!-- 측면 비행기 -->
+            <g id="cg-plane" transform="translate(160, 52) rotate(0)">
+              <!-- 동체 -->
+              <path d="M-85,0 Q-90,-10 -65,-10 L65,-8 L90,0 L70,8 L-65,8 Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2" />
+              <!-- 꼬리날개 (그린 러더) -->
+              <polygon points="65,-8 88,-28 94,-28 84,-4" fill="#22C55E" stroke="#1E3A8A" stroke-width="1.8" />
+              <!-- 주날개 단면 -->
+              <ellipse cx="-5" cy="-7" rx="28" ry="5" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.8" />
+              <!-- 푸셔 모터 포드 & 프로펠러 (날개 뒤 위쪽!) -->
+              <rect x="10" y="-20" width="14" height="8" rx="3" fill="#CBD5E1" stroke="#1E3A8A" stroke-width="1.5" />
+              <line x1="26" y1="-28" x2="26" y2="-4" stroke="#1E293B" stroke-width="3" />
+              <!-- 배터리 위치 표시 -->
+              <rect id="cg-battery" x="-45" y="-5" width="22" height="10" rx="2" fill="#FACC15" stroke="#854D0E" stroke-width="1.5" />
+            </g>
+          </svg>
+
+          <div class="mt-2 space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+              <span>⬅️ 배터리 앞으로 (Nose Heavy)</span>
+              <span>배터리 뒤로 ➡️ (Tail Heavy)</span>
+            </div>
+            <input type="range" id="cg-slider" min="-30" max="30" value="0" class="w-full accent-blue-600" />
+            <div id="cg-explain" class="text-xs text-slate-800 bg-white rounded-xl p-2.5 border border-sky-200 mt-1">
+              ✅ <strong>완벽한 균형!</strong> 손가락 두 개로 날개 아래 CG 점을 받쳤을 때 기수가 살짝 수평~약간 아래를 보면 안전하게 날아요!
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 조종기 & 서보 중립 잡기 가이드 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-jua text-base sm:text-lg text-blue-900">🎚️ 3. 조종기 & 서보 중립(트림) 잡기</h2>
+          <span class="text-xs font-bold bg-indigo-100 text-indigo-900 px-2.5 py-1 rounded-full">비행 전 필수</span>
+        </div>
+        <p class="text-xs text-slate-600">조종기 스틱을 놓았을 때 날개(에일러론·엘리베이터·러더)가 정확히 <strong>일직선(수평)</strong>이 되도록 맞추는 순서예요!</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <div class="font-bold text-blue-900 mb-1">1️⃣ 조종기 트림(Trim) 0으로</div>
+            <div class="text-slate-700 leading-relaxed">조종기 스틱 옆의 작은 <strong>트림 버튼을 중앙(0)</strong>에 맞추고, 왼쪽 스로틀 스틱은 맨 아래(0%)로 내려요.</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <div class="font-bold text-blue-900 mb-1">2️⃣ 전원 켜서 서보 중립 잡기</div>
+            <div class="text-slate-700 leading-relaxed"><strong>프로펠러를 뺀 상태</strong>로 배터리를 꽂아 수신기 전원을 켜면, 서보가 자동으로 <strong>정중앙(90°)</strong>으로 움직여요.</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <div class="font-bold text-blue-900 mb-1">3️⃣ 서보 혼 직각 · 링키지 조절</div>
+            <div class="text-slate-700 leading-relaxed">서보 날개(혼)를 <strong>몸체와 직각(90°)</strong>으로 끼우고, 철사(링키지) 길이를 돌려 조종면이 날개와 일직선이 되게 맞춰요.</div>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+            <div class="font-bold text-blue-900 mb-1">4️⃣ 비행 중엔 트림으로 미세조정</div>
+            <div class="text-slate-700 leading-relaxed">날려 보고 기체가 한쪽으로 쏠리면, 착륙 전 공중에서 <strong>트림 버튼을 딸깍</strong> 눌러 수평을 잡아요!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 조립 & 처녀비행 체크리스트 -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-jua text-base sm:text-lg text-blue-900">📋 4. 알리 PNP 조립 & 처녀비행 체크리스트</h2>
+          <span id="check-progress" class="text-xs font-bold bg-blue-100 text-blue-900 px-2.5 py-1 rounded-full">0 / 7 완료</span>
+        </div>
+        <div id="checklist-items" class="space-y-2"></div>
+        <button type="button" id="btn-reset-checklist" class="w-full py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">체크 초기화</button>
+      </div>
+    </section>
+    <!-- ==================== TAB 5: 자작 설계도 ==================== -->
+    <section id="tab-blueprint" class="hidden space-y-3">
+
+      <!-- ---- 제작 방식 · 랜덤 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="font-jua text-lg text-blue-900 leading-tight">📐 자작 설계도</h2>
+            <p class="text-[11px] text-slate-600 leading-relaxed mt-0.5">치수를 고르면 <b>1:1 도면 · CG · 권장 부품 · STL</b>이 즉시 바뀝니다.</p>
+          </div>
+          <span id="bp-code" class="shrink-0 text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded-full">#0000</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="bp-mode" data-mode="foam">🧱 우드락 일체형</button>
+          <button type="button" class="bp-mode" data-mode="print">🖨️ 3D 프레임+카본</button>
+        </div>
+
+        <button type="button" id="bp-random"
+          class="w-full bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white rounded-xl py-3 font-bold text-sm shadow-lg active:scale-[0.99] transition">
+          🎲 랜덤 기체 설계
+        </button>
+
+        <div class="rounded-xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-200 p-3 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold text-indigo-400">이번 설계</span>
+            <span class="text-[9px] font-bold text-indigo-400">공력 검증 통과</span>
+          </div>
+          <div id="bp-concept" class="font-jua text-base text-indigo-900 leading-tight mt-0.5">표준 연습 서퍼</div>
+          <p id="bp-concept-sub" class="text-[10px] text-slate-600 leading-relaxed mt-1"></p>
+        </div>
+      </div>
+
+      <!-- ---- 선택 옵션 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3.5">
+
+        <!-- 날개 길이 -->
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="bp-lab">① 날개 길이(사이즈)</span>
+            <span id="bp-span-val" class="text-sm font-black text-blue-700">1200 mm</span>
+          </div>
+          <input id="bp-span" type="range" min="800" max="1600" step="50" value="1200" class="bp-range w-full mt-2">
+          <div class="flex justify-between text-[9px] text-slate-400 font-bold px-0.5">
+            <span>800</span><span>1200</span><span>1600</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-preset" data-span="1000">1000 초보</button>
+            <button type="button" class="bp-preset" data-span="1200">1200 추천</button>
+            <button type="button" class="bp-preset" data-span="1480">1480 빅</button>
+          </div>
+        </div>
+
+        <!-- 날개 위치 -->
+        <div>
+          <span class="bp-lab">② 날개 위치</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="pos" data-v="high">고익기<em>안정·초보</em></button>
+            <button type="button" class="bp-chip" data-k="pos" data-v="mid">중익기<em>밸런스</em></button>
+            <button type="button" class="bp-chip" data-k="pos" data-v="low">저익기<em>민첩·스포츠</em></button>
+          </div>
+        </div>
+
+        <!-- 날개 모양 -->
+        <div>
+          <span class="bp-lab">③ 날개 모양</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="plan" data-v="rect">직사각익<em>안정</em></button>
+            <button type="button" class="bp-chip" data-k="plan" data-v="taper">테이퍼익<em>활공</em></button>
+            <button type="button" class="bp-chip" data-k="plan" data-v="swept">후퇴익<em>스포티</em></button>
+          </div>
+        </div>
+
+        <!-- 익형 -->
+        <div>
+          <span class="bp-lab">④ 날개 단면(익형)</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="foil" data-v="flat">평판익<em>간편</em></button>
+            <button type="button" class="bp-chip" data-k="foil" data-v="kfm2">KFm-2<em>1단 스텝</em></button>
+            <button type="button" class="bp-chip" data-k="foil" data-v="kfm3">KFm-3<em>2단 스텝</em></button>
+          </div>
+        </div>
+
+        <!-- 꼬리날개 -->
+        <div>
+          <span class="bp-lab">⑤ 꼬리날개 형태</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="tail" data-v="cross">일반 십자형<em>가장 무난</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="ttail">T-테일<em>프롭 간섭 없음</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="vtail">V-테일<em>가볍고 슬림</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="twin">쌍수직미익<em>정찰기 감성</em></button>
+          </div>
+        </div>
+
+        <!-- 두께 (우드락) -->
+        <div id="bp-thick-row">
+          <span class="bp-lab">⑥ 우드락 두께</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="thick" data-v="3">3mm<em>가볍게</em></button>
+            <button type="button" class="bp-chip" data-k="thick" data-v="5">5mm<em>표준</em></button>
+            <button type="button" class="bp-chip" data-k="thick" data-v="10">10mm<em>튼튼</em></button>
+          </div>
+        </div>
+
+        <!-- 카본 두께 (3D) -->
+        <div id="bp-carbon-row" class="hidden">
+          <span class="bp-lab">⑥ 카본 시트 두께</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="carbon" data-v="0.5">0.5mm<em>가볍게</em></button>
+            <button type="button" class="bp-chip" data-k="carbon" data-v="1">1.0mm<em>튼튼</em></button>
+          </div>
+        </div>
+
+        <!-- 조종 채널 -->
+        <div>
+          <span class="bp-lab">⑦ 조종 채널</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="ch" data-v="3">3채널<em>R·E·T</em></button>
+            <button type="button" class="bp-chip" data-k="ch" data-v="4">4채널<em>에일러론 포함</em></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 도면 ---- -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-blue-100 space-y-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="assembly">투시도</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="wing">주익</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="fuselage">동체</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="tail">꼬리</button>
+          <button type="button" id="bp-view-frames" class="bp-view flex-1 basis-[22%] hidden" data-view="frames">프레임</button>
+        </div>
+
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 id="bp-vtitle" class="font-jua text-sm text-blue-900 truncate">전체 조립 투시도</h3>
+            <p id="bp-vsub" class="text-[10px] text-slate-500 truncate"></p>
+          </div>
+          <button type="button" id="bp-zoom" class="shrink-0 text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">🔍 확대</button>
+        </div>
+
+        <div id="bp-canvas-wrap" class="bp-cvwrap"><canvas id="bp-canvas"></canvas></div>
+
+        <div id="bp-badges" class="flex flex-wrap gap-1.5"></div>
+
+        <p class="text-[9.5px] text-slate-400 leading-relaxed">도면 단위는 모두 mm · 치수는 공력 계산값을 반올림한 값입니다. 화면에서는 글자가 읽히도록 크게 그려지고, 인쇄·SVG는 1:1 실물 크기입니다.</p>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="bp-svg"
+            class="w-full bg-slate-800 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">⬇️ SVG 저장 (1:1)</button>
+          <button type="button" id="bp-print"
+            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">🖨️ A4 분할 인쇄 / PDF</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 px-2 py-1.5">
+          <label for="bp-print-sel" class="text-[10px] font-bold text-slate-500 shrink-0">인쇄 대상</label>
+          <select id="bp-print-sel" class="flex-1 text-[11px] font-bold bg-white border border-slate-300 rounded-lg px-2 py-1"></select>
+          <span id="bp-tiles" class="text-[10px] font-bold text-blue-700 shrink-0">A4 10장</span>
+        </div>
+        <p class="text-[9.5px] text-slate-400">인쇄 창에서 <b>배율 100%</b>·머리글/바닥글 끔으로 인쇄하세요. PDF는 인쇄 대상에서 'PDF로 저장'을 고르면 됩니다.</p>
+      </div>
+
+      <!-- ---- 핵심 치수 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <h3 class="font-jua text-base text-blue-900 mb-1">📏 핵심 치수</h3>
+        <div id="bp-dims"></div>
+      </div>
+
+      <!-- ---- 권장 파워트레인 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-jua text-base text-blue-900">⚡ 권장 파워트레인</h3>
+          <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-1 rounded-full">중량 기준 자동 선택</span>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed">이 설계의 예상 비행 중량과 프롭 간극으로 계산한 값입니다. KV·프롭·ESC는 서로 맞물려 있으니 한 가지를 바꾸면 나머지도 함께 확인하세요.</p>
+        <div id="bp-power" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- ---- 전체 부품(BOM) ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-jua text-base text-blue-900">🧾 완성용 부품 체크리스트</h3>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">BOM</span>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed">한 대를 실제로 완성해 날리려면 필요한 것들입니다. 사면서 체크해 보세요(체크는 이 기기에 저장됩니다).</p>
+        <div id="bp-bom" class="mt-1"></div>
+      </div>
+
+      <!-- ---- 3D 프린트 STL ---- -->
+      <div id="bp-stl-panel" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-jua text-base text-emerald-900">🖨️ 3D 프린트 프레임 (.stl)</h3>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">바로 슬라이싱</span>
+        </div>
+        <p class="text-[10.5px] text-slate-600 leading-relaxed">선택한 크기·날개 위치·두께에 맞춰 생성한 <b>바이너리 STL</b>입니다. Cura·Bambu Studio·PrusaSlicer에 그대로 넣으면 됩니다.</p>
+        <div id="bp-stl-list"></div>
+        <button type="button" id="bp-stl-all"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">⬇️ STL 7종 한번에 받기</button>
+
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[10.5px] text-emerald-900 leading-relaxed space-y-1">
+          <div class="font-bold text-[11px]">권장 출력 세팅</div>
+          <div>· 필라멘트 <b>PLA+ 또는 PETG</b> · 노즐 0.4mm · 레이어 0.2mm</div>
+          <div>· 벽 <b>3줄</b>, 인필 <b>20%</b>(모터마운트·커넥터는 40%, 자이로이드)</div>
+          <div>· 리브·격벽은 <b>서포트 없이</b>, 파일런·마운트만 서포트 자동</div>
+          <div>· 카본 시트는 <b>0.5mm(가벼움) / 1.0mm(튼튼)</b>, 겹침 10mm · 사포 400 후 에폭시</div>
+        </div>
+      </div>
+
+      <!-- ---- 제작 가이드 ---- -->
+      <div class="space-y-2">
+        <h3 class="font-jua text-base text-blue-900 px-1">🛠️ 제작 가이드</h3>
+        <div id="bp-guide" class="space-y-2"></div>
+      </div>
+
+      <!-- ---- 팁 ---- -->
+      <div class="rounded-2xl bg-slate-900 text-white p-4 shadow-lg">
+        <h3 class="font-jua text-base text-amber-300">✈️ 첫 비행 전 3가지</h3>
+        <ul class="text-[11px] leading-relaxed mt-1.5 space-y-1 text-slate-200">
+          <li>· <b>CG</b>를 정확히 맞추세요. 손가락 두 개로 날개 위 CG 지점을 받쳤을 때 살짝 앞으로 기우는 게 정상입니다.</li>
+          <li>· 프롭은 <b>글자(숫자)가 앞</b>을 보게, 푸셔는 <b>회전 방향 반대</b>로 장착합니다.</li>
+          <li>· 첫 비행은 <b>스로틀 30%</b>로 30초, 3번의 도약으로 나눠서 하늘로 올리세요.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+  <footer class="max-w-3xl mx-auto px-4 pt-4 pb-3 flex items-center justify-center gap-2 text-[10px] text-slate-500">
+    <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" width="22" height="22" class="rounded-full bg-white shadow-sm">
+    <span>© 2026 JIMAROMA · RC 비행기 공방</span>
+  </footer>
+  </div> <!-- /#app-shell -->
+
+  <script src="blueprint.js?v=1"></script>
+  <script>
+    // 0. 웰컴 시작화면 <-> 공방 본문 전환
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const appShell = document.getElementById('app-shell');
+    function enterWorkshop(tabName) {
+      welcomeScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+      switchTab(tabName || 'home');
+    }
+    document.getElementById('btn-start-workshop').addEventListener('click', () => enterWorkshop('home'));
+    document.getElementById('btn-start-3d-direct').addEventListener('click', () => enterWorkshop('flight'));
+    document.getElementById('btn-start-manual-direct').addEventListener('click', () => enterWorkshop('checklist'));
+    document.getElementById('btn-go-welcome').addEventListener('click', () => {
+      appShell.classList.add('hidden');
+      welcomeScreen.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    // 1. 탭 전환
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const sections = {
+      home: document.getElementById('tab-home'),
+      flight: document.getElementById('tab-flight'),
+      parts: document.getElementById('tab-parts'),
+      wiring: document.getElementById('tab-wiring'),
+      checklist: document.getElementById('tab-checklist'),
+      blueprint: document.getElementById('tab-blueprint')
+    };
+
+    function switchTab(target) {
+      tabBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+      Object.keys(sections).forEach(k => {
+        sections[k].classList.toggle('hidden', k !== target);
+      });
+      if (target === 'flight' && window.__resizePlane3D) {
+        setTimeout(window.__resizePlane3D, 30);
+      }
+      if (target === 'wiring' && window.__resizeWiring3D) {
+        setTimeout(window.__resizeWiring3D, 30);
+      }
+      if (target === 'blueprint' && window.RCBlueprint) {
+        setTimeout(function () {
+          if (!window.__bpReady) { window.__bpReady = true; window.RCBlueprint.init(); }
+          else { window.RCBlueprint.refresh(); }
+        }, 50);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('.quick-nav').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.go));
+    });
+
+    // 2. 4가지 비행의 힘 설명
+    const forceData = {
+      lift: '<strong class="text-sky-800">⬆️ 양력 (Lift)</strong>: 공기가 날개 위아래를 지나며 비행기를 <strong>위로 띄우는 힘</strong>! 프로펠러가 앞으로 밀어 속도가 붙어야 양력이 생겨요.',
+      thrust: '<strong class="text-rose-800">➡️ 추력 (Thrust)</strong>: 브러시리스 모터와 프로펠러가 공기를 뒤로 밀어 비행기를 <strong>앞으로 나아가게 하는 힘</strong>이에요.',
+      drag: '<strong class="text-amber-800">⬅️ 항력 (Drag)</strong>: 공기가 비행기를 <strong>뒤로 잡아당기는 저항 힘</strong>이에요. 날개를 매끈하게 조립할수록 줄어들어요.',
+      weight: '<strong class="text-slate-800">⬇️ 중력 (Weight)</strong>: 지구가 비행기를 아래로 당기는 무게! 배터리·부품이 너무 무겁지 않게 균형(CG)을 잡아야 해요.'
+    };
+    const forceBtns = document.querySelectorAll('.force-btn');
+    const forceDesc = document.getElementById('force-desc');
+    forceBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        forceBtns.forEach(b => b.classList.remove('border-sky-400', 'border-rose-400', 'border-amber-400', 'border-slate-500'));
+        const f = btn.dataset.force;
+        const borderMap = { lift: 'border-sky-400', thrust: 'border-rose-400', drag: 'border-amber-400', weight: 'border-slate-500' };
+        btn.classList.add(borderMap[f]);
+        forceDesc.innerHTML = forceData[f];
+      });
+    });
+
+    // 3. 듀얼 조종기 스틱 + Three.js 3D 스카이 서퍼 시뮬레이터
+    const stickState = { thr: 0, rud: 0, ele: 0, ail: 0 }; // thr: 0~100, others: -100~100
+    const simStatus = document.getElementById('sim-status-badge');
+    const simSpeed = document.getElementById('sim-speed-badge');
+
+    // Three.js 3D 초기화
+    let planeGroup, aileronLPivot, aileronRPivot, elevatorPivot, rudderPivot, propGroup, groundGrid;
+    let scene, camera, renderer, controls;
+
+    function init3DPlane() {
+      const canvas = document.getElementById('plane-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x7dd3fc);
+      scene.fog = new THREE.Fog(0xbae6fd, 12, 36);
+
+      const w = canvas.clientWidth || 340;
+      const h = canvas.clientHeight || 260;
+      camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 100);
+      camera.position.set(0, 2.2, 5.2);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(w, h, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      controls = new THREE.OrbitControls(camera, canvas);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 2.6;
+      controls.maxDistance = 12;
+      controls.target.set(0, 0.2, -0.9);
+      controls.update();
+
+      // 조명
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const sun = new THREE.DirectionalLight(0xfffbeb, 0.9);
+      sun.position.set(5, 10, 6);
+      scene.add(sun);
+
+      // 아래쪽 들판/활주로 그리드 (비행 속도감!)
+      const groundMat = new THREE.MeshLambertMaterial({ color: 0x4ade80 });
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -3.4;
+      scene.add(ground);
+
+      groundGrid = new THREE.GridHelper(60, 30, 0x15803d, 0x22c55e);
+      groundGrid.position.y = -3.2;
+      scene.add(groundGrid);
+
+      // 구름 몇 개
+      const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+      [[-5, 2.8, -6], [6, 3.2, -8], [0, 3.8, -11], [-8, 2.2, 3]].forEach(([cx, cy, cz]) => {
+        const cg = new THREE.Group();
+        [0, 0.7, -0.6].forEach((ox, i) => {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.65 - i * 0.1, 12, 12), cloudMat);
+          puff.position.set(ox, i === 0 ? 0.15 : 0, 0);
+          cg.add(puff);
+        });
+        cg.position.set(cx, cy, cz);
+        scene.add(cg);
+      });
+
+      // 스카이 서퍼 3D 기체 조립 (앞: -Z, 뒤: +Z, 위: +Y, 오른쪽: +X)
+      planeGroup = new THREE.Group();
+      const whiteMat = new THREE.MeshPhongMaterial({ color: 0xcbd5e1, shininess: 45 }); // 깔끔한 실버 그레이 몸체·주익
+      const canopyMat = new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 100 });
+      const ailMat = new THREE.MeshPhongMaterial({ color: 0xf97316 }); // 에일러론: 오렌지
+      const eleMat = new THREE.MeshPhongMaterial({ color: 0x2563eb }); // 엘리베이터: 파랑
+      const rudMat = new THREE.MeshPhongMaterial({ color: 0x22c55e }); // 러더: 그린
+      const darkMat = new THREE.MeshPhongMaterial({ color: 0x1e293b }); // 프로펠러: 검정
+
+      // 동체 앞부분 & 꼬리 붐
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), whiteMat);
+      nose.scale.set(0.95, 0.9, 2.6);
+      nose.position.set(0, 0, -0.7);
+      planeGroup.add(nose);
+
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 16), canopyMat);
+      canopy.scale.set(0.85, 0.8, 1.7);
+      canopy.position.set(0, 0.14, -0.75);
+      planeGroup.add(canopy);
+
+      const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 2.1, 14), whiteMat);
+      boom.rotation.x = Math.PI / 2;
+      boom.position.set(0, 0.02, 0.6);
+      planeGroup.add(boom);
+
+      // 주날개 (1480mm 느낌의 긴 글라이더 날개 + 양끝 상반각!)
+      const centerWing = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 0.52), whiteMat);
+      centerWing.position.set(0, 0.18, -0.2);
+      planeGroup.add(centerWing);
+
+      const tipGeo = new THREE.BoxGeometry(0.95, 0.055, 0.44);
+      const leftTip = new THREE.Mesh(tipGeo, whiteMat);
+      leftTip.position.set(-1.52, 0.27, -0.18);
+      leftTip.rotation.z = -0.18; // 상반각!
+      planeGroup.add(leftTip);
+
+      const rightTip = new THREE.Mesh(tipGeo, whiteMat);
+      rightTip.position.set(1.52, 0.27, -0.18);
+      rightTip.rotation.z = 0.18;
+      planeGroup.add(rightTip);
+
+      // 왼쪽/오른쪽 에일러론 (힌지 피벗! 식별 잘 되게 크기·폭 강조)
+      aileronLPivot = new THREE.Group();
+      aileronLPivot.position.set(-0.92, 0.18, 0.06);
+      const ailLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.065, 0.19), ailMat);
+      ailLMesh.position.set(0, 0, 0.095);
+      aileronLPivot.add(ailLMesh);
+      planeGroup.add(aileronLPivot);
+
+      aileronRPivot = new THREE.Group();
+      aileronRPivot.position.set(0.92, 0.18, 0.06);
+      const ailRMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.065, 0.19), ailMat);
+      ailRMesh.position.set(0, 0, 0.095);
+      aileronRPivot.add(ailRMesh);
+      planeGroup.add(aileronRPivot);
+
+      // 날개 위쪽 뒤 푸셔 모터 포드 & 프로펠러!
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.36, 14), whiteMat);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(0, 0.34, 0.02);
+      planeGroup.add(pod);
+
+      propGroup = new THREE.Group();
+      propGroup.position.set(0, 0.34, 0.22);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.02), darkMat);
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 12), new THREE.MeshPhongMaterial({ color: 0xf59e0b }));
+      spinner.rotation.x = Math.PI / 2;
+      spinner.position.z = 0.05;
+      propGroup.add(blade, spinner);
+      planeGroup.add(propGroup);
+
+      // 수평 꼬리날개 + 엘리베이터 (피벗!)
+      const hStab = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.04, 0.28), whiteMat);
+      hStab.position.set(0, 0.05, 1.56);
+      planeGroup.add(hStab);
+
+      elevatorPivot = new THREE.Group();
+      elevatorPivot.position.set(0, 0.05, 1.70);
+      const eleMesh = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.038, 0.13), eleMat);
+      eleMesh.position.set(0, 0, 0.065);
+      elevatorPivot.add(eleMesh);
+      planeGroup.add(elevatorPivot);
+
+      // 수직 꼬리날개 + 빨간 러더 (수직 힌지축 피벗!)
+      const vStab = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.48, 0.28), whiteMat);
+      vStab.position.set(0, 0.30, 1.55);
+      planeGroup.add(vStab);
+
+      rudderPivot = new THREE.Group();
+      rudderPivot.position.set(0, 0.30, 1.69);
+      const rudMesh = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.46, 0.16), rudMat);
+      rudMesh.position.set(0, 0, 0.08);
+      rudderPivot.add(rudMesh);
+      planeGroup.add(rudderPivot);
+
+      scene.add(planeGroup);
+
+      window.__resizePlane3D = () => {
+        const nw = canvas.clientWidth;
+        const nh = canvas.clientHeight;
+        if (!nw || !nh) return;
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh, false);
+      };
+      window.addEventListener('resize', window.__resizePlane3D);
+
+      document.getElementById('btn-cam-reset').addEventListener('click', () => {
+        camera.position.set(0, 1.4, 3.85);
+        controls.target.set(0, 0.15, 0.25);
+        controls.update();
+      });
+
+      let t = 0;
+      let turnAngle = 0;      // 선회 원 궤도 진행 각도
+      let turnMode = 0;       // -1: 왼쪽 선회, 0: 직진, +1: 오른쪽 선회
+      const turnRadius = 1.85;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        t += 0.03;
+        const { thr, rud, ele, ail } = stickState;
+
+        // 프로펠러 회전 & 들판 스크롤 (비행 속도감)
+        const speed = 0.02 + (thr / 100) * 0.45;
+        if (thr > 2) propGroup.rotation.z += speed * 1.6;
+        groundGrid.position.z = (groundGrid.position.z + speed * 0.4) % 2;
+
+        // 3D 조종면 힌지 꺾임 (스로틀과 무관하게 스틱대로 크게 움직임!)
+        const ailRad = (ail / 100) * 1.05;
+        aileronLPivot.rotation.x = ailRad;
+        aileronRPivot.rotation.x = -ailRad;
+        elevatorPivot.rotation.x = (ele / 100) * 0.85; // UP(ele<0) -> 뒷전이 위로(+Y) 꺾임!
+        rudderPivot.rotation.y = (rud / 100) * 0.75; // 좌(rud<0) -> 왼쪽(-X), 우(rud>0) -> 오른쪽(+X)
+
+        // 기체 자세는 프로펠러 회전 속도(추력)에 비례해서만 움직임! (스로틀 0%면 몸체 수평)
+        const airFlow = thr <= 10 ? 0 : (thr - 10) / 90;
+        const nearest2Pi = (rad) => Math.round(rad / (Math.PI * 2)) * Math.PI * 2;
+
+        // 1) 롤 (에일러론 70% 초과 + 추력 있으면 스틱 정도에 비례해 부드럽게 360° 롤!)
+        if (airFlow > 0.15 && Math.abs(ail) > 70) {
+          const spinDir = ail > 0 ? -1 : 1;
+          const stickRatio = (Math.abs(ail) - 70) / 30;
+          planeGroup.rotation.z += spinDir * (0.016 + 0.026 * stickRatio) * airFlow;
+        } else {
+          const baseZ = nearest2Pi(planeGroup.rotation.z);
+          const bankFromRud = -(rud / 100) * 0.25 * airFlow;
+          const targetRoll = baseZ - (ail / 100) * 0.55 * airFlow + bankFromRud;
+          planeGroup.rotation.z += (targetRoll - planeGroup.rotation.z) * 0.10;
+        }
+
+        // 2) 피치 (엘리베이터 70% 초과 + 추력 있으면 스틱 정도에 비례해 묵직하게 360° 루프!)
+        if (airFlow > 0.15 && Math.abs(ele) > 70) {
+          const loopDir = ele < 0 ? 1 : -1;
+          const stickRatio = (Math.abs(ele) - 70) / 30;
+          planeGroup.rotation.x += loopDir * (0.014 + 0.020 * stickRatio) * airFlow;
+        } else {
+          const baseX = nearest2Pi(planeGroup.rotation.x);
+          const targetPitch = baseX + (-ele / 100) * 0.42 * airFlow;
+          planeGroup.rotation.x += (targetPitch - planeGroup.rotation.x) * 0.10;
+        }
+
+        // 3) 선회 비행 (러더 20% 초과 + 추력 있으면 실제로 큰 원을 그리며 날아갔다 돌아옴!)
+        if (airFlow > 0.15 && Math.abs(rud) > 20) {
+          const dir = rud > 0 ? 1 : -1; // +1: 오른쪽 원, -1: 왼쪽 원
+          if (turnMode !== dir && Math.abs(planeGroup.position.x) < 0.25) {
+            turnMode = dir;
+            turnAngle = 0;
+          }
+          const stickRatio = Math.min(1, (Math.abs(rud) - 20) / 80);
+          turnAngle += (0.015 + 0.022 * stickRatio) * airFlow;
+
+          const targetX = turnMode === -1
+            ? -turnRadius + turnRadius * Math.cos(turnAngle)
+            :  turnRadius - turnRadius * Math.cos(turnAngle);
+          const targetZ = -turnRadius * Math.sin(turnAngle);
+          const targetYRot = turnMode === -1 ? turnAngle : -turnAngle;
+
+          planeGroup.position.x += (targetX - planeGroup.position.x) * 0.14;
+          planeGroup.position.z += (targetZ - planeGroup.position.z) * 0.14;
+          planeGroup.rotation.y += (targetYRot - planeGroup.rotation.y) * 0.14;
+        } else {
+          const baseY = nearest2Pi(planeGroup.rotation.y);
+          planeGroup.position.x += (0 - planeGroup.position.x) * 0.08;
+          planeGroup.position.z += (0 - planeGroup.position.z) * 0.08;
+          planeGroup.rotation.y += (baseY - planeGroup.rotation.y) * 0.08;
+          if (Math.abs(planeGroup.position.x) < 0.05 && Math.abs(planeGroup.position.z) < 0.05) {
+            turnMode = 0;
+            turnAngle = 0;
+          }
+        }
+        planeGroup.position.y = (Math.sin(t) * 0.06 + 0.22) * airFlow;
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+    init3DPlane();
+
+    function updatePlaneVisual() {
+      const { thr, rud, ele, ail } = stickState;
+      document.getElementById('val-thr').textContent = Math.round(thr) + '%';
+      document.getElementById('val-rud').textContent = Math.abs(rud) < 10 ? '중립' : (rud > 0 ? `우 ${Math.round(rud)}%` : `좌 ${Math.round(-rud)}%`);
+      document.getElementById('val-ele').textContent = Math.abs(ele) < 10 ? '중립' : (ele > 0 ? `하강 ${Math.round(ele)}%` : `상승 ${Math.round(-ele)}%`);
+      document.getElementById('val-ail').textContent = Math.abs(ail) < 10 ? '중립' : (ail > 0 ? `우롤 ${Math.round(ail)}%` : `좌롤 ${Math.round(-ail)}%`);
+
+      if (thr > 25 && (Math.abs(ele) > 25 || Math.abs(ail) > 25)) {
+        completeMission('flight');
+      }
+
+      simSpeed.textContent = `프로펠러: ${Math.round(thr)}%`;
+
+      const msgs = [];
+      if (thr > 20) msgs.push('추력 작동');
+      if (thr > 25 && ele < -70) msgs.push('🔄 공중제비(루프)!');
+      else if (thr > 25 && ele > 70) msgs.push('🔄 역루프!');
+      else if (ele < -15) msgs.push('기수 상승(UP)');
+      else if (ele > 15) msgs.push('기수 하강(DOWN)');
+
+      if (thr > 25 && ail > 70) msgs.push('🌀 오른쪽 360° 롤!');
+      else if (thr > 25 && ail < -70) msgs.push('🌀 왼쪽 360° 롤!');
+      else if (ail > 15) msgs.push('오른쪽 기울기(롤)');
+      else if (ail < -15) msgs.push('왼쪽 기울기(롤)');
+
+      if (rud > 15) msgs.push('오른쪽 선회(요)');
+      else if (rud < -15) msgs.push('왼쪽 선회(요)');
+      simStatus.textContent = msgs.length ? '✈️ ' + msgs.join(' · ') : '✈️ 수평 순항 중';
+    }
+
+    function setupStick(padId, knobId, isLeft) {
+      const pad = document.getElementById(padId);
+      const knob = document.getElementById(knobId);
+      let dragging = false;
+      const maxR = 42;
+
+      function moveStick(clientX, clientY) {
+        const rect = pad.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = Math.max(-maxR, Math.min(maxR, clientX - cx));
+        let dy = Math.max(-maxR, Math.min(maxR, clientY - cy));
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        if (isLeft) {
+          stickState.rud = (dx / maxR) * 100;
+          stickState.thr = ((maxR - dy) / (maxR * 2)) * 100;
+        } else {
+          stickState.ail = (dx / maxR) * 100;
+          stickState.ele = (dy / maxR) * 100; // 위로 밀면 음수(하강), 아래로 당기면 양수? -> 위에서 ele < 0을 상승으로 쓰려면:
+        }
+        // 보정: 오른쪽 스틱을 아래로 당기면(dy > 0) 상승(UP)이 되도록!
+        if (!isLeft) {
+          stickState.ele = (-dy / maxR) * 100;
+        }
+        updatePlaneVisual();
+      }
+
+      function releaseStick() {
+        if (!dragging) return;
+        dragging = false;
+        if (isLeft) {
+          // 스로틀(Y)은 유지, 러더(X)만 중앙 복귀
+          stickState.rud = 0;
+          const curY = maxR - (stickState.thr / 100) * (maxR * 2);
+          knob.style.transform = `translate(0px, ${curY}px)`;
+        } else {
+          stickState.ail = 0;
+          stickState.ele = 0;
+          knob.style.transform = 'translate(0px, 0px)';
+        }
+        updatePlaneVisual();
+      }
+
+      pad.addEventListener('pointerdown', e => {
+        dragging = true;
+        pad.setPointerCapture(e.pointerId);
+        moveStick(e.clientX, e.clientY);
+      });
+      pad.addEventListener('pointermove', e => {
+        if (dragging) moveStick(e.clientX, e.clientY);
+      });
+      pad.addEventListener('pointerup', releaseStick);
+      pad.addEventListener('pointercancel', releaseStick);
+    }
+
+    setupStick('stick-left', 'knob-left', true);
+    setupStick('stick-right', 'knob-right', false);
+
+    document.getElementById('btn-reset-sticks').addEventListener('click', () => {
+      stickState.thr = 0; stickState.rud = 0; stickState.ele = 0; stickState.ail = 0;
+      document.getElementById('knob-left').style.transform = 'translate(0px, 42px)';
+      document.getElementById('knob-right').style.transform = 'translate(0px, 0px)';
+      updatePlaneVisual();
+    });
+
+    updatePlaneVisual();
+
+    // 4. PNP 부품 도감
+    const partsData = [
+      { id: 'airframe', group: 'inc', icon: '🛩️', name: 'EPP/EPO 기체', role: '잘 부서지지 않는 탄성 발포 스펀지 몸체예요.', tip: '💡 팁: 초보용 고익기(날개가 위쪽)가 하늘에서 스스로 수평을 잘 잡아요!' },
+      { id: 'motor', group: 'inc', icon: '⚙️', name: '브러시리스 모터', role: '프로펠러를 힘차게 돌리는 심장! 3개의 선이 ESC와 연결돼요.', tip: '💡 팁: 프로펠러가 반대로 돌면 3선 중 아무 2선만 서로 바꿔 꽂으면 돼요.' },
+      { id: 'esc', group: 'inc', icon: '⚡', name: '변속기 (ESC)', role: '배터리 전기를 조절해 모터 속도를 바꾸고, 수신기에도 5V 전원을 공급(BEC)해요.', tip: '💡 팁: 기체 스펙(예: 30A)에 맞는 용량이 이미 달려 나와요.' },
+      { id: 'servo', group: 'inc', icon: '🦾', name: '서보 모터 (9g)', role: '수신기 신호를 받아 에일러론·엘리베이터·러더를 정확히 각도만큼 움직여요.', tip: '💡 팁: 조립 전 중립(90°)을 먼저 맞추고 혼(나사)을 조여야 해요.' },
+      { id: 'prop', group: 'inc', icon: '🌀', name: '프로펠러', role: '공기를 뒤로 밀어 추력을 만들어요. 숫자가 적힌 면이 앞쪽(진행방향)!', tip: '💡 팁: 바인딩·실내 테스트할 때는 안전을 위해 꼭 프로펠러를 빼고 해요!' },
+      { id: 'txrx', group: 'ext', icon: '🎮', name: '조종기 + 수신기', role: '내 손의 움직임을 전파로 보내는 송신기(TX)와 비행기 속 수신기(RX)예요.', tip: '💡 팁: FlySky FS-i6X 나 RadioMaster 같은 입문용 세트를 많이 써요.' },
+      { id: 'lipo', group: 'ext', icon: '🔋', name: 'LiPo 배터리', role: '가볍고 힘이 센 리튬폴리머 배터리(보통 3S 11.1V 1300~2200mAh).', tip: '⚠️ 주의: 과방전·충격 금지! 보관 시엔 3.8V(스토리지)로 맞춰 두세요.' },
+      { id: 'charger', group: 'ext', icon: '🔌', name: '밸런스 충전기', role: '배터리 각 셀 전압을 똑같이 맞춰 안전하게 충전해 주는 전용 충전기예요.', tip: '💡 팁: B6 계열이나 ISDT 스마트 충전기가 안전하고 쓰기 편해요.' }
+    ];
+
+    const incGrid = document.getElementById('pnp-included-grid');
+    const extGrid = document.getElementById('pnp-extra-grid');
+
+    function renderParts() {
+      incGrid.innerHTML = '';
+      extGrid.innerHTML = '';
+      partsData.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'part-card rounded-xl p-2.5 bg-slate-50 border-2 border-slate-200 text-center flex flex-col items-center gap-1';
+        btn.innerHTML = `<span class="text-2xl">${p.icon}</span><span class="text-xs font-bold text-slate-800 leading-tight">${p.name}</span>`;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.part-card').forEach(c => c.classList.remove('selected'));
+          btn.classList.add('selected');
+          document.getElementById('part-detail-icon').textContent = p.icon;
+          document.getElementById('part-detail-title').textContent = p.name;
+          document.getElementById('part-detail-body').textContent = p.role;
+          document.getElementById('part-detail-tip').textContent = p.tip;
+          seenParts.add(p.id);
+          if (seenParts.size >= 3) completeMission('parts');
+        });
+        (p.group === 'inc' ? incGrid : extGrid).appendChild(btn);
+        if (idx === 0) btn.click();
+      });
+    }
+    renderParts();
+
+    // 5. 수신기 배선 공방 (짝짓기 재미를 위해 왼쪽 부품 순서 섞어 배치)
+    const wires = [
+      { id: 'esc', label: '⚡ 변속기 (ESC)', short: '⚡ 변속기(ESC)', ch: 'CH3', hint: '스로틀과 수신기 전원(BEC)은 3번 채널!' },
+      { id: 'ail', label: '🪽 에일러론 서보 (Y선)', short: '🪽 에일러론', ch: 'CH1', hint: '좌우 기울기(롤)는 1번 채널!' },
+      { id: 'rud', label: '↔️ 꼬리 러더 서보', short: '↔️ 러더 서보', ch: 'CH4', hint: '좌우 방향(요)은 4번 채널!' },
+      { id: 'ele', label: '↕️ 꼬리 엘리베이터 서보', short: '↕️ 엘리베이터', ch: 'CH2', hint: '상승·하강(피치)은 2번 채널!' }
+    ];
+    const channels = [
+      { ch: 'CH1', desc: '에일러론 (롤)' },
+      { ch: 'CH2', desc: '엘리베이터 (피치)' },
+      { ch: 'CH3', desc: '스로틀 / ESC 전원' },
+      { ch: 'CH4', desc: '러더 (방향)' }
+    ];
+
+    let selectedWire = null;
+    let connectedMap = {};
+
+    // 5-1. Three.js 3D 배선 오브젝트 씬
+    let wScene, wCamera, wRenderer, wControls;
+    const wPartMeshes = {};
+    const wSlotMeshes = {};
+    const wCableGroup = new THREE.Group();
+
+    function init3DWiring() {
+      const canvas = document.getElementById('wiring-3d-canvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      wScene = new THREE.Scene();
+      wScene.background = new THREE.Color(0x0f172a);
+
+      const w = canvas.clientWidth || 340;
+      const h = canvas.clientHeight || 224;
+      wCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 50);
+      wCamera.position.set(0, 3.2, 4.4);
+
+      wRenderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      wRenderer.setSize(w, h, false);
+      wRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      wControls = new THREE.OrbitControls(wCamera, canvas);
+      wControls.enableDamping = true;
+      wControls.dampingFactor = 0.08;
+      wControls.minDistance = 2.6;
+      wControls.maxDistance = 8.5;
+      wControls.target.set(0, 0.1, 0);
+      wControls.update();
+
+      wScene.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir.position.set(3, 6, 4);
+      wScene.add(dir);
+
+      function makeLabelSprite(text, bg, fg = '#ffffff') {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 72;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(8, 8, 240, 56, 18);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.font = 'bold 28px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 128, 37);
+        const tex = new THREE.CanvasTexture(c);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true }));
+        sp.scale.set(0.95, 0.27, 1);
+        return sp;
+      }
+
+      const matMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(6.4, 0.08, 3.6),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      );
+      matMesh.position.y = -0.25;
+      wScene.add(matMesh);
+      const grid = new THREE.GridHelper(6.2, 16, 0x334155, 0x334155);
+      grid.position.y = -0.205;
+      wScene.add(grid);
+
+      // 오른쪽: 3D RC 수신기 (RX)
+      const rxGroup = new THREE.Group();
+      rxGroup.position.set(1.55, 0.05, 0);
+      const rxBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.42, 2.2),
+        new THREE.MeshPhongMaterial({ color: 0x1e293b, shininess: 60 })
+      );
+      rxGroup.add(rxBody);
+      const rxLabel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.02, 1.8),
+        new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+      );
+      rxLabel.position.y = 0.22;
+      rxGroup.add(rxLabel);
+      [-0.25, 0.25].forEach((az, i) => {
+        const ant = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.02, 0.02, 0.9, 8),
+          new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
+        );
+        ant.position.set(0.55, 0.35, az);
+        ant.rotation.z = -0.7;
+        ant.rotation.y = i === 0 ? 0.3 : -0.3;
+        rxGroup.add(ant);
+      });
+
+      const chZ = [-0.72, -0.24, 0.24, 0.72];
+      channels.forEach((c, idx) => {
+        const sg = new THREE.Group();
+        sg.position.set(-0.62, 0, chZ[idx]);
+        const housing = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.22, 0.34),
+          new THREE.MeshPhongMaterial({ color: 0x334155 })
+        );
+        housing.userData = { clickType: 'slot', ch: c.ch };
+        sg.add(housing);
+        [-0.08, 0, 0.08].forEach(pz => {
+          const pin = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6),
+            new THREE.MeshPhongMaterial({ color: 0xfbbf24 })
+          );
+          pin.rotation.z = Math.PI / 2;
+          pin.position.set(-0.08, 0, pz);
+          sg.add(pin);
+        });
+        const ledMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+        const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), ledMat);
+        led.position.set(0.05, 0.22, 0);
+        sg.add(led);
+
+        rxGroup.add(sg);
+        const chSprite = makeLabelSprite(c.ch, '#1e293b', '#fde047');
+        chSprite.scale.set(0.46, 0.16, 1);
+        chSprite.position.set(-0.62, 0.42, chZ[idx]);
+        rxGroup.add(chSprite);
+        wSlotMeshes[c.ch] = {
+          group: sg,
+          ledMat,
+          portPos: new THREE.Vector3(0.86, 0.05, chZ[idx])
+        };
+      });
+      const rxTitle = makeLabelSprite('📡 수신기 (RX)', '#f59e0b', '#0f172a');
+      rxTitle.scale.set(1.15, 0.32, 1);
+      rxTitle.position.set(0, 0.62, 0);
+      rxGroup.add(rxTitle);
+      wScene.add(rxGroup);
+
+      // 왼쪽: 4개 3D 부품 오브젝트 (비행기 조종면 색상과 통일 + 3D 이름표!)
+      const partConfigs = [
+        { id: 'ail', label: '에일러론 서보', z: -1.05, color: 0xf97316, bg: '#ea580c', isEsc: false },
+        { id: 'ele', label: '엘리베이터 서보', z: -0.35, color: 0x2563eb, bg: '#1d4ed8', isEsc: false },
+        { id: 'esc', label: '변속기 (ESC)', z:  0.35, color: 0xef4444, bg: '#dc2626', isEsc: true },
+        { id: 'rud', label: '러더 서보', z:  1.05, color: 0x22c55e, bg: '#16a34a', isEsc: false }
+      ];
+      partConfigs.forEach(cfg => {
+        const pg = new THREE.Group();
+        pg.position.set(-1.65, 0.05, cfg.z);
+        const body = new THREE.Mesh(
+          cfg.isEsc ? new THREE.BoxGeometry(0.75, 0.22, 0.44) : new THREE.BoxGeometry(0.55, 0.34, 0.32),
+          new THREE.MeshPhongMaterial({ color: cfg.color, shininess: 50 })
+        );
+        body.userData = { clickType: 'part', wireId: cfg.id };
+        pg.add(body);
+
+        if (!cfg.isEsc) {
+          const horn = new THREE.Mesh(
+            new THREE.BoxGeometry(0.1, 0.08, 0.36),
+            new THREE.MeshPhongMaterial({ color: 0xf8fafc })
+          );
+          horn.position.set(0.05, 0.21, 0);
+          horn.userData = { clickType: 'part', wireId: cfg.id };
+          pg.add(horn);
+        } else {
+          const hs = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 0.05, 0.36),
+            new THREE.MeshPhongMaterial({ color: 0x1e293b })
+          );
+          hs.position.y = 0.13;
+          pg.add(hs);
+        }
+
+        const labelSp = makeLabelSprite(cfg.label, cfg.bg, '#ffffff');
+        labelSp.position.set(0, 0.56, 0);
+        pg.add(labelSp);
+
+        wScene.add(pg);
+        wPartMeshes[cfg.id] = {
+          group: pg,
+          body,
+          startPos: new THREE.Vector3(-1.32, 0.05, cfg.z),
+          color: cfg.color
+        };
+      });
+
+      wScene.add(wCableGroup);
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0, downY = 0;
+      canvas.addEventListener('pointerdown', e => { downX = e.clientX; downY = e.clientY; });
+      canvas.addEventListener('pointerup', e => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 8) return;
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, wCamera);
+        const hits = raycaster.intersectObjects(wScene.children, true);
+        for (const h of hits) {
+          const ud = h.object.userData;
+          if (ud && ud.clickType === 'part') { selectWireById(ud.wireId); break; }
+          if (ud && ud.clickType === 'slot') { tryConnectSlot(ud.ch); break; }
+        }
+      });
+
+      window.__resizeWiring3D = () => {
+        const nw = canvas.clientWidth;
+        const nh = canvas.clientHeight;
+        if (!nw || !nh) return;
+        wCamera.aspect = nw / nh;
+        wCamera.updateProjectionMatrix();
+        wRenderer.setSize(nw, nh, false);
+      };
+      window.addEventListener('resize', window.__resizeWiring3D);
+
+      function animateWiring() {
+        requestAnimationFrame(animateWiring);
+        Object.keys(wPartMeshes).forEach(id => {
+          const pm = wPartMeshes[id];
+          const isSel = selectedWire && selectedWire.id === id;
+          pm.group.position.y = isSel ? 0.22 + Math.sin(Date.now() * 0.008) * 0.05 : 0.05;
+        });
+        wControls.update();
+        wRenderer.render(wScene, wCamera);
+      }
+      animateWiring();
+    }
+
+    function sync3DCables() {
+      if (!wScene) return;
+      while (wCableGroup.children.length) wCableGroup.remove(wCableGroup.children[0]);
+
+      channels.forEach(c => {
+        const slot = wSlotMeshes[c.ch];
+        const wireId = connectedMap[c.ch];
+        if (!slot) return;
+        if (!wireId) { slot.ledMat.color.setHex(0xf59e0b); return; }
+        slot.ledMat.color.setHex(0x10b981);
+        const part = wPartMeshes[wireId];
+        if (!part) return;
+
+        const p0 = part.startPos.clone();
+        const p3 = slot.portPos.clone();
+        const mid1 = new THREE.Vector3((p0.x + p3.x) * 0.35, 0.55, p0.z * 0.7);
+        const mid2 = new THREE.Vector3((p0.x + p3.x) * 0.65, 0.45, p3.z * 0.85);
+        const curve = new THREE.CatmullRomCurve3([p0, mid1, mid2, p3]);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 20, 0.032, 8, false),
+          new THREE.MeshPhongMaterial({ color: part.color, shininess: 40 })
+        );
+        wCableGroup.add(tube);
+
+        const plug = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.14, 0.22),
+          new THREE.MeshPhongMaterial({ color: 0x0f172a })
+        );
+        plug.position.copy(p3).add(new THREE.Vector3(-0.04, 0, 0));
+        wCableGroup.add(plug);
+      });
+    }
+
+    function selectWireById(wireId) {
+      if (Object.values(connectedMap).includes(wireId)) return;
+      const w = wires.find(item => item.id === wireId);
+      if (!w) return;
+      selectedWire = w;
+      const feedback = document.getElementById('wiring-feedback');
+      feedback.className = 'bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-amber-950';
+      feedback.textContent = `🔌 "${w.label}" 선택됨! 수신기에서 알맞은 채널을 눌러 꽂아 보세요.`;
+      renderWiring();
+    }
+
+    function tryConnectSlot(ch) {
+      if (connectedMap[ch]) return;
+      const c = channels.find(item => item.ch === ch);
+      const feedback = document.getElementById('wiring-feedback');
+      if (!selectedWire) {
+        feedback.className = 'bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
+        feedback.textContent = '먼저 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!';
+        return;
+      }
+      if (selectedWire.ch === ch) {
+        connectedMap[ch] = selectedWire.id;
+        const okMsg = selectedWire.hint;
+        selectedWire = null;
+        if (Object.keys(connectedMap).length === 4) {
+          feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-emerald-900';
+          feedback.textContent = '🎉 완벽해요! 4개 채널 3D 전선이 모두 꽂혔어요! 아래 버튼으로 기체에 장착해 테스트해 보세요!';
+          completeMission('wiring');
+        } else {
+          feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-emerald-900';
+          feedback.textContent = `⭕ 정답! ${okMsg}`;
+        }
+        renderWiring();
+      } else {
+        feedback.className = 'bg-rose-50 border border-rose-300 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-rose-900';
+        feedback.textContent = `❌ 앗, ${ch}은 "${c ? c.desc : ''}" 채널이에요! 다른 채널을 확인해 보세요.`;
+      }
+    }
+
+    init3DWiring();
+
+    function renderWiring() {
+      const sourceList = document.getElementById('wire-source-list');
+      const rxList = document.getElementById('rx-channel-list');
+      const feedback = document.getElementById('wiring-feedback');
+      const scoreEl = document.getElementById('wiring-score');
+
+      const doneCount = Object.keys(connectedMap).length;
+      scoreEl.textContent = `${doneCount} / 4 연결`;
+
+      sourceList.innerHTML = '';
+      wires.forEach(w => {
+        const isDone = Object.values(connectedMap).includes(w.id);
+        const isSel = selectedWire && selectedWire.id === w.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isDone;
+        btn.className = `w-full text-left rounded-xl px-2.5 py-2 border text-[11px] sm:text-xs font-bold transition truncate ${
+          isDone
+            ? 'bg-emerald-900/50 border-emerald-500/50 text-emerald-200 opacity-70'
+            : isSel
+              ? 'bg-amber-400 border-amber-200 text-slate-950 shadow-sm'
+              : 'bg-slate-700/80 border-slate-500 text-white hover:border-sky-400'
+        }`;
+        btn.textContent = isDone ? `✅ ${w.short}` : w.short;
+        btn.addEventListener('click', () => selectWireById(w.id));
+        sourceList.appendChild(btn);
+      });
+
+      rxList.innerHTML = '';
+      channels.forEach(c => {
+        const connectedWireId = connectedMap[c.ch];
+        const connectedWire = wires.find(w => w.id === connectedWireId);
+        const slot = document.createElement('button');
+        slot.type = 'button';
+        slot.className = `w-full flex items-center justify-between gap-1.5 rounded-xl px-2 py-2 border text-left transition ${
+          connectedWire
+            ? 'bg-emerald-900/60 border-emerald-400 text-emerald-100'
+            : 'bg-slate-700/80 border-slate-500 hover:border-amber-400 text-white'
+        }`;
+        slot.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="shrink-0 font-jua text-[11px] bg-amber-300 text-slate-900 px-1.5 py-0.5 rounded">${c.ch}</span>
+            <span class="text-[11px] sm:text-xs truncate">${connectedWire ? connectedWire.short : '빈 슬롯'}</span>
+          </div>
+          <span class="shrink-0 text-[10px] text-slate-300">${connectedWire ? '✅' : '⚪'}</span>
+        `;
+        slot.addEventListener('click', () => tryConnectSlot(c.ch));
+        rxList.appendChild(slot);
+      });
+
+      const mountBtn = document.getElementById('btn-mount-and-test');
+      if (mountBtn) mountBtn.classList.toggle('hidden', doneCount < 4);
+      sync3DCables();
+      drawPairLines();
+    }
+
+    function drawPairLines() {
+      const svg = document.getElementById('wiring-lines-svg');
+      if (!svg) return;
+      const wireColorMap = { ail: '#fb923c', ele: '#60a5fa', esc: '#f87171', rud: '#4ade80' };
+      const yPos = [25, 75, 125, 175]; // 4개 행의 중심(%) -> viewBox 0..200 기준
+      let html = '';
+      Object.entries(connectedMap).forEach(([ch, wireId]) => {
+        const leftIdx = wires.findIndex(w => w.id === wireId);
+        const rightIdx = channels.findIndex(c => c.ch === ch);
+        if (leftIdx < 0 || rightIdx < 0) return;
+        const y1 = yPos[leftIdx];
+        const y2 = yPos[rightIdx];
+        const color = wireColorMap[wireId] || '#34d399';
+        html += `<path d="M 0,${y1} C 50,${y1} 50,${y2} 100,${y2}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" />`;
+        html += `<circle cx="3" cy="${y1}" r="5" fill="${color}" />`;
+        html += `<circle cx="97" cy="${y2}" r="5" fill="${color}" />`;
+      });
+      svg.innerHTML = html;
+    }
+
+    function drawWiringDiagramCanvas() {
+      const canvas = document.getElementById('wiring-diagram-canvas');
+      if (!canvas) return;
+      const W = 720, H = 310;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 배경
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, W, H);
+
+      function box(x, y, w, h, stroke, title, titleColor, sub, subColor = '#ffffff') {
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 12);
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = titleColor;
+        ctx.font = 'bold 18px "Noto Sans KR", sans-serif';
+        if (sub) {
+          ctx.fillText(title, x + w / 2, y + h * 0.36);
+          ctx.fillStyle = subColor;
+          ctx.font = 'bold 14px "Noto Sans KR", sans-serif';
+          ctx.fillText(sub, x + w / 2, y + h * 0.72);
+        } else {
+          ctx.fillText(title, x + w / 2, y + h / 2);
+        }
+      }
+
+      function curve(x1, y1, x2, y2, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.bezierCurveTo((x1 + x2) / 2, y1, (x1 + x2) / 2, y2, x2, y2);
+        ctx.stroke();
+      }
+
+      // 연결선 먼저 그리기
+      curve(100, 92, 100, 128, '#2dd4bf');
+      curve(100, 196, 100, 228, '#818cf8');
+      curve(184, 162, 276, 198, '#f87171'); // ESC -> CH3
+      curve(444, 110, 520, 68, '#fb923c');  // CH1 -> 에일러론
+      curve(444, 154, 520, 150, '#60a5fa'); // CH2 -> 엘리베이터
+      curve(444, 242, 520, 232, '#4ade80'); // CH4 -> 러더
+
+      // 왼쪽 동력계
+      box(16, 28, 168, 64, '#2dd4bf', '🔋 3S LiPo', '#5eead4', '11.1V (XT60)');
+      box(16, 128, 168, 68, '#f87171', '⚡ 변속기 (ESC)', '#fca5a5', '30A + 5V BEC');
+      box(16, 228, 168, 60, '#818cf8', '🌀 브러시리스 모터', '#a5b4fc', '3선 연결 (프롭 회전)');
+
+      // 가운데 수신기(RX)
+      ctx.fillStyle = '#0b1120';
+      ctx.beginPath();
+      ctx.roundRect(260, 40, 200, 232, 16);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 20px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('📡 수신기 (RX)', 360, 68);
+
+      box(276, 92, 168, 36, '#fb923c', 'CH1 · 에일러론', '#ffffff');
+      box(276, 136, 168, 36, '#60a5fa', 'CH2 · 엘리베이터', '#ffffff');
+      box(276, 180, 168, 36, '#f87171', 'CH3 · 스로틀(BEC)', '#ffffff');
+      box(276, 224, 168, 36, '#4ade80', 'CH4 · 러더', '#ffffff');
+
+      // 오른쪽 서보들
+      box(520, 36, 184, 64, '#fb923c', '🪽 에일러론 서보×2', '#fdba74', 'Y케이블로 1가닥 연결');
+      box(520, 118, 184, 64, '#60a5fa', '↕️ 엘리베이터 서보', '#93c5fd', '꼬리 상하 조종');
+      box(520, 200, 184, 64, '#4ade80', '↔️ 러더 서보', '#86efac', '꼬리 좌우 조종');
+    }
+    drawWiringDiagramCanvas();
+
+    document.getElementById('btn-mount-and-test').addEventListener('click', () => {
+      switchTab('flight');
+      simStatus.textContent = '⚡ 수신기 장착 완료! CH1~4 작동 테스트';
+    });
+
+    document.getElementById('btn-show-full-wiring').addEventListener('click', () => {
+      selectedWire = null;
+      connectedMap = { CH1: 'ail', CH2: 'ele', CH3: 'esc', CH4: 'rud' };
+      const feedback = document.getElementById('wiring-feedback');
+      feedback.className = 'bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs sm:text-sm font-bold text-emerald-900';
+      feedback.textContent = '👀 완성된 실제 배선 구성이에요! 3D 화면을 돌려가며 4개 전선이 어떻게 꽂히는지 확인해 보세요.';
+      renderWiring();
+    });
+
+    document.getElementById('btn-reset-wiring').addEventListener('click', () => {
+      selectedWire = null;
+      connectedMap = {};
+      document.getElementById('wiring-feedback').className = 'bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-xs sm:text-sm font-medium text-sky-950';
+      document.getElementById('wiring-feedback').textContent = '👉 아래 왼쪽에서 꽂을 부품 선을 하나 골라 주세요!';
+      renderWiring();
+    });
+    renderWiring();
+
+    // 6. 무게중심(CG) 시뮬레이터
+    const cgSlider = document.getElementById('cg-slider');
+    const cgPlane = document.getElementById('cg-plane');
+    const cgBattery = document.getElementById('cg-battery');
+    const cgBadge = document.getElementById('cg-badge');
+    const cgExplain = document.getElementById('cg-explain');
+
+    cgSlider.addEventListener('input', () => {
+      const val = Number(cgSlider.value); // -30 (앞) ~ +30 (뒤)
+      // val < 0: 앞이 무거움 -> 왼쪽 코가 아래로 내려감 (SVG rotate 음수 = 반시계방향)
+      cgPlane.setAttribute('transform', `translate(160, 52) rotate(${val * 0.6})`);
+      cgBattery.setAttribute('x', -45 + val * 0.8);
+
+      if (Math.abs(val) <= 6) {
+        cgBadge.className = 'text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full';
+        cgBadge.textContent = '✅ 딱 좋아요!';
+        cgExplain.innerHTML = '✅ <strong>완벽한 균형!</strong> 손가락 두 개로 날개 아래 CG 점을 받쳤을 때 기수가 살짝 수평~약간 아래를 보면 안전하게 날아요!';
+      } else if (val < -6) {
+        cgBadge.className = 'text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full';
+        cgBadge.textContent = '⬇️ 앞이 무거움 (Nose Heavy)';
+        cgExplain.innerHTML = '⬇️ <strong>앞이 무거워요!</strong> 비행 중 계속 땅으로 기수가 숙여져서 엘리베이터를 계속 당겨야 해요. 배터리를 살짝 뒤로 옮기세요.';
+      } else {
+        cgBadge.className = 'text-xs font-bold bg-rose-100 text-rose-900 px-2.5 py-1 rounded-full';
+        cgBadge.textContent = '🚨 뒤가 무거움 (위험!)';
+        cgExplain.innerHTML = '🚨 <strong>뒤가 무거우면 가장 위험해요!</strong> 기수가 들리면서 속도를 잃고 조종 불능(실속)으로 추락하기 쉬워요. 배터리를 꼭 앞으로 옮기세요!';
+      }
+    });
+
+    // 7. 조립 & 처녀비행 체크리스트 (localStorage 저장)
+    const checklistData = [
+      '1. 주날개·수평/수직 꼬리날개 직각 맞춰 조립하기',
+      '2. 수신기(CH1~CH4) 연결 후 조종기와 바인딩(Pairing)하기',
+      '3. ⚠️ 실내 테스트 전 프로펠러 분리 확인하기 (안전 제일!)',
+      '4. 조종기 스틱 움직여 에일러론·엘리베이터·러더 방향(Reverse) 확인하기',
+      '5. 프로펠러 숫자 적힌 면이 앞쪽으로 가게 단단히 장착하기',
+      '6. 배터리 넣고 날개 앞전 1/3 지점에서 무게중심(CG) 맞추기',
+      '7. 바람 약한 날 넓은 운동장에서 스로틀 70%로 힘차게 수평 던지기!'
+    ];
+    const STORAGE_KEY = 'rc_plane_pnp_checklist_v1';
+    let checked = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-items');
+      container.innerHTML = '';
+      let done = 0;
+      checklistData.forEach((text, idx) => {
+        const isOn = !!checked[idx];
+        if (isOn) done++;
+        const label = document.createElement('label');
+        label.className = `flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+          isOn ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-800'
+        }`;
+        label.innerHTML = `
+          <input type="checkbox" class="mt-0.5 w-4 h-4 accent-blue-600 shrink-0" ${isOn ? 'checked' : ''} />
+          <span class="text-xs sm:text-sm font-medium ${isOn ? 'line-through opacity-75' : ''}">${text}</span>
+        `;
+        label.querySelector('input').addEventListener('change', e => {
+          checked[idx] = e.target.checked;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(checked));
+          renderChecklist();
+        });
+        container.appendChild(label);
+      });
+      document.getElementById('check-progress').textContent = `${done} / ${checklistData.length} 완료`;
+      if (done >= 3) completeMission('checklist');
+    }
+
+    // 8. 파일럿 면허 챌린지 (1번 + 3번 결합)
+    const seenParts = new Set();
+    const missions = { flight: false, parts: false, wiring: false, checklist: false };
+    function completeMission(key) {
+      if (missions[key]) return;
+      missions[key] = true;
+      const done = Object.values(missions).filter(Boolean).length;
+      const badge = document.getElementById('license-badge');
+      const bar = document.getElementById('license-progress-bar');
+      const status = document.getElementById('license-status-text');
+      badge.textContent = `🏅 미션 ${done} / 4`;
+      bar.style.width = `${(done / 4) * 100}%`;
+      if (done === 4) {
+        badge.className = 'shrink-0 text-[11px] font-bold bg-emerald-300 text-slate-900 px-2.5 py-1 rounded-full';
+        status.textContent = '✈️ RC 파일럿 면허 취득!';
+      } else if (done >= 2) {
+        status.textContent = '조종 연습생';
+      }
+    }
+
+    document.getElementById('btn-reset-checklist').addEventListener('click', () => {
+      checked = [];
+      localStorage.removeItem(STORAGE_KEY);
+      renderChecklist();
+    });
+    renderChecklist();
+  </script>
+  <div id="bp-print-root"></div>
+  </body>
+</html>
