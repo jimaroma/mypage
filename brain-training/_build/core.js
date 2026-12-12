@@ -164,10 +164,10 @@ function go(id){
 /* ── 레이더 ── */
 function drawRadar(){
   var cv = document.getElementById('radar');
-  var cssH = 268;
+  var cssH = 312;
   var S = fitCanvas(cv, cssH), ctx = S.ctx, w = S.w, h = S.h;
   ctx.clearRect(0,0,w,h);
-  var cx = w/2, cy = h/2+4, R = Math.min(w/2-42, h/2-26);
+  var cx = w/2, cy = h/2+6, R = Math.min(w/2-46, h/2-46);
   var nAxis = AXES.length;
   var vals = AXES.map(function(a){ return Math.max(0, Math.min(100, state.axes[a.k]||0)); });
 
@@ -224,18 +224,18 @@ function drawRadar(){
     ctx.fillStyle = AXES[i4].color;
     ctx.fill();
     ctx.strokeStyle = '#04121d'; ctx.lineWidth = 1.4; ctx.stroke();
-    // 라벨
-    var lx = cx+Math.cos(ang4)*(R+22), ly = cy+Math.sin(ang4)*(R+22);
+    // 라벨 (이름 + 점수, 축 방향으로 바깥에)
+    var dx4 = Math.cos(ang4), dy4 = Math.sin(ang4);
+    var align = Math.abs(dx4)<0.3? 'center' : (dx4>0? 'left':'right');
+    var vbase = Math.abs(dy4)<0.3? 'middle' : (dy4>0? 'top':'bottom');
+    ctx.textAlign = align;
+    ctx.textBaseline = vbase;
     ctx.font = '900 11px "Noto Sans KR", sans-serif';
-    ctx.textAlign = Math.abs(Math.cos(ang4))<0.3? 'center' : (Math.cos(ang4)>0? 'left':'right');
-    ctx.textBaseline = Math.abs(Math.sin(ang4))<0.3? 'middle' : (Math.sin(ang4)>0? 'top':'bottom');
     ctx.fillStyle = AXES[i4].color;
-    ctx.fillText(AXES[i4].name, lx, ly);
-    ctx.font = '800 9.5px "Noto Sans KR", sans-serif';
+    ctx.fillText(AXES[i4].name, cx+dx4*(R+20), cy+dy4*(R+20));
+    ctx.font = '800 10px "Noto Sans KR", sans-serif';
     ctx.fillStyle = '#8fa9c7';
-    var vy = ly + (Math.sin(ang4)>0? 12 : -12);
-    if(Math.abs(Math.sin(ang4))<0.3) vy = ly+12;
-    ctx.fillText((state.axes[AXES[i4].k]||0)+'점', lx, vy);
+    ctx.fillText((state.axes[AXES[i4].k]||0)+'점', cx+dx4*(R+34), cy+dy4*(R+34));
   }
 }
 

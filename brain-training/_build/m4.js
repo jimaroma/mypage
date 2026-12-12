@@ -5,7 +5,7 @@
 'use strict';
 var B = window.BT;
 var cv, ctx, W=0, H=0;
-var Z_FAR = 20, Z_HIT = 2.0, Z_END = 1.15;
+var Z_FAR = 20, Z_HIT = 3.05, Z_END = 0.9;
 var st = {
   running:false, raf:0, last:0, t:0, dur:0,
   orbs:[], stars:[], spawnT:0, hits:0, miss:0, wrong:0, combo:0,
@@ -64,11 +64,12 @@ function draw(){
     ctx.fill();
   });
   // 링
-  var rings = [22,16,11,7,4.2,2.0];
+  var rings = [22,16,11,7,4.6,Z_HIT];
   rings.forEach(function(Z, i){
     var isHit = (Z === Z_HIT);
     ctx.beginPath();
-    ctx.arc(W/2, H*0.48, radius(Z)*3.6, 0, Math.PI*2);
+    var rr = isHit ? (0.98/Z_HIT)*focal() : radius(Z)*3.4;
+    ctx.arc(W/2, H*0.48, rr, 0, Math.PI*2);
     ctx.strokeStyle = isHit? 'rgba(52,211,153,.85)' : 'rgba(56,189,248,'+(0.06 + i*0.035)+')';
     ctx.lineWidth = isHit? 2.2 : 1.1;
     if(isHit) ctx.setLineDash([7,6]);
@@ -109,7 +110,7 @@ function draw(){
       ctx.stroke();
     }
     ctx.restore();
-    if(o.kind === 'dodge' && o.z < 4){
+    if(o.kind === 'dodge' && o.z < 5){
       ctx.font = '900 11px "Noto Sans KR", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(203,213,225,.85)';
@@ -189,7 +190,7 @@ function loop(now){
     o.z -= st.speed*dt;
     if(!o.done && o.z < Z_END){
       o.done = true;
-      if(o.kind === 'hit'){ st.miss++; st.combo = 0; pop(px(o.X,1.3), py(o.Y,1.3), '놓침', '#94a3b8'); }
+      if(o.kind === 'hit'){ st.miss++; st.combo = 0; pop(o.side==='L'? W*0.24 : W*0.76, H*0.55, '놓침', '#94a3b8'); }
     }
   });
   st.orbs = st.orbs.filter(function(o){ return o.z > Z_END - 0.1; });
@@ -234,7 +235,7 @@ function tapSide(side){
   var o = nearest(side);
   if(!o){
     st.wrong++;
-    pop(px(side==='L'?-0.98:0.98, 1.6), H*0.42, '허탕', '#fb7185');
+    pop(side==='L'? W*0.24 : W*0.76, H*0.5, '허탕', '#fb7185');
     hud(); return;
   }
   var d = Math.abs(o.z - Z_HIT);

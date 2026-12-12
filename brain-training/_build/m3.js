@@ -209,8 +209,8 @@ function beginRound(){
 }
 
 function paintHud(){
-  document.getElementById('m3-level').textContent = Math.min(st.level+1, st.limit);
-  document.getElementById('m3-span').textContent = st.span;
+  document.getElementById('m3-level').textContent = Math.min(st.level+1, Math.max(1, st.limit));
+  document.getElementById('m3-span').textContent = st.span || cfg().span;
   document.getElementById('m3-score').textContent = st.score;
 }
 
@@ -312,6 +312,7 @@ function layout(){
   var f = B.fitCanvas(cv, h);
   ctx = f.ctx; W = f.w; H = f.h;
   st.span = st.span || cfg().span;
+  if(!st.limit) st.limit = cfg().levels;
   paintHud();
   startLoop();
 }

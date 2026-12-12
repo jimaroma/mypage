@@ -94,7 +94,7 @@ function draw(){
   // 물체
   st.objs.forEach(function(o){
     if(o.kind === 'bait'){
-      roundRect(ctx, o.x-o.w/2, o.y-o.h/2, o.w, o.h, 12);
+      B.roundRect(ctx, o.x-o.w/2, o.y-o.h/2, o.w, o.h, 12);
       ctx.fillStyle = 'rgba(30,41,59,.92)';
       ctx.fill();
       var pulse = 0.55 + 0.45*Math.sin(performance.now()/160);
@@ -106,7 +106,7 @@ function draw(){
       ctx.fillStyle = '#cbd5e1';
       ctx.fillText(o.text, o.x, o.y+1);
     } else {
-      roundRect(ctx, o.x-o.w/2, o.y-o.h/2, o.w, o.h, 12);
+      B.roundRect(ctx, o.x-o.w/2, o.y-o.h/2, o.w, o.h, 12);
       ctx.fillStyle = 'rgba(9,18,30,.94)';
       ctx.fill();
       ctx.strokeStyle = B.hexA(o.ink, 0.75);
