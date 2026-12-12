@@ -1,30 +1,35 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>390px 미리보기</title>
 <style>html,body{margin:0;background:#111;overflow:hidden}iframe{width:390px;height:844px;border:0;display:block;margin:0 auto;background:#fff}</style>
-</head><body><iframe id="f" src="bpcheck.html"></iframe>
+</head><body><iframe id="f"></iframe>
 <script>
 var q=new URLSearchParams(location.search);
-document.getElementById('f').addEventListener('load',function(){
-  var w=this.contentWindow, d=this.contentDocument;
+var f=document.getElementById('f');
+f.src='bpcheck.html?x='+Date.now();
+var n=0;
+var timer=setInterval(function(){
+  n++;
+  var d=null,w=null;
+  try{ d=f.contentDocument; w=f.contentWindow; }catch(e){ return; }
+  if(!d || !d.getElementById('btn-start-workshop')){ if(n>60) clearInterval(timer); return; }
+  clearInterval(timer);
   try{
-    var go=function(){
-      if(q.get('auto')){
-        var s=d.getElementById('btn-start-workshop'); if(s) s.click();
+    if(q.get('auto')){
+      var s=d.getElementById('btn-start-workshop'); if(s) s.click();
+      setTimeout(function(){
+        var b=Array.prototype.find.call(d.querySelectorAll('.tab-btn'),function(x){return x.dataset.tab==='blueprint';});
+        if(b) b.click();
         setTimeout(function(){
-          var b=Array.prototype.find.call(d.querySelectorAll('.tab-btn'),function(x){return x.dataset.tab==='blueprint';});
-          if(b) b.click();
+          if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
+          if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
           setTimeout(function(){
-            if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
-            if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
-            setTimeout(function(){
-              if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'start'});}
-            },200);
+            if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'start'});}
+            document.title='ready '+n;
           },250);
-        },120);
-      }
-    };
-    go();
+        },250);
+      },150);
+    } else { document.title='ready '+n; }
   }catch(err){ document.title='ERR '+err.message; }
-});
+},200);
 </script>
 </body></html>
