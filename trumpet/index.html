@@ -9,10 +9,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png" />
 <link rel="canonical" href="https://jimaroma.github.io/mypage/trumpet/" />
-<meta name="description" content="Bb조 트럼펫을 3D로 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3, 옥타브 버튼을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다." />
+<meta name="description" content="Bb조 트럼펫을 3D로 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3, 옥타브 버튼을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다. 스케일 연습 모드에서는 오선보 악보를 보며 바람 버튼을 누르고 있는 동안 4/4 메트로놈에 맞춰 도(C4)에서 높은 도(C6)까지 진행하고, 개방음은 자동으로 소리 나며 나머지 음은 밸브만 눌러 연주합니다." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="🎺 3D Bb 트럼펫 운지법 · 연주 | JIMAROMA" />
-<meta property="og:description" content="3D 황동 트럼펫을 돌려 보며 호흡·밸브·옥타브를 조합해 소리 내는 운지법 연주 웹앱 · 적힌 음과 실제 음높이(Hz)를 함께 표시" />
+<meta property="og:description" content="3D 황동 트럼펫을 돌려 보며 호흡·밸브·옥타브로 소리 내는 운지법 연주 웹앱 · 스케일 연습(오선보 악보·4/4 메트로놈·바람 홀드) 수록" />
 <meta property="og:image" content="https://jimaroma.github.io/mypage/trumpet/og-preview.jpg" />
 <meta name="twitter:image" content="https://jimaroma.github.io/mypage/trumpet/og-preview.jpg" />
 <script type="application/ld+json">
@@ -237,6 +237,171 @@
     .vol input[type=range]{width:56px;}
     .copy{display:none;}
   }
+
+  /* ══════════════════ 모드 전환 바 ══════════════════ */
+  .modebar{
+    flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:5px 10px;
+    background:linear-gradient(180deg,#1a1915,#131211);border-bottom:1px solid var(--line);
+  }
+  .mode-switch{
+    display:flex;gap:3px;padding:3px;border-radius:12px;flex:0 0 auto;
+    background:#0c0b09;border:1px solid #322f27;
+  }
+  .msel{
+    border:0;background:transparent;color:#a79e8b;font-family:inherit;font-weight:900;
+    font-size:11.8px;padding:5px 10px;border-radius:9px;cursor:pointer;white-space:nowrap;
+    transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .msel.on{
+    background:linear-gradient(180deg,var(--gold-lt),var(--gold));color:#221b06;
+    box-shadow:0 2px 10px rgba(212,175,55,.35);
+  }
+  .mode-info{
+    margin-left:auto;font-size:10.8px;font-weight:800;color:#b0a795;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  }
+  .mode-info b{color:var(--gold-lt);font-weight:900;}
+
+  /* ══════════════════ 스케일 연습 패널 ══════════════════ */
+  #scalePanel{
+    flex:0 0 auto;display:flex;flex-direction:column;gap:6px;padding:6px 10px 7px;
+    background:linear-gradient(180deg,#171612,#111110);border-bottom:1px solid var(--line);
+  }
+  #scalePanel[hidden]{display:none;}
+  .sp-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:26px;}
+  .seg{
+    display:flex;gap:2px;padding:2px;border-radius:10px;flex:0 0 auto;
+    background:#0c0b09;border:1px solid #322f27;
+  }
+  .seg-btn{
+    border:0;background:transparent;color:#a79e8b;font-family:inherit;font-weight:900;
+    font-size:11.4px;padding:4px 9px;border-radius:8px;cursor:pointer;white-space:nowrap;
+    transition:background .14s,color .14s,box-shadow .14s;
+  }
+  .seg-btn.on{
+    background:linear-gradient(180deg,#f7e6a8,#c9a227);color:#221b06;
+    box-shadow:0 2px 8px rgba(212,175,55,.3);
+  }
+  .bpm{display:flex;align-items:center;gap:4px;margin-left:auto;flex:0 0 auto;}
+  .bpm .mini{
+    width:21px;height:21px;padding:0;display:grid;place-items:center;border-radius:7px;
+    border:1px solid #3e392c;background:#211f19;color:var(--gold-lt);font-family:inherit;
+    font-size:13px;font-weight:900;line-height:1;cursor:pointer;
+  }
+  .bpm .mini:active{transform:translateY(1px);}
+  #bpmVal{
+    min-width:19px;text-align:center;font-size:12.5px;font-weight:900;color:var(--gold-lt);
+    font-variant-numeric:tabular-nums;
+  }
+  .bpm .unit{font-size:9px;font-weight:800;color:#8e8674;letter-spacing:.06em;}
+  #bpmRange{
+    -webkit-appearance:none;appearance:none;width:58px;height:4px;border-radius:99px;
+    background:#3a372e;outline:none;cursor:pointer;
+  }
+  #bpmRange::-webkit-slider-thumb{
+    -webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--gold-lt);
+    border:1px solid #6d5817;box-shadow:0 0 5px rgba(212,175,55,.6);
+  }
+  #bpmRange::-moz-range-thumb{
+    width:13px;height:13px;border-radius:50%;background:var(--gold-lt);border:1px solid #6d5817;
+  }
+  .dots{display:flex;gap:4px;align-items:center;flex:0 0 auto;padding-left:2px;}
+  .dots i{
+    width:7px;height:7px;border-radius:50%;background:#332f27;
+    box-shadow:inset 0 0 0 1px #47412f;transition:background .08s,box-shadow .08s,transform .08s;
+  }
+  .dots i.on{background:var(--gold);box-shadow:0 0 9px rgba(212,175,55,.85);transform:scale(1.18);}
+  .dots i.on.acc{background:#fff3c6;}
+
+  .staff-wrap{
+    position:relative;overflow-x:auto;overflow-y:hidden;border-radius:11px;border:1px solid #2f2b23;
+    background:radial-gradient(ellipse at 50% 45%,#221f18 0%,#15140f 72%,#100f0c 100%);
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;
+  }
+  .staff-wrap::-webkit-scrollbar{height:0;}
+  #staff{display:block;}
+  #staff text{
+    font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  #staff .nhit{cursor:pointer;}
+
+  /* ══════════════════ 스케일 조작부 (바람 홀드) ══════════════════ */
+  .scale-col{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .scale-col[hidden]{display:none;}
+  body.mode-scale #deck{justify-content:center;}
+  body.mode-scale .scale-col{max-width:680px;}
+  body.mode-scale .valve-col{flex:0 0 auto;width:calc(var(--vsize) + 26px);}
+  .sc-head{display:flex;align-items:center;gap:6px;min-height:22px;}
+  #scStep{
+    font-size:11px;font-weight:900;color:#c9c0aa;font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  }
+  #scMatch{
+    font-size:10.5px;font-weight:900;color:#a79e8b;padding:2px 7px;border-radius:99px;
+    background:#221f19;border:1px solid #3a3529;white-space:nowrap;margin-left:auto;
+  }
+  #scMatch.ok{color:#9ff0bd;border-color:#2f6b4a;background:#152a20;}
+  #scMatch.need{color:#ffd98a;border-color:#6b5623;background:#2a2213;}
+  #scMatch.open{color:#b9d8ff;border-color:#2f4a6b;background:#141f2a;}
+  #scaleReset{
+    border:1px solid #443f31;background:#211f19;color:#d8cfb8;-webkit-appearance:none;appearance:none;
+    font-family:inherit;font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:8px;
+    cursor:pointer;white-space:nowrap;flex:0 0 auto;
+  }
+  #scaleReset:active{transform:translateY(1px);}
+  .big-breath{
+    flex:1 1 auto;min-height:0;position:relative;border-radius:17px;cursor:pointer;-webkit-appearance:none;appearance:none;
+    border:1px solid #4b4534;background:linear-gradient(180deg,#2a271e,#191710);
+    color:#efe7d2;font-family:inherit;font-weight:900;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 3px 10px rgba(0,0,0,.45);
+    transition:background .1s,border-color .1s,transform .06s,box-shadow .1s;
+  }
+  .big-breath .ico{font-size:clamp(26px,7vw,40px);line-height:1;}
+  .big-breath .lb{font-size:clamp(15px,4.2vw,21px);letter-spacing:.06em;}
+  .big-breath .sub{font-size:9.5px;font-weight:800;letter-spacing:.01em;color:#a79e8b;margin-top:1px;}
+  .big-breath.on{
+    background:linear-gradient(180deg,#f9ebaf,#d4af37 74%,#a9861c);border-color:#fbeec0;color:#1c1707;
+    box-shadow:0 0 30px rgba(212,175,55,.55),inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .big-breath.on .sub{color:#4c3b09;}
+  .big-breath.on .ico{transform:scale(1.06);}
+
+  .valve.hint{
+    border-color:var(--gold);
+    box-shadow:0 0 0 3px rgba(212,175,55,.26),0 0 20px rgba(212,175,55,.34),inset 0 2px 4px rgba(0,0,0,.55);
+  }
+  .valve.hint .vnum{color:#ffe9a8;}
+  .valve.hint.on .vnum{color:#221a05;}
+  .valve.hint.on .vsub{color:#4c3c08;}
+
+  body.mode-scale{--vsize:clamp(44px,min(21vw,12.4vh),92px);}
+  body.mode-scale #stage{flex:0 0 23%;min-height:118px;}
+  body.mode-scale .breath-col,body.mode-scale .oct-wrap{display:none;}
+  @media (min-width:761px){
+    body.mode-scale{--vsize:clamp(38px,min(9vw,8.6vh),76px);}
+  }
+
+  @media (max-width:760px){
+    .modebar{padding:4px 8px;gap:6px;}
+    .msel{font-size:11px;padding:5px 8px;}
+    .mode-info{font-size:10px;}
+    .sp-row{gap:5px;}
+    .seg-btn{font-size:10.6px;padding:4px 7px;}
+    .bpm{gap:3px;}
+  }
+  @media (max-width:480px){
+    #bpmRange{display:none;}
+  }
+  @media (max-height:600px){
+    body.mode-scale #stage{flex-basis:20%;}
+  }
+  @media (max-height:470px){
+    body.mode-scale #stage{display:none;}
+    .modebar{padding:3px 8px;}
+    #scalePanel{padding:4px 8px 5px;gap:4px;}
+    .big-breath .sub{display:none;}
+  }
 </style>
 </head>
 <body>
@@ -256,6 +421,14 @@
       <span class="copy">© 2026 JIMAROMA</span>
     </div>
   </header>
+
+  <div class="modebar">
+    <div class="mode-switch" role="group" aria-label="연주 모드 선택">
+      <button class="msel on" id="modeFree" type="button" aria-pressed="true">🎺 자유 연주</button>
+      <button class="msel" id="modeScale" type="button" aria-pressed="false">🎼 스케일 연습</button>
+    </div>
+    <div class="mode-info" id="modeInfo">밸브·호흡을 직접 눌러 자유롭게 연주</div>
+  </div>
 
   <section id="stage" aria-label="3D 트럼펫 무대">
     <canvas id="scene"></canvas>
@@ -279,6 +452,29 @@
       <div class="row"><span>밸브 2</span><span><kbd>↓</kbd><kbd>K</kbd></span></div>
       <div class="row"><span>밸브 3</span><span><kbd>→</kbd><kbd>L</kbd></span></div>
       <div class="row"><span>왼손 / 오른손</span><span>호흡·옥타브 / 밸브</span></div>
+      <div class="row"><span>스케일 연습 · 바람</span><span><kbd>Space</kbd><kbd>1</kbd></span></div>
+    </div>
+  </section>
+
+  <section id="scalePanel" hidden aria-label="스케일 연습 악보와 설정">
+    <div class="sp-row">
+      <div class="seg" role="group" aria-label="스케일 방향">
+        <button class="seg-btn on" type="button" data-dir="up">상행</button>
+        <button class="seg-btn" type="button" data-dir="down">하행</button>
+        <button class="seg-btn" type="button" data-dir="both">연속</button>
+      </div>
+      <div class="bpm">
+        <button class="mini" id="bpmMinus" type="button" aria-label="템포 느리게">−</button>
+        <span id="bpmVal">72</span><span class="unit">BPM</span>
+        <button class="mini" id="bpmPlus" type="button" aria-label="템포 빠르게">+</button>
+        <input id="bpmRange" type="range" min="50" max="120" step="1" value="72" aria-label="템포 분당 박자" />
+      </div>
+      <button class="tbtn on" id="metBtn" type="button" aria-pressed="true">메트로놈</button>
+      <div class="dots" id="beatDots" aria-hidden="true"><i class="acc"></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="staff-wrap" id="staffWrap">
+      <svg id="staff" xmlns="http://www.w3.org/2000/svg" role="img"
+           aria-label="C4 부터 C6 까지 2옥타브 장음계 오선보"></svg>
     </div>
   </section>
 
@@ -303,6 +499,20 @@
 
     <div class="oct-wrap">
       <button id="oct" type="button" aria-label="한 옥타브 올려서 연주" aria-pressed="false">+1<span>OCT</span></button>
+    </div>
+
+    <div class="scale-col" id="scaleCol" hidden>
+      <div class="sc-head">
+        <span id="scStep">1 / 15</span>
+        <span id="scMatch">준비</span>
+        <button id="scaleReset" type="button" aria-label="처음 음으로 되돌리기">↺ 처음</button>
+      </div>
+      <button class="big-breath" id="scaleBreath" type="button" aria-pressed="false"
+              aria-label="바람, 누르고 있는 동안 스케일이 진행됩니다">
+        <span class="ico">💨</span>
+        <span class="lb">바람</span>
+        <span class="sub">누르고 있는 동안 연주</span>
+      </button>
     </div>
 
     <div class="valve-col" role="group" aria-label="밸브 3 2 1 (위에서 약지·중지·검지)">
@@ -1128,26 +1338,33 @@
   const octBtn = document.getElementById('oct');
 
   function refreshUI() {
-    const w = writtenMidi();
-    const c = concertMidi();
+    let w = writtenMidi();
+    let c = concertMidi();
     const oct = state.octave ? 12 : 0;
+
+    // 스케일 연습에서 멈춰 있을 때는 지금 차례인(목표) 음을 보여 준다
+    const idle = (sc.mode === 'scale' && !playing && sc.notes[sc.index]) ? sc.notes[sc.index] : null;
+    if (idle) { w = idle.midi; c = idle.midi - TRANSPOSE; }
 
     breathBtns.forEach(function (b, i) {
       b.classList.toggle('on', i === state.breath);
       b.querySelector('.nt').textContent = nameOf(BREATHS[i].midi + oct);
     });
-    valveBtns.forEach(function (b, i) { b.classList.toggle('on', state.valves[i]); });
+    // 버튼 DOM 순서는 3→2→1 이므로 반드시 data-valve 값으로 상태를 찾는다
+    valveBtns.forEach(function (b) { b.classList.toggle('on', !!state.valves[+b.dataset.valve]); });
     octBtn.classList.toggle('on', state.octave);
     octBtn.setAttribute('aria-pressed', state.octave ? 'true' : 'false');
 
     if (w === null) {
       elWritten.textContent = '—';
-      elConcert.textContent = '호흡 버튼 1~5를 눌러 보세요';
+      elConcert.textContent = (sc.mode === 'scale')
+        ? '💨 바람을 누르면 스케일이 시작됩니다'
+        : '호흡 버튼 1~5를 눌러 보세요';
     } else {
       elWritten.textContent = nameOf(w);
       elConcert.textContent = 'Concert: ' + nameOf(c) + ' | ' + hzOf(c).toFixed(1) + ' Hz';
     }
-    elValves.innerHTML = '밸브: <b>' + valveText() + '</b>';
+    elValves.innerHTML = '밸브: <b>' + (idle ? idle.vtext : valveText()) + '</b>';
   }
 
   /* ══════════════════ 5. 연주 상태 제어 ══════════════════ */
@@ -1172,6 +1389,7 @@
     state.valves[i] = on;
     refreshUI();
     if (playing) applyPitch(false);
+    if (sc.mode === 'scale') updateScaleUI();   // 운지 ✓ 표시 즉시 갱신
   }
 
   function setOctave(on) {
@@ -1261,6 +1479,7 @@
   document.addEventListener('pointerup', releasePointer);
   document.addEventListener('pointercancel', releasePointer);
   window.addEventListener('blur', function () {
+    if (sc.mode === 'scale') stopHold();
     pointers.clear();
     breathPointerCount = 0;
     state.valves = [false, false, false];
@@ -1289,9 +1508,22 @@
   function anyBreathKey() { return heldBreathKeys.size > 0; }
 
   document.addEventListener('keydown', function (e) {
-    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 
+    // 스케일 연습: Space / 1 = 바람(홀드), 밸브는 ←↓→ · JKL
+    if (sc.mode === 'scale') {
+      if (k === ' ' || k === 'spacebar' || k === '1') {
+        e.preventDefault();
+        if (!e.repeat) startHold();
+        return;
+      }
+      if (e.key === 'Escape') { stopHold(); return; }
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (KEY_VALVE[k] !== undefined) { e.preventDefault(); setValve(KEY_VALVE[k], true); return; }
+      return;
+    }
+
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === 'Shift') { setOctave(true); return; }
 
     if (KEY_BREATH[k] !== undefined) {
@@ -1308,8 +1540,13 @@
   });
 
   document.addEventListener('keyup', function (e) {
-    if (e.key === 'Shift') { setOctave(false); return; }
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+    if (sc.mode === 'scale') {
+      if (k === ' ' || k === 'spacebar' || k === '1') { stopHold(); return; }
+      if (KEY_VALVE[k] !== undefined) { setValve(KEY_VALVE[k], false); return; }
+      return;
+    }
+    if (e.key === 'Shift') { setOctave(false); return; }
     if (KEY_BREATH[k] !== undefined) {
       heldBreathKeys.delete(k);
       if (heldBreathKeys.size === 0 && breathPointerCount === 0) setBreath(-1);
@@ -1356,7 +1593,550 @@
     kbdBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
   });
 
-  /* ══════════════════ 6. 시작 ══════════════════ */
+  /* ══════════════════ 6. 스케일 연습 모드 ══════════════════ */
+  /* C4(도) → C6(도) 두 옥타브 장음계 · Bb 트럼펫 실제 운지
+     breath = BREATHS 인덱스(호흡 n+1), oct = +1 옥타브, valves = [1번, 2번, 3번] */
+  const SCALE_NOTES = [
+    { midi: 60, breath: 0, oct: false, valves: [0, 0, 0], vtext: 'Open', sol: '도' }, // 호흡1 C4
+    { midi: 62, breath: 1, oct: false, valves: [1, 0, 1], vtext: '1-3',  sol: '레' }, // 호흡2 G4 -5반음
+    { midi: 64, breath: 1, oct: false, valves: [1, 1, 0], vtext: '1-2',  sol: '미' }, // 호흡2 G4 -3반음
+    { midi: 65, breath: 1, oct: false, valves: [1, 0, 0], vtext: '1',    sol: '파' }, // 호흡2 G4 -2반음
+    { midi: 67, breath: 1, oct: false, valves: [0, 0, 0], vtext: 'Open', sol: '솔' }, // 호흡2 G4
+    { midi: 69, breath: 2, oct: false, valves: [1, 1, 0], vtext: '1-2',  sol: '라' }, // 호흡3 C5 -3반음
+    { midi: 71, breath: 2, oct: false, valves: [0, 1, 0], vtext: '2',    sol: '시' }, // 호흡3 C5 -1반음
+    { midi: 72, breath: 2, oct: false, valves: [0, 0, 0], vtext: 'Open', sol: '도' }, // 호흡3 C5
+    { midi: 74, breath: 3, oct: false, valves: [1, 0, 0], vtext: '1',    sol: '레' }, // 호흡4 E5 -2반음
+    { midi: 76, breath: 3, oct: false, valves: [0, 0, 0], vtext: 'Open', sol: '미' }, // 호흡4 E5
+    { midi: 77, breath: 4, oct: false, valves: [1, 0, 0], vtext: '1',    sol: '파' }, // 호흡5 G5 -2반음
+    { midi: 79, breath: 4, oct: false, valves: [0, 0, 0], vtext: 'Open', sol: '솔' }, // 호흡5 G5
+    { midi: 81, breath: 2, oct: true,  valves: [1, 1, 0], vtext: '1-2',  sol: '라' }, // 호흡3+옥 C6 -3반음
+    { midi: 83, breath: 2, oct: true,  valves: [0, 1, 0], vtext: '2',    sol: '시' }, // 호흡3+옥 C6 -1반음
+    { midi: 84, breath: 2, oct: true,  valves: [0, 0, 0], vtext: 'Open', sol: '도' }  // 호흡3+옥 C6
+  ];
+
+  const DIR_INFO = {
+    up:   { name: '상행', range: '도 C4 → 높은 도 C6' },
+    down: { name: '하행', range: '높은 도 C6 → 도 C4' },
+    both: { name: '연속', range: 'C4 → C6 → C4' }
+  };
+
+  const sc = {
+    mode: 'free',
+    dir: 'up',
+    bpm: 72,
+    met: true,
+    notes: [],
+    index: 0,
+    hold: false,
+    running: false,
+    finished: false
+  };
+
+  function stepOf(midi) {
+    const rel = midi - 60;
+    const oct = Math.floor(rel / 12);
+    const pc = ((rel % 12) + 12) % 12;
+    const deg = { 0: 0, 2: 1, 4: 2, 5: 3, 7: 4, 9: 5, 11: 6 }[pc];
+    return oct * 7 + deg;
+  }
+
+  SCALE_NOTES.forEach(function (n) {
+    n.name = nameOf(n.midi);
+    n.step = stepOf(n.midi);
+  });
+
+  function scaleList(dir) {
+    if (dir === 'down') return SCALE_NOTES.slice().reverse();
+    if (dir === 'both') return SCALE_NOTES.concat(SCALE_NOTES.slice(0, SCALE_NOTES.length - 1).reverse());
+    return SCALE_NOTES.slice();
+  }
+  sc.notes = scaleList('up');
+
+  /* ── DOM ── */
+  const elModeFree = document.getElementById('modeFree');
+  const elModeScale = document.getElementById('modeScale');
+  const elModeInfo = document.getElementById('modeInfo');
+  const elScalePanel = document.getElementById('scalePanel');
+  const elScaleCol = document.getElementById('scaleCol');
+  const elScaleBreath = document.getElementById('scaleBreath');
+  const elScaleReset = document.getElementById('scaleReset');
+  const elScStep = document.getElementById('scStep');
+  const elScMatch = document.getElementById('scMatch');
+  const elBpmVal = document.getElementById('bpmVal');
+  const elBpmRange = document.getElementById('bpmRange');
+  const elMetBtn = document.getElementById('metBtn');
+  const staffWrap = document.getElementById('staffWrap');
+  const staffSvg = document.getElementById('staff');
+  const dirBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+  const beatDotEls = Array.prototype.slice.call(document.querySelectorAll('#beatDots i'));
+
+  /* ── 오선보 그리기 ── */
+  const CLEF_PATH =
+    'M57.9375 421.875 Q50.3438 421.875 44.7188 418.2188 Q39.0938 414.5625 36.2812 407.6719 ' +
+    'Q33.4688 400.7812 33.4688 393.75 Q33.4688 387.2812 35.7188 381.7969 Q37.9688 376.3125 42.75 373.2188 ' +
+    'Q47.5312 370.125 53.7188 370.125 Q59.625 370.4062 63.8438 372.5156 Q68.0625 374.625 70.7344 378.7031 ' +
+    'Q73.4062 382.7812 73.4062 389.8125 Q73.4062 397.125 70.7344 401.2031 Q68.0625 405.2812 64.2656 407.3906 ' +
+    'Q60.4688 409.5 54.8438 409.5 Q52.0312 409.5 50.0625 408.6562 Q48.0938 407.8125 45.8438 405.5625 ' +
+    'Q46.9688 409.7812 50.2031 412.1719 Q53.4375 414.5625 57.9375 414.5625 Q65.3906 414.5625 71.0859 409.6406 ' +
+    'Q76.7812 404.7188 80.3672 391.5 Q83.9531 378.2812 84.7969 360 L81 360 Q60.1875 360 46.4062 355.7812 ' +
+    'Q32.625 351.5625 24.1875 339.4688 Q15.75 327.375 15.75 309.9375 Q15.75 296.4375 20.8125 279 ' +
+    'Q27 264.375 36.2812 252 Q45.5625 239.625 59.625 226.6875 L67.9219 217.9688 L64.125 204.1875 ' +
+    'Q57.9375 182.25 55.9688 172.9688 Q54 163.6875 54 157.5 Q54 149.625 56.5312 139.2188 ' +
+    'Q59.0625 128.8125 66.9375 124.0312 Q74.8125 119.25 80.4375 119.25 Q87.1875 119.25 93.6562 125.1562 ' +
+    'Q100.125 131.0625 103.2188 142.5938 Q106.3125 154.125 106.3125 165.375 Q106.3125 174.375 104.625 184.7812 ' +
+    'Q102.9375 195.1875 98.0156 205.0312 Q93.0938 214.875 85.7812 223.3125 L83.5312 225.9844 ' +
+    'Q86.0625 241.1719 88.875 258.75 L90.8438 272.9531 L95.0625 272.8125 Q105.1875 272.8125 113.3438 277.6641 ' +
+    'Q121.5 282.5156 125.4375 292.0078 Q129.375 301.5 129.375 314.4375 Q129.375 327.9375 126.2812 336.5156 ' +
+    'Q123.1875 345.0938 115.6641 351 Q108.1406 356.9062 96.0469 358.875 Q94.9219 378.8438 90.2812 394.1719 ' +
+    'Q85.6406 409.5 77.4141 415.6875 Q69.1875 421.875 57.9375 421.875 Z ' +
+    'M80.4375 344.8125 L84.9375 344.6719 L84.9375 336.0938 Q84.9375 327.2344 84.0234 316.3359 ' +
+    'Q83.1094 305.4375 80.8594 288.8438 Q77.3438 290.25 74.25 293.4141 Q71.1562 296.5781 69.3281 300.5859 ' +
+    'Q67.5 304.5938 67.5 307.9688 Q67.5 317.5312 69.6094 323.5781 Q71.7188 329.625 77.625 335.25 ' +
+    'L73.125 336.9375 Q67.2188 333.8438 63.7031 330.0469 Q60.1875 326.25 58.5 320.7656 Q56.8125 315.2812 ' +
+    '56.8125 306.5625 Q56.8125 300.0938 59.5547 293.625 Q62.2969 287.1562 66.9375 282.375 ' +
+    'Q71.5781 277.5938 78.8906 275.2031 L77.0625 264.375 Q74.5312 249.0469 72.7031 239.4844 ' +
+    'Q63.2812 251.0156 56.8125 260.1562 Q52.3125 267.1875 48.6562 275.625 Q45 284.0625 43.875 292.2188 ' +
+    'Q42.75 300.375 42.75 308.8125 Q42.75 318.9375 46.9688 328.5 Q51.1875 338.0625 60.1875 341.4375 ' +
+    'Q69.1875 344.8125 80.4375 344.8125 Z ' +
+    'M96.1875 343.125 Q103.5 340.5938 106.875 336.2344 Q110.25 331.875 111.6562 326.4609 ' +
+    'Q113.0625 321.0469 113.0625 314.4375 Q113.0625 307.125 111.0938 300.375 Q109.125 293.625 ' +
+    '104.7656 290.25 Q100.4062 286.875 92.8125 286.875 L92.5312 286.875 Q94.5 302.4844 95.3438 313.9453 ' +
+    'Q96.1875 325.4062 96.1875 334.6875 L96.1875 343.125 Z ' +
+    'M79.4531 206.4375 Q86.9062 198.9844 90.7031 192.9375 Q94.5 186.8906 96.75 179.3672 Q99 171.8438 ' +
+    '99 165.375 Q99 157.5 97.5938 152.4375 Q96.1875 147.375 92.8125 143.1562 Q89.4375 138.9375 84.9375 138.9375 ' +
+    'Q81.5625 139.2188 78.1875 141.6094 Q74.8125 144 73.2656 147.7969 Q71.7188 151.5938 71.7188 154.9688 ' +
+    'Q71.7188 159.4688 72.5625 169.7344 Q73.4062 180 77.625 198.5625 L79.4531 206.4375 Z';
+
+  let staffGeom = null;
+
+  // 밸브 3개가 조작부 높이에 꼭 들어오게 크기 계산
+  function fitValves() {
+    if (sc.mode !== 'scale') { document.body.style.removeProperty('--vsize'); return; }
+    const deck = document.getElementById('deck');
+    const h = (deck ? deck.clientHeight : 300) - 46;   // 위아래 패딩 + 간격 + 여유
+    const size = Math.max(36, Math.min(92, window.innerWidth * 0.21, window.innerHeight * 0.13, h / 3));
+    document.body.style.setProperty('--vsize', Math.round(size) + 'px');
+  }
+
+  function renderStaff() {
+    if (!staffSvg) return;
+    const notes = sc.notes;
+    if (!notes.length) return;
+    const narrow = window.innerWidth < 620;
+    const wide = window.innerWidth >= 900;
+    const short = window.innerHeight < 500;
+    const SP = short ? 9.5 : (narrow ? 12.5 : 15);  // 오선 한 칸(줄 간격)
+    const k = (6.9 * SP) / 302.625;               // 높은음자리표 축적
+    const clefW = 113.6 * k;
+    const leftPad = 6;
+    const tsW = narrow ? 14 : 17;                 // 박자표 자리
+    const notePad = narrow ? 24 : 30;
+    const noteLeft = leftPad + clefW + tsW + notePad;
+    const rightPad = narrow ? 12 : 24;
+    const avail = Math.max(280, staffWrap.clientWidth || 360);
+    let gap = narrow ? 34 : 40;
+    if (notes.length > 1) {
+      const fit = (avail - noteLeft - rightPad) / (notes.length - 1);
+      gap = Math.max(gap, Math.min(narrow ? 40 : 78, fit));
+    }
+    const staffTop = 2 * SP + 10;
+    const staffBottom = staffTop + 4 * SP;
+    const labelTop = staffBottom + SP + 5;
+    const H = Math.round(labelTop + (short ? 33 : (narrow ? 45 : 48)));
+    const W = Math.round(Math.max(avail, noteLeft + (notes.length - 1) * gap + rightPad));
+    const yOf = function (st) { return staffBottom - (st - 2) * (SP / 2); };
+    const gLine = yOf(4);
+    const fsSol = short ? 8.6 : (narrow ? 11 : (wide ? 13 : 12.4));
+    const fsName = short ? 6.9 : (narrow ? 8.6 : (wide ? 10 : 9.6));
+    const fsBadge = short ? 6.2 : (narrow ? 7.6 : (wide ? 8.6 : 8.3));
+
+    let s = '<defs><filter id="gl" x="-70%" y="-70%" width="240%" height="240%">' +
+      '<feGaussianBlur stdDeviation="' + (SP * 0.17).toFixed(1) + '" result="b"/>' +
+      '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+
+    // 오선 5줄
+    for (let i = 0; i < 5; i++) {
+      const y = staffTop + i * SP;
+      const edge = (i === 0 || i === 4);
+      s += '<line x1="' + leftPad + '" y1="' + y + '" x2="' + (W - rightPad * 0.35) + '" y2="' + y +
+        '" stroke="#8b8067" stroke-width="' + (edge ? 1.1 : 0.9) + '" opacity="' + (edge ? 0.72 : 0.55) + '"/>';
+    }
+    // 높은음자리표
+    s += '<path d="' + CLEF_PATH + '" transform="translate(' + (leftPad - 15.75 * k).toFixed(2) + ',' +
+      (gLine - 315 * k).toFixed(2) + ') scale(' + k.toFixed(4) + ')" fill="#EFE4C6"/>';
+    // 박자표 4/4
+    const tsx = leftPad + clefW + 6;
+    const tsFs = (SP * 1.28).toFixed(1);
+    s += '<text x="' + tsx + '" y="' + (staffTop + SP * 1.62) + '" text-anchor="middle" font-size="' + tsFs +
+      '" font-weight="900" fill="#e3d8ba">4</text>';
+    s += '<text x="' + tsx + '" y="' + (staffTop + SP * 3.62) + '" text-anchor="middle" font-size="' + tsFs +
+      '" font-weight="900" fill="#e3d8ba">4</text>';
+    // 4박마다 마디줄
+    for (let b = 4; b < notes.length; b += 4) {
+      const bx = noteLeft + (b - 0.5) * gap;
+      s += '<line x1="' + bx + '" y1="' + staffTop + '" x2="' + bx + '" y2="' + staffBottom +
+        '" stroke="#8b8067" stroke-width="1" opacity="0.45"/>';
+    }
+    // 현재 음 하이라이트 띠
+    const ax = noteLeft + sc.index * gap;
+    const bandW = Math.min(gap * 0.86, 46);
+    s += '<rect x="' + (ax - bandW / 2) + '" y="4" width="' + bandW + '" height="' + (H - 8) +
+      '" rx="9" fill="rgba(212,175,55,.13)" stroke="rgba(212,175,55,.5)" stroke-width="1"/>';
+
+    // 음표들
+    notes.forEach(function (n, i) {
+      const x = noteLeft + i * gap;
+      const y = yOf(n.step);
+      const act = (i === sc.index);
+      const ink = act ? '#FFD75E' : '#F1E7D0';
+
+      // 덧줄
+      const led = [];
+      if (n.step <= 0) led.push(0);
+      if (n.step >= 12) led.push(12);
+      if (n.step >= 14) led.push(14);
+      led.forEach(function (ls) {
+        const ly = yOf(ls);
+        s += '<line x1="' + (x - SP * 0.82) + '" y1="' + ly + '" x2="' + (x + SP * 0.82) + '" y2="' + ly +
+          '" stroke="#8b8067" stroke-width="1" opacity="0.75"/>';
+      });
+      // 기둥
+      const rx = SP * 0.62;
+      const stem = SP * 3.05;
+      const sw = Math.max(1, SP * 0.11);
+      if (n.step < 6) {
+        s += '<line x1="' + (x + rx) + '" y1="' + (y - 1) + '" x2="' + (x + rx) + '" y2="' + (y - stem) +
+          '" stroke="' + ink + '" stroke-width="' + sw + '" stroke-linecap="round"/>';
+      } else {
+        s += '<line x1="' + (x - rx) + '" y1="' + (y + 1) + '" x2="' + (x - rx) + '" y2="' + (y + stem) +
+          '" stroke="' + ink + '" stroke-width="' + sw + '" stroke-linecap="round"/>';
+      }
+      // 음표 머리
+      s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + (SP * 0.66) + '" ry="' + (SP * 0.47) +
+        '" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + ink + '"' + (act ? ' filter="url(#gl)"' : '') + '/>';
+
+      // 계이름 · 음이름 · 운지 배지
+      s += '<text x="' + x + '" y="' + (labelTop + fsSol * 0.95) + '" text-anchor="middle" font-size="' + fsSol +
+        '" font-weight="900" fill="' + (act ? '#FFD75E' : '#EFE6CE') + '">' + n.sol + '</text>';
+      s += '<text x="' + x + '" y="' + (labelTop + fsSol + fsName + 5) + '" text-anchor="middle" font-size="' + fsName +
+        '" font-weight="800" fill="' + (act ? '#ffe9a8' : '#9d9482') + '">' + n.name + '</text>';
+      const bw = Math.max(16, n.vtext.length * (fsBadge * 0.72) + 8);
+      const by = labelTop + fsSol + fsName + 9;
+      s += '<rect x="' + (x - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + (fsBadge + 4) + '" rx="' +
+        ((fsBadge + 4) / 2) + '" fill="' +
+        (n.vtext === 'Open' ? 'rgba(212,175,55,.16)' : 'rgba(255,255,255,.07)') + '" stroke="' +
+        (act ? 'rgba(255,215,94,.85)' : 'rgba(255,255,255,.15)') + '"/>';
+      s += '<text x="' + x + '" y="' + (by + fsBadge + 1.6) + '" text-anchor="middle" font-size="' + fsBadge +
+        '" font-weight="900" fill="' + (act ? '#FFE9A8' : (n.vtext === 'Open' ? '#e0cfa0' : '#c8bfa8')) + '">' + n.vtext + '</text>';
+
+      // 음 자리 누르면 그 음으로 이동
+      s += '<rect class="nhit" data-i="' + i + '" x="' + (x - gap / 2) + '" y="0" width="' + gap + '" height="' + H + '" fill="transparent"/>';
+    });
+
+    staffSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    staffSvg.setAttribute('width', W);
+    staffSvg.setAttribute('height', H);
+    staffSvg.innerHTML = s;
+    staffGeom = { noteLeft: noteLeft, gap: gap };
+  }
+
+  staffSvg.addEventListener('click', function (e) {
+    const t = e.target.closest ? e.target.closest('.nhit') : null;
+    if (!t || sc.hold) return;
+    sc.index = +t.dataset.i;
+    sc.finished = false;
+    const n = sc.notes[sc.index];
+    if (n) { state.breath = n.breath; state.octave = n.oct; }
+    refreshUI();
+    renderStaff();
+    updateScaleUI();
+    scrollActive(true);
+    if (ctx) { ensureAudio(); applyPitch(false); }
+  });
+
+  function scrollActive(smooth) {
+    if (sc.mode !== 'scale' || !staffWrap || !staffGeom) return;
+    const x = staffGeom.noteLeft + sc.index * staffGeom.gap;
+    const w = staffWrap.clientWidth;
+    const pad = 52;
+    const sl = staffWrap.scrollLeft;
+    if (x - pad < sl || x + pad > sl + w) {
+      const target = Math.max(0, Math.min(staffWrap.scrollWidth - w, x - w * 0.42));
+      try { staffWrap.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'auto' }); }
+      catch (err) { staffWrap.scrollLeft = target; }
+    }
+  }
+
+  /* ── 화면 상태 ── */
+  function matchState() {
+    const n = sc.notes[sc.index];
+    if (!n) return 'need';
+    if (n.vtext === 'Open') return 'open';
+    for (let i = 0; i < 3; i++) {
+      if (!!state.valves[i] !== !!n.valves[i]) return 'need';
+    }
+    return 'ok';
+  }
+
+  function updateScaleUI() {
+    const info = DIR_INFO[sc.dir];
+    const n = sc.notes[sc.index];
+    if (sc.mode === 'scale') {
+      elModeInfo.innerHTML = '<b>' + info.name + '</b> · ' + info.range + ' · ' + sc.notes.length + '음';
+    }
+    if (!n) return;
+    elScStep.textContent = (sc.index + 1) + ' / ' + sc.notes.length;
+    const m = matchState();
+    elScMatch.className = m;
+    elScMatch.textContent = m === 'ok' ? '✓ 정확'
+      : (m === 'open' ? '자동 발음' : (m === 'need' ? n.vtext + ' 누르기' : '—'));
+    valveBtns.forEach(function (b) {
+      const v = +b.dataset.valve;
+      b.classList.toggle('hint', !!n.valves[v] && n.vtext !== 'Open');
+    });
+  }
+
+  function setBeatDots(bi) {
+    const cur = bi % 4;
+    beatDotEls.forEach(function (d, i) { d.classList.toggle('on', i === cur); });
+  }
+  function clearBeatDots() {
+    beatDotEls.forEach(function (d) { d.classList.remove('on'); });
+  }
+
+  /* ── 메트로놈 ── */
+  function metClick(at, accent) {
+    if (!sc.met || !ctx) return;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = accent ? 1568 : 1046.5;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.linearRampToValueAtTime(accent ? 0.20 : 0.11, at + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.075);
+    o.connect(g);
+    g.connect(master);
+    o.start(at);
+    o.stop(at + 0.1);
+  }
+
+  /* ── 발음 (숨은 계속 불고, 혀만 다시 차는 느낌) ── */
+  function retongue() {
+    if (!ctx || !playing) return;
+    const n = ctx.currentTime;
+    const g = vca.gain;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(n);
+    else { g.cancelScheduledValues(n); g.setValueAtTime(Math.max(g.value, 0.0001), n); }
+    g.linearRampToValueAtTime(0.16, n + 0.017);
+    g.linearRampToValueAtTime(0.95, n + 0.040);
+    g.setTargetAtTime(0.66, n + 0.048, 0.13);
+  }
+
+  function applyScaleNote(note) {
+    state.breath = note.breath;
+    state.octave = note.oct;
+    refreshUI();
+    if (!playing) startNote();
+    else { applyPitch(false); retongue(); }
+  }
+
+  /* ── 박자 진행 ── */
+  let runTimer = null;
+  let runTimers = [];
+  const run = { active: false, nextAt: 0, nextBeat: 0 };
+  function beatSeconds() { return 60 / sc.bpm; }
+
+  function runTick() {
+    if (!run.active || !ctx) return;
+    const ahead = 0.12;
+    while (run.nextAt < ctx.currentTime + ahead) {
+      const at = run.nextAt;
+      const bi = run.nextBeat;
+      metClick(at, bi % 4 === 0);
+      const delay = Math.max(0, (at - ctx.currentTime) * 1000);
+      const id = setTimeout(function () { beatFire(bi); }, delay);
+      runTimers.push(id);
+      if (runTimers.length > 60) runTimers.splice(0, runTimers.length - 60);
+      run.nextBeat++;
+      run.nextAt += beatSeconds();
+    }
+  }
+
+  function beatFire(bi) {
+    if (!run.active) return;
+    if (bi > 0) {
+      if (sc.index >= sc.notes.length - 1) { finishScale(); return; }
+      sc.index++;
+      renderStaff();
+      scrollActive(true);
+    }
+    const note = sc.notes[sc.index];
+    if (note) applyScaleNote(note);
+    setBeatDots(bi);
+    updateScaleUI();
+  }
+
+  function startHold() {
+    if (sc.mode !== 'scale' || sc.hold) return;
+    ensureAudio();
+    if (!ctx) return;
+    if (sc.finished) { sc.index = 0; sc.finished = false; renderStaff(); scrollActive(true); }
+    sc.hold = true;
+    sc.running = true;
+    elScaleBreath.classList.add('on');
+    elScaleBreath.setAttribute('aria-pressed', 'true');
+    run.active = true;
+    run.nextBeat = 1;
+    run.nextAt = ctx.currentTime + beatSeconds();
+    metClick(ctx.currentTime + 0.005, true);
+    beatFire(0);
+    if (runTimer) clearInterval(runTimer);
+    runTimer = setInterval(runTick, 20);
+  }
+
+  function stopHold() {
+    if (runTimer) { clearInterval(runTimer); runTimer = null; }
+    runTimers.forEach(function (id) { clearTimeout(id); });
+    runTimers = [];
+    run.active = false;
+    const was = sc.hold || sc.running;
+    sc.hold = false;
+    sc.running = false;
+    elScaleBreath.classList.remove('on');
+    elScaleBreath.setAttribute('aria-pressed', 'false');
+    if (was) {
+      stopNote();
+      clearBeatDots();
+      updateScaleUI();
+    }
+  }
+
+  function finishScale() {
+    if (runTimer) { clearInterval(runTimer); runTimer = null; }
+    runTimers.forEach(function (id) { clearTimeout(id); });
+    runTimers = [];
+    run.active = false;
+    sc.hold = false;
+    sc.running = false;
+    sc.finished = true;
+    stopNote();
+    clearBeatDots();
+    elScaleBreath.classList.remove('on');
+    elScaleBreath.setAttribute('aria-pressed', 'false');
+    elScMatch.className = 'open';
+    elScMatch.textContent = '✓ 완주! ↺ 처음';
+  }
+
+  function resetScale() {
+    stopHold();
+    sc.index = 0;
+    sc.finished = false;
+    stopNote();
+    renderStaff();
+    scrollActive(true);
+    updateScaleUI();
+  }
+
+  function setDir(d) {
+    if (sc.dir === d) return;
+    sc.dir = d;
+    sc.notes = scaleList(d);
+    dirBtns.forEach(function (b) { b.classList.toggle('on', b.dataset.dir === d); });
+    stopHold();
+    sc.index = 0;
+    sc.finished = false;
+    renderStaff();
+    scrollActive(false);
+    updateScaleUI();
+  }
+
+  function setBpm(v, restart) {
+    const nv = Math.max(50, Math.min(120, Math.round(v)));
+    if (nv === sc.bpm && !restart) return;
+    const wasHolding = sc.hold;
+    const keep = sc.index;
+    sc.bpm = nv;
+    elBpmVal.textContent = nv;
+    elBpmRange.value = nv;
+    if (wasHolding) { stopHold(); sc.index = keep; startHold(); }
+  }
+
+  function setMode(m) {
+    if (sc.mode === m) return;
+    sc.mode = m;
+    const isScale = (m === 'scale');
+    document.body.classList.toggle('mode-scale', isScale);
+    elScalePanel.hidden = !isScale;
+    elScaleCol.hidden = !isScale;
+    elModeFree.classList.toggle('on', !isScale);
+    elModeFree.setAttribute('aria-pressed', isScale ? 'false' : 'true');
+    elModeScale.classList.toggle('on', isScale);
+    elModeScale.setAttribute('aria-pressed', isScale ? 'true' : 'false');
+
+    if (isScale) {
+      state.breath = -1;
+      state.octave = false;
+      state.valves = [false, false, false];
+      stopHold();
+      sc.index = 0;
+      sc.finished = false;
+      refreshUI();
+      renderStaff();
+      updateScaleUI();
+      fitValves();
+      scrollActive(false);
+      requestAnimationFrame(function () { renderStaff(); scrollActive(false); fitValves(); });
+    } else {
+      stopHold();
+      state.breath = -1;
+      state.octave = false;
+      state.valves = [false, false, false];
+      valveBtns.forEach(function (b) { b.classList.remove('hint'); });
+      elModeInfo.textContent = '밸브·호흡을 직접 눌러 자유롭게 연주';
+      refreshUI();
+    }
+  }
+
+  /* ── 이벤트 ── */
+  elModeFree.addEventListener('click', function () { setMode('free'); });
+  elModeScale.addEventListener('click', function () { setMode('scale'); });
+
+  dirBtns.forEach(function (b) {
+    b.addEventListener('click', function () { setDir(b.dataset.dir); });
+  });
+
+  elScaleReset.addEventListener('click', function () { resetScale(); });
+
+  document.getElementById('bpmMinus').addEventListener('click', function () { setBpm(sc.bpm - 2); });
+  document.getElementById('bpmPlus').addEventListener('click', function () { setBpm(sc.bpm + 2); });
+  elBpmRange.addEventListener('input', function () { setBpm(+elBpmRange.value, true); });
+  elBpmRange.addEventListener('change', function () { elBpmRange.blur(); });
+
+  elMetBtn.addEventListener('click', function () {
+    sc.met = !sc.met;
+    elMetBtn.classList.toggle('on', sc.met);
+    elMetBtn.setAttribute('aria-pressed', sc.met ? 'true' : 'false');
+  });
+
+  elScaleBreath.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    try { elScaleBreath.setPointerCapture(e.pointerId); } catch (err) {}
+    startHold();
+  });
+  function endBreathHold(e) {
+    if (e) e.preventDefault();
+    stopHold();
+  }
+  elScaleBreath.addEventListener('pointerup', endBreathHold);
+  elScaleBreath.addEventListener('pointercancel', endBreathHold);
+  elScaleBreath.addEventListener('lostpointercapture', function () { stopHold(); });
+  elScaleBreath.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  window.addEventListener('resize', function () {
+    if (sc.mode === 'scale') { renderStaff(); fitValves(); }
+  });
+
+  /* ══════════════════ 6-1. 시작 ══════════════════ */
   if (typeof THREE === 'undefined') {
     document.getElementById('stage').insertAdjacentHTML('beforeend',
       '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#D4AF37;font-weight:800;font-size:13px;text-align:center;padding:20px;">3D 라이브러리를 불러오지 못했습니다.<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>');
@@ -1374,8 +2154,32 @@
     pistons: function () { return valveMeshes.map(function (v) { return v.group.position.y; }); },
     isPlaying: function () { return playing; },
     audioState: function () { return ctx ? ctx.state : 'none'; },
-    hz: function () { return freqNow(); }
+    hz: function () { return freqNow(); },
+    mode: function () { return sc.mode; },
+    scale: function () {
+      return {
+        mode: sc.mode, dir: sc.dir, bpm: sc.bpm, met: sc.met, index: sc.index,
+        count: sc.notes.length, running: sc.running, hold: sc.hold, finished: sc.finished,
+        note: sc.notes[sc.index] ? sc.notes[sc.index].name : null,
+        target: sc.notes[sc.index] ? sc.notes[sc.index].vtext : null,
+        match: matchState(), written: writtenMidi(), concert: concertMidi()
+      };
+    },
+    valvesOn: function () {
+      return Array.prototype.map.call(document.querySelectorAll('.valve'), function (b) {
+        return { v: +b.dataset.valve, on: b.classList.contains('on'), hint: b.classList.contains('hint') };
+      });
+    },
+    level: function () {
+      if (!ctx || !master) return 0;
+      if (!_meter) { _meter = ctx.createAnalyser(); _meter.fftSize = 2048; master.connect(_meter); _mBuf = new Float32Array(_meter.fftSize); }
+      _meter.getFloatTimeDomainData(_mBuf);
+      let sum = 0;
+      for (let i = 0; i < _mBuf.length; i++) sum += _mBuf[i] * _mBuf[i];
+      return Math.sqrt(sum / _mBuf.length);
+    }
   };
+  let _meter = null, _mBuf = null;
 })();
 </script>
 </body>
