@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="light only" />
+  <title>RC 비행기 도면 설계기 · 1:1 도면 · 3D 투시도 · STL</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="canonical" href="https://jimaroma.github.io/mypage/rc-blueprint/">
+  <meta name="description" content="날개 길이·날개 위치·익형·꼬리·두께·채널을 고르면 우드락 1:1 도면과 360° 3D 투시도, 무게중심(CG), 권장 파워트레인, 부품 목록, 3D 프린트 STL 7종이 즉시 바뀌는 RC 비행기 도면 설계기입니다.">
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="JIMAROMA" />
+  <meta property="og:title" content="RC 비행기 도면 설계기 · 1:1 도면 · 3D 투시도 · STL" />
+  <meta property="og:description" content="치수만 고르면 1:1 실물 도면, 360° 3D 투시도, CG와 권장 부품, STL 7종이 한 번에. 우드락 일체형과 3D 프린트 프레임 두 가지로 설계합니다." />
+  <meta property="og:url" content="https://jimaroma.github.io/mypage/rc-blueprint/" />
+  <meta property="og:image" content="https://jimaroma.github.io/mypage/rc-blueprint/og-preview.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RC 비행기 도면 설계기 · 1:1 도면 · 3D 투시도 · STL" />
+  <meta name="twitter:description" content="치수만 고르면 1:1 실물 도면, 360° 3D 투시도, CG와 권장 부품, STL 7종이 한 번에." />
+  <meta name="twitter:image" content="https://jimaroma.github.io/mypage/rc-blueprint/og-preview.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: light only; }
+    html, body { background-color: #EFF6FF; }
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background-color: #EFF6FF;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .font-jua { font-family: 'Jua', sans-serif; }
+
+    /* ---- 자작 설계도 ---- */
+    .bp-chip, .bp-mode, .bp-preset, .bp-view { transition: all .15s ease; -webkit-appearance: none; }
+    .bp-chip { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+      border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:12px; padding:7px 3px;
+      font-size:11px; font-weight:800; line-height:1.15; }
+    .bp-chip em { font-style:normal; font-size:9px; font-weight:600; color:#94a3b8; }
+    .bp-chip.bp-on { border-color:#1d4ed8; background:#dbeafe; color:#1e3a8a; box-shadow:0 2px 8px rgba(29,78,216,.18); }
+    .bp-chip.bp-on em { color:#3b82f6; }
+    .bp-mode { border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:12px;
+      font-size:12px; font-weight:800; padding:10px 4px; }
+    .bp-mode.bp-on { border-color:#059669; background:#d1fae5; color:#065f46; }
+    .bp-preset { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:6px 2px; }
+    .bp-preset.bp-on { border-color:#1d4ed8; background:#1d4ed8; color:#fff; }
+    .bp-view { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:8px 2px; }
+    .bp-view.bp-on { border-color:#7c3aed; background:#ede9fe; color:#5b21b6; }
+    .bp-lab { font-size:11px; font-weight:800; color:#3730a3; }
+    .bp-range { -webkit-appearance:none; appearance:none; height:6px; border-radius:999px;
+      background:linear-gradient(90deg,#3b82f6,#8b5cf6); outline:none; }
+    .bp-range::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%;
+      background:#fff; border:3px solid #2563eb; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    .bp-range::-moz-range-thumb { width:18px; height:18px; border-radius:50%; background:#fff; border:3px solid #2563eb; }
+    .bp-cvwrap { overflow:auto; scroll-margin-top: 96px; background:#ffffff; border:1px solid #dbeafe; border-radius:12px; height:320px; position:relative; }
+    .bp-cvwrap canvas { display:block; background:#ffffff; }
+
+    /* ---- 3D 투시도 (canvas 직접 렌더) ---- */
+    .bp-cvwrap.bp-3d { overflow:hidden; background:#f7fbff; touch-action:none; }
+    .bp-cvwrap.bp-3d canvas { width:100%; height:100%; display:block; background:#ffffff;
+      touch-action:none; cursor:grab; outline:none; -webkit-user-select:none; user-select:none; }
+    .bp-cvwrap.bp-3d canvas:active { cursor:grabbing; }
+    .bp-cvwrap.bp-3d-zoom { position:fixed; left:0; top:0; right:0; bottom:0; width:100vw;
+      height:100vh !important; height:100dvh !important; border-radius:0; border:0; z-index:90;
+      background:#0b1220; box-shadow:0 0 0 100vmax rgba(2,6,23,.55); }
+    body.bp-3d-lock { overflow:hidden; }
+    #bp-3d-ui.hidden { display:none; }
+    .bp-3d-p { border:2px solid #e2e8f0; background:#f8fafc; color:#475569; border-radius:10px;
+      font-size:11px; font-weight:800; padding:6px 2px; -webkit-appearance:none; }
+    .bp-3d-p.bp-on { border-color:#7c3aed; background:#ede9fe; color:#5b21b6; }
+    .bp-tool { border:2px solid #e2e8f0; background:#f8fafc; color:#334155; border-radius:10px;
+      font-size:11px; font-weight:800; padding:7px 2px; -webkit-appearance:none; }
+    .bp-tool.bp-on { border-color:#c2410c; background:#ffedd5; color:#9a3412; }
+    #bp-3d-fbar { position:absolute; left:50%; bottom:14px; transform:translateX(-50%);
+      display:flex; gap:5px; z-index:6; padding:6px 8px; border-radius:999px;
+      background:rgba(15,23,42,.74); box-shadow:0 8px 22px rgba(2,6,23,.35); }
+    #bp-3d-fbar.hidden { display:none; }
+    .bp-fb { min-width:32px; height:30px; padding:0 9px; border-radius:999px; border:0;
+      background:rgba(255,255,255,.16); color:#e2e8f0; font-size:11px; font-weight:800;
+      -webkit-appearance:none; }
+    .bp-fb.bp-on { background:#f97316; color:#fff; }
+    .bp-fb[data-f="close"] { background:#ef4444; color:#fff; }
+    #bp-print-root { display:none; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      body.bp-printing { background:#fff !important; padding:0 !important; margin:0 !important; min-height:0 !important; }
+      body.bp-printing #bp-print-root { margin:0 !important; padding:0 !important; }
+      body.bp-printing > *:not(#bp-print-root) { display:none !important; }
+      body.bp-printing #bp-print-root { display:block !important; }
+      .bp-page { width:277mm; height:185mm; margin:0; overflow:hidden; page-break-after:always; break-after:page;
+        background:#fff; color:#000; }
+      .bp-page:last-child { page-break-after:auto; break-after:auto; }
+      .bp-ph { height:8mm; display:flex; align-items:center; justify-content:space-between;
+        font-family:'Noto Sans KR',sans-serif; font-size:3.4mm; font-weight:700; }
+      .bp-pb { height:174mm; }
+      .bp-pb svg { display:block; width:277mm; height:174mm; }
+      .bp-pf { height:3mm; display:flex; align-items:center; justify-content:space-between;
+        font-family:'Noto Sans KR',sans-serif; font-size:2.6mm; color:#333; }
+      .bp-ruler { display:inline-block; width:100mm; height:2.6mm; border:0.25mm solid #000;
+        background:repeating-linear-gradient(90deg,#000 0 0.25mm,transparent 0.25mm 10mm); }
+    }
+  </style>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "RC 비행기 도면 설계기", "description": "날개 길이·날개 위치·익형·꼬리·두께·조종 채널을 고르면 우드락 1:1 실물 도면, 360° 3D 투시도, 무게중심(CG), 권장 파워트레인과 부품 목록, 3D 프린트 STL 7종을 즉시 만들어 주는 RC 비행기 자작 설계 도구입니다.", "applicationCategory": "DesignApplication", "operatingSystem": "All", "inLanguage": "ko", "author": {"@type": "Person", "name": "서병태", "alternateName": "정암 서병태", "url": "https://jimaroma.github.io/mypage/"}, "url": "https://jimaroma.github.io/mypage/rc-blueprint/", "isAccessibleForFree": true, "educationalLevel": "RC 비행기 자작 설계, 1인 1메이커 수업"}</script>
+</head>
+<body class="min-h-screen pb-10">
+
+  <!-- ==================== 상단 헤더 ==================== -->
+  <header class="bg-gradient-to-r from-blue-700 via-indigo-700 to-sky-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+      <a href="../rc-plane/" class="flex items-center gap-2.5 min-w-0 text-left">
+        <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" width="34" height="34"
+             class="shrink-0 rounded-full bg-white p-0.5 shadow-sm" />
+        <div class="min-w-0">
+          <h1 class="font-jua text-[17px] sm:text-xl leading-tight truncate">✈️ RC 비행기 도면 설계기</h1>
+          <p class="text-[10px] sm:text-xs text-sky-100 truncate">1:1 실물 도면 · 360° 3D 투시도 · STL 프레임</p>
+        </div>
+      </a>
+      <a href="../rc-plane/" class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-white/20 hover:bg-white/30 border border-white/30 text-white px-2.5 py-1.5 rounded-full whitespace-nowrap">
+        RC 비행기 공방 ↗
+      </a>
+    </div>
+  </header>
+
+  <main id="tab-blueprint" class="max-w-3xl mx-auto px-3 sm:px-4 pt-3 space-y-3">
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="font-jua text-lg text-blue-900 leading-tight">🎛️ 제작 방식</h2>
+            <p class="text-[11px] text-slate-600 leading-relaxed mt-0.5">치수를 고르면 <b>1:1 도면 · CG · 권장 부품 · STL</b>이 즉시 바뀝니다.</p>
+          </div>
+          <span id="bp-code" class="shrink-0 text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded-full">#0000</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" class="bp-mode" data-mode="foam">🧱 우드락 일체형</button>
+          <button type="button" class="bp-mode" data-mode="print">🖨️ 3D 프레임+카본</button>
+        </div>
+
+        <button type="button" id="bp-random"
+          class="w-full bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white rounded-xl py-3 font-bold text-sm shadow-lg active:scale-[0.99] transition">
+          🎲 랜덤 기체 설계
+        </button>
+
+        <div class="rounded-xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-200 p-3 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold text-indigo-400">이번 설계</span>
+            <span class="text-[9px] font-bold text-indigo-400">공력 검증 통과</span>
+          </div>
+          <div id="bp-concept" class="font-jua text-base text-indigo-900 leading-tight mt-0.5">표준 연습 서퍼</div>
+          <p id="bp-concept-sub" class="text-[10px] text-slate-600 leading-relaxed mt-1"></p>
+        </div>
+      </div>
+
+      <!-- ---- 선택 옵션 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-3.5">
+
+        <!-- 날개 길이 -->
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="bp-lab">① 날개 길이(사이즈)</span>
+            <span id="bp-span-val" class="text-sm font-black text-blue-700">1200 mm</span>
+          </div>
+          <input id="bp-span" type="range" min="800" max="1600" step="50" value="1200" class="bp-range w-full mt-2">
+          <div class="flex justify-between text-[9px] text-slate-400 font-bold px-0.5">
+            <span>800</span><span>1200</span><span>1600</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-preset" data-span="1000">1000 초보</button>
+            <button type="button" class="bp-preset" data-span="1200">1200 추천</button>
+            <button type="button" class="bp-preset" data-span="1480">1480 빅</button>
+          </div>
+        </div>
+
+        <!-- 날개 위치 -->
+        <div>
+          <span class="bp-lab">② 날개 위치</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="pos" data-v="high">고익기<em>안정·초보</em></button>
+            <button type="button" class="bp-chip" data-k="pos" data-v="mid">중익기<em>밸런스</em></button>
+            <button type="button" class="bp-chip" data-k="pos" data-v="low">저익기<em>민첩·스포츠</em></button>
+          </div>
+        </div>
+
+        <!-- 날개 모양 -->
+        <div>
+          <span class="bp-lab">③ 날개 모양</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="plan" data-v="rect">직사각익<em>안정</em></button>
+            <button type="button" class="bp-chip" data-k="plan" data-v="taper">테이퍼익<em>활공</em></button>
+            <button type="button" class="bp-chip" data-k="plan" data-v="swept">후퇴익<em>스포티</em></button>
+          </div>
+        </div>
+
+        <!-- 익형 -->
+        <div>
+          <span class="bp-lab">④ 날개 단면(익형)</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="foil" data-v="flat">평판익<em>간편</em></button>
+            <button type="button" class="bp-chip" data-k="foil" data-v="kfm2">KFm-2<em>1단 스텝</em></button>
+            <button type="button" class="bp-chip" data-k="foil" data-v="kfm3">KFm-3<em>2단 스텝</em></button>
+          </div>
+        </div>
+
+        <!-- 꼬리날개 -->
+        <div>
+          <span class="bp-lab">⑤ 꼬리날개 형태</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="tail" data-v="cross">일반 십자형<em>가장 무난</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="ttail">T-테일<em>프롭 간섭 없음</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="vtail">V-테일<em>가볍고 슬림</em></button>
+            <button type="button" class="bp-chip" data-k="tail" data-v="twin">쌍수직미익<em>정찰기 감성</em></button>
+          </div>
+        </div>
+
+        <!-- 두께 (우드락) -->
+        <div id="bp-thick-row">
+          <span class="bp-lab">⑥ 우드락 두께</span>
+          <div class="grid grid-cols-3 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="thick" data-v="3">3mm<em>가볍게</em></button>
+            <button type="button" class="bp-chip" data-k="thick" data-v="5">5mm<em>표준</em></button>
+            <button type="button" class="bp-chip" data-k="thick" data-v="10">10mm<em>튼튼</em></button>
+          </div>
+        </div>
+
+        <!-- 카본 두께 (3D) -->
+        <div id="bp-carbon-row" class="hidden">
+          <span class="bp-lab">⑥ 카본 시트 두께</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="carbon" data-v="0.5">0.5mm<em>가볍게</em></button>
+            <button type="button" class="bp-chip" data-k="carbon" data-v="1">1.0mm<em>튼튼</em></button>
+          </div>
+        </div>
+
+        <!-- 조종 채널 -->
+        <div>
+          <span class="bp-lab">⑦ 조종 채널</span>
+          <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+            <button type="button" class="bp-chip" data-k="ch" data-v="3">3채널<em>R·E·T</em></button>
+            <button type="button" class="bp-chip" data-k="ch" data-v="4">4채널<em>에일러론 포함</em></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- 도면 ---- -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-blue-100 space-y-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="assembly">투시도</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="wing">주익</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="fuselage">동체</button>
+          <button type="button" class="bp-view flex-1 basis-[22%]" data-view="tail">꼬리</button>
+          <button type="button" id="bp-view-frames" class="bp-view flex-1 basis-[22%] hidden" data-view="frames">프레임</button>
+        </div>
+
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 id="bp-vtitle" class="font-jua text-sm text-blue-900 truncate">전체 조립 투시도</h3>
+            <p id="bp-vsub" class="text-[10px] text-slate-500 truncate"></p>
+          </div>
+          <button type="button" id="bp-zoom" class="shrink-0 text-[11px] font-bold bg-slate-100 text-slate-700 px-2.5 py-1.5 rounded-lg">🔍 확대</button>
+        </div>
+
+        <div id="bp-canvas-wrap" class="bp-cvwrap"><canvas id="bp-canvas"></canvas>
+          <div id="bp-3d-fbar" class="hidden">
+            <button type="button" class="bp-fb" data-f="close">✕</button>
+            <button type="button" class="bp-fb" data-f="rot">🔄</button>
+            <button type="button" class="bp-fb" data-f="iso">입체</button>
+            <button type="button" class="bp-fb" data-f="top">위</button>
+            <button type="button" class="bp-fb" data-f="side">옆</button>
+            <button type="button" class="bp-fb" data-f="front">앞</button>
+            <button type="button" class="bp-fb" data-f="in">＋</button>
+            <button type="button" class="bp-fb" data-f="out">－</button>
+          </div>
+        </div>
+
+        <!-- 3D 회전 조작부 (투시도에서만) -->
+        <div id="bp-3d-ui" class="hidden space-y-1.5">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" class="bp-3d-p bp-on" data-p="iso">🌀 입체</button>
+            <button type="button" class="bp-3d-p" data-p="top">🛩️ 위</button>
+            <button type="button" class="bp-3d-p" data-p="side">📐 옆</button>
+            <button type="button" class="bp-3d-p" data-p="front">👁️ 앞</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="bp-3d-rot" class="bp-tool">🔄 자동회전</button>
+            <button type="button" id="bp-3d-in" class="bp-tool">➕ 확대</button>
+            <button type="button" id="bp-3d-out" class="bp-tool">➖ 축소</button>
+          </div>
+          <p class="text-[9.5px] text-slate-400 leading-relaxed text-center">👆 화면을 끌면 360° 회전 · 두 손가락(마우스 휠)로 확대·축소 · 설계를 바꾸면 바로 반영됩니다</p>
+        </div>
+
+        <div id="bp-badges" class="flex flex-wrap gap-1.5"></div>
+
+        <p class="text-[9.5px] text-slate-400 leading-relaxed">도면 단위는 모두 mm · 치수는 공력 계산값을 반올림한 값입니다. 화면에서는 글자가 읽히도록 크게 그려지고, 인쇄·SVG는 1:1 실물 크기입니다.</p>
+
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="bp-svg"
+            class="w-full bg-slate-800 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">⬇️ SVG 저장 (1:1)</button>
+          <button type="button" id="bp-print"
+            class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">🖨️ A4 분할 인쇄 / PDF</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-50 border border-slate-200 px-2 py-1.5">
+          <label for="bp-print-sel" class="text-[10px] font-bold text-slate-500 shrink-0">인쇄 대상</label>
+          <select id="bp-print-sel" class="flex-1 text-[11px] font-bold bg-white border border-slate-300 rounded-lg px-2 py-1"></select>
+          <span id="bp-tiles" class="text-[10px] font-bold text-blue-700 shrink-0">A4 10장</span>
+        </div>
+        <p class="text-[9.5px] text-slate-400">인쇄 창에서 <b>배율 100%</b>·머리글/바닥글 끔으로 인쇄하세요. PDF는 인쇄 대상에서 'PDF로 저장'을 고르면 됩니다.</p>
+      </div>
+
+      <!-- ---- 핵심 치수 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <h3 class="font-jua text-base text-blue-900 mb-1">📏 핵심 치수</h3>
+        <div id="bp-dims"></div>
+      </div>
+
+      <!-- ---- 권장 파워트레인 ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-jua text-base text-blue-900">⚡ 권장 파워트레인</h3>
+          <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-1 rounded-full">중량 기준 자동 선택</span>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed">이 설계의 예상 비행 중량과 프롭 간극으로 계산한 값입니다. KV·프롭·ESC는 서로 맞물려 있으니 한 가지를 바꾸면 나머지도 함께 확인하세요.</p>
+        <div id="bp-power" class="grid grid-cols-2 gap-1.5"></div>
+      </div>
+
+      <!-- ---- 전체 부품(BOM) ---- -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-100">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-jua text-base text-blue-900">🧾 완성용 부품 체크리스트</h3>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">BOM</span>
+        </div>
+        <p class="text-[10.5px] text-slate-500 leading-relaxed">한 대를 실제로 완성해 날리려면 필요한 것들입니다. 사면서 체크해 보세요(체크는 이 기기에 저장됩니다).</p>
+        <div id="bp-bom" class="mt-1"></div>
+      </div>
+
+      <!-- ---- 3D 프린트 STL ---- -->
+      <div id="bp-stl-panel" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-jua text-base text-emerald-900">🖨️ 3D 프린트 프레임 (.stl)</h3>
+          <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">바로 슬라이싱</span>
+        </div>
+        <p class="text-[10.5px] text-slate-600 leading-relaxed">선택한 크기·날개 위치·두께에 맞춰 생성한 <b>바이너리 STL</b>입니다. Cura·Bambu Studio·PrusaSlicer에 그대로 넣으면 됩니다.</p>
+        <div id="bp-stl-list"></div>
+        <button type="button" id="bp-stl-all"
+          class="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl py-2.5 text-xs font-bold shadow active:scale-[0.99] transition">⬇️ STL 7종 한번에 받기</button>
+
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[10.5px] text-emerald-900 leading-relaxed space-y-1">
+          <div class="font-bold text-[11px]">권장 출력 세팅</div>
+          <div>· 필라멘트 <b>PLA+ 또는 PETG</b> · 노즐 0.4mm · 레이어 0.2mm</div>
+          <div>· 벽 <b>3줄</b>, 인필 <b>20%</b>(모터마운트·커넥터는 40%, 자이로이드)</div>
+          <div>· 리브·격벽은 <b>서포트 없이</b>, 파일런·마운트만 서포트 자동</div>
+          <div>· 카본 시트는 <b>0.5mm(가벼움) / 1.0mm(튼튼)</b>, 겹침 10mm · 사포 400 후 에폭시</div>
+        </div>
+      </div>
+
+      <!-- ---- 제작 가이드 ---- -->
+      <div class="space-y-2">
+        <h3 class="font-jua text-base text-blue-900 px-1">🛠️ 제작 가이드</h3>
+        <div id="bp-guide" class="space-y-2"></div>
+      </div>
+
+      <!-- ---- 팁 ---- -->
+      <div class="rounded-2xl bg-slate-900 text-white p-4 shadow-lg">
+        <h3 class="font-jua text-base text-amber-300">✈️ 첫 비행 전 3가지</h3>
+        <ul class="text-[11px] leading-relaxed mt-1.5 space-y-1 text-slate-200">
+          <li>· <b>CG</b>를 정확히 맞추세요. 손가락 두 개로 날개 위 CG 지점을 받쳤을 때 살짝 앞으로 기우는 게 정상입니다.</li>
+
+  </main>
+
+  <footer class="max-w-3xl mx-auto px-4 pt-5 pb-3 flex items-center justify-center gap-2 text-[10px] text-slate-500">
+    <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" width="22" height="22" class="rounded-full bg-white shadow-sm">
+    <span>© 2026 JIMAROMA · RC 비행기 도면 설계기</span>
+  </footer>
+
+  <div id="bp-print-root"></div>
+
+  <script src="blueprint3d.js?v=1"></script>
+  <script src="blueprint.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+      var started = false;
+      function start() {
+        if (started || !window.RCBlueprint) return;
+        started = true;
+        window.__bpReady = true;
+        window.RCBlueprint.init();
+        // 웹폰트·Tailwind 스타일이 늦게 붙어 캔버스 폭이 달라지는 경우를 한 번 더 맞춘다
+        setTimeout(function () {
+          if (window.RCBlueprint) window.RCBlueprint.refresh();
+        }, 350);
+      }
+      if (document.readyState === 'complete') start();
+      else window.addEventListener('load', start);
+      // 혹시 load 이벤트를 놓쳐도 화면이 비지 않도록
+      setTimeout(start, 1200);
+
+      // 폭이 바뀌면(회전·창 크기·글꼴 로딩) 캔버스를 다시 그린다 — 폭 변화에만 반응
+      var lastW = 0;
+      window.addEventListener('load', function () {
+        var wrap = document.getElementById('bp-canvas-wrap');
+        if (!wrap || !window.ResizeObserver) return;
+        try {
+          new ResizeObserver(function () {
+            var w = Math.round(wrap.clientWidth);
+            if (Math.abs(w - lastW) < 2) return;
+            lastW = w;
+            if (started && window.RCBlueprint) window.RCBlueprint.refresh();
+          }).observe(wrap);
+        } catch (e) { }
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && started && window.RCBlueprint) window.RCBlueprint.refresh();
+      });
+    })();
+  </script>
+</body>
+</html>
