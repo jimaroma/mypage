@@ -1489,6 +1489,27 @@
       return p[0] + '년 ' + Number(p[1]) + '월 ' + Number(p[2]) + '일 (' + w + ')';
     }
 
+    /* 등장 애니메이션 */
+    (function revealOnScroll() {
+      var els = $$('.reveal');
+      if (!els.length) return;
+      if (!('IntersectionObserver' in window) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        els.forEach(function (el) { el.classList.add('in'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+      els.forEach(function (el) { io.observe(el); });
+      // 첫 화면에 이미 보이는 요소는 즉시 표시
+      els.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.94) el.classList.add('in');
+      });
+    })();
+
     /* 저장소 */
     function loadAll() {
       try {
