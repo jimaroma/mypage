@@ -301,7 +301,7 @@ function simulate(path, mu, opt){
   opt=opt||{};
   const corner=opt.corner||0, contact=opt.contact||0;
   const dt=1/2000;
-  let s=0, v=0.02, t=0, next=0;
+  let s=0, v=0.02, t=0, next=0, failed=false, stuck=0;
   const ts=[], ss=[];
   while(s<path.L && t<70){
     const q=sampleAt(path,s);
@@ -310,16 +310,24 @@ function simulate(path, mu, opt){
     if(contact>0 && c>0 && N<contact*G*c) N=contact*G*c;
     if(N<0) N=0;
     const a=G*(-Math.sin(q.t)) - mu*N - corner*Math.abs(q.k)*v*v;
+    if(v<0.06 && a<=0) stuck+=dt; else stuck=0;
+    if(stuck>0.35){ failed=true; v=0; break; }
     v+=a*dt;
     if(v<0.02) v=0.02;
     s+=v*dt; t+=dt;
     if(t>=next){ ts.push(t); ss.push(Math.min(s,path.L)); next+=0.004; }
   }
+  if(!failed && t>=70) failed=true;
   const lastS=ss.length?ss[ss.length-1]:0;
-  const over=Math.max(0,lastS-path.L);
-  const T=Math.max(0.05, t - over/Math.max(v,0.02));
-  ts.push(T); ss.push(path.L);
-  return {T, L:path.L, ts, ss, vEnd:v};
+  let T;
+  if(failed){
+    T=Math.max(0.05,t);
+  }else{
+    const over=Math.max(0,lastS-path.L);
+    T=Math.max(0.05, t - over/Math.max(v,0.02));
+  }
+  ts.push(T); ss.push(failed? Math.min(s,path.L) : path.L);
+  return {T, L:path.L, ts, ss, vEnd:v, failed};
 }
 
 /* --- 나선(헬릭스) 경로: 원심력이 옆벽을 누르는 3D 트랙 --- */
@@ -331,21 +339,24 @@ function helixPath(H, turns, r){
 }
 function simulateHelix(hp, mu){
   const dt=1/2000;
-  let s=0, v=0.02, t=0, next=0;
+  let s=0, v=0.02, t=0, next=0, failed=false, stuck=0;
   const ts=[], ss=[];
   const ct=Math.cos(hp.theta), st=Math.sin(hp.theta);
   while(s<hp.L && t<70){
     const side=v*v*ct*ct/hp.r;                  // 측면(원심) 가속도
     const N=Math.hypot(G*ct, side);             // 벽이 받는 수직력
     const a=G*st - mu*N;
+    if(v<0.06 && a<=0) stuck+=dt; else stuck=0;
+    if(stuck>0.35){ failed=true; v=0; break; }
     v+=a*dt;
     if(v<0.02) v=0.02;
     s+=v*dt; t+=dt;
     if(t>=next){ ts.push(t); ss.push(Math.min(s,hp.L)); next+=0.004; }
   }
+  if(!failed && t>=70) failed=true;
   const T=Math.max(0.05,t);
-  ts.push(T); ss.push(hp.L);
-  return {T, L:hp.L, ts, ss, vEnd:v};
+  ts.push(T); ss.push(failed? Math.min(s,hp.L): hp.L);
+  return {T, L:hp.L, ts, ss, vEnd:v, failed};
 }
 /* --- 나선 위 위치 --- */
 function helixAt(hp, s){
@@ -968,15 +979,18 @@ function drawBadge(ln){
 
   // 시간 칩
   const t=ln.timeShown;
-  const txt=(t==null?'0.00':t.toFixed(2))+'초';
+  let txt=(t==null?'0.00':t.toFixed(2))+'초';
   ctx.font='800 10.5px "Noto Sans KR", sans-serif';
-  const wpx=Math.max(38,ctx.measureText(txt).width+12);
+  let wpx=0;
   const chipY=38;
   const done=ln.state==='done';
-  ctx.fillStyle=done?ln.color:'rgba(255,255,255,.94)';
+  const failed=ln.state==='failed';
+  if(failed) txt='🛑 멈춤';
+  wpx=Math.max(38,ctx.measureText(txt).width+12);
+  ctx.fillStyle=failed? '#64748b' : (done?ln.color:'rgba(255,255,255,.94)');
   rr(ctx,cx-wpx/2,chipY-8.5,wpx,17,8.5); ctx.fill();
   if(!done){ ctx.strokeStyle='rgba(2,132,199,.45)'; ctx.lineWidth=1.1; ctx.stroke(); }
-  ctx.fillStyle=done?'#fff':'#0369a1';
+  ctx.fillStyle=(done||failed)?'#fff':'#0369a1';
   ctx.textAlign='center'; ctx.textBaseline='middle';
   ctx.font='800 10.5px "Noto Sans KR", sans-serif';
   ctx.fillText(txt,cx,chipY+0.5);
@@ -1088,11 +1102,11 @@ function loop(now){
       const elapsed=((now-ln._startRef)/1000)*speed;
       const run=ln.run;
       if(elapsed>=run.T){
-        ln.state='done';
+        ln.state=run.failed? 'failed' : 'done';
         ln.final=run.T;
         ln.timeShown=run.T;
         placeRider(ln, run.T);
-        ding(run.T);
+        if(!run.failed) ding(run.T);
       }else{
         ln.timeShown=elapsed;
         placeRider(ln, elapsed);
@@ -1196,8 +1210,10 @@ function updateTable(){
     const r=rankOf.get(ln);
     if(r===1 && done.length>1) tr.className='win';
     if(ln.state==='done') tr.classList.add('done');
-    const medal = r? (r===1?'🥇':r===2?'🥈':r===3?'🥉':r+'위') : '—';
-    const timeTxt = ln.state==='done'? ln.final.toFixed(2)+'초' : (ln.state==='running'? ln.timeShown.toFixed(2)+'초' : '—');
+    const medal = r? (r===1?'🥇':r===2?'🥈':r===3?'🥉':r+'위') : (ln.state==='failed'? '🛑' : '—');
+    const timeTxt = ln.state==='done'? ln.final.toFixed(2)+'초'
+      : (ln.state==='failed'? '멈춤 '+ln.final.toFixed(2)+'초'
+      : (ln.state==='running'? ln.timeShown.toFixed(2)+'초' : '—'));
     tr.innerHTML =
       '<td class="rk">'+medal+'</td>'+
       '<td><div class="nm"><span class="chipno" style="background:'+ln.color+'">'+ln.no+'</span>'+
@@ -1226,6 +1242,7 @@ function showWhy(ln){
   const extra=ln.corner? ' · 코너저항 '+ln.corner.toFixed(2) : '';
   const parts=['경로 '+fmtLen(ln)+'m','마찰 '+muTxt+extra];
   if(ln.state==='done') parts.push('도착 '+ln.final.toFixed(2)+'초');
+  else if(ln.state==='failed') parts.push('🛑 '+ln.final.toFixed(2)+'초에 멈춤');
   else if(ln.helix) parts.push('나선 '+ln.helix.turns+'바퀴');
   whyFacts.innerHTML=parts.map(t=>'<i>'+t+'</i>').join('');
 }
@@ -1233,7 +1250,16 @@ function showWhy(ln){
 function hideVerdict(){ verdictEl.className='verdict'; verdictEl.innerHTML=''; }
 function checkVerdict(){
   if(state.mode!=='exp') return;
+  const failedLane=state.lanes.find(l=>l.state==='failed');
   const done=state.lanes.filter(l=>l.state==='done');
+  if(failedLane){
+    const other=state.lanes.find(l=>l!==failedLane && l.state==='done');
+    verdictEl.className='verdict show tie';
+    verdictEl.innerHTML='🛑 <b>'+failedLane.no+' '+failedLane.short+'</b>가 '+failedLane.final.toFixed(2)+'초에 멈췄어요!<br>'+
+      '<span style="font-weight:600;font-size:11.5px">마찰이 커서 중력을 이기지 못하고 도중에 서 버렸어요.'+
+      (other? ' ('+other.no+' '+other.final.toFixed(2)+'초 도착)':'')+'</span>';
+    return;
+  }
   if(done.length<2) return;
   const [a,b]=done;
   const d=Math.abs(a.final-b.final);
