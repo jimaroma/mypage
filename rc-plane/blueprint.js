@@ -155,6 +155,7 @@
     fillP: { fill: '#fee2e2', stroke: '#b91c1c', w: 0.5 },
     fillC: { fill: '#e2e8f0', stroke: '#475569', w: 0.5 },
     txt: { fill: '#0f172a', fs: 7, fw: 700 },
+    txtD: { fill: '#475569', fs: 6.8, fw: 700 },
     txtS: { fill: '#475569', fs: 5.6, fw: 600 },
     txtB: { fill: '#0f172a', fs: 9, fw: 800 },
     txtR: { fill: '#b91c1c', fs: 6.6, fw: 800 },
@@ -193,7 +194,7 @@
     this.line(x1, y, x2, y, s);
     this.line(x1 - 1.5, y + 1.5, x1 + 1.5, y - 1.5, s);
     this.line(x2 - 1.5, y + 1.5, x2 + 1.5, y - 1.5, s);
-    if (label) this.text((x1 + x2) / 2, y - 1.8, label, opt.ts || ST.txtS, { anc: 'middle' });
+    if (label) this.text((x1 + x2) / 2, y - 1.8, label, opt.ts || ST.txtD, { anc: 'middle' });
     return this;
   };
   DW.prototype.dimV = function (x, y1, y2, label, opt) {
@@ -202,7 +203,7 @@
     this.line(x, y1, x, y2, s);
     this.line(x - 1.5, y1 + 1.5, x + 1.5, y1 - 1.5, s);
     this.line(x - 1.5, y2 + 1.5, x + 1.5, y2 - 1.5, s);
-    if (label) this.text(x - 1.8, (y1 + y2) / 2, label, opt.ts || ST.txtS, { anc: 'middle', rot: -90 });
+    if (label) this.text(x - 1.8, (y1 + y2) / 2, label, opt.ts || ST.txtD, { anc: 'middle', rot: -90 });
     return this;
   };
   /* 지시선 + 글자 */
@@ -330,7 +331,7 @@
     /* 익형 단면(확대) — 화면 전용 */
     var ins = new DW();
     sectionInset(ins, -half * 0.05, te(0) + 55, sp, 2.2);
-    for (var ii = 0; ii < ins.ops.length; ii++) { ins.ops[ii].so = 1; d.ops.push(ins.ops[ii]); }
+    for (var ii = 0; ii < ins.ops.length; ii++) { ins.ops[ii].so = 1; ins.ops[ii].zo = 1; d.ops.push(ins.ops[ii]); }
 
     return { ops: d.ops, title: '주익 전개도', sub: LABEL.plan[sp.st.plan] + ' · ' + LABEL.foil[sp.st.foil] + ' · 상반각 ' + sp.dih + '° · ' + sp.cr + '×' + sp.ct + 'mm' };
   }
@@ -542,7 +543,7 @@
   function viewAssembly(sp) {
     var d = new DW();
     var S = sp;
-    var K = 0.46, KY = 0.30, KZ = 0.86;
+    var K = 0.42, KY = 0.40, KZ = 0.82;
     var P = function (x, y, z) { return [x + y * K, -z * KZ - y * KY]; };
     var solids = [];
     var addSolid = function (depth, fn) { solids.push({ d: depth, fn: fn }); };
@@ -644,24 +645,18 @@
     var cgTop = P(0, S.cg, S.Hf + 60), cgBot = P(0, S.cg, -30);
     d.line(cgTop[0], cgTop[1], cgBot[0], cgBot[1], ST.cg);
     d.text(cgTop[0] + 4, cgTop[1] - 2, 'CG ' + R1(S.cg) + 'mm', ST.txtR);
-    var tA = P(-60, S.motorY, S.motorZ), tB = P(S.L + 120, S.motorY, S.motorZ);
+    var tA = P(0, S.motorY, S.motorZ), tB = P(0, S.L + 150, S.motorZ);
     d.line(tA[0], tA[1], tB[0], tB[1], ST.thrust);
     d.arrow(tA[0], tA[1], tB[0], tB[1], ST.thrust, 8);
     d.text(tB[0] - 4, tB[1] + 8, '추력선', ST.txtO, { anc: 'end' });
 
     /* 라벨 */
-    var wl = P(-S.span / 2 * 0.55, S.wingY + S.cr * 0.3, S.wingZ + S.thick);
-    d.leader(wl[0], wl[1], wl[0] - 40, wl[1] - 34, '주익 ' + S.span + 'mm', { dx: -22 });
-    var fl = P(0, S.Lbody * 0.35, S.Hf);
-    d.leader(fl[0], fl[1], fl[0] + 30, fl[1] - 40, '동체 ' + S.L + 'mm', { dx: 26 });
-    var tl = P(0, S.L - 20, S.hz + S.vH);
-    d.leader(tl[0], tl[1], tl[0] + 45, tl[1] - 28, LABEL.tail[S.st.tail], { dx: 34 });
-    var pl = P(0, S.pylY0, S.motorZ);
-    d.leader(pl[0], pl[1], pl[0] - 55, pl[1] - 18, '푸셔 모터', { dx: -46 });
-
-    /* 각주 */
-    var bx = P(-S.span / 2, S.L + 160, 0);
-    d.text(bx[0], bx[1] + 34, '날개 ' + LABEL.pos[S.st.pos] + ' · 상반각 ' + S.dih + '° · ' + LABEL.ch[S.st.ch] + ' · ' + (S.st.mode === 'foam' ? '우드락 ' + S.thick + 'mm' : '카본 ' + S.st.carbon + 'mm'), ST.txtS);
+    var wl = P(-S.span / 2 * 0.75, S.wingY + S.cr * 0.4, S.wingZ + S.thick);
+    d.leader(wl[0], wl[1], wl[0] - 26, wl[1] - 26, '주익 ' + S.span, { dx: -16, ts: ST.txt });
+    var fl = P(0, S.Lbody * 0.5, 0);
+    d.leader(fl[0], fl[1], fl[0] - 10, fl[1] + 40, '동체 ' + S.L, { dx: -40, ts: ST.txt });
+    var tl = P(0, S.L - S.vRootC, S.hz + S.vH);
+    d.leader(tl[0], tl[1], tl[0] + 10, tl[1] - 22, LABEL.tail[S.st.tail], { dx: 6, ts: ST.txt });
 
     return { ops: d.ops, title: '전체 조립 투시도', sub: '푸셔 · ' + LABEL.pos[S.st.pos] + ' · ' + LABEL.plan[S.st.plan] + ' · ' + LABEL.tail[S.st.tail] };
   }
@@ -1015,6 +1010,7 @@
         if (s.fill) { ctx.fillStyle = s.fill; ctx.fill(); }
         if (s.stroke) { ctx.strokeStyle = s.stroke; ctx.lineWidth = Math.max((s.w || 0.4) * k, minW); ctx.stroke(); }
       } else if (o.t === 't') {
+        if (!opt.rich && (o.s.fs < 6.4 || o.zo)) continue;
         var fs = Math.max(o.s.fs * k, minFont);
         ctx.font = (o.s.fw || 600) + ' ' + fs + 'px "Noto Sans KR",system-ui,sans-serif';
         ctx.textAlign = o.anc === 'middle' ? 'center' : o.anc === 'end' ? 'right' : 'left';
