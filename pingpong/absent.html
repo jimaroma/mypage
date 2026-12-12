@@ -12,7 +12,7 @@
   <link rel="canonical" href="https://jimaroma.github.io/pingpong/absent.html" />
   <meta name="description" content="연수피클볼클럽 회원이 자기 결석예정(전일 결석·지각·조퇴)만 직접 등록하고 취소하는 페이지입니다." />
   <meta property="og:title" content="연수피클볼클럽 결석예정 (회원용)" />
-  <meta property="og:description" content="내 결석만 직접 등록·취소 · 월·수·금 1R~6R 지각·조퇴" />
+  <meta property="og:description" content="내 결석만 직접 등록·취소 · 금(3교시)·일(4교시) 지각·조퇴" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://jimaroma.github.io/pingpong/og-preview-absent.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -101,10 +101,10 @@
       </div>
       <p class="text-[11px] font-bold text-slate-500 leading-relaxed">어떤 결석인지 골라 주세요.</p>
       <button type="button" onclick="chooseFullAbsent()" class="w-full py-3.5 rounded-2xl bg-rose-600 text-white text-base font-black shadow active:scale-98 transition">
-        전일 결석 (하루 종일 못 옴)
+        전일 결석 (하루 전체 못 옴)
       </button>
       <button type="button" onclick="choosePartialAbsent()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-slate-950 text-base font-black shadow active:scale-98 transition">
-        ⏰ 지각·조퇴 (1R~6R 중 일부만)
+        ⏰ 지각·조퇴 (교시로 고르기)
       </button>
       <button type="button" onclick="closeActionSheet()" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
     </div>
@@ -126,18 +126,20 @@
     </div>
   </div>
 
-  <!-- 지각·조퇴 라운드 선택 -->
+  <!-- 지각·조퇴 교시 선택 -->
   <div id="roundModal" class="fixed inset-0 z-[122] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col gap-2.5 animate-fade-in">
       <div class="flex items-center justify-between">
         <h3 id="roundTitle" class="text-sm font-black text-slate-900 min-w-0 truncate pr-1">⏰ 지각·조퇴</h3>
         <button type="button" onclick="closeRoundModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
       </div>
       <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5 text-center">
-        <div id="roundPreview" class="text-lg font-black text-amber-900 tracking-wide">전일 결석</div>
-        <div id="roundHint" class="text-[11px] font-bold text-amber-700 mt-0.5">라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)</div>
+        <div id="roundSession" class="text-[10px] font-black text-amber-700">금요일 · 3교시</div>
+        <div id="roundPreview" class="text-lg font-black text-amber-900 tracking-wide mt-0.5">전일 결석</div>
+        <div id="roundHint" class="text-[11px] font-bold text-amber-700 mt-0.5">결석할 교시를 눌러 주세요</div>
       </div>
-      <div id="roundButtons" class="grid grid-cols-3 gap-2"></div>
+      <div id="roundQuick" class="flex flex-col gap-1.5"></div>
+      <div id="roundButtons" class="grid grid-cols-4 gap-1.5"></div>
       <div class="grid grid-cols-2 gap-2 mt-1">
         <button type="button" onclick="roundSetFull()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">전일 결석으로</button>
         <button type="button" onclick="roundConfirm()" class="py-2.5 rounded-xl bg-teal-600 text-white text-xs font-black shadow">완료</button>
@@ -163,7 +165,7 @@
     //   - 저장할 때는 항상 시트에서 최신 데이터를 다시 읽어 온 뒤,
     //     내 이름이 들어간 그 날짜 칸만 바꿔서 다시 저장합니다(다른 회원 데이터 보존).
     // =========================================================================
-    const APP_VERSION = 'v1.0.0';
+    const APP_VERSION = 'v1.1.0';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxA1DTUWPk6Sw_Xv7FvWgHwf_64W0bumBvcOJwmElW6aw7ceM1__R8WUe0uwJqIhzde/exec';
     const MAX_MEMBERS = 80;
     const ABSENT_PLAN_MAX_ROWS = 20;
@@ -210,8 +212,24 @@
       return getTodayStrKST().slice(0, 7);
     }
 
-    // 앱과 동일: 월·수·금만 수업일
-    function getMWFDatesForMonth(ym) {
+    // 앱과 동일: 금요일(3교시)·일요일(4교시)만 수업일. 교시 = 한 시간 단위.
+    const SESSION_DAYS = {
+      5: { dayName: '금요일', dowLabel: '금', periods: 3 },
+      0: { dayName: '일요일', dowLabel: '일', periods: 4 }
+    };
+
+    function getSessionInfo(dateStr) {
+      const p = String(dateStr || '').split('-');
+      if (p.length < 3) return { dow: -1, periods: 0, dayName: '', dowLabel: '' };
+      const dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      const dow = dt.getDay();
+      const cfg = SESSION_DAYS[dow];
+      return cfg
+        ? { dow: dow, periods: cfg.periods, dayName: cfg.dayName, dowLabel: cfg.dowLabel }
+        : { dow: dow, periods: 0, dayName: '', dowLabel: ['일', '월', '화', '수', '목', '금', '토'][dow] };
+    }
+
+    function getSessionDatesForMonth(ym) {
       const [yStr, mStr] = String(ym).split('-');
       const y = parseInt(yStr, 10);
       const m = parseInt(mStr, 10);
@@ -221,17 +239,19 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(y, m - 1, d);
         const dow = dt.getDay();
-        if (dow === 1 || dow === 3 || dow === 5) {
-          const mm = String(m).padStart(2, '0');
-          const dd = String(d).padStart(2, '0');
-          list.push({
-            dateStr: `${y}-${mm}-${dd}`,
-            dayNum: d,
-            dow,
-            dowLabel: dayNames[dow],
-            shortLabel: `${d}(${dayNames[dow]})`
-          });
-        }
+        const cfg = SESSION_DAYS[dow];
+        if (!cfg) continue; // 금·일만 수업일
+        const mm = String(m).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        list.push({
+          dateStr: `${y}-${mm}-${dd}`,
+          dayNum: d,
+          dow,
+          dowLabel: dayNames[dow],
+          shortLabel: `${d}(${dayNames[dow]})`,
+          periods: cfg.periods,
+          dayName: cfg.dayName
+        });
       }
       return list;
     }
@@ -244,26 +264,91 @@
       return { from: Math.min(f, t), to: Math.max(f, t) };
     }
 
-    // 칸 값 형식(앱과 100% 동일): '홍길동' = 전일 결석, '홍길동|1-2' = 1R~2R 지각·조퇴
-    function parseCell(val) {
-      const raw = String(val == null ? '' : val).trim();
-      if (!raw) return { name: '', fromRound: 0, toRound: 0, partial: false };
-      const m = raw.match(/^(.*)\|(\d{1,2})\s*-\s*(\d{1,2})$/);
-      if (!m) return { name: raw, fromRound: 0, toRound: 0, partial: false };
-      const nm = String(m[1] || '').trim();
-      const rng = normalizeRange(m[2], m[3]);
-      if (!nm || rng.from < 1) return { name: nm || raw, fromRound: 0, toRound: 0, partial: false };
-      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return { name: nm, fromRound: 0, toRound: 0, partial: false };
-      return { name: nm, fromRound: rng.from, toRound: rng.to, partial: true };
+    // 교시(1~4) → 내부 배정 라운드(1~6) 구간. 앱(index.html)과 똑같이 계산합니다.
+    function getPeriodRoundMap(totalPeriods) {
+      const n = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const R = 6;
+      return Array.from({ length: n }, (_, i) => {
+        const p = i + 1;
+        const from = Math.round(((p - 1) * R) / n) + 1;
+        const to = Math.max(from, Math.round((p * R) / n));
+        return { period: p, from: from, to: to };
+      });
     }
 
-    function encodeCell(name, fromRound, toRound) {
+    function normalizePeriods(periods, totalPeriods) {
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const arr = Array.from(new Set((periods || []).map(Number).filter(v => v >= 1 && v <= total)));
+      return arr.sort((a, b) => a - b);
+    }
+
+    function periodsToRange(periods, totalPeriods) {
+      const map = getPeriodRoundMap(totalPeriods);
+      let from = 0, to = 0;
+      normalizePeriods(periods, totalPeriods).forEach(p => {
+        const e = map[p - 1];
+        if (!e) return;
+        if (!from || e.from < from) from = e.from;
+        if (e.to > to) to = e.to;
+      });
+      return { from: from, to: to };
+    }
+
+    function rangeToPeriods(fromRound, toRound, totalPeriods) {
+      const rng = normalizeRange(fromRound, toRound);
+      if (rng.from < 1) return [];
+      const map = getPeriodRoundMap(totalPeriods);
+      const out = [];
+      map.forEach(e => { if (e.to >= rng.from && e.from <= rng.to) out.push(e.period); });
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      return out.length >= total ? [] : out;
+    }
+
+    // '지각(2교시~)' · '조퇴(~2교시)' · '1·2교시 결석'
+    function describeAbsentPeriods(periods, totalPeriods) {
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const arr = normalizePeriods(periods, total);
+      if (!arr.length) return '';
+      if (arr.length >= total) return '전체 결석';
+      const contiguous = arr.every((v, i) => i === 0 || v === arr[i - 1] + 1);
+      if (contiguous && arr[0] === 1) return `지각(${arr[arr.length - 1] + 1}교시~)`;
+      if (contiguous && arr[arr.length - 1] === total) return `조퇴(~${arr[0] - 1}교시)`;
+      return `${arr.join('·')}교시 결석`;
+    }
+
+    // 칸 값 형식(앱과 100% 동일)
+    //   '홍길동'       = 전일(하루 전체) 결석
+    //   '홍길동|P1,2'  = 1·2교시 결석(지각·조퇴)
+    //   '홍길동|1-2'   = 예전 라운드 방식(읽기만 호환)
+    function parseCell(val, dateStr) {
+      const raw = String(val == null ? '' : val).trim();
+      const total = getSessionInfo(dateStr).periods || 3;
+      if (!raw) return { name: '', periods: [], partial: false, fromRound: 0, toRound: 0 };
+      const pm = raw.match(/^(.*)\|P\s*([\d,]+)$/);
+      if (pm) {
+        const nm = String(pm[1] || '').trim();
+        const periods = normalizePeriods(String(pm[2] || '').split(',').map(Number), total);
+        if (!nm || !periods.length) return { name: nm || raw, periods: [], partial: false, fromRound: 0, toRound: 0 };
+        const rng = periodsToRange(periods, total);
+        return { name: nm, periods: periods, partial: true, fromRound: rng.from, toRound: rng.to };
+      }
+      const m = raw.match(/^(.*)\|(\d{1,2})\s*-\s*(\d{1,2})$/);
+      if (!m) return { name: raw, periods: [], partial: false, fromRound: 0, toRound: 0 };
+      const nm = String(m[1] || '').trim();
+      const rng = normalizeRange(m[2], m[3]);
+      if (!nm || rng.from < 1) return { name: nm || raw, periods: [], partial: false, fromRound: 0, toRound: 0 };
+      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return { name: nm, periods: [], partial: false, fromRound: 0, toRound: 0 };
+      return { name: nm, periods: rangeToPeriods(rng.from, rng.to, total), partial: true, fromRound: rng.from, toRound: rng.to };
+    }
+
+    function encodeCell(name, periods, dateStr) {
       const nm = String(name == null ? '' : name).trim();
       if (!nm) return '';
-      const rng = normalizeRange(fromRound, toRound);
-      if (rng.from < 1) return nm;
-      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return nm;
-      return `${nm}|${rng.from}-${rng.to}`;
+      const total = getSessionInfo(dateStr).periods || 3;
+      const arr = normalizePeriods(periods, total);
+      if (!arr.length) return nm;
+      if (arr.length >= total) return nm;
+      return `${nm}|P${arr.join(',')}`;
     }
 
     function dateLabel(dateStr) {
@@ -318,8 +403,8 @@
       lastSynced: '',
       actionDate: '',       // 등록 종류 선택 중인 날짜
       confirmDate: '',      // 전일 결석 확인 중인 날짜
-      roundDate: '',        // 라운드 선택 중인 날짜
-      roundPicks: []
+      roundDate: '',        // 교시 선택 중인 날짜
+      pickedPeriods: []
     };
 
     function getMeFromStorage() {
@@ -400,7 +485,7 @@
       const plan = JSON.parse(JSON.stringify(freshPlan || {}));
       const ym = dateStr.slice(0, 7);
       if (!plan[ym] || typeof plan[ym] !== 'object') plan[ym] = {};
-      getMWFDatesForMonth(ym).forEach(d => {
+      getSessionDatesForMonth(ym).forEach(d => {
         const e = plan[ym][d.dateStr];
         if (!e || typeof e !== 'object') {
           plan[ym][d.dateStr] = { duty1: '', duty2: '', absents: Array(ABSENT_PLAN_MAX_ROWS).fill('') };
@@ -462,10 +547,16 @@
       const entry = plan && plan[ym] && plan[ym][dateStr];
       if (!entry || !Array.isArray(entry.absents)) return null;
       for (const v of entry.absents) {
-        const p = parseCell(v);
+        const p = parseCell(v, dateStr);
         if (p.name && sameName(p.name, state.me)) return p;
       }
       return null;
+    }
+
+    function samePeriods(a, b) {
+      const x = normalizePeriods(a || [], 4);
+      const y = normalizePeriods(b || [], 4);
+      return x.length === y.length && x.every((v, i) => v === y[i]);
     }
 
     // 내 결석 등록/취소 저장 (핵심: 최신 데이터 재확인 → 내 칸만 병합 → 저장 → 확인)
@@ -505,9 +596,9 @@
         try {
           latest = await fetchSheetData();
           const mine = findMyEntry(latest.absentPlanData, dateStr);
-          const expected = parseCell(targetValue);
+          const expected = parseCell(targetValue, dateStr);
           verified = targetValue
-            ? !!(mine && mine.name && (mine.partial === expected.partial) && (mine.fromRound === expected.fromRound) && (mine.toRound === expected.toRound))
+            ? !!(mine && mine.name && samePeriods(mine.periods, expected.periods))
             : !mine;
         } catch (e) { verified = false; }
 
@@ -522,9 +613,9 @@
               await new Promise(r => setTimeout(r, 1800));
               const latest2 = await fetchSheetData();
               const mine2 = findMyEntry(latest2.absentPlanData, dateStr);
-              const expected2 = parseCell(targetValue);
+              const expected2 = parseCell(targetValue, dateStr);
               verified = targetValue
-                ? !!(mine2 && (mine2.partial === expected2.partial) && (mine2.fromRound === expected2.fromRound) && (mine2.toRound === expected2.toRound))
+                ? !!(mine2 && samePeriods(mine2.periods, expected2.periods))
                 : !mine2;
               latest = latest2;
             }
@@ -537,10 +628,10 @@
         render();
 
         if (verified) {
-          const p = parseCell(targetValue);
+          const p = parseCell(targetValue, dateStr);
           showToast(targetValue
             ? (p.partial
-                ? `✅ ${dateLabel(dateStr)} ${p.fromRound}R-${p.toRound}R 지각·조퇴로 등록했습니다.`
+                ? `✅ ${dateLabel(dateStr)} ${describeAbsentPeriods(p.periods, getSessionInfo(dateStr).periods || 3)}로 등록했습니다.`
                 : `✅ ${dateLabel(dateStr)} 전일 결석으로 등록했습니다.`)
             : `✅ ${dateLabel(dateStr)} 결석을 취소했습니다.`);
         } else {
@@ -665,7 +756,7 @@
 
     // ---------------- 화면: 결석예정 ----------------
     function myMonthEntries() {
-      const dates = getMWFDatesForMonth(state.ym);
+      const dates = getSessionDatesForMonth(state.ym);
       const out = [];
       dates.forEach(d => {
         const p = findMyEntry(state.planData, d.dateStr);
@@ -674,9 +765,12 @@
       return out;
     }
 
-    function myChipLabel(p, compact) {
+    function myChipLabel(p, compact, dateStr) {
       if (!p) return '';
-      if (p.partial) return compact ? `${p.fromRound}-${p.toRound}R` : `지각·조퇴 ${p.fromRound}R-${p.toRound}R`;
+      if (p.partial) {
+        const total = getSessionInfo(dateStr).periods || 3;
+        return describeAbsentPeriods(p.periods, total);
+      }
       return compact ? '전일' : '전일 결석';
     }
 
@@ -694,7 +788,7 @@
                    <button type="button" onclick="jumpToDate('${dateStr}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-black active:scale-95 ${
                      p.partial ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-300 text-rose-800'
                    }">
-                     ${escapeHtml(dateLabel(dateStr))} · ${escapeHtml(myChipLabel(p, true))}
+                     ${escapeHtml(dateLabel(dateStr))} · ${escapeHtml(myChipLabel(p, true, dateStr))}
                    </button>
                  `).join('')}
                </div>`
@@ -711,7 +805,7 @@
       if (list.length <= 1) {
         return `
           <div class="flex items-center justify-between gap-2 px-1">
-            <span class="text-xs font-black text-slate-700">📅 ${escapeHtml(monthLabel(state.ym))} · 월·수·금</span>
+            <span class="text-xs font-black text-slate-700">📅 ${escapeHtml(monthLabel(state.ym))} · 금(3교시)·일(4교시)</span>
             <button type="button" onclick="togglePast()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[10px] font-black text-slate-600 active:scale-95">${state.showPast ? '지난 날짜 숨기기' : '지난 날짜 보기'}</button>
           </div>`;
       }
@@ -728,7 +822,7 @@
     // 당번은 한 달 고정이라 날짜 카드마다 반복하지 않고, 월 제목 줄 아래에 한 번만 보여 줍니다.
     function getMonthDutyNames(ym) {
       const targetYm = ym || state.ym;
-      const dates = getMWFDatesForMonth(targetYm);
+      const dates = getSessionDatesForMonth(targetYm);
       let found = [];
       for (const d of dates) {
         const e = (state.planData?.[targetYm]?.[d.dateStr]) || {};
@@ -749,9 +843,9 @@
     }
 
     function dowBadgeClass(dow) {
-      if (dow === 1) return 'bg-blue-100 text-blue-800';
-      if (dow === 3) return 'bg-emerald-100 text-emerald-800';
-      return 'bg-amber-100 text-amber-800';
+      if (dow === 5) return 'bg-amber-100 text-amber-800';
+      if (dow === 0) return 'bg-emerald-100 text-emerald-800';
+      return 'bg-slate-100 text-slate-700';
     }
 
     function renderDateCard(d, todayStr) {
@@ -766,7 +860,7 @@
       // 같은 이름이 여러 칸에 있어도 한 번만 보여 줍니다 (전일 결석 우선)
       const seen = new Map();
       absents.forEach(v => {
-        const p = parseCell(v);
+        const p = parseCell(v, d.dateStr);
         if (!p.name) return;
         const key = p.name.replace(/\s+/g, '');
         const prev = seen.get(key);
@@ -787,6 +881,7 @@
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-base font-black text-slate-900">${d.dayNum}일</span>
               <span class="w-6 h-6 rounded-lg grid place-items-center text-[11px] font-black ${dowBadgeClass(d.dow)}">${d.dowLabel}</span>
+              <span class="px-1.5 py-0.5 rounded-md ${d.dow === 5 ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'} text-[9px] font-black">${d.periods}교시</span>
               ${isToday ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-black">오늘</span>` : ''}
               ${isPast && !isToday ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[9px] font-black">지난 날</span>` : ''}
             </div>
@@ -805,7 +900,7 @@
                 const mineStyle = isMe ? (p.partial ? 'ring-2 ring-amber-400' : 'ring-2 ring-rose-400') : '';
                 return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border ${base} ${mineStyle} text-[11px] font-black ${isMe ? '' : 'cursor-default'}">
                   <span class="truncate max-w-[7.5em]">${escapeHtml(p.name)}</span>
-                  ${p.partial ? `<span class="text-[9px] font-black">${p.fromRound}-${p.toRound}R</span>` : ''}
+                  ${p.partial ? `<span class="text-[9px] font-black">${escapeHtml(describeAbsentPeriods(p.periods, d.periods))}</span>` : ''}
                   ${isMe ? `<span class="text-[9px] font-black px-1 rounded ${p.partial ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'}">나</span>` : ''}
                 </span>`;
               }).join('')}
@@ -817,13 +912,13 @@
               ${mine ? `
                 ${mine.partial ? `
                   <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" onclick="openRoundModal('${d.dateStr}', true)" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 구간 변경</button>
+                    <button type="button" onclick="openRoundModal('${d.dateStr}', true)" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 교시 변경</button>
                     <button type="button" onclick="setFullAbsent('${d.dateStr}')" class="py-2.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-black active:scale-95">전일로 변경</button>
                     <button type="button" onclick="cancelMine('${d.dateStr}')" class="py-2.5 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-black active:scale-95">✕ 결석 취소</button>
                   </div>
                 ` : `
                   <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" onclick="openRoundModal('${d.dateStr}', true)" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 지각·조퇴로 변경</button>
+                    <button type="button" onclick="openRoundModal('${d.dateStr}', true)" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 지각·조퇴(교시)</button>
                     <button type="button" onclick="cancelMine('${d.dateStr}')" class="py-2.5 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-black active:scale-95">✕ 결석 취소</button>
                   </div>
                 `}
@@ -840,7 +935,7 @@
 
     function renderMainScreen() {
       const todayStr = getTodayStrKST();
-      const allDates = getMWFDatesForMonth(state.ym);
+      const allDates = getSessionDatesForMonth(state.ym);
       let dates = allDates;
       if (!state.showPast) {
         const upcoming = allDates.filter(d => d.dateStr >= todayStr);
@@ -962,13 +1057,29 @@
       openRoundModal(dateStr, false);
     }
 
-    // 2) 지각·조퇴 구간 선택
+    // 2) 지각·조퇴 교시 선택
+    function currentPicks() {
+      const dateStr = state.roundDate;
+      const total = getSessionInfo(dateStr).periods || 3;
+      return normalizePeriods(state.pickedPeriods || [], total);
+    }
+
+    function isLateOnly(periods, k) {
+      if (periods.length !== k - 1) return false;
+      return periods.every((v, i) => v === i + 1);
+    }
+
+    function isLeaveOnly(periods, k, total) {
+      const want = [];
+      for (let p = k + 1; p <= total; p++) want.push(p);
+      if (periods.length !== want.length) return false;
+      return want.every(v => periods.includes(v));
+    }
+
     function openRoundModal(dateStr, isChange) {
       const cur = findMyEntry(state.planData, dateStr);
-      let picks = [];
-      if (cur && cur.partial) picks = (cur.fromRound === cur.toRound) ? [cur.fromRound] : [cur.fromRound, cur.toRound];
       state.roundDate = dateStr;
-      state.roundPicks = picks;
+      state.pickedPeriods = (cur && cur.partial) ? (cur.periods || []).slice() : [];
       const titleEl = document.getElementById('roundTitle');
       if (titleEl) titleEl.textContent = `⏰ ${dateLabel(dateStr)}`;
       renderRoundBody();
@@ -978,51 +1089,89 @@
     function closeRoundModal() {
       hide('roundModal');
       state.roundDate = '';
-      state.roundPicks = [];
+      state.pickedPeriods = [];
     }
 
-    function pickRound(r) {
-      const cur = state.roundPicks || [];
-      if (cur.length === 0 || cur.length >= 2) state.roundPicks = [r];
-      else state.roundPicks = [cur[0], r];
+    function pickPeriod(p) {
+      const total = getSessionInfo(state.roundDate).periods || 3;
+      const cur = currentPicks();
+      const i = cur.indexOf(p);
+      if (i >= 0) cur.splice(i, 1);
+      else cur.push(p);
+      cur.sort((a, b) => a - b);
+      state.pickedPeriods = cur.slice(0, total);
       renderRoundBody();
     }
 
-    function roundRange() {
-      const picks = state.roundPicks || [];
-      if (picks.length === 1) return { from: picks[0], to: picks[0] };
-      if (picks.length >= 2) return { from: Math.min(picks[0], picks[1]), to: Math.max(picks[0], picks[1]) };
-      return { from: 0, to: 0 };
+    function quickLate(k) {
+      const total = getSessionInfo(state.roundDate).periods || 3;
+      const cur = currentPicks();
+      const want = [];
+      for (let p = 1; p <= k - 1; p++) want.push(p);
+      state.pickedPeriods = isLateOnly(cur, k) ? [] : want;
+      renderRoundBody();
+    }
+
+    function quickLeave(k) {
+      const total = getSessionInfo(state.roundDate).periods || 3;
+      const cur = currentPicks();
+      const want = [];
+      for (let p = k + 1; p <= total; p++) want.push(p);
+      state.pickedPeriods = isLeaveOnly(cur, k, total) ? [] : want;
+      renderRoundBody();
     }
 
     function renderRoundBody() {
       const preview = document.getElementById('roundPreview');
       const hint = document.getElementById('roundHint');
       const btns = document.getElementById('roundButtons');
-      const { from, to } = roundRange();
-      const picks = state.roundPicks || [];
-      if (preview) preview.textContent = from >= 1 ? `${from}R - ${to}R` : '전일 결석';
-      if (hint) {
-        if (from === 0) hint.textContent = '라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)';
-        else if (picks.length === 1) hint.textContent = `${from}R만 제외 (한 번 더 누르면 구간)`;
-        else hint.textContent = `${from}R ~ ${to}R 배정 제외`;
+      const quick = document.getElementById('roundQuick');
+      const sessionEl = document.getElementById('roundSession');
+      const dateStr = state.roundDate;
+      const info = getSessionInfo(dateStr);
+      const total = info.periods || 3;
+      const picks = currentPicks();
+      if (sessionEl) sessionEl.textContent = `${info.dayName || '수업일'} · ${total}교시(${total}시간)`;
+      if (preview) preview.textContent = picks.length ? describeAbsentPeriods(picks, total) : '전일 결석';
+      if (hint) hint.textContent = picks.length
+        ? `${picks.map(p => p + '교시').join('·')} 결석 (안 나오는 교시)`
+        : '아래에서 결석할 교시나 지각·조퇴를 골라 주세요';
+      if (quick) {
+        const base = 'px-2 py-1 rounded-lg text-[10.5px] font-black border transition active:scale-95';
+        const lateBtns = [];
+        for (let k = 2; k <= total; k++) {
+          const on = isLateOnly(picks, k);
+          lateBtns.push(`<button type="button" onclick="quickLate(${k})" class="${base} ${on ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-amber-800 border-amber-300'}">지각 ${k}교시부터</button>`);
+        }
+        const leaveBtns = [];
+        for (let k = 1; k < total; k++) {
+          const on = isLeaveOnly(picks, k, total);
+          leaveBtns.push(`<button type="button" onclick="quickLeave(${k})" class="${base} ${on ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-amber-800 border-amber-300'}">조퇴 ${k}교시 후</button>`);
+        }
+        quick.innerHTML = `
+          <div class="flex items-start gap-1">
+            <span class="text-[10px] font-black text-amber-700 w-7 shrink-0 pt-1">지각</span>
+            <div class="flex flex-wrap gap-1 flex-1">${lateBtns.join('')}</div>
+          </div>
+          <div class="flex items-start gap-1">
+            <span class="text-[10px] font-black text-amber-700 w-7 shrink-0 pt-1">조퇴</span>
+            <div class="flex flex-wrap gap-1 flex-1">${leaveBtns.join('')}</div>
+          </div>
+        `;
       }
       if (btns) {
-        btns.innerHTML = [1, 2, 3, 4, 5, 6].map(r => {
-          const isIn = from >= 1 && r >= from && r <= to;
-          const isEdge = from >= 1 && (r === from || r === to);
-          return `<button type="button" onclick="pickRound(${r})" class="py-3 rounded-xl font-black text-sm border-2 transition active:scale-95 ${
-            isEdge ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
-            : isIn ? 'bg-amber-100 text-amber-900 border-amber-300'
-            : 'bg-slate-50 text-slate-700 border-slate-200'
-          }">${r}R</button>`;
+        btns.innerHTML = Array.from({ length: total }, (_, i) => i + 1).map(p => {
+          const on = picks.includes(p);
+          return `<button type="button" onclick="pickPeriod(${p})" class="py-2.5 rounded-xl font-black text-xs border-2 transition active:scale-95 ${
+            on ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200'
+          }">${p}교시</button>`;
         }).join('');
       }
     }
 
     function roundSetFull() {
       const dateStr = state.roundDate;
-      state.roundPicks = [];
+      state.pickedPeriods = [];
       renderRoundBody();
       if (dateStr) saveMyPlan(dateStr, state.me);
     }
@@ -1030,8 +1179,7 @@
     function roundConfirm() {
       const dateStr = state.roundDate;
       if (!dateStr) return;
-      const { from, to } = roundRange();
-      saveMyPlan(dateStr, encodeCell(state.me, from, to));
+      saveMyPlan(dateStr, encodeCell(state.me, currentPicks(), dateStr));
     }
 
     function setFullAbsent(dateStr) {

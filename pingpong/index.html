@@ -17,7 +17,7 @@
   <link rel="canonical" href="https://jimaroma.github.io/pingpong/">
     <meta name="description" content="연수피클볼클럽 회원 명단과 코트별 복식 대진을 자동으로 관리하는 클럽 운영 도구입니다. 회원 최대 80명.">
     <meta property="og:title" content="연수피클볼클럽 자동배정" />
-    <meta property="og:description" content="최대 80명 회원 명단 · 코트별 복식 대진 자동배정 · 결석예정 공유" />
+    <meta property="og:description" content="최대 80명 회원 명단 · 코트별 복식 대진 자동배정 · 금(3교시)·일(4교시) 결석예정 공유" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://jimaroma.github.io/pingpong/og-preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -255,10 +255,12 @@
         <button type="button" onclick="closeRoundRangeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
       </div>
       <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5 text-center">
-        <div id="roundRangePreview" class="text-lg font-black text-amber-900 tracking-wide">전체 참여</div>
-        <div id="roundRangeHint" class="text-[11px] font-bold text-amber-700 mt-0.5">1개 누르면 해당 R만, 2개 누르면 구간 선택</div>
+        <div id="roundRangeSession" class="text-[10px] font-black text-amber-700">금요일 · 3교시</div>
+        <div id="roundRangePreview" class="text-lg font-black text-amber-900 tracking-wide mt-0.5">전체 참여</div>
+        <div id="roundRangeHint" class="text-[11px] font-bold text-amber-700 mt-0.5">결석할 교시를 눌러 주세요</div>
       </div>
-      <div id="roundRangeButtons" class="grid grid-cols-3 gap-2"></div>
+      <div id="roundRangeQuick" class="flex flex-col gap-1.5"></div>
+      <div id="roundRangeButtons" class="grid grid-cols-4 gap-1.5"></div>
       <div class="grid grid-cols-2 gap-2 mt-1">
         <button type="button" id="roundRangeClearBtn" onclick="clearRoundRangeModal()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">해제 (전체참여)</button>
         <button type="button" id="roundRangeConfirmBtn" onclick="confirmRoundRangeModal()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow">완료</button>
@@ -367,7 +369,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v1.0.0-stable';
+    const APP_VERSION = 'v1.1.0-stable';
     const MAX_MEMBERS = 80;
     const ABSENT_PLAN_MAX_ROWS = 20;
     const MEMBER_GRID_COLS = 2;                                  // 결석체크·회원등록 2열
@@ -506,7 +508,25 @@
       return `${y}-${m}`;
     }
 
-    function getMWFDatesForMonth(ym) {
+    // 연수피클볼클럽은 금요일(3교시)과 일요일(4교시)만 모입니다.
+    // 교시 = 한 시간 단위(금 3교시·일 4교시)이며, 지각·조퇴는 이 교시로 적습니다.
+    const SESSION_DAYS = {
+      5: { dayName: '금요일', dowLabel: '금', periods: 3 },
+      0: { dayName: '일요일', dowLabel: '일', periods: 4 }
+    };
+
+    function getSessionInfo(dateStr) {
+      const p = String(dateStr || '').split('-');
+      if (p.length < 3) return { dow: -1, periods: 0, dayName: '', dowLabel: '' };
+      const dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      const dow = dt.getDay();
+      const cfg = SESSION_DAYS[dow];
+      return cfg
+        ? { dow: dow, periods: cfg.periods, dayName: cfg.dayName, dowLabel: cfg.dowLabel }
+        : { dow: dow, periods: 0, dayName: '', dowLabel: ['일', '월', '화', '수', '목', '금', '토'][dow] };
+    }
+
+    function getSessionDatesForMonth(ym) {
       const [yStr, mStr] = ym.split('-');
       const y = parseInt(yStr, 10);
       const m = parseInt(mStr, 10);
@@ -516,16 +536,19 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dt = new Date(y, m - 1, d);
         const dow = dt.getDay();
-        if (dow === 1 || dow === 3 || dow === 5) {
-          const mm = String(m).padStart(2, '0');
-          const dd = String(d).padStart(2, '0');
-          list.push({
-            dateStr: `${y}-${mm}-${dd}`,
-            dayNum: d,
-            dowLabel: dayNames[dow],
-            shortLabel: `${d}(${dayNames[dow]})`
-          });
-        }
+        const cfg = SESSION_DAYS[dow];
+        if (!cfg) continue; // 금·일만 수업일
+        const mm = String(m).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        list.push({
+          dateStr: `${y}-${mm}-${dd}`,
+          dayNum: d,
+          dow: dow,
+          dowLabel: dayNames[dow],
+          shortLabel: `${d}(${dayNames[dow]})`,
+          periods: cfg.periods,
+          dayName: cfg.dayName
+        });
       }
       return list;
     }
@@ -544,7 +567,7 @@
     }
 
     function getInitialSelectedDate(ym) {
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       if (dates.length === 0) return `${ym}-01`;
       const todayStr = getTodayStrKST();
       const found = dates.find(d => d.dateStr >= todayStr);
@@ -614,6 +637,61 @@
       }
     }
 
+    // 교시(1~4) → 내부 배정 라운드(1~6) 구간. 게임배정은 지금처럼 6라운드로 돌아갑니다.
+    //   금요일 3교시: 1교시=1~2R, 2교시=3~4R, 3교시=5~6R
+    //   일요일 4교시: 1교시=1~2R, 2교시=3R, 3교시=4~5R, 4교시=6R
+    function getPeriodRoundMap(totalPeriods) {
+      const n = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const R = 6;
+      return Array.from({ length: n }, (_, i) => {
+        const p = i + 1;
+        const from = Math.round(((p - 1) * R) / n) + 1;
+        const to = Math.max(from, Math.round((p * R) / n));
+        return { period: p, from: from, to: to };
+      });
+    }
+
+    function normalizePeriods(periods, totalPeriods) {
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const arr = Array.from(new Set((periods || []).map(Number).filter(v => v >= 1 && v <= total)));
+      return arr.sort((a, b) => a - b);
+    }
+
+    function periodsToRange(periods, totalPeriods) {
+      const map = getPeriodRoundMap(totalPeriods);
+      let from = 0, to = 0;
+      normalizePeriods(periods, totalPeriods).forEach(p => {
+        const e = map[p - 1];
+        if (!e) return;
+        if (!from || e.from < from) from = e.from;
+        if (e.to > to) to = e.to;
+      });
+      return { from: from, to: to };
+    }
+
+    // 예전 라운드 방식(|1-2) 데이터를 교시로 되돌려 읽기
+    function rangeToPeriods(fromRound, toRound, totalPeriods) {
+      const rng = normalizeAbsentRange(fromRound, toRound);
+      if (rng.from < 1) return [];
+      const map = getPeriodRoundMap(totalPeriods);
+      const out = [];
+      map.forEach(e => { if (e.to >= rng.from && e.from <= rng.to) out.push(e.period); });
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      return out.length >= total ? [] : out;
+    }
+
+    // 교시 묶음을 회원에게 보여 줄 말로: '지각(2교시~)' · '조퇴(~2교시)' · '1·2교시 결석'
+    function describeAbsentPeriods(periods, totalPeriods) {
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const arr = normalizePeriods(periods, total);
+      if (!arr.length) return '';
+      if (arr.length >= total) return '전체 결석';
+      const contiguous = arr.every((v, i) => i === 0 || v === arr[i - 1] + 1);
+      if (contiguous && arr[0] === 1) return `지각(${arr[arr.length - 1] + 1}교시~)`;
+      if (contiguous && arr[arr.length - 1] === total) return `조퇴(~${arr[0] - 1}교시)`;
+      return `${arr.join('·')}교시 결석`;
+    }
+
     function normalizeAbsentRange(fromVal, toVal) {
       const f = Number(fromVal) || 0;
       const t = Number(toVal) || 0;
@@ -629,38 +707,70 @@
     }
 
     // =========================================================================
-    // 결석예정 칸의 지각·조퇴(부분 결석) 표현
-    // 기존 칸은 '홍길동' 같은 평범한 문자열/'' 이므로, 부분 결석만
-    //   '홍길동|1-2' (이름|시작R-끝R) 형태로 같은 문자열 칸에 저장한다.
-    // → 드래그&드롭·당번 비교·기존 시트 데이터와 100% 호환.
+    // 결석예정 칸의 지각·조퇴(부분 결석) 표현 — 교시 단위
+    //   '홍길동'       = 전일(하루 전체) 결석
+    //   '홍길동|P1,2'  = 1·2교시 결석 (지각·조퇴를 교시로 적음)
+    //   '홍길동|1-2'   = 예전 라운드 방식(읽기만 호환)
+    // → 한 칸에 문자열로 담아 드래그&드롭·당번 비교·기존 시트 데이터와 호환.
     // =========================================================================
     const ABSENT_ROUND_MAX = 6;
 
-    function encodeAbsentPlanCell(name, fromRound, toRound) {
+    function encodeAbsentPeriodsCell(name, periods, totalPeriods) {
       const nm = String(name == null ? '' : name).trim();
       if (!nm) return '';
-      const rng = normalizeAbsentRange(fromRound, toRound);
-      if (rng.from < 1) return nm;
-      // 1라운드~마지막라운드 전부 제외 = 전일 결석과 같으므로 일반 결석으로 정리
-      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return nm;
-      return `${nm}|${rng.from}-${rng.to}`;
+      const total = Math.max(1, Math.min(4, Number(totalPeriods) || 3));
+      const arr = normalizePeriods(periods, total);
+      if (!arr.length) return nm;            // 교시 선택 없음 = 전일 결석
+      if (arr.length >= total) return nm;    // 전 교시 결석 = 전일 결석과 같음
+      return `${nm}|P${arr.join(',')}`;
     }
 
-    function parseAbsentPlanCell(val) {
+    // 예전 이름(라운드) 호출부 호환 — 현재 기준일의 교시로 바꿔 저장
+    function encodeAbsentPlanCell(name, fromRound, toRound) {
+      const total = getSessionInfo(state.absentPlanSelectedDate).periods || 3;
+      return encodeAbsentPeriodsCell(name, rangeToPeriods(fromRound, toRound, total), total);
+    }
+
+    function parseAbsentPlanCell(val, dateStr) {
       const raw = String(val == null ? '' : val).trim();
-      if (!raw) return { name: '', fromRound: 0, toRound: 0, partial: false };
+      const total = getSessionInfo(dateStr || state.absentPlanSelectedDate).periods || 3;
+      if (!raw) return { name: '', periods: [], partial: false, fromRound: 0, toRound: 0, legacy: false };
+      const pm = raw.match(/^(.*)\|P\s*([\d,]+)$/);
+      if (pm) {
+        const nm = String(pm[1] || '').trim();
+        const periods = normalizePeriods(String(pm[2] || '').split(',').map(Number), total);
+        if (!nm || !periods.length) return { name: nm || raw, periods: [], partial: false, fromRound: 0, toRound: 0, legacy: false };
+        const rng = periodsToRange(periods, total);
+        return { name: nm, periods: periods, partial: true, fromRound: rng.from, toRound: rng.to, legacy: false };
+      }
       const m = raw.match(/^(.*)\|(\d{1,2})\s*-\s*(\d{1,2})$/);
-      if (!m) return { name: raw, fromRound: 0, toRound: 0, partial: false };
+      if (!m) return { name: raw, periods: [], partial: false, fromRound: 0, toRound: 0, legacy: false };
       const nm = String(m[1] || '').trim();
       const rng = normalizeAbsentRange(m[2], m[3]);
-      if (!nm || rng.from < 1) return { name: nm || raw, fromRound: 0, toRound: 0, partial: false };
+      if (!nm || rng.from < 1) return { name: nm || raw, periods: [], partial: false, fromRound: 0, toRound: 0, legacy: false };
       // 전체 라운드 제외는 전일 결석으로 본다
-      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return { name: nm, fromRound: 0, toRound: 0, partial: false };
-      return { name: nm, fromRound: rng.from, toRound: rng.to, partial: true };
+      if (rng.from <= 1 && rng.to >= ABSENT_ROUND_MAX) return { name: nm, periods: [], partial: false, fromRound: 0, toRound: 0, legacy: false };
+      return { name: nm, periods: rangeToPeriods(rng.from, rng.to, total), partial: true, fromRound: rng.from, toRound: rng.to, legacy: true };
     }
 
-    function planCellBadge(p) {
-      return p && p.partial ? `${p.fromRound}-${p.toRound}R` : '';
+    function planCellBadge(p, dateStr) {
+      if (!p || !p.partial) return '';
+      const total = getSessionInfo(dateStr || state.absentPlanSelectedDate).periods || 3;
+      return describeAbsentPeriods(p.periods, total);
+    }
+
+    // 회원(결석체크) 상태 → 교시 묶음
+    function memberAbsentPeriods(m, dateStr) {
+      const total = getSessionInfo(dateStr || state.absentPlanSelectedDate).periods || 3;
+      if (!m) return [];
+      if (Array.isArray(m.absentPeriods) && m.absentPeriods.length) return normalizePeriods(m.absentPeriods, total);
+      const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+      return rangeToPeriods(rng.from, rng.to, total);
+    }
+
+    function memberAbsentLabel(m, dateStr) {
+      const total = getSessionInfo(dateStr || state.absentPlanSelectedDate).periods || 3;
+      return describeAbsentPeriods(memberAbsentPeriods(m, dateStr), total);
     }
 
     function planCellName(val) {
@@ -681,7 +791,11 @@
             present: m.present !== false,
             ...(() => {
               const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
-              return { absentFromRound: rng.from, absentToRound: rng.to };
+              return {
+                absentFromRound: rng.from,
+                absentToRound: rng.to,
+                absentPeriods: Array.isArray(m.absentPeriods) ? m.absentPeriods.slice() : []
+              };
             })()
           }));
         }
@@ -1143,7 +1257,7 @@
         const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
         const absentItems = [
           ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
-          ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
+          ...partialAbsentList.map(m => `${m.name}(${m.alias}·${memberAbsentLabel(m, state.absentPlanSelectedDate)})`)
         ];
 
         const tableH = state.matchType === 'doubles' ? 124 : 90;
@@ -1670,7 +1784,8 @@
                 grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
                 present: m.present !== false,
                 absentFromRound: rng.from,
-                absentToRound: rng.to
+                absentToRound: rng.to,
+                absentPeriods: Array.isArray(m.absentPeriods) ? m.absentPeriods.slice() : []
               };
             });
           }
@@ -1906,7 +2021,7 @@
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">📅</div>
                 <div class="min-w-0">
                   <div class="text-sm font-black text-slate-900">결석예정</div>
-                  <div class="text-[11px] font-bold text-slate-500 truncate">${ymMonthNum}월 월·수·금 등록</div>
+                  <div class="text-[11px] font-bold text-slate-500 truncate">${ymMonthNum}월 금·일 등록 (금 3교시·일 4교시)</div>
                 </div>
               </button>
 
@@ -1950,6 +2065,10 @@
 
             <div class="text-center text-[10px] font-bold text-slate-400 mt-auto pt-1">
               연수피클볼클럽 스마트 자동배정 · ${APP_VERSION}
+              <div class="mt-1 flex items-center justify-center gap-1.5">
+                <img src="jr-logo-circle.png" alt="JIMAROMA JR 로고" class="w-4 h-4 rounded-full object-cover" />
+                <span class="text-[10px] font-black text-slate-400">© 2026 JIMAROMA</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1962,7 +2081,7 @@
     function getAppliedDateLabel() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       const selectedDateObj = dates.find(d => d.dateStr === state.absentPlanSelectedDate);
       return selectedDateObj
         ? `${parseInt(ym.slice(5), 10)}월 ${selectedDateObj.shortLabel}`
@@ -2000,7 +2119,7 @@
       const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
       const absentSummaryItems = [
         ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
-        ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
+        ...partialAbsentList.map(m => `${m.name}(${m.alias}·${memberAbsentLabel(m, state.absentPlanSelectedDate)})`)
       ];
       // 회원이 많을 때(최대 80명)는 대기·심판 칩을 12명까지만 보여 주고 나머지는 합칩니다.
       const WAIT_CHIP_LIMIT = 12;
@@ -2179,7 +2298,7 @@
 
     function ensureMonthData(ym) {
       if (!state.absentPlanData[ym]) state.absentPlanData[ym] = {};
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       dates.forEach(d => {
         if (!state.absentPlanData[ym][d.dateStr]) {
           state.absentPlanData[ym][d.dateStr] = {
@@ -2260,7 +2379,7 @@
       if (hintEl) {
         const showHint = show && mode === 'partial';
         hintEl.classList.toggle('hidden', !showHint);
-        hintEl.textContent = showHint ? '회원을 누르면 제외할 라운드를 고르는 창이 뜹니다' : '';
+        hintEl.textContent = showHint ? '회원을 누르면 결석할 교시를 고르는 창이 뜹니다' : '';
       }
     }
 
@@ -2315,7 +2434,7 @@
         return;
       }
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       dates.forEach(d => {
         state.absentPlanData[ym][d.dateStr].duty1 = selectedDutyPair[0];
         state.absentPlanData[ym][d.dateStr].duty2 = selectedDutyPair[1];
@@ -2347,7 +2466,7 @@
       }
 
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
 
       if (fieldType === 'duty1' || fieldType === 'duty2') {
         // 당번은 해당 월 전체 날짜에 일괄 적용
@@ -2357,7 +2476,7 @@
         showToast(memberName ? `🟡 ${parseInt(ym.slice(5), 10)}월 전체 당번에 '${memberName}' 일괄 적용됨` : '🟡 당번 칸이 비워졌습니다.');
       } else if (fieldType === 'absent' && rowIndex >= 0) {
         if (memberName && __pickerContext.absentMode === 'partial') {
-          // ⏰ 지각·조퇴 모드: 회원을 고르면 바로 제외 라운드 선택창으로 (저장은 창에서 '완료' 시)
+          // ⏰ 지각·조퇴 모드: 회원을 고르면 바로 교시 선택창으로 (저장은 창에서 '완료' 시)
           const target = { ym, dateStr, rowIndex };
           closeMemberPicker();
           openPlanRangeModal(target.ym, target.dateStr, target.rowIndex, memberName, true);
@@ -2377,7 +2496,7 @@
 
     function autoAssignMonthlyDuties(ym) {
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       const activeMembers = state.members.filter(m => m.name);
       if (activeMembers.length < 2) {
         showToast('등록된 회원이 2명 이상 필요합니다.');
@@ -2393,7 +2512,7 @@
       });
       saveLocalState();
       render();
-      showToast('✨ 이번 달 월·수·금 순환 당번이 자동 배정되었습니다.');
+      showToast('✨ 이번 달 금·일 순환 당번이 자동 배정되었습니다.');
     }
 
     function applyAbsentPlanForDate(dateStr, notify = true) {
@@ -2401,9 +2520,10 @@
       ensureMonthData(ym);
       const dayEntry = state.absentPlanData[ym]?.[dateStr];
       // 칸 값은 '홍길동'(전일 결석) 또는 '홍길동|1-2'(지각·조퇴) 문자열
+      const totalPeriods = getSessionInfo(dateStr).periods || 3;
       const planMap = new Map();
       (dayEntry?.absents || []).forEach(v => {
-        const p = parseAbsentPlanCell(v);
+        const p = parseAbsentPlanCell(v, dateStr);
         const key = String(p.name || '').replace(/\s+/g, '');
         if (!key) return;
         if (!planMap.has(key)) planMap.set(key, []);
@@ -2421,18 +2541,23 @@
         const key = String(m.name).trim().replace(/\s+/g, '');
         const list = planMap.get(key) || [];
         if (list.some(p => !p.partial)) {
-          // 전일(전 라운드) 결석
+          // 전일(하루 전체) 결석
           m.present = false;
+          m.absentPeriods = [];
           m.absentFromRound = 0;
           m.absentToRound = 0;
         } else if (list.length > 0) {
-          // 지각·조퇴: 출석으로 두고 해당 라운드만 배정 제외
+          // 지각·조퇴: 출석으로 두고 그 교시(라운드)만 배정 제외
           const p = list[0];
+          const periods = normalizePeriods(p.periods, totalPeriods);
+          const rng = periodsToRange(periods, totalPeriods);
           m.present = true;
-          m.absentFromRound = p.fromRound;
-          m.absentToRound = p.toRound;
+          m.absentPeriods = periods;
+          m.absentFromRound = rng.from;
+          m.absentToRound = rng.to;
         } else {
           m.present = true;
+          m.absentPeriods = [];
           m.absentFromRound = 0;
           m.absentToRound = 0;
         }
@@ -2491,7 +2616,7 @@
     }
 
     function openAbsentClearModal(dateStr, rowIndex, name) {
-      const p = parseAbsentPlanCell(name);
+      const p = parseAbsentPlanCell(name, dateStr);
       __absClearTarget = { dateStr, rowIndex };
       const titleEl = document.getElementById('absentClearTitle');
       const boxEl = document.getElementById('absentClearBox');
@@ -2499,7 +2624,7 @@
       const whereEl = document.getElementById('absentClearWhere');
       const rangeBtn = document.getElementById('absentClearRangeBtn');
       const fullBtn = document.getElementById('absentClearFullBtn');
-      if (titleEl) titleEl.textContent = p.partial ? '⏰ 지각·조퇴 칸입니다' : '🗑️ 이 칸을 비울까요?';
+      if (titleEl) titleEl.textContent = p.partial ? '⏰ 지각·조퇴(교시) 칸입니다' : '🗑️ 이 칸을 비울까요?';
       if (boxEl) {
         boxEl.className = p.partial
           ? 'bg-amber-50 border border-amber-300 rounded-2xl px-3 py-2.5 text-center'
@@ -2507,13 +2632,13 @@
       }
       if (nameEl) {
         nameEl.className = p.partial ? 'text-base font-black text-amber-900' : 'text-base font-black text-rose-800';
-        nameEl.textContent = p.partial ? `${p.name}  ${p.fromRound}-${p.toRound}R` : p.name;
+        nameEl.textContent = p.partial ? `${p.name}  ${planCellBadge(p, dateStr)}` : p.name;
       }
       if (whereEl) {
         whereEl.className = p.partial ? 'text-[11px] font-bold text-amber-700 mt-0.5' : 'text-[11px] font-bold text-rose-500 mt-0.5';
         whereEl.textContent = `${absentShortLabel(dateStr)} ${rowIndex + 1}번 칸`;
       }
-      if (rangeBtn) rangeBtn.textContent = p.partial ? '⏰ 제외 라운드 변경' : '⏰ 지각·조퇴 설정';
+      if (rangeBtn) rangeBtn.textContent = p.partial ? '⏰ 지각·조퇴 교시 변경' : '⏰ 지각·조퇴 교시 설정';
       if (fullBtn) fullBtn.classList.toggle('hidden', !p.partial);
       document.getElementById('absentClearModal')?.classList.remove('hidden');
     }
@@ -2524,7 +2649,7 @@
       const { dateStr, rowIndex } = __absClearTarget;
       const ym = state.absentPlanYm;
       const val = state.absentPlanData?.[ym]?.[dateStr]?.absents?.[rowIndex] || '';
-      const p = parseAbsentPlanCell(val);
+      const p = parseAbsentPlanCell(val, dateStr);
       closeAbsentClearModal();
       openPlanRangeModal(ym, dateStr, rowIndex, p.name, false);
     }
@@ -2535,7 +2660,7 @@
       const { dateStr, rowIndex } = __absClearTarget;
       const ym = state.absentPlanYm;
       const val = state.absentPlanData?.[ym]?.[dateStr]?.absents?.[rowIndex] || '';
-      const p = parseAbsentPlanCell(val);
+      const p = parseAbsentPlanCell(val, dateStr);
       if (!p.name) { closeAbsentClearModal(); return; }
       ensureMonthData(ym);
       state.absentPlanData[ym][dateStr].absents[rowIndex] = p.name;
@@ -2568,8 +2693,8 @@
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const rawName = absentCellValue(dateStr, rowIndex);
       if (!rawName) return;
-      const parsed = parseAbsentPlanCell(rawName);
-      const name = parsed.name + (parsed.partial ? ` ${planCellBadge(parsed)}` : '');
+      const parsed = parseAbsentPlanCell(rawName, dateStr);
+      const name = parsed.name + (parsed.partial ? ` ${planCellBadge(parsed, dateStr)}` : '');
       __absSuppressClick = false;
       __absDrag = {
         pointerId: e.pointerId,
@@ -2677,8 +2802,8 @@
       const targetName = dst.absents[toRow] || '';
       src.absents[fromRow] = targetName;
       dst.absents[toRow] = movedName;
-      const movedLabel = (() => { const p = parseAbsentPlanCell(movedName); return p.name + (p.partial ? ` ${planCellBadge(p)}` : ''); })();
-      const targetLabel = targetName ? (() => { const p = parseAbsentPlanCell(targetName); return p.name + (p.partial ? ` ${planCellBadge(p)}` : ''); })() : '';
+      const movedLabel = (() => { const p = parseAbsentPlanCell(movedName, toDate); return p.name + (p.partial ? ` ${planCellBadge(p, toDate)}` : ''); })();
+      const targetLabel = targetName ? (() => { const p = parseAbsentPlanCell(targetName, fromDate); return p.name + (p.partial ? ` ${planCellBadge(p, fromDate)}` : ''); })() : '';
       saveLocalState();
       render();
       showToast(targetLabel
@@ -2686,7 +2811,7 @@
         : `➡️ ${movedLabel} 님을 ${absentShortLabel(toDate)} ${toRow + 1}번 칸으로 옮겼습니다 (저장 & 반영 필요)`);
     }
 
-    // 결석예정 화면에 '처음 들어왔을 때' 또는 '월을 바꿨을 때'만 당일(또는 이후 가장 가까운 월·수·금) 열로 자동 스크롤.
+    // 결석예정 화면에 '처음 들어왔을 때' 또는 '월을 바꿨을 때'만 당일(또는 이후 가장 가까운 금·일) 열로 자동 스크롤.
     // 화면 안에서 편집·드래그&드롭으로 render()가 다시 돌 때는 이 플래그가 꺼져 있어 스크롤 위치가 그대로 유지됨.
     let __absentPlanAutoScrollPending = false;
 
@@ -2706,10 +2831,10 @@
     function scrollAbsentPlanToFocusDate() {
       const wrap = document.getElementById('absentPlanScroll');
       if (!wrap) return;
-      const dates = getMWFDatesForMonth(state.absentPlanYm);
+      const dates = getSessionDatesForMonth(state.absentPlanYm);
       if (!dates.length) return;
       const todayStr = getTodayStrKST();
-      // 오늘이 월·수·금이면 오늘 열, 아니면 오늘 이후 가장 가까운 열.
+      // 오늘이 금·일이면 오늘 열, 아니면 오늘 이후 가장 가까운 열.
       // 그 달에 오늘 이후 날짜가 하나도 없으면(지난 달) 맨 마지막 열이 보이게.
       const target = dates.find(d => d.dateStr >= todayStr) || dates[dates.length - 1];
       const th = wrap.querySelector(`thead th[data-abs-th-date="${target.dateStr}"]`);
@@ -2727,7 +2852,7 @@
     function renderAbsentPlanScreen() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       const monthLabel = `${parseInt(ym.slice(5), 10)}월`;
 
       const firstDayDuty = dates.length > 0 ? (state.absentPlanData[ym][dates[0].dateStr] || {}) : {};
@@ -2738,7 +2863,7 @@
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('결석예정 등록 (월·수·금)', '칸 터치: 결석 · ⏰ 지각/조퇴(라운드 제외)')}
+          ${renderSubHeader('결석예정 등록 (금·일)', '칸 터치: 결석 · ⏰ 지각·조퇴(교시 선택)')}
 
           <div class="p-2.5 flex flex-col gap-2 flex-1">
             <!-- 상단 월 선택 & 당번배정 버튼 -->
@@ -2751,7 +2876,7 @@
               </button>
             </div>
 
-            <!-- 가로 스크롤 월·수·금 결석예정 표 (1~15행) -->
+            <!-- 가로 스크롤 금·일 결석예정 표 (1~20행) -->
             <div id="absentPlanScroll" class="bg-white border border-slate-300 rounded-2xl overflow-x-auto shadow-xs">
               <table class="w-full border-collapse text-center text-xs">
                 <thead>
@@ -2760,10 +2885,11 @@
                     ${dates.map(d => {
                       const isSel = d.dateStr === state.absentPlanSelectedDate;
                       return `
-                        <th data-abs-th-date="${d.dateStr}" onclick="state.absentPlanSelectedDate='${d.dateStr}'; render();" class="cursor-pointer px-2 py-2 border border-slate-300 min-w-[66px] font-black transition ${
+                        <th data-abs-th-date="${d.dateStr}" onclick="state.absentPlanSelectedDate='${d.dateStr}'; render();" class="cursor-pointer px-2 py-1.5 border border-slate-300 min-w-[70px] font-black transition ${
                           isSel ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-950'
                         }">
-                          ${d.shortLabel}
+                          <span class="block leading-tight">${d.shortLabel}</span>
+                          <span class="block text-[9px] font-bold ${isSel ? 'text-emerald-100' : 'text-emerald-700'}">${d.periods}교시</span>
                         </th>
                       `;
                     }).join('')}
@@ -2776,7 +2902,7 @@
                       <td class="sticky left-0 z-10 bg-slate-100 text-slate-600 font-black py-1.5 border border-slate-300">${rIdx + 1}</td>
                       ${dates.map(d => {
                         const val = state.absentPlanData[ym][d.dateStr]?.absents?.[rIdx] || '';
-                        const pv = parseAbsentPlanCell(val);
+                        const pv = parseAbsentPlanCell(val, d.dateStr);
                         return `
                           <td data-abs-cell="1" data-abs-date="${d.dateStr}" data-abs-row="${rIdx}"
                             onclick="handleAbsentCellClick('${d.dateStr}', ${rIdx})"
@@ -2790,7 +2916,7 @@
                           }">
                             ${val
                               ? (pv.partial
-                                  ? `<span class="block truncate">${escapeHtml(pv.name)}</span><span class="block text-[9px] font-black text-amber-700">${pv.fromRound}-${pv.toRound}R</span>`
+                                  ? `<span class="block truncate">${escapeHtml(pv.name)}</span><span class="block text-[9px] font-black text-amber-700">${escapeHtml(planCellBadge(pv, d.dateStr))}</span>`
                                   : escapeHtml(pv.name))
                               : ''}
                           </td>
@@ -2834,29 +2960,29 @@
       render();
     }
 
-    let __roundRangeCtx = { mode: 'member', idx: -1, picks: [] };
+    let __roundRangeCtx = { mode: 'member', idx: -1, periods: [], total: 3 };
 
     function openRoundRangeModal(idx) {
       const m = state.members[idx];
       if (!m || !m.name || !m.present) return;
-      const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
-      const picks = rng.from >= 1 ? (rng.from === rng.to ? [rng.from] : [rng.from, rng.to]) : [];
-      __roundRangeCtx = { mode: 'member', idx, picks };
+      const dateStr = state.absentPlanSelectedDate;
+      const total = getSessionInfo(dateStr).periods || 3;
+      __roundRangeCtx = { mode: 'member', idx: idx, periods: memberAbsentPeriods(m, dateStr), total: total };
       const titleEl = document.getElementById('roundRangeTitle');
-      if (titleEl) titleEl.textContent = `⏱️ ${m.name} · 제외 라운드`;
+      if (titleEl) titleEl.textContent = `⏱️ ${m.name} · 지각·조퇴 교시`;
       setRoundRangeFooterMode('member');
       renderRoundRangeModalBody();
       document.getElementById('roundRangeModal')?.classList.remove('hidden');
     }
 
-    // 결석예정(표) 칸의 지각·조퇴 = 같은 라운드 선택창을 '결석예정 칸' 모드로 연다
+    // 결석예정(표) 칸의 지각·조퇴 = 같은 교시 선택창을 '결석예정 칸' 모드로 연다
     function openPlanRangeModal(ym, dateStr, rowIndex, memberName, isNewAdd) {
       const val = state.absentPlanData?.[ym]?.[dateStr]?.absents?.[rowIndex] || '';
-      const p = isNewAdd ? { name: String(memberName || '').trim(), partial: false, fromRound: 0, toRound: 0 } : parseAbsentPlanCell(val);
+      const total = getSessionInfo(dateStr).periods || 3;
+      const p = isNewAdd ? { name: String(memberName || '').trim(), periods: [] } : parseAbsentPlanCell(val, dateStr);
       const name = isNewAdd ? String(memberName || '').trim() : p.name;
       if (!name) return;
-      const picks = p.partial ? (p.fromRound === p.toRound ? [p.fromRound] : [p.fromRound, p.toRound]) : [];
-      __roundRangeCtx = { mode: 'plan', ym, dateStr, rowIndex, name, picks, isNewAdd: !!isNewAdd };
+      __roundRangeCtx = { mode: 'plan', ym, dateStr, rowIndex, name, periods: (p.periods || []).slice(), total: total, isNewAdd: !!isNewAdd };
       const titleEl = document.getElementById('roundRangeTitle');
       const dayLabel = absentShortLabel(dateStr);
       const compactDay = (() => {
@@ -2880,13 +3006,51 @@
       document.getElementById('roundRangeModal')?.classList.add('hidden');
     }
 
-    function pickRoundInModal(r) {
-      const cur = __roundRangeCtx.picks || [];
-      if (cur.length === 0 || cur.length >= 2) {
-        __roundRangeCtx.picks = [r];
-      } else {
-        __roundRangeCtx.picks = [cur[0], r];
-      }
+    function currentModalPeriods() {
+      const total = __roundRangeCtx.total || 3;
+      return normalizePeriods(__roundRangeCtx.periods || [], total);
+    }
+
+    function isLateOnly(periods, k) {
+      // k교시부터 = 1~(k-1)교시 결석
+      if (periods.length !== k - 1) return false;
+      return periods.every((v, i) => v === i + 1);
+    }
+
+    function isLeaveOnly(periods, k, total) {
+      // k교시 후 조퇴 = (k+1)~마지막교시 결석
+      const want = [];
+      for (let p = k + 1; p <= total; p++) want.push(p);
+      if (periods.length !== want.length) return false;
+      return want.every(v => periods.includes(v));
+    }
+
+    function quickPeriodLate(k) {
+      const total = __roundRangeCtx.total || 3;
+      const cur = currentModalPeriods();
+      const want = [];
+      for (let p = 1; p <= k - 1; p++) want.push(p);
+      __roundRangeCtx.periods = isLateOnly(cur, k) ? [] : want;
+      renderRoundRangeModalBody();
+    }
+
+    function quickPeriodLeave(k) {
+      const total = __roundRangeCtx.total || 3;
+      const cur = currentModalPeriods();
+      const want = [];
+      for (let p = k + 1; p <= total; p++) want.push(p);
+      __roundRangeCtx.periods = isLeaveOnly(cur, k, total) ? [] : want;
+      renderRoundRangeModalBody();
+    }
+
+    function togglePeriodPick(p) {
+      const total = __roundRangeCtx.total || 3;
+      const cur = currentModalPeriods();
+      const i = cur.indexOf(p);
+      if (i >= 0) cur.splice(i, 1);
+      else cur.push(p);
+      cur.sort((a, b) => a - b);
+      __roundRangeCtx.periods = cur.slice(0, total);
       renderRoundRangeModalBody();
     }
 
@@ -2894,41 +3058,50 @@
       const previewEl = document.getElementById('roundRangePreview');
       const hintEl = document.getElementById('roundRangeHint');
       const btnsEl = document.getElementById('roundRangeButtons');
-      const picks = __roundRangeCtx.picks || [];
-      let from = 0, to = 0;
-      if (picks.length === 1) {
-        from = picks[0];
-        to = picks[0];
-      } else if (picks.length >= 2) {
-        from = Math.min(picks[0], picks[1]);
-        to = Math.max(picks[0], picks[1]);
-      }
-      if (previewEl) {
-        previewEl.textContent = from >= 1
-          ? `${from}R - ${to}R`
-          : (__roundRangeCtx.mode === 'plan' ? '전일 결석 (제외 없음)' : '전체 참여 (제외 없음)');
-      }
-      if (hintEl) {
-        if (__roundRangeCtx.mode === 'plan') {
-          if (from === 0) hintEl.textContent = '라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)';
-          else if (picks.length === 1) hintEl.textContent = `${from}R만 제외 (한 번 더 누르면 구간 지정)`;
-          else hintEl.textContent = `${from}R ~ ${to}R 배정 제외`;
-        } else if (from === 0) hintEl.textContent = '1개 누르면 해당 R만, 2개 누르면 구간 선택';
-        else if (picks.length === 1) hintEl.textContent = `${from}R만 제외 (한 번 더 누르면 구간 지정)`;
-        else hintEl.textContent = `${from}R ~ ${to}R 배정 제외`;
+      const quickEl = document.getElementById('roundRangeQuick');
+      const sessionEl = document.getElementById('roundRangeSession');
+      const ctx = __roundRangeCtx;
+      const total = ctx.total || 3;
+      const dateStr = ctx.mode === 'plan' ? ctx.dateStr : state.absentPlanSelectedDate;
+      const info = getSessionInfo(dateStr);
+      const periods = currentModalPeriods();
+      if (sessionEl) sessionEl.textContent = `${info.dayName || '수업일'} · ${total}교시(${total}시간)`;
+      if (previewEl) previewEl.textContent = periods.length
+        ? describeAbsentPeriods(periods, total)
+        : (ctx.mode === 'plan' ? '전일 결석 (하루 전체)' : '전체 참여');
+      if (hintEl) hintEl.textContent = periods.length
+        ? `${periods.map(p => p + '교시').join('·')} 결석 → 그 교시는 게임배정에서 빠집니다`
+        : '아래에서 결석할 교시나 지각·조퇴를 골라 주세요';
+      if (quickEl) {
+        const btnBase = 'px-2 py-1 rounded-lg text-[10.5px] font-black border transition active:scale-95';
+        const lateBtns = [];
+        for (let k = 2; k <= total; k++) {
+          const on = isLateOnly(periods, k);
+          lateBtns.push(`<button type="button" onclick="quickPeriodLate(${k})" class="${btnBase} ${on ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-amber-800 border-amber-300'}">지각 ${k}교시부터</button>`);
+        }
+        const leaveBtns = [];
+        for (let k = 1; k < total; k++) {
+          const on = isLeaveOnly(periods, k, total);
+          leaveBtns.push(`<button type="button" onclick="quickPeriodLeave(${k})" class="${btnBase} ${on ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-amber-800 border-amber-300'}">조퇴 ${k}교시 후</button>`);
+        }
+        quickEl.innerHTML = `
+          <div class="flex items-start gap-1">
+            <span class="text-[10px] font-black text-amber-700 w-7 shrink-0 pt-1">지각</span>
+            <div class="flex flex-wrap gap-1 flex-1">${lateBtns.join('')}</div>
+          </div>
+          <div class="flex items-start gap-1">
+            <span class="text-[10px] font-black text-amber-700 w-7 shrink-0 pt-1">조퇴</span>
+            <div class="flex flex-wrap gap-1 flex-1">${leaveBtns.join('')}</div>
+          </div>
+        `;
       }
       if (btnsEl) {
-        btnsEl.innerHTML = [1, 2, 3, 4, 5, 6].map(r => {
-          const isSelected = from >= 1 && r >= from && r <= to;
-          const isEdge = from >= 1 && (r === from || r === to);
+        btnsEl.innerHTML = Array.from({ length: total }, (_, i) => i + 1).map(p => {
+          const on = periods.includes(p);
           return `
-            <button type="button" onclick="pickRoundInModal(${r})" class="py-3 rounded-xl font-black text-sm border-2 transition active:scale-95 ${
-              isEdge
-                ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
-                : isSelected
-                ? 'bg-amber-100 text-amber-900 border-amber-300'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }">${r}R</button>
+            <button type="button" onclick="togglePeriodPick(${p})" class="py-2.5 rounded-xl font-black text-xs border-2 transition active:scale-95 ${
+              on ? 'bg-rose-500 text-white border-rose-600 shadow-xs' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }">${p}교시</button>
           `;
         }).join('');
       }
@@ -2949,37 +3122,30 @@
       }
       const m = state.members[__roundRangeCtx.idx];
       if (m) {
+        m.absentPeriods = [];
         m.absentFromRound = 0;
         m.absentToRound = 0;
         saveLocalState();
         render();
-        showToast(`✅ ${m.name} 회원: 제외 라운드 해제됨`);
+        showToast(`✅ ${m.name} 회원: 지각·조퇴 해제됨 (전체 참여)`);
       }
       closeRoundRangeModal();
     }
 
     function confirmRoundRangeModal() {
-      const picks = __roundRangeCtx.picks || [];
-      let from = 0, to = 0;
-      if (picks.length === 1) {
-        from = picks[0];
-        to = picks[0];
-      } else if (picks.length >= 2) {
-        from = Math.min(picks[0], picks[1]);
-        to = Math.max(picks[0], picks[1]);
-      }
+      const total = __roundRangeCtx.total || 3;
+      const periods = currentModalPeriods();
 
       if (__roundRangeCtx.mode === 'plan') {
         const { ym, dateStr, rowIndex, name } = __roundRangeCtx;
         if (name) {
           ensureMonthData(ym);
-          const cellVal = encodeAbsentPlanCell(name, from, to);
+          const cellVal = encodeAbsentPeriodsCell(name, periods, total);
           state.absentPlanData[ym][dateStr].absents[rowIndex] = cellVal;
           saveLocalState();
           render();
-          const pp = parseAbsentPlanCell(cellVal);
-          showToast(pp.partial
-            ? `⏰ ${name}: ${pp.fromRound}R-${pp.toRound}R 제외로 결석예정에 넣었습니다.`
+          showToast(periods.length
+            ? `⏰ ${name}: ${describeAbsentPeriods(periods, total)}로 결석예정에 넣었습니다.`
             : `⏰ ${name}: 전일 결석으로 결석예정에 넣었습니다.`);
         }
         closeRoundRangeModal();
@@ -2988,14 +3154,17 @@
 
       const m = state.members[__roundRangeCtx.idx];
       if (m) {
-        if (picks.length === 0) {
+        if (periods.length === 0) {
+          m.absentPeriods = [];
           m.absentFromRound = 0;
           m.absentToRound = 0;
         } else {
-          m.absentFromRound = from;
-          m.absentToRound = to;
+          const rng = periodsToRange(periods, total);
+          m.absentPeriods = periods;
+          m.absentFromRound = rng.from;
+          m.absentToRound = rng.to;
           m.present = true;
-          showToast(`⏱️ ${m.name} 회원: ${from}R - ${to}R 배정 제외 설정됨`);
+          showToast(`⏱️ ${m.name} 회원: ${describeAbsentPeriods(periods, total)} 설정됨`);
         }
         saveLocalState();
         render();
@@ -3015,15 +3184,17 @@
         const nextTo = cur.to >= v ? cur.to : v;
         m.absentFromRound = v;
         m.absentToRound = nextTo;
+        m.absentPeriods = rangeToPeriods(v, nextTo, getSessionInfo(state.absentPlanSelectedDate).periods || 3);
         m.present = true;
-        showToast(`⏱️ ${m.name} 회원: ${formatAbsentRange(m)} 배정 제외 설정됨`);
+        showToast(`⏱️ ${m.name} 회원: ${memberAbsentLabel(m, state.absentPlanSelectedDate)} 설정됨`);
       } else {
         const nextFrom = cur.from >= 1 ? cur.from : v;
         const rng = normalizeAbsentRange(nextFrom, v);
         m.absentFromRound = rng.from;
         m.absentToRound = rng.to;
+        m.absentPeriods = rangeToPeriods(rng.from, rng.to, getSessionInfo(state.absentPlanSelectedDate).periods || 3);
         m.present = true;
-        showToast(`⏱️ ${m.name} 회원: ${formatAbsentRange(m)} 배정 제외 설정됨`);
+        showToast(`⏱️ ${m.name} 회원: ${memberAbsentLabel(m, state.absentPlanSelectedDate)} 설정됨`);
       }
       saveLocalState();
       render();
@@ -3055,25 +3226,27 @@
       if (!entry) return result;
       if (!Array.isArray(entry.absents)) entry.absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
       const normalize = s => String(s || '').replace(/\s+/g, '');
-      const dateObj = getMWFDatesForMonth(ym).find(d => d.dateStr === dateStr);
+      const dateObj = getSessionDatesForMonth(ym).find(d => d.dateStr === dateStr);
       result.label = dateObj ? `${parseInt(ym.slice(5), 10)}월 ${dateObj.shortLabel}` : dateStr;
 
       // 같은 이름의 칸 위치들(전일 결석·지각·조퇴 모두 name으로 비교)
       const findSlots = (name) => {
         const key = normalize(name);
         const slots = [];
-        entry.absents.forEach((v, i) => { if (normalize(parseAbsentPlanCell(v).name) === key) slots.push(i); });
+        entry.absents.forEach((v, i) => { if (normalize(parseAbsentPlanCell(v, dateStr).name) === key) slots.push(i); });
         return slots;
       };
 
+      const planTotalPeriods = getSessionInfo(dateStr).periods || 3;
       state.members.filter(m => m.name).forEach(m => {
         const name = String(m.name).trim();
         const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
         const isFull = !m.present;
         const isPartial = m.present && rng.from >= 1;
         if (!isFull && !isPartial) return;
-        const desired = isFull ? name : encodeAbsentPlanCell(name, rng.from, rng.to);
-        const desiredPartial = parseAbsentPlanCell(desired).partial;
+        const myPeriods = memberAbsentPeriods(m, dateStr);
+        const desired = isFull ? name : encodeAbsentPeriodsCell(name, myPeriods, planTotalPeriods);
+        const desiredPartial = !isFull && myPeriods.length > 0;
         const slots = findSlots(name);
         if (slots.length > 0) {
           // 이미 그 날짜 결석예정에 있으면 최신 상태로 업데이트(전일↔지각·조퇴, 라운드 변경)
@@ -3120,7 +3293,7 @@
     function renderAttendanceScreen() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
+      const dates = getSessionDatesForMonth(ym);
       const selectedDateObj = dates.find(d => d.dateStr === state.absentPlanSelectedDate);
       const appliedDateLabel = selectedDateObj
         ? `${parseInt(ym.slice(5), 10)}월 ${selectedDateObj.shortLabel}`
@@ -3174,14 +3347,14 @@
                       <span class="text-[11px] font-black w-4 shrink-0 text-center ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
                       <span class="text-xs font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
                     </button>
-                    <button type="button" onclick="openRoundRangeModal(${idx})" ${isAbsent ? 'disabled' : ''} title="${isAbsent ? '결석자는 구간 선택 불가' : '제외 라운드 구간 선택'}" class="shrink-0 text-[10.5px] font-black rounded-lg px-2 py-0.5 border transition ${
+                    <button type="button" onclick="openRoundRangeModal(${idx})" ${isAbsent ? 'disabled' : ''} title="${isAbsent ? '결석자는 교시 선택 불가' : '지각·조퇴 교시 선택'}" class="shrink-0 text-[10.5px] font-black rounded-lg px-2 py-0.5 border transition ${
                       isAbsent
                         ? 'bg-rose-200/50 text-rose-400 border-rose-200 opacity-50 cursor-not-allowed'
                         : hasPartial
                         ? 'bg-amber-400 text-slate-950 border-amber-500 active:scale-95'
                         : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 active:scale-95'
                     }">
-                      ${hasPartial && !isAbsent ? formatAbsentRange(m) : '-'}
+                      ${hasPartial && !isAbsent ? escapeHtml(memberAbsentLabel(m, state.absentPlanSelectedDate)) : '-'}
                     </button>
                   </div>
                 `;
@@ -3191,7 +3364,7 @@
             <!-- 하단 인원 요약 및 확정 버튼 -->
             <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-xs flex flex-col gap-2 mt-auto">
               <div class="text-[11px] font-black text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-2.5 py-1.5 text-center">
-                ※ 이름 터치(전라운드 결석) · 우측 시작R-끝R(제외 구간)
+                ※ 이름 터치(전일 결석) · 우측 버튼(지각·조퇴 교시)
               </div>
               <div class="text-[11px] font-bold text-slate-700 leading-snug">
                 <div>
@@ -3202,7 +3375,7 @@
                 </div>
                 ${partialAbsentList.length > 0 ? `
                   <div class="text-amber-700 font-black mt-0.5">
-                    ⏱️ 구간제외: ${partialAbsentList.map(m => `${m.name}(${formatAbsentRange(m)})`).join(', ')}
+                    ⏱️ 지각·조퇴: ${partialAbsentList.map(m => `${m.name}(${memberAbsentLabel(m, state.absentPlanSelectedDate)})`).join(', ')}
                   </div>
                 ` : ''}
               </div>
