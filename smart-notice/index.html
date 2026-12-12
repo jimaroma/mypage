@@ -175,14 +175,27 @@
   }
   .sheet.open{ display:flex; align-items:flex-end; justify-content:center; }
   .panel{
-    width:100%; max-width:560px; max-height:92vh; background:#fff; border-radius:22px 22px 0 0;
+    width:100%; max-width:560px; max-height:84vh; max-height:84dvh; background:#fff; border-radius:22px 22px 0 0;
     display:flex; flex-direction:column; overflow:hidden; animation:up .26s ease;
   }
   @keyframes up{ from{ transform:translateY(30px); opacity:.6 } to{ transform:translateY(0); opacity:1 } }
   .phead{
-    display:flex; align-items:center; gap:8px; padding:14px 16px 10px; border-bottom:1px solid #E8EEF8;
+    display:flex; align-items:center; gap:8px; padding:12px 14px 10px; border-bottom:1px solid #E8EEF8;
+    position:sticky; top:0; z-index:5; background:#fff; flex:0 0 auto;
   }
   .phead h3{ font-size:15.5px; font-weight:900; flex:1; min-width:0; }
+  .exitpill{
+    display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:0 14px;
+    border-radius:13px; background:#1D4ED8; color:#fff; font-size:14px; font-weight:900; white-space:nowrap;
+    flex:0 0 auto; box-shadow:0 3px 0 #1E3A8A;
+  }
+  .exitpill:active{ transform:translateY(2px); box-shadow:0 1px 0 #1E3A8A; }
+  .exitfull{
+    width:100%; min-height:52px; margin-top:14px; border-radius:14px; background:#fff; color:#1E3A8A;
+    border:2px solid #1D4ED8; font-size:15px; font-weight:900;
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  }
+  .exitfull:active{ background:#EFF4FF; }
   .xbtn{ width:34px; height:34px; border-radius:50%; background:#F1F5F9; font-size:15px; font-weight:900; color:#475569; flex:0 0 auto; }
   .pbody{ padding:14px 16px 26px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
 
@@ -445,7 +458,7 @@
   <div class="panel tpanel">
     <div class="phead">
       <h3>👩‍🏫 <span id="teacherHead">선생님 모드</span></h3>
-      <button class="xbtn" data-close="teacherSheet">✕</button>
+      <button class="exitpill" id="teacherExit" data-close="teacherSheet">← <span id="teacherExitLabel">나가기</span></button>
     </div>
     <div class="pbody">
       <!-- PIN -->
@@ -583,6 +596,7 @@ function doPost(e) {
         </form>
 
         <button class="btn warn" id="resetBtn" style="width:100%;margin-top:14px">🔄 샘플 알림장으로 되돌리기</button>
+        <button type="button" class="exitfull" id="teacherExitBottom" data-close="teacherSheet">🏠 <span id="teacherExitBottomLabel">학부모 화면으로</span></button>
       </div>
     </div>
   </div>
@@ -628,7 +642,7 @@ var UI={
     pinWrong:'PIN이 맞지 않아요. 다시 입력해 주세요.', newNotice:'새 알림 쓰기', formNew:'새 알림 쓰기', formEdit:'알림 수정',
     myNotices:'쓴 알림 목록', lblTitle:'제목', lblSummary:'3초 요약 (한 줄에 하나, 최대 3줄)', lblBody:'자세한 내용',
     lblSup:'준비물 (쉼표로 구분)', lblDue:'마감일 (선택)', lblPosted:'작성 날짜',
-    noDue:'마감일 없음 · D-Day 표시 안 함', posted:'작성', postedToday:'오늘', postedYesterday:'어제', lblCat:'분류', lblTr:'🌐 다국어 번역 직접 넣기 (선택)',
+    noDue:'마감일 없음 · D-Day 표시 안 함', posted:'작성', postedToday:'오늘', postedYesterday:'어제', teacherExit:'나가기', toParent:'학부모 화면으로', viewParent:'학부모 화면에서 보기', lblCat:'분류', lblTr:'🌐 다국어 번역 직접 넣기 (선택)',
     save:'저장', cancel:'취소', del:'삭제', confirmDel:'이 알림을 지울까요?', saved:'저장했어요',
     savedCloud:'저장했어요 (서버에도 보냄)', savedLocal:'이 기기에 저장했어요', syncTitle:'여러 기기에서 함께 쓰기 (선택)',
     syncOk:'연결됐어요! 다른 기기 알림을 불러왔어요.', syncNo:'연결하지 못했어요. 주소와 배포 설정을 확인해 주세요.',
@@ -653,7 +667,7 @@ var UI={
     pinWrong:'Неверный PIN. Попробуйте ещё раз.', newNotice:'Новое объявление', formNew:'Новое объявление', formEdit:'Изменить объявление',
     myNotices:'Мои объявления', lblTitle:'Заголовок', lblSummary:'Краткое содержание (одна строка = один пункт, до 3)', lblBody:'Подробное содержание',
     lblSup:'Что взять (через запятую)', lblDue:'Срок (необязательно)', lblPosted:'Дата объявления',
-    noDue:'Без срока · без D-Day', posted:'Опубликовано', postedToday:'сегодня', postedYesterday:'вчера', lblCat:'Категория', lblTr:'🌐 Ввести перевод вручную (необязательно)',
+    noDue:'Без срока · без D-Day', posted:'Опубликовано', postedToday:'сегодня', postedYesterday:'вчера', teacherExit:'Выйти', toParent:'К экрану родителей', viewParent:'Открыть экран родителей', lblCat:'Категория', lblTr:'🌐 Ввести перевод вручную (необязательно)',
     save:'Сохранить', cancel:'Отмена', del:'Удалить', confirmDel:'Удалить это объявление?', saved:'Сохранено',
     savedCloud:'Сохранено (отправлено на сервер)', savedLocal:'Сохранено на этом устройстве', syncTitle:'Общий доступ с других устройств (необязательно)',
     syncOk:'Готово! Объявления загружены.', syncNo:'Не удалось подключиться. Проверьте адрес и настройки публикации.',
@@ -678,7 +692,7 @@ var UI={
     pinWrong:'PIN không đúng. Vui lòng nhập lại.', newNotice:'Viết thông báo mới', formNew:'Viết thông báo mới', formEdit:'Sửa thông báo',
     myNotices:'Danh sách thông báo đã viết', lblTitle:'Tiêu đề', lblSummary:'Tóm tắt 3 giây (mỗi dòng một ý, tối đa 3 dòng)', lblBody:'Nội dung chi tiết',
     lblSup:'Đồ dùng cần mang (cách nhau bằng dấu phẩy)', lblDue:'Hạn chót (không bắt buộc)', lblPosted:'Ngày viết',
-    noDue:'Không có hạn · ẩn D-Day', posted:'Ngày viết', postedToday:'hôm nay', postedYesterday:'hôm qua', lblCat:'Phân loại', lblTr:'🌐 Nhập bản dịch thủ công (không bắt buộc)',
+    noDue:'Không có hạn · ẩn D-Day', posted:'Ngày viết', postedToday:'hôm nay', postedYesterday:'hôm qua', teacherExit:'Thoát', toParent:'Về màn hình phụ huynh', viewParent:'Xem màn hình phụ huynh', lblCat:'Phân loại', lblTr:'🌐 Nhập bản dịch thủ công (không bắt buộc)',
     save:'Lưu', cancel:'Hủy', del:'Xóa', confirmDel:'Xóa thông báo này?', saved:'Đã lưu',
     savedCloud:'Đã lưu (đã gửi lên máy chủ)', savedLocal:'Đã lưu trên thiết bị này', syncTitle:'Dùng chung nhiều thiết bị (không bắt buộc)',
     syncOk:'Đã kết nối! Đã tải thông báo từ thiết bị khác.', syncNo:'Không kết nối được. Hãy kiểm tra địa chỉ và cài đặt triển khai.',
@@ -703,7 +717,7 @@ var UI={
     pinWrong:'PIN 不正确，请重新输入。', newNotice:'写新通知', formNew:'写新通知', formEdit:'修改通知',
     myNotices:'已写通知列表', lblTitle:'标题', lblSummary:'3秒摘要（每行一条，最多3行）', lblBody:'详细内容',
     lblSup:'需要准备（用逗号分隔）', lblDue:'截止日期（可选）', lblPosted:'编写日期',
-    noDue:'无截止日期 · 不显示D-Day', posted:'编写', postedToday:'今天', postedYesterday:'昨天', lblCat:'分类', lblTr:'🌐 手动输入翻译（可选）',
+    noDue:'无截止日期 · 不显示D-Day', posted:'编写', postedToday:'今天', postedYesterday:'昨天', teacherExit:'退出', toParent:'返回家长页面', viewParent:'查看家长页面', lblCat:'分类', lblTr:'🌐 手动输入翻译（可选）',
     save:'保存', cancel:'取消', del:'删除', confirmDel:'要删除这条通知吗？', saved:'已保存',
     savedCloud:'已保存（已发送到服务器）', savedLocal:'已保存在本设备', syncTitle:'多设备共享（可选）',
     syncOk:'连接成功！已载入其他设备的通知。', syncNo:'连接失败，请检查地址和部署设置。',
@@ -728,7 +742,7 @@ var UI={
     pinWrong:'Wrong PIN. Please try again.', newNotice:'Write new notice', formNew:'Write new notice', formEdit:'Edit notice',
     myNotices:'My notices', lblTitle:'Title', lblSummary:'3-second summary (one line each, up to 3)', lblBody:'Details',
     lblSup:'What to bring (comma separated)', lblDue:'Due date (optional)', lblPosted:'Date posted',
-    noDue:'No due date · hide D-Day', posted:'Posted', postedToday:'Today', postedYesterday:'Yesterday', lblCat:'Category', lblTr:'🌐 Add translations manually (optional)',
+    noDue:'No due date · hide D-Day', posted:'Posted', postedToday:'Today', postedYesterday:'Yesterday', teacherExit:'Exit', toParent:'Parent view', viewParent:'See parent view', lblCat:'Category', lblTr:'🌐 Add translations manually (optional)',
     save:'Save', cancel:'Cancel', del:'Delete', confirmDel:'Delete this notice?', saved:'Saved',
     savedCloud:'Saved (also sent to server)', savedLocal:'Saved on this device', syncTitle:'Share across devices (optional)',
     syncOk:'Connected! Notices loaded.', syncNo:'Could not connect. Check the URL and deployment settings.',
@@ -1151,6 +1165,9 @@ function migrateNotices(list){
       var s=item.builtin? ref[item.id] : null;
       if(s && s.postedMode==='offset'){ item.postedMode='offset'; item.postedOffset=s.postedOffset; }
       else { item.postedMode='offset'; item.postedOffset=-(n-1-i); }
+    } else if(item.builtin && !item.posted && ref[item.id] && ref[item.id].postedMode==='offset'){
+      /* 기본 알림의 작성 날짜는 샘플 정의를 따른다 (오늘·어제 기준) */
+      item.postedMode='offset'; item.postedOffset=ref[item.id].postedOffset;
     }
     if(item.dueMode===undefined && item.due===undefined && item.offset===undefined) item.dueMode='none';
     return item;
@@ -1318,6 +1335,8 @@ function render(){
   document.getElementById('lblDue').textContent=t('lblDue');
   document.getElementById('lblPosted').textContent=t('lblPosted');
   document.getElementById('lblNoDue').textContent=t('noDue');
+  document.getElementById('teacherExitLabel').textContent=t('teacherExit');
+  document.getElementById('teacherExitBottomLabel').textContent=t('toParent');
   document.getElementById('lblCat').textContent=t('lblCat');
   document.getElementById('lblTr').textContent=t('lblTr');
   document.getElementById('formSave').textContent=t('save');
@@ -1898,18 +1917,48 @@ function toast(msg,opts){
 }
 
 /* ---------- 시트 ---------- */
-function closeSheet(id){
-  document.getElementById(id).classList.remove('open');
-  if(id==='detailSheet') state.detailId=null;
-  stopSpeak();
-  document.body.classList.remove('overlay','sheetopen');
-  document.body.style.overflow='';
-}
+var sheetPushed=false;
 function openSheet(id){
   document.getElementById(id).classList.add('open');
   document.body.classList.add('overlay','sheetopen');
   document.body.style.overflow='hidden';
+  /* Android 기본 뒤로가기 키로도 닫힐 수 있게 항목을 하나 더 둔다 */
+  if(!sheetPushed){
+    sheetPushed=true;
+    try{ history.pushState({sheet:id},''); }catch(e){}
+  }
 }
+function closeSheet(id,noHistory){
+  var el=document.getElementById(id);
+  if(el) el.classList.remove('open');
+  if(id==='detailSheet') state.detailId=null;
+  stopSpeak();
+  document.body.classList.remove('overlay','sheetopen');
+  document.body.style.overflow='';
+  if(sheetPushed){
+    sheetPushed=false;
+    if(!noHistory){ try{ history.back(); }catch(e){} }
+  }
+}
+/* 뒤로가기(안드로이드 백 키 / 브라우저 뒤로가기) */
+window.addEventListener('popstate',function(){
+  var open=null;
+  ['teacherSheet','detailSheet','langSheet'].forEach(function(k){
+    var el=document.getElementById(k);
+    if(!open && el && el.classList.contains('open')) open=k;
+  });
+  if(open){ sheetPushed=false; closeSheet(open,true); return; }
+  sheetPushed=false;
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape') return;
+  var open=null;
+  ['teacherSheet','detailSheet','langSheet'].forEach(function(k){
+    var el=document.getElementById(k);
+    if(!open && el && el.classList.contains('open')) open=k;
+  });
+  if(open) closeSheet(open);
+});
 
 /* ---------- 선생님 모드 ---------- */
 function renderTeacherList(){
@@ -2002,7 +2051,7 @@ function submitForm(e){
   persistNotices();
   hideForm(); renderTeacherList(); render();
   pushCloud();
-  toast(state.syncUrl? t('savedCloud') : t('savedLocal'));
+  toast(state.syncUrl? t('savedCloud') : t('savedLocal'), {label:t('viewParent'), fn:function(){ closeSheet('teacherSheet'); }});
 }
 
 /* ---------- Apps Script 동기화 ---------- */
