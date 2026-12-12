@@ -1708,10 +1708,11 @@
         if (myGen !== gen) return;
         var err = ev && ev.error;
         if (err === 'interrupted' || err === 'canceled') return;
-        if (err === 'not-allowed' || err === 'audio-busy'){
-          voicing = false; playing = false; stopSpeech(); return;
-        }
-        step();
+        /* 엔진을 쓸 수 없거나 막힌 경우에는 문장을 건너뛰지 않고 낭독을 멈춘다 */
+        if (err === 'not-allowed' || err === 'audio-busy'){ voicing = false; }
+        playing = false;
+        stopSpeech();
+        return;
       };
       try { synth.speak(u); } catch(e){ step(); }
     }, 80);
