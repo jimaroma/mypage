@@ -928,11 +928,13 @@ function publicState() {
 }
 function cloudUrl() { return String(state.settings.cloudUrl || '').trim(); }
 function stateSig() {
+  /* 화면을 다시 그릴 필요가 있는지 비교하는 지문. (기본값이 매번 새로 생기는 updatedAt은 빼고 비교) */
   return JSON.stringify({
     m: state.members.map(function (x) { return x.id + x.name + x.phone + x.note; }),
     b: state.bookings.map(function (x) { return x.id + x.status + x.date + x.time + x.updatedAt; }),
     n: state.notifications.map(function (x) { return x.id + (x.read ? 1 : 0); }),
-    s: state.settings.updatedAt || ''
+    s: [state.settings.weekday, state.settings.saturday, state.settings.sunday,
+        state.settings.sundayClosed, state.settings.slotMinutes, state.settings.customHolidays]
   });
 }
 function updateCloudBadge() {
