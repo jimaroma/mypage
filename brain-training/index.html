@@ -1084,18 +1084,6 @@ function keySet(vox){
   vox.forEach(function(v){ mnx=Math.min(mnx,v.x); mny=Math.min(mny,v.y); mnz=Math.min(mnz,v.z); });
   return vox.map(function(v){ return (v.x-mnx)+','+(v.y-mny)+','+(v.z-mnz); }).sort().join('|');
 }
-function rotVox(vox, axis, times){
-  times = ((times%4)+4)%4;
-  var out = vox.map(function(v){ return {x:v.x,y:v.y,z:v.z}; });
-  for(var t=0;t<times;t++){
-    out = out.map(function(v){
-      if(axis==='x') return {x:v.x, y:-v.z, z:v.y};
-      if(axis==='y') return {x:v.z, y:v.y, z:-v.x};
-      return {x:-v.y, y:v.x, z:v.z};
-    });
-  }
-  return out;
-}
 /* 정수 격자의 정회전 24개 (SO(3) ∩ 정수행렬) — 거울상(반사)은 포함하지 않는다 */
 var ROT24 = (function(){
   var perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]], out = [];
@@ -1123,18 +1111,12 @@ function rotKeys(vox){
   for(var i=0;i<ROT24.length;i++) set[keySet(vox.map(function(v){ return rotM3(ROT24[i], v); }))] = 1;
   return set;
 }
-function equivalent(a,b){ return rotKeys(a)[keySet(b)] === 1; }
 function canonKey(vox){
   var s = rotKeys(vox), best = null;
   for(var k in s){ if(best === null || k < best) best = k; }
   return best;
 }
 function mirror(vox){ return vox.map(function(v){ return {x:-v.x,y:v.y,z:v.z}; }); }
-function randRot(vox){
-  var ax = ['x','y','z'][Math.floor(Math.random()*3)];
-  var t = 1 + Math.floor(Math.random()*3);
-  return rotVox(vox, ax, t);
-}
 function shuffleArr(a){
   for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
   return a;
@@ -1150,17 +1132,6 @@ function poseDepth(vox){
     if(p.z > mx) mx = p.z;
   });
   return mx - mn;
-}
-/* avoidKey 를 주면 그 자세(회전 동치)는 피한다 — 정답 보기를 목표와 다른 자세로 보여 줄 때 */
-function bestPose(vox, avoidKey){
-  var best = null, bs = -1e9;
-  ROT24.forEach(function(M){
-    var r = vox.map(function(v){ return rotM3(M, v); });
-    if(avoidKey && keySet(r) === avoidKey) return;
-    var s = poseDepth(r);
-    if(s > bs){ bs = s; best = r; }
-  });
-  return best || vox;
 }
 /* 도형을 작게 그려 보고, 자기 거울상과 가장 눈에 띄게 달라 보이는 자세를 고른다.
    (입체감이 보이고, 거울상이 '같은 모양'으로 보이지 않는 자세) */
