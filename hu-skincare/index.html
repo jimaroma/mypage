@@ -678,9 +678,9 @@ function seedState() {
   var st = {
     v: 1,
     members: [
-      { id: 'm1', name: '김미영', phone: '010-2345-6789', note: '건성 피부 · 수분 스킨케어 선호', createdAt: now },
-      { id: 'm2', name: '박정숙', phone: '010-3456-7890', note: '예민성 피부 · 저자극 프로그램', createdAt: now },
-      { id: 'm3', name: '이수진', phone: '010-4567-8901', note: '웨딩케어 진행 중 (2027년 3월 예식)', createdAt: now }
+      { id: 'm1', name: '김미영', phone: '010-0000-6789', note: '건성 피부 · 수분 스킨케어 선호', createdAt: now },
+      { id: 'm2', name: '박정숙', phone: '010-0000-7890', note: '예민성 피부 · 저자극 프로그램', createdAt: now },
+      { id: 'm3', name: '이수진', phone: '010-0000-8901', note: '웨딩케어 진행 중 (2027년 3월 예식)', createdAt: now }
     ],
     bookings: [
       {
@@ -1034,11 +1034,24 @@ function renderTabs() {
 }
 
 /* ---------- 로그인 ---------- */
-function viewLogin() {
-  var chips = state.members.slice(0, 3).map(function (m) {
-    return '<button class="demo-chip" data-act="fill-demo" data-name="' + esc(m.name) + '" data-last="' + esc(phoneDigits(m.phone).slice(-4)) + '">' +
-      esc(m.name) + ' · ' + esc(phoneDigits(m.phone).slice(-4)) + '</button>';
+var DEMO_MEMBERS = [
+  { name: '김미영', last: '6789' },
+  { name: '박정숙', last: '7890' },
+  { name: '이수진', last: '8901' }
+];
+function demoChips() {
+  // 체험용 샘플 회원이 그대로 남아 있을 때만 노출합니다. (실제 회원 정보는 화면에 드러내지 않음)
+  return DEMO_MEMBERS.filter(function (d) {
+    return state.members.some(function (m) {
+      return m.name === d.name && phoneDigits(m.phone).slice(-4) === d.last;
+    });
+  }).map(function (d) {
+    return '<button class="demo-chip" data-act="fill-demo" data-name="' + esc(d.name) + '" data-last="' + esc(d.last) + '">' +
+      esc(d.name) + ' · ' + esc(d.last) + '</button>';
   }).join('');
+}
+function viewLogin() {
+  var chips = demoChips();
   return '' +
     '<section class="hero">' +
       '<img class="hero-logo" src="../jr-logo-circle.png" alt="후 스킨케어" onerror="this.style.display=\'none\'">' +
@@ -1050,8 +1063,7 @@ function viewLogin() {
     '<div class="card login-card">' +
       '<form data-form="member-login" autocomplete="off">' +
         '<div class="field"><label for="loginName">성함</label>' +
-          '<input class="input" id="loginName" name="name" placeholder="등록하신 성함" list="memberNames" required>' +
-          '<datalist id="memberNames">' + state.members.map(function (m) { return '<option value="' + esc(m.name) + '">'; }).join('') + '</datalist>' +
+          '<input class="input" id="loginName" name="name" placeholder="등록하신 성함" required>' +
         '</div>' +
         '<div class="field"><label for="loginLast">휴대폰 번호 끝 4자리</label>' +
           '<input class="input" id="loginLast" name="last" inputmode="numeric" maxlength="4" placeholder="예: 6789" required>' +
@@ -1060,9 +1072,8 @@ function viewLogin() {
       '</form>' +
       '<div class="gold-line"></div>' +
       '<div class="hint-box">' +
-        '<b>대표이사님이 등록한 회원만</b> 예약할 수 있어요. 등록이 안 되어 있으면 샵으로 연락해 주세요.<br>' +
-        '<b>체험용 샘플 회원</b>으로 바로 눌러 볼 수 있어요.' +
-        '<div class="demo-chips">' + chips + '</div>' +
+        '<b>대표이사님이 등록한 회원만</b> 예약할 수 있어요. 등록이 안 되어 있으면 샵으로 연락해 주세요.' +
+        (chips ? '<br><b>체험용 샘플 회원</b>으로 바로 눌러 볼 수 있어요.<div class="demo-chips">' + chips + '</div>' : '') +
       '</div>' +
     '</div>' +
     '<div class="admin-entry"><button data-act="open-pin">대표이사(관리자)로 들어가기 →</button></div>' +
@@ -1084,7 +1095,9 @@ function viewPin() {
         '</div>' +
         '<button class="btn btn-dark btn-block" type="submit">들어가기</button>' +
       '</form>' +
-      '<div class="hint-box" style="margin-top:12px">힌트: 대표님 휴대폰 번호 끝 4자리 <b>4886</b> (설정에서 바꿀 수 있어요)</div>' +
+      '<div class="hint-box" style="margin-top:12px">힌트: ' + (String(state.settings.pin) === '4886'
+        ? '대표님 휴대폰 번호 끝 4자리 <b>4886</b> (설정에서 바꿀 수 있어요)'
+        : '대표이사님이 설정한 PIN 4~6자리 (처음 설정은 <b>4886</b>)') + '</div>' +
     '</div>' +
     '<div style="text-align:center;margin-top:14px"><button class="btn btn-ghost btn-sm" data-act="back-login">← 회원 화면으로</button></div>';
 }
