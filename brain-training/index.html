@@ -882,6 +882,10 @@ function setRun(id, state){
     chip.textContent = state==='run' ? '진행 중' : (state==='pause' ? '일시정지' : '');
     chip.className = 'run-chip' + (state==='run' ? ' on' : (state==='pause' ? ' pause' : ''));
   }
+  if(state === 'idle'){
+    var fl = document.getElementById('m'+id+'-flash');
+    if(fl){ fl.classList.remove('on'); fl.textContent = ''; }
+  }
 }
 var flashTimers = {};
 function flash(id, text, color){
@@ -1066,7 +1070,7 @@ var view = {yaw:-0.62, pitch:0.44};
 var drag = null;
 var item = null, idx = 0, TOTAL = 6, score = 0;
 var timeLeft = 0, tickId = 0, rafId = 0;
-var running = false, locked = false, paused = false;
+var running = false, locked = false, paused = false, pendingNext = false;
 var candCanvases = [];
 var DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
 
@@ -1314,7 +1318,7 @@ function pick(i, btn){
     locked = true;
     var gain = [100,60,30][Math.min(item.tries,2)];
     score += gain;
-    setTimeout(nextItem, 760);
+    scheduleNext(760);
     o.state = 'ok';
     if(o.btn) o.btn.classList.add('ok');
     drawCand(o);
@@ -1331,7 +1335,7 @@ function pick(i, btn){
     var remain = candCanvases.filter(function(c){ return !c.ok && c.state !== 'no'; }).length;
     if(remain === 0){
       locked = true;
-      setTimeout(reveal, 620);
+      scheduleNext(620, reveal);
       B.flash(1, '❌ 모두 아니었어요 — 정답을 보여 줄게요', '#fb7185');
     } else {
       B.flash(1, '❌ 다시! 남은 보기 '+(remain+1)+'개', '#fb7185');
@@ -1347,9 +1351,11 @@ function reveal(){
     }
   });
   B.flash(1, '👉 정답은 이 모양!', '#34d399');
-  setTimeout(nextItem, 1200);
+  scheduleNext(1200);
 }
 function nextItem(){
+  pendingNext = false;
+  if(!running) return;
   locked = false;
   paused = false;
   idx++;
@@ -1358,11 +1364,18 @@ function nextItem(){
   newItem();
   B.flash(1, '문제 '+(idx+1)+'/'+TOTAL+' — 목표와 같은 모양은?', '#7dd3fc');
 }
+function scheduleNext(ms, fn){
+  if(pendingNext) return;
+  pendingNext = true;
+  setTimeout(function(){ pendingNext = false; (fn || nextItem)(); }, ms);
+}
 function finish(){
   running = false;
   paused = false;
+  pendingNext = false;
   clearInterval(tickId);
   cancelAnimationFrame(rafId);
+  paintHud();
   setHint('▶ 다시 하려면 시작 버튼을 누르세요');
   B.setRun(1, 'idle');
   var pct = Math.round(score/TOTAL);
@@ -1384,9 +1397,13 @@ function tick(){
   if(!running) return;
   timeLeft -= 0.1;
   if(timeLeft <= 0){
-    timeLeft = 0; paintHud(); locked = true;
-    B.flash(1, '⏰ 시간 초과 — 다음 문제로', '#fbbf24');
-    setTimeout(nextItem, 520); return;
+    timeLeft = 0; paintHud();
+    if(!locked){
+      locked = true;
+      B.flash(1, '⏰ 시간 초과 — 다음 문제로', '#fbbf24');
+      scheduleNext(520);
+    }
+    return;
   }
   paintHud();
 }
@@ -1394,7 +1411,7 @@ function tick(){
 /* ── 시작·일시정지·재개·정지 ── */
 function start(){
   layout();
-  idx = 0; score = 0; locked = false; running = true; paused = false;
+  idx = 0; score = 0; locked = false; running = true; paused = false; pendingNext = false;
   timeLeft = cfg().time;
   B.hideResult(1);
   clearInterval(tickId);
@@ -1429,6 +1446,7 @@ function toggle(){
 function stop(){
   running = false;
   paused = false;
+  pendingNext = false;
   clearInterval(tickId);
   cancelAnimationFrame(rafId);
   paintHud();
@@ -1436,7 +1454,7 @@ function stop(){
 }
 function reset(){
   stop();
-  item = null; idx = 0; score = 0; locked = false;
+  item = null; idx = 0; score = 0; locked = false; pendingNext = false;
   document.getElementById('m1-cands').innerHTML = '';
   candCanvases = [];
   if(ctx){ ctx.clearRect(0,0,W,H); }
@@ -1754,6 +1772,7 @@ function end(){
   st.paused = false;
   cancelAnimationFrame(st.raf);
   draw();
+  hud();
   B.setRun(2, 'idle');
   var pct;
   if(st.go === 0){ pct = 0; }
@@ -2502,6 +2521,7 @@ function end(){
   st.paused = false;
   cancelAnimationFrame(st.raf);
   draw();
+  hud();
   B.setRun(4, 'idle');
   var total = st.hits + st.miss + st.wrong;
   var pct = total? Math.round(st.hits/total*100) : 0;
