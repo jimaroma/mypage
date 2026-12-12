@@ -228,8 +228,11 @@
     box-shadow:0 3px 10px rgba(120,86,44,.04)}
   .acal-row.warn{border-color:#F0DFAC;background:linear-gradient(160deg,#FFFCF3,#FFFAEE)}
   .acal-row.rose{border-color:#F1D2CA;background:linear-gradient(160deg,#FFF9F6,#FFF6F2)}
-  .acal-row .acal-t{flex:0 0 42px;font-family:"Noto Serif KR",serif;font-size:14.5px;font-weight:700;color:#8B6A2F;
+  .acal-row .acal-t{flex:0 0 46px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+    font-family:"Noto Serif KR",serif;font-size:14.5px;font-weight:700;color:#8B6A2F;
     padding-top:1px;letter-spacing:.01em}
+  .acal-cap{align-self:flex-start;font-family:"Noto Sans KR",sans-serif;font-size:9.5px;font-weight:800;letter-spacing:0;
+    color:#8A6524;background:#FBF1DC;border:1px solid #EBD5A8;border-radius:999px;padding:1px 5px;line-height:1.3}
   .acal-row .acal-c{flex:1;min-width:0}
   .acal-row .acal-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .acal-row .acal-who{font-size:11.5px;color:#6B5643;font-weight:700;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -246,7 +249,11 @@
   .slot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
   .slot{padding:9px 2px;border-radius:10px;border:1px solid #E9DAC4;background:#FFFDF9;font-size:12.5px;font-weight:800;color:#5B4636}
   .slot.on{background:linear-gradient(150deg,#C9A55F,#A9803A);border-color:#A9803A;color:#fff;box-shadow:0 5px 12px rgba(169,128,58,.25)}
+  .slot.few{border-color:#E2C79A;background:#FFF8EA}
+  .slot.few.on{background:linear-gradient(150deg,#C9A55F,#A9803A);border-color:#A9803A}
+  .slot .slot-sub{display:block;font-size:8.5px;font-weight:800;line-height:1.35;text-decoration:none;letter-spacing:-.01em;opacity:.92}
   .slot[disabled]{background:#F4EEE5;color:#C0B3A2;border-color:#EEE5D8;text-decoration:line-through}
+  .slot[disabled] .slot-sub{color:#B0A293}
   .closed-banner{background:#FDF0EC;border:1px solid #F1D2CA;border-radius:13px;padding:14px;text-align:center;color:#A5442F;font-size:13px;font-weight:700}
   .closed-banner .s{display:block;font-size:11.5px;font-weight:600;color:#B57A6C;margin-top:4px}
 
@@ -263,6 +270,7 @@
   .st-done{background:#EDF0F5;color:#5A6B80;border-color:#DCE3EC}
   .bk-when{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-size:16.5px;font-weight:700;color:#33251C;margin-top:9px}
   .bk-when span{font-family:inherit;font-size:13px;color:#8B6A2F;font-weight:700;margin-left:6px}
+  .bk-when .acal-cap{font-family:"Noto Sans KR",sans-serif;font-size:9.5px;color:#8A6524;margin-left:5px;padding:1px 5px;vertical-align:2px}
   .bk-note{font-size:12px;color:#8B7A6B;margin-top:5px;background:#FAF6EF;border-radius:9px;padding:7px 9px;line-height:1.45}
   .bk-who{font-size:12px;color:#6B5643;font-weight:700;margin-top:6px}
   .bk-actions{display:flex;gap:7px;margin-top:11px;flex-wrap:wrap}
@@ -704,6 +712,8 @@ var STATUS = {
   rejected:         { label: '거절됨',     cls: 'st-rejected' }
 };
 var ACTIVE = { pending: 1, confirmed: 1, cancel_requested: 1 };
+/* 한 시간대에 동시에 받을 수 있는 예약 수 — 같은 날짜·시간에 최대 2명까지 예약됩니다. */
+var SLOT_CAPACITY = 2;
 
 /* 대한민국 법정 공휴일 2026~2027 (관공서의 공휴일에 관한 규정 · 2026.5.1 시행 개정 반영: 노동절·제헌절 추가) */
 var LEGAL_HOLIDAYS = {
@@ -961,10 +971,37 @@ function timeSlots(dateStr) {
   if (!out.length && close - step >= start - 1) out.push(fromMin(start));
   return out;
 }
-function slotTaken(dateStr, time, exceptId) {
-  return state.bookings.some(function (b) {
-    return b.id !== exceptId && b.date === dateStr && b.time === time && ACTIVE[b.status];
+/* 그 시간대에 잡혀 있는 예약 수 (취소·거절 제외) */
+function slotCount(dateStr, time, exceptId) {
+  var n = 0;
+  state.bookings.forEach(function (b) {
+    if (b.id !== exceptId && b.date === dateStr && b.time === time && ACTIVE[b.status]) n++;
   });
+  return n;
+}
+function slotSeatsLeft(dateStr, time, exceptId) {
+  return Math.max(0, SLOT_CAPACITY - slotCount(dateStr, time, exceptId));
+}
+/* 정원(SLOT_CAPACITY)이 다 찼는지 */
+function slotTaken(dateStr, time, exceptId) {
+  return slotCount(dateStr, time, exceptId) >= SLOT_CAPACITY;
+}
+/* 같은 회원이 같은 날짜·시간에 이미 잡아 둔 예약이 있는지 (취소·거절 제외) */
+function memberHasSlot(memberId, dateStr, time, exceptId) {
+  return state.bookings.some(function (b) {
+    return b.id !== exceptId && b.memberId === memberId && b.date === dateStr && b.time === time && ACTIVE[b.status];
+  });
+}
+/* 예약 가능 여부 — 화면 표시와 신청(저장) 양쪽에서 같은 규칙을 씁니다. */
+function bookSlotCheck(memberId, dateStr, time, exceptId) {
+  if (memberHasSlot(memberId, dateStr, time, exceptId)) {
+    return { ok: false, msg: '같은 시간에 이미 신청한 예약이 있어요. 다른 시간을 골라 주세요' };
+  }
+  var n = slotCount(dateStr, time, exceptId);
+  if (n >= SLOT_CAPACITY) {
+    return { ok: false, msg: '이 시간은 예약이 마감됐어요(' + n + '/' + SLOT_CAPACITY + '). 다른 시간을 골라 주세요' };
+  }
+  return { ok: true, msg: '', count: n, left: SLOT_CAPACITY - n };
 }
 function isPastSlot(dateStr, time) {
   var now = new Date();
@@ -1456,15 +1493,21 @@ function renderSlots() {
   var h = hoursFor(ui.selDate);
   var slots = timeSlots(ui.selDate);
   var grid = slots.map(function (t) {
-    var taken = slotTaken(ui.selDate, t);
+    var cnt = slotCount(ui.selDate, t);
+    var left = Math.max(0, SLOT_CAPACITY - cnt);
+    var full = left <= 0;
     var past = ui.selDate === todayStr() && isPastSlot(ui.selDate, t);
-    var dis = taken || past;
-    return '<button class="slot' + (ui.selTime === t ? ' on' : '') + '" data-act="pick-time" data-time="' + t + '"' + (dis ? ' disabled' : '') + '>' +
-      (taken ? t + '<span style="display:block;font-size:8.5px;font-weight:700;text-decoration:none">예약됨</span>' : t) + '</button>';
+    var dis = full || past;
+    var sub = full ? '마감' : (cnt > 0 ? left + '석 남음' : '');
+    var label = t + (full ? ' 마감' : (cnt > 0 ? ' · ' + left + '석 남음' : ''));
+    return '<button class="slot' + (ui.selTime === t ? ' on' : '') + (cnt > 0 && !full ? ' few' : '') + '" data-act="pick-time" data-time="' + t + '"' +
+      (dis ? ' disabled' : '') + ' aria-label="' + esc(label) + '">' + t +
+      (sub ? '<span class="slot-sub">' + sub + '</span>' : '') + '</button>';
   }).join('');
   return '<div class="day-info"><span class="d">' + esc(fmtDate(ui.selDate)) + '</span><span class="h">' + h.open + ' ~ ' + h.close + ' 영업</span></div>' +
     '<div class="slot-grid">' + grid + '</div>' +
-    (ui.selTime ? '<div class="tiny" style="margin-top:9px;color:#8A6524;font-weight:700">선택: ' + ui.selTime + ' · 케어 시간 약 ' + state.settings.slotMinutes + '분</div>' : '');
+    '<div class="tiny" style="margin-top:9px;color:#8A6524;font-weight:700">' +
+      (ui.selTime ? '선택: ' + ui.selTime + ' · 케어 시간 약 ' + state.settings.slotMinutes + '분' : '같은 시간은 ' + SLOT_CAPACITY + '명까지 예약할 수 있어요') + '</div>';
 }
 function bookingButton() {
   var ready = ui.selCare && ui.selDate && ui.selTime;
@@ -1766,7 +1809,7 @@ function adminBookingCard(b, mode) {
   return '<div class="bk">' +
     '<div class="bk-top"><span class="care-chip">' + careIcon(b.careType) + ' ' + esc(b.careName) + '</span>' +
       '<span class="st ' + st.cls + '">' + st.label + '</span></div>' +
-    '<div class="bk-when">' + esc(fmtDate(b.date)) + '<span>' + esc(b.time) + '</span></div>' +
+    '<div class="bk-when">' + esc(fmtDate(b.date)) + '<span>' + esc(b.time) + '</span>' + slotCapTag(b) + '</div>' +
     '<div class="bk-who">👤 ' + esc(b.memberName) + (mem ? ' · ' + esc(mem.phone) : '') + '</div>' +
     (b.note ? '<div class="bk-note">' + esc(b.note) + '</div>' : '') +
     '<div class="tiny muted" style="margin-top:6px">신청 ' + fmtTimeAgo(b.createdAt) + '</div>' +
@@ -1815,12 +1858,27 @@ function activeCountsByDate() {
 }
 function bookingsOnDate(ds) {
   return state.bookings.filter(function (b) { return b.date === ds && ACTIVE[b.status]; })
-    .sort(function (a, b) { return String(a.time || '').localeCompare(String(b.time || '')); });
+    .sort(function (a, b) {
+      var t = String(a.time || '').localeCompare(String(b.time || ''));
+      if (t) return t;
+      /* 같은 시간대에 두 명이면 신청 순서대로 나란히 보여 줍니다. */
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
 }
 function firstBookedDateInMonth(y, m, map) {
   var pre = y + '-' + pad2(m + 1) + '-';
   var keys = Object.keys(map).filter(function (d) { return d.indexOf(pre) === 0; }).sort();
   return keys.length ? keys[0] : '';
+}
+function slotCapTag(b) {
+  /* 같은 날짜·시간에 여러 명이면 1/2 · 2/2 처럼 몇 번째인지 표시합니다. */
+  if (!b || !b.date || !b.time) return '';
+  var same = state.bookings.filter(function (x) { return x.date === b.date && x.time === b.time && ACTIVE[x.status]; })
+    .sort(function (a, c) { return String(a.createdAt || '').localeCompare(String(c.createdAt || '')); });
+  if (same.length < 2) return '';
+  var nth = 0;
+  for (var i = 0; i < same.length; i++) if (same[i].id === b.id) nth = i + 1;
+  return '<span class="acal-cap">' + (nth || same.length) + '/' + Math.max(SLOT_CAPACITY, same.length) + '</span>';
 }
 function adminDayRow(b) {
   var today = todayStr();
@@ -1839,7 +1897,7 @@ function adminDayRow(b) {
   }
   var rowCls = 'acal-row' + (b.status === 'pending' ? ' warn' : b.status === 'cancel_requested' ? ' rose' : '');
   return '<div class="' + rowCls + '">' +
-    '<div class="acal-t">' + esc(b.time || '--:--') + '</div>' +
+    '<div class="acal-t">' + esc(b.time || '--:--') + slotCapTag(b) + '</div>' +
     '<div class="acal-c">' +
       '<div class="acal-top"><span class="care-chip">' + careIcon(b.careType) + ' ' + esc(b.careName) + '</span>' +
         '<span class="st ' + st.cls + '">' + st.label + '</span></div>' +
@@ -1921,10 +1979,16 @@ function adminCalendarView() {
   var list = bookingsOnDate(ds2);
   var info = closedReason(ds2);
   var isToday = ds2 === today;
+  var times = {};
+  list.forEach(function (b) { times[b.time] = 1; });
+  var timeCount = Object.keys(times).length;
+  var countText = list.length
+    ? list.length + '건' + (list.length > timeCount ? ' · ' + timeCount + '타임' : '')
+    : '예약 없음';
   var dayHtml = '<div class="acal-dayhead">' +
       '<span class="dt">' + esc(fmtDateLong(ds2)) + '</span>' +
       (isToday ? '<span class="acal-todaytag">오늘</span>' : '') +
-      '<span class="cnt">' + (list.length ? list.length + '건' : '예약 없음') + '</span></div>' +
+      '<span class="cnt">' + countText + '</span></div>' +
     (info.closed ? '<div class="acal-closed">' + esc(info.label) + ' · 이 날은 원칙적으로 휴무예요</div>' : '') +
     (list.length ? list.map(adminDayRow).join('')
       : '<div class="card acal-dayempty"><div class="empty" style="padding:22px 10px"><span class="e">🗓️</span>이 날짜에 예약이 없어요<br><span class="tiny">달력에서 다른 날짜를 눌러 보세요</span></div></div>');
@@ -2150,6 +2214,12 @@ function doAdminPin(pin) {
     if (el) { el.value = ''; el.focus(); }
   }
 }
+function setSubmitBusy(on) {
+  var b = document.querySelector('[data-act="submit-booking"]');
+  if (!b) return;
+  b.disabled = on;
+  b.textContent = on ? '예약 확인 중…' : (ui.selCare && ui.selDate && ui.selTime ? '예약 신청하기' : '케어 · 날짜 · 시간을 선택해 주세요');
+}
 function submitBooking() {
   var m = currentMember();
   if (!m) { go('login'); return; }
@@ -2157,24 +2227,42 @@ function submitBooking() {
   if (!ui.selDate) { toast('날짜를 선택해 주세요'); return; }
   if (!ui.selTime) { toast('시간을 선택해 주세요'); return; }
   if (closedReason(ui.selDate).closed) { toast('휴무일에는 예약할 수 없어요'); return; }
-  if (slotTaken(ui.selDate, ui.selTime)) { toast('이미 예약된 시간이에요. 다른 시간을 골라 주세요'); return; }
+  var pre = bookSlotCheck(m.id, ui.selDate, ui.selTime);
+  if (!pre.ok) { toast(pre.msg); return; }
   var noteEl = document.getElementById('bookNote');
   var note = noteEl ? noteEl.value.trim() : ui.note;
-  var b = {
-    id: uid('b'), memberId: m.id, memberName: m.name,
-    careType: ui.selCare, careName: careName(ui.selCare),
-    date: ui.selDate, time: ui.selTime, note: note,
-    status: 'pending', createdAt: nowISO(), updatedAt: nowISO(), log: [{ at: nowISO(), action: '회원 예약 신청' }]
-  };
-  state.bookings.push(b);
-  addNotification('new_booking', b,
-    '[후 스킨케어] ' + m.name + ' 님이 ' + fmtDate(b.date) + ' ' + b.time + ' ' + b.careName + ' 예약을 신청했어요. 승인을 기다리고 있습니다.');
-  save();
-  ui.selCare = ''; ui.selDate = ''; ui.selTime = ''; ui.note = '';
-  ui.tab = 'my';
-  render();
-  toast('예약을 신청했어요 · 대표이사 승인 후 확정됩니다');
-  showSubmittedSheet(b);
+
+  function createBooking() {
+    var b = {
+      id: uid('b'), memberId: m.id, memberName: m.name,
+      careType: ui.selCare, careName: careName(ui.selCare),
+      date: ui.selDate, time: ui.selTime, note: note,
+      status: 'pending', createdAt: nowISO(), updatedAt: nowISO(), log: [{ at: nowISO(), action: '회원 예약 신청' }]
+    };
+    state.bookings.push(b);
+    addNotification('new_booking', b,
+      '[후 스킨케어] ' + m.name + ' 님이 ' + fmtDate(b.date) + ' ' + b.time + ' ' + b.careName + ' 예약을 신청했어요. 승인을 기다리고 있습니다.');
+    save();
+    ui.selCare = ''; ui.selDate = ''; ui.selTime = ''; ui.note = '';
+    ui.tab = 'my';
+    render();
+    var left = slotSeatsLeft(b.date, b.time);
+    toast('예약을 신청했어요 · 대표이사 승인 후 확정됩니다' + (left > 0 ? ' · 이 시간 ' + left + '석 남음' : ' · 이 시간 마감'));
+    showSubmittedSheet(b);
+  }
+
+  if (!cloudUrl()) { createBooking(); return; }
+  /* 다른 기기에서 거의 동시에 신청해도 2명을 넘지 않도록, 저장 직전에 시트에서 최신 예약을 다시 받아 확인합니다. */
+  setSubmitBusy(true);
+  cloudPull(true).then(function () {
+    var c = bookSlotCheck(m.id, ui.selDate, ui.selTime);
+    if (!c.ok) { setSubmitBusy(false); render(); toast(c.msg); return; }
+    setSubmitBusy(false);
+    createBooking();
+  }).catch(function () {
+    setSubmitBusy(false);
+    createBooking();
+  });
 }
 function cancelPending(id) {
   var b = state.bookings.find(function (x) { return x.id === id; });
