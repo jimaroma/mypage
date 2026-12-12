@@ -1904,14 +1904,17 @@
     refreshAudioUI();
   }
 
-  function voiceError(){
+  function voiceNote(msg, ms){
     if (errTimer) window.clearTimeout(errTimer);
-    voiceStateText.textContent = '음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+    voiceStateText.textContent = msg;
     voiceState.classList.add('show');
     errTimer = window.setTimeout(function(){
       errTimer = null;
       if (!speakingNow){ voiceStateText.textContent = ''; voiceState.classList.remove('show'); }
-    }, 6000);
+    }, ms || 4000);
+  }
+  function voiceError(){
+    voiceNote('음성을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.', 6000);
   }
 
   function stopAudioEl(){
@@ -2070,6 +2073,7 @@
     if (!chunks.length){
       setSpeaking(false);
       if (done) window.setTimeout(function(){ if (myGen === gen) done(); }, 1500);
+      else voiceNote('이 장은 낭독 스크립트가 없어요. 다음 장부터 읽어 드립니다.');
       return;
     }
     setSpeaking(true);
