@@ -11,10 +11,17 @@ var timer=setInterval(function(){
   n++;
   var d,w;
   try{ d=f.contentDocument; w=f.contentWindow; }catch(e){ return; }
-  if(!d || !d.getElementById('btn-start-workshop') || typeof w.enterWorkshop!=='function'){ if(n>90) clearInterval(timer); return; }
+  if(!d || !w.RCBlueprint || !d.getElementById('app-shell')){ if(n>150) clearInterval(timer); return; }
   clearInterval(timer);
   try{
-    w.enterWorkshop('blueprint');
+    try{ w.enterWorkshop('blueprint'); }catch(e){
+      d.getElementById('welcome-screen').classList.add('hidden');
+      d.getElementById('app-shell').classList.remove('hidden');
+      Array.prototype.forEach.call(d.querySelectorAll('.tab-btn'),function(x){x.classList.toggle('active', x.dataset.tab==='blueprint');});
+      Array.prototype.forEach.call(d.querySelectorAll('main > section'),function(x){x.classList.add('hidden');});
+      d.getElementById('tab-blueprint').classList.remove('hidden');
+      w.RCBlueprint.init();
+    }
     setTimeout(function(){
       d=f.contentDocument; w=f.contentWindow;
       if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
