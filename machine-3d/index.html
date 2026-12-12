@@ -123,16 +123,16 @@
         <input type="range" id="lvMassL" min="1" max="5" step="1" value="3" />
       </div>
       <div class="ctrl">
-        <div class="ctrl-top"><span>🟠 왼쪽 짐 거리 (받침점에서)</span><b id="lvDistLTxt">2 칸 · 최대 5칸</b></div>
-        <input type="range" id="lvDistL" min="1" max="6" step="1" value="2" />
+        <div class="ctrl-top"><span>🟠 왼쪽 짐 거리 (받침점에서)</span><b id="lvDistLTxt">2 칸 · 최대 5.5칸</b></div>
+        <input type="range" id="lvDistL" min="1" max="5.5" step="0.5" value="2" />
       </div>
       <div class="ctrl">
         <div class="ctrl-top"><span>🔵 오른쪽 힘 무게</span><b id="lvMassRTxt">2 kg</b></div>
         <input type="range" id="lvMassR" min="1" max="5" step="1" value="2" />
       </div>
       <div class="ctrl">
-        <div class="ctrl-top"><span>🔵 오른쪽 힘 거리 (받침점에서)</span><b id="lvDistRTxt">3 칸 · 최대 5칸</b></div>
-        <input type="range" id="lvDistR" min="1" max="6" step="1" value="3" />
+        <div class="ctrl-top"><span>🔵 오른쪽 힘 거리 (받침점에서)</span><b id="lvDistRTxt">3 칸 · 최대 5.5칸</b></div>
+        <input type="range" id="lvDistR" min="1" max="5.5" step="0.5" value="3" />
       </div>
     </div>
     <div class="panel" style="border-bottom:0;">
@@ -353,9 +353,12 @@
   scene.add(rootLever, rootPulley, rootGear);
 
   // ================= 1. 지레 =================
-  const LEVER = { pivot: 0, massL: 3, distL: 2, massR: 2, distR: 3 };
-  const BAR_LEN = 12, HALF_LEN = BAR_LEN / 2, BAR_Y = 2.35;
+  // 추는 '받침점까지의 거리'가 아니라 '막대 위 위치(barL·barR)'로 기억한다.
+  // 그래야 받침점만 옮겨도 두 추가 막대 위 제자리에 그대로 남는다.
+  const LEVER = { pivot: 0, massL: 3, massR: 2, barL: -2, barR: 3, distL: 2, distR: 3 };
+  const BAR_LEN = 12, HALF_LEN = BAR_LEN / 2, BAR_Y = 3.4;
   const PIVOT_MIN = -4.5, PIVOT_MAX = 4.5, STRING_LEN = 0.55;
+  const BAR_EDGE = 5.5;                    // 추를 매달 수 있는 막대 양 끝 한계(칸)
   const TICK_MAX = 10;                     // 받침점에서 최대 10칸까지 눈금 준비
   let leverTilt = 0;
   let leverTiltGoal = 0;
@@ -366,12 +369,12 @@
 
   function leverPivotX() { return LEVER.pivot; }   // 받침점 위치(칸) · 1칸 = 1 world unit
 
-  // 받침점 기준으로 막대 양쪽에 실제로 쓸 수 있는 눈금(칸) 수
+  // 받침점 기준으로 막대 양쪽에 실제로 쓸 수 있는 눈금(칸) 수 — 막대 끝(BAR_EDGE)까지만
   function leverLimits() {
     const px = LEVER.pivot;
     return {
-      left: Math.max(1, Math.floor(HALF_LEN + px - 0.3)),
-      right: Math.max(1, Math.floor(HALF_LEN - px - 0.3))
+      left: Math.max(1, Math.round((BAR_EDGE + px) * 2) / 2),
+      right: Math.max(1, Math.round((BAR_EDGE - px) * 2) / 2)
     };
   }
 
@@ -394,10 +397,10 @@
 
     // 받침점 삼각대 (위치만 이동)
     const tri = new THREE.Shape();
-    tri.moveTo(-0.62, 0);
-    tri.lineTo(0.62, 0);
-    tri.lineTo(0.09, BAR_Y - 0.14);
-    tri.lineTo(-0.09, BAR_Y - 0.14);
+    tri.moveTo(-0.86, 0);
+    tri.lineTo(0.86, 0);
+    tri.lineTo(0.11, BAR_Y - 0.14);
+    tri.lineTo(-0.11, BAR_Y - 0.14);
     tri.closePath();
     const triGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.85, bevelEnabled: false });
     triGeo.translate(0, 0, -0.425);
@@ -463,9 +466,19 @@
     const px = leverPivotX();
     const lim = leverLimits();
 
-    // 막대 끝을 넘어 허공에 뜨지 않도록 거리를 상한 안으로 자른다
-    LEVER.distL = Math.max(1, Math.min(lim.left, Math.round(LEVER.distL)));
-    LEVER.distR = Math.max(1, Math.min(lim.right, Math.round(LEVER.distR)));
+    // 추는 막대 위 위치를 기준으로만 움직인다.
+    //  · 받침점에서 최소 1칸 떨어뜨리고(더 가까워지면 그만큼만 밀어냄)
+    //  · 막대 끝(BAR_EDGE)을 넘지 않게 한다
+    let barL = Math.round(LEVER.barL * 2) / 2;
+    let barR = Math.round(LEVER.barR * 2) / 2;
+    barL = Math.min(Math.max(-BAR_EDGE, barL), px - 1);
+    barR = Math.max(Math.min(BAR_EDGE, barR), px + 1);
+    LEVER.barL = barL;
+    LEVER.barR = barR;
+
+    // 화면·계산에 쓰는 '받침점까지의 거리'는 막대 위 위치에서 매번 다시 구한다
+    LEVER.distL = Math.round((px - barL) * 2) / 2;
+    LEVER.distR = Math.round((barR - px) * 2) / 2;
 
     lvFulcrum.position.x = px;
     lvFulcrumLabel.position.x = px;
@@ -530,8 +543,8 @@
 
     lvWeightL.position.set(axL, ayL - STRING_LEN - hl / 2, 0);
     lvWeightR.position.set(axR, ayR - STRING_LEN - hr / 2, 0);
-    lvLabelL.position.set(axL, ayL - STRING_LEN + 0.30, 0);
-    lvLabelR.position.set(axR, ayR - STRING_LEN + 0.30, 0);
+    lvLabelL.position.set(axL, ayL - STRING_LEN + 0.30, 0.6);
+    lvLabelR.position.set(axR, ayR - STRING_LEN + 0.30, 0.6);
   }
 
   function leverReport() {
@@ -576,8 +589,8 @@
     document.getElementById('lvArmTxt').textContent = num1(HALF_LEN + px) + '칸 / ' + num1(HALF_LEN - px) + '칸';
     document.getElementById('lvMassLTxt').textContent = LEVER.massL + ' kg';
     document.getElementById('lvMassRTxt').textContent = LEVER.massR + ' kg';
-    document.getElementById('lvDistLTxt').textContent = LEVER.distL + ' 칸 · 최대 ' + lim.left + '칸';
-    document.getElementById('lvDistRTxt').textContent = LEVER.distR + ' 칸 · 최대 ' + lim.right + '칸';
+    document.getElementById('lvDistLTxt').textContent = num1(LEVER.distL) + ' 칸 · 최대 ' + num1(lim.left) + '칸';
+    document.getElementById('lvDistRTxt').textContent = num1(LEVER.distR) + ' 칸 · 최대 ' + num1(lim.right) + '칸';
   }
 
   // 슬라이더 조작: 3D를 다시 만들지 않고 값만 갱신 → 드래그하는 동안 바로 반응
@@ -593,8 +606,8 @@
       if (!el) return;
       el.addEventListener('input', function () {
         if (id === 'lvPivot') LEVER.pivot = Number(el.value);
-        else if (id === 'lvDistL') LEVER.distL = Math.round(Number(el.value));
-        else if (id === 'lvDistR') LEVER.distR = Math.round(Number(el.value));
+        else if (id === 'lvDistL') LEVER.barL = LEVER.pivot - Number(el.value);   // 왼쪽 추만 움직인다
+        else if (id === 'lvDistR') LEVER.barR = LEVER.pivot + Number(el.value);   // 오른쪽 추만 움직인다
         else if (id === 'lvMassL') { LEVER.massL = Math.round(Number(el.value)); applyLeverWeights(); }
         else { LEVER.massR = Math.round(Number(el.value)); applyLeverWeights(); }
         onLeverInput();
@@ -947,7 +960,7 @@
 
   function setCam(kind) {
     let pos, tgt;
-    if (kind === 'lever') { pos = new THREE.Vector3(0, 4.8, 13.6); tgt = new THREE.Vector3(0, 2.15, 0); }
+    if (kind === 'lever') { pos = new THREE.Vector3(0, 4.5, 12.6); tgt = new THREE.Vector3(0, 2.35, 0); }
     else if (kind === 'pulley') { pos = new THREE.Vector3(0.6, 5.2, 13.2); tgt = new THREE.Vector3(0.2, 3.5, 0); }
     else {
       const rB = GEAR.b * 0.085;
@@ -1054,6 +1067,8 @@
         maxL: lim.left, maxR: lim.right,
         weightL: lvWeightL ? [lvWeightL.position.x, lvWeightL.position.y] : null,
         weightR: lvWeightR ? [lvWeightR.position.x, lvWeightR.position.y] : null,
+        barL: LEVER.barL, barR: LEVER.barR,
+        hangL: lvStrL ? lvStrL.position.x : null, hangR: lvStrR ? lvStrR.position.x : null,
         notchesL: lvTicks.filter(function (t) { return t.mesh.visible && t.i < 0; }).map(function (t) { return t.i; }),
         notchesR: lvTicks.filter(function (t) { return t.mesh.visible && t.i > 0; }).map(function (t) { return t.i; })
       };
