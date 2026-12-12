@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RC 3D 투시도 테스트</title>
+<style>
+  body { margin:0; background:#111827; font-family:system-ui,sans-serif; color:#e5e7eb; }
+  #w { width:390px; height:520px; background:#fff; margin:0; position:relative; }
+  #c { width:100%; height:100%; display:block; }
+  #err { white-space:pre-wrap; color:#fca5a5; font-size:12px; padding:6px; background:#1f2937; }
+  #bar { display:flex; flex-wrap:wrap; gap:4px; width:390px; padding:4px; }
+  #bar button { font-size:11px; padding:4px 6px; }
+</style>
+</head>
+<body>
+<div id="w"><canvas id="c"></canvas></div>
+<div id="bar">
+  <button data-v="iso">입체</button>
+  <button data-v="top">위</button>
+  <button data-v="side">옆</button>
+  <button data-v="front">앞</button>
+  <button id="auto">자동</button>
+  <button id="zin">+</button>
+  <button id="zout">-</button>
+</div>
+<div id="err"></div>
+<script>
+  window.__errs = [];
+  window.addEventListener('error', function (e) {
+    window.__errs.push(String(e.message) + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno);
+    document.getElementById('err').textContent = window.__errs.join('\n');
+  });
+</script>
+<script src="blueprint.js"></script>
+<script src="blueprint3d.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  function g(k, d) { var v = q.get(k); return v == null ? d : v; }
+  var st = {
+    span: +g('span', 1200), pos: g('pos', 'high'), plan: g('plan', 'taper'),
+    foil: g('foil', 'kfm2'), tail: g('tail', 'cross'), thick: +g('thick', 5),
+    ch: +g('ch', 4), mode: g('mode', 'foam'), carbon: 0.5
+  };
+  var sp = RCBlueprint.computeSpec(st);
+  sp.code = 'TEST';
+  sp.printGrams = 0;
+  window.__sp = sp;
+  window.__3d = RCBlueprint3D;
+  try {
+    RCBlueprint3D.activate(document.getElementById('c'), sp, { zoom: false });
+    RCBlueprint3D.setView(g('view', 'iso'));
+  } catch (e) {
+    window.__errs.push('activate: ' + e.message);
+  }
+  document.getElementById('bar').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v) RCBlueprint3D.setView(b.dataset.v);
+    if (b.id === 'auto') RCBlueprint3D.toggleAuto();
+    if (b.id === 'zin') RCBlueprint3D.zoomBy(1.22);
+    if (b.id === 'zout') RCBlueprint3D.zoomBy(1 / 1.22);
+  });
+</script>
+</body>
+</html>

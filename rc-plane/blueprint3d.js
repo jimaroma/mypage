@@ -250,11 +250,6 @@
     text([half * 0.58, leAt(half * 0.58) + cAt(half * 0.58) * 0.45, zAt(half * 0.58) + wt],
       '주익 ' + S.span, '#1d4ed8', 6, -13);
     text([S.Wf / 2, LB * 0.46, H * 0.45], '동체 ' + S.L, '#1e293b', 8, 2);
-    var tailLabel = ({ cross: '십자 꼬리', ttail: 'T-테일', vtail: 'V-테일', twin: '쌍수직미익' })[tail] || '꼬리';
-    var tailAnchor = tail === 'vtail'
-      ? [0, S.L - 6, S.boomZ1 + S.hSpan * 0.55 * Math.sin(35 * D2R) * 0.9]
-      : [0, S.L - 6, S.hz + (tail === 'ttail' ? S.vH : S.vH * 0.55)];
-    text(tailAnchor, tailLabel, '#15803d', 9, -12);
 
     /* ---- 경계상자 (실제 형상만 — 주석선은 제외) ---- */
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -283,7 +278,7 @@
 
   /* --------------------------------------------------- 3. 상태 · 카메라 */
   var cv = null, ctx = null, model = null, spec = null, ro = null;
-  var yaw = -52, pitch = 30, zoomF = 1;
+  var yaw = -64, pitch = 28, zoomF = 1;
   var autoRot = false, preset = 'iso';
   var active = false, rafId = 0, lastT = 0, needDraw = true, anim = null;
   var W = 320, H = 320, dpr = 1;
@@ -291,7 +286,7 @@
   var bound = false;
 
   var VIEWS = {
-    iso: { yaw: -52, pitch: 30 },
+    iso: { yaw: -64, pitch: 28 },
     top: { yaw: 90, pitch: 84 },
     side: { yaw: 0, pitch: 2 },
     front: { yaw: -90, pitch: 4 }
@@ -324,7 +319,7 @@
     var av = Math.min(w / 2 - padX, h / 2 - padY);
     if (av < 20) av = 20;
     var d = (model.radius || 600) * 2.2;
-    for (var it = 0; it < 3; it++) {
+    for (var it = 0; it < 6; it++) {
       var cam = camState(w, h, d);
       var mx = 0;
       for (var i = 0; i < model.fitPts.length; i++) {
@@ -334,7 +329,7 @@
         if (e > mx) mx = e;
       }
       if (mx < 0.02) mx = 0.02;
-      d = d * (mx / 0.97);
+      d = d * Math.pow(mx / 0.90, 0.75);
     }
     return d;
   }
@@ -511,14 +506,6 @@
     ctx.strokeText(thTxt, tb[0] + 6, tb[1] + 12);
     ctx.fillStyle = '#ea580c';
     ctx.fillText(thTxt, tb[0] + 6, tb[1] + 12);
-
-    /* 프롭 규격 */
-    var pp = P(G.propC);
-    ctx.textAlign = 'left';
-    var propTxt = '프롭 ' + G.propLabel + ' Ø' + Math.round(G.propR * 2);
-    ctx.strokeText(propTxt, pp[0] - 6, pp[1] + 12);
-    ctx.fillStyle = '#c2410c';
-    ctx.fillText(propTxt, pp[0] - 6, pp[1] + 12);
   }
 
   function drawGround(P, alpha) {
