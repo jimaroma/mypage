@@ -270,18 +270,32 @@
     var dx = hi[0] - lo[0], dy = hi[1] - lo[1], dz = hi[2] - lo[2];
     var radius = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz * 0.25);
 
+    /* 화면 맞춤용 극단점 (경계상자 8귀퉁이 + 주요 부위) */
+    var fitPts = [];
+    [lo[0], hi[0]].forEach(function (x) {
+      [lo[1], hi[1]].forEach(function (y) {
+        [lo[2], hi[2]].forEach(function (z) { fitPts.push([x, y, z]); });
+      });
+    });
+    fitPts.push([0, S.L, S.hz + (S.vH || 0)]);
+    fitPts.push([0, S.motorY, S.motorZ + S.propR]);
+    fitPts.push([0, S.motorY, S.motorZ - S.propR]);
+    fitPts.push([half, S.wingY + S.sweep + S.ct, S.wingZ + half * Math.tan(S.dih * D2R)]);
+    fitPts.push([-half, S.wingY + S.sweep + S.ct, S.wingZ + half * Math.tan(S.dih * D2R)]);
+    fitPts.push(thB);
+
     return {
       F: F, L: LN, T: TX,
       guides: { disc: disc, cgTop: cgTop, cgBot: cgBot, thA: thA, thB: thB, propR: S.propR, propLabel: S.pwr ? S.pwr.p : '',
         propC: [S.propR * 0.66, S.motorY + 3, S.motorZ + S.propR * 0.66] },
-      center: center, radius: radius,
+      center: center, radius: radius, fitPts: fitPts,
       ext: [dx, dy, dz]
     };
   }
 
   /* --------------------------------------------------- 3. 상태 · 카메라 */
   var cv = null, ctx = null, model = null, spec = null, ro = null;
-  var yaw = -52, pitch = 20, zoomF = 1;
+  var yaw = -52, pitch = 30, zoomF = 1;
   var autoRot = false, preset = 'iso';
   var active = false, rafId = 0, lastT = 0, needDraw = true, anim = null;
   var W = 320, H = 320, dpr = 1;
@@ -289,18 +303,18 @@
   var bound = false;
 
   var VIEWS = {
-    iso: { yaw: -52, pitch: 20 },
+    iso: { yaw: -52, pitch: 30 },
     top: { yaw: 90, pitch: 84 },
     side: { yaw: 0, pitch: 2 },
     front: { yaw: -90, pitch: 4 }
   };
 
-  function camState(w, h) {
+  function camState(w, h, distOverride) {
     var vfov = 36 * D2R;
     var hfov = 2 * Math.atan(Math.tan(vfov / 2) * (w / h));
     var halfMin = Math.min(vfov, hfov) / 2;
     var fit = (model ? model.radius : 600) / Math.sin(halfMin) * 0.94;
-    var dist = fit / zoomF;
+    var dist = distOverride || fit;
     var yr = yaw * D2R, pr = pitch * D2R;
     var dir = [Math.cos(pr) * Math.cos(yr), Math.cos(pr) * Math.sin(yr), Math.sin(pr)];
     var C0 = model ? model.center : [0, 400, 60];
@@ -313,6 +327,28 @@
       pos: pos, f: f, r: right, u: up, center: C0,
       focal: (h / 2) / Math.tan(vfov / 2), dist: dist
     };
+  }
+
+  /* 화면을 꽉 채우는 카메라 거리 (시점이 바뀌어도 일정한 여백) */
+  function fitDistance(w, h) {
+    if (!model || !model.fitPts || !model.fitPts.length) return 1600;
+    var padX = Math.max(16, w * 0.045), padY = Math.max(14, h * 0.06);
+    var av = Math.min(w / 2 - padX, h / 2 - padY);
+    if (av < 20) av = 20;
+    var d = (model.radius || 600) * 2.2;
+    for (var it = 0; it < 3; it++) {
+      var cam = camState(w, h, d);
+      var mx = 0;
+      for (var i = 0; i < model.fitPts.length; i++) {
+        var p = project(cam, model.fitPts[i], w, h);
+        var ex = Math.abs(p[0] - w / 2), ey = Math.abs(p[1] - h / 2);
+        var e = Math.max(ex / (w / 2 - padX), ey / (h / 2 - padY));
+        if (e > mx) mx = e;
+      }
+      if (mx < 0.02) mx = 0.02;
+      d = d * (mx / 0.97);
+    }
+    return d;
   }
 
   function project(cam, p, w, h) {
@@ -343,7 +379,7 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
 
-    var cam = camState(W, H);
+    var cam = camState(W, H, fitDistance(W, H) / zoomF);
     var P = function (p) { return project(cam, p, W, H); };
 
     /* 바닥 그리드 (위에서 볼수록 진하게) */
