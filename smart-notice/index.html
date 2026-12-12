@@ -105,7 +105,7 @@
   }
   .card.leaving{ opacity:0; transform:translateX(28px) scale(.97); }
   .card.read{ background:#F8FAFF; border-color:#E4EAF6; }
-  .ctop{ display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  .ctop{ display:flex; align-items:center; gap:6px; row-gap:5px; flex-wrap:wrap; margin-bottom:6px; }
   .cat{ font-size:11px; font-weight:900; padding:3px 9px; border-radius:9px; background:var(--sky); color:var(--navy); }
   .cat.trip{ background:#CFFAFE; color:#0E7490; }
   .cat.form{ background:#FEF3C7; color:#B45309; }
@@ -1140,14 +1140,17 @@ else { state.notices=sampleNotices(); storeSet(K_NOTICE,state.notices); }
 if(Array.isArray(savedRead)){ state.read={}; savedRead.forEach(function(id){ state.read[id]=1; }); }
 else { state.read={ n4:1, n5:1 }; storeSet(K_READ,['n4','n5']); }
 
-/* 저장된 알림 중 작성 날짜 정보가 없는 것(예전 버전)은 차례대로 어제·그제…로 채운다 */
+/* 저장된 알림 중 작성 날짜 정보가 없는 것(예전 버전)은 기본 알림은 샘플 날짜를 따르고,
+   선생님이 쓴 알림은 차례대로 예전 순서로 채운다 */
 function migrateNotices(list){
-  var n=list.length;
+  var n=list.length, ref={};
+  sampleNotices().forEach(function(s){ ref[s.id]=s; });
   return list.map(function(item,i){
     if(!item || typeof item!=='object') return item;
     if(item.postedMode===undefined && item.posted===undefined && item.postedOffset===undefined){
-      item.postedMode='offset';
-      item.postedOffset=-(n-1-i);
+      var s=item.builtin? ref[item.id] : null;
+      if(s && s.postedMode==='offset'){ item.postedMode='offset'; item.postedOffset=s.postedOffset; }
+      else { item.postedMode='offset'; item.postedOffset=-(n-1-i); }
     }
     if(item.dueMode===undefined && item.due===undefined && item.offset===undefined) item.dueMode='none';
     return item;
