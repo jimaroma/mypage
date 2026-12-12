@@ -150,9 +150,20 @@
 
   /* ── 하단 조작부 ── */
   #deck{
-    flex:1 1 auto;min-height:0;display:flex;gap:clamp(14px,4.5vw,64px);align-items:stretch;justify-content:space-between;
+    flex:1 1 auto;min-height:0;display:grid;align-items:stretch;
+    grid-template-columns:1fr auto 1fr;grid-template-rows:minmax(0,1fr);
+    column-gap:clamp(10px,3vw,34px);row-gap:6px;
     padding:9px 11px 11px;background:linear-gradient(180deg,#181713,#101010);
   }
+  /* 자유 연주: 호흡은 왼쪽, 밸브 1·2·3은 조작부 가로 가운데 */
+  #deck > .breath-col{grid-column:1;grid-row:2;justify-self:start;}
+  #deck > .scale-col{grid-column:1;grid-row:2;justify-self:start;}
+  #deck > .valve-col{grid-column:2;grid-row:2;justify-self:center;}
+  #deck > .sc-head{grid-column:1/-1;grid-row:1;}
+  #deck > .breath-col, #deck > .scale-col, #deck > .valve-col{min-height:0;overflow:visible;}
+  body:not(.mode-scale) #deck > .breath-col,
+  body:not(.mode-scale) #deck > .valve-col{grid-row:1;}
+  body:not(.mode-scale) .sc-head{display:none;}
   /* 호흡 버튼: 예전 넓은 열의 절반 크기로 컴팩트하게 */
   .breath-col{flex:0 0 auto;width:clamp(96px,26vw,150px);display:flex;flex-direction:column;gap:6px;min-width:0;}
   .breath{
@@ -312,11 +323,10 @@
   #staff .nhit{cursor:pointer;}
 
   /* ══════════════════ 스케일 조작부 (바람 홀드) ══════════════════ */
-  .scale-col{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .scale-col{display:flex;flex-direction:column;gap:6px;min-width:0;width:clamp(96px,26vw,150px);max-width:none;}
   .scale-col[hidden]{display:none;}
-  body.mode-scale #deck{justify-content:center;}
-  body.mode-scale .scale-col{max-width:680px;}
-  body.mode-scale .valve-col{flex:0 0 auto;width:calc(var(--vsize) + 26px);}
+  body.mode-scale #deck{grid-template-rows:auto minmax(0,1fr);}
+  body.mode-scale .valve-col{width:calc(var(--vsize) + 26px);}
   .sc-head{display:flex;align-items:center;gap:6px;min-height:22px;}
   #scStep{
     font-size:11px;font-weight:900;color:#c9c0aa;font-variant-numeric:tabular-nums;letter-spacing:.02em;
@@ -345,7 +355,8 @@
   }
   .big-breath .ico{font-size:clamp(26px,7vw,40px);line-height:1;}
   .big-breath .lb{font-size:clamp(15px,4.2vw,21px);letter-spacing:.06em;}
-  .big-breath .sub{font-size:9.5px;font-weight:800;letter-spacing:.01em;color:#a79e8b;margin-top:1px;}
+  .big-breath .sub{font-size:9.5px;font-weight:800;letter-spacing:.01em;color:#a79e8b;margin-top:1px;white-space:nowrap;}
+  .big-breath .lb,.big-breath .sub{max-width:100%;}
   .big-breath.on{
     background:linear-gradient(180deg,#f9ebaf,#d4af37 74%,#a9861c);border-color:#fbeec0;color:#1c1707;
     box-shadow:0 0 30px rgba(212,175,55,.55),inset 0 1px 0 rgba(255,255,255,.5);
@@ -367,9 +378,12 @@
   @media (min-width:761px){
     body.mode-scale{--vsize:clamp(38px,min(9vw,8.6vh),76px);}
   }
-  /* 넓은 화면에서는 조작부를 트럼펫 아래 가운데로 모아 준다 */
+  /* 넓은 화면에서는 호흡(바람)·밸브를 트럼펫 아래 가운데로 모아 준다 */
   @media (min-width:900px){
-    body:not(.mode-scale) #deck{justify-content:center;gap:clamp(36px,6vw,88px);}
+    #deck{grid-template-columns:1fr auto auto 1fr;column-gap:clamp(36px,6vw,88px);}
+    #deck > .breath-col, #deck > .scale-col{grid-column:2;justify-self:end;}
+    #deck > .valve-col{grid-column:3;justify-self:start;}
+    body.mode-scale .sc-head{max-width:360px;width:100%;margin-inline:auto;}
   }
 
   @media (max-width:760px){
@@ -394,7 +408,7 @@
   }
 </style>
 </head>
-<body>
+<body class="mode-scale">
 <div id="app">
   <header class="toolbar">
     <div class="brand">
@@ -414,10 +428,10 @@
 
   <div class="modebar">
     <div class="mode-switch" role="group" aria-label="연주 모드 선택">
-      <button class="msel on" id="modeFree" type="button" aria-pressed="true">🎺 자유 연주</button>
-      <button class="msel" id="modeScale" type="button" aria-pressed="false">🎼 스케일 연습</button>
+      <button class="msel on" id="modeScale" type="button" aria-pressed="true">🎼 스케일 연습</button>
+      <button class="msel" id="modeFree" type="button" aria-pressed="false">🎺 자유 연주</button>
     </div>
-    <div class="mode-info" id="modeInfo">밸브·호흡을 직접 눌러 자유롭게 연주</div>
+    <div class="mode-info" id="modeInfo">상행·도 C4 → 높은 도 C6 · 15음</div>
   </div>
 
   <section id="stage" aria-label="3D 트럼펫 무대">
@@ -446,7 +460,7 @@
     </div>
   </section>
 
-  <section id="scalePanel" hidden aria-label="스케일 연습 악보와 설정">
+  <section id="scalePanel" aria-label="스케일 연습 악보와 설정">
     <div class="sp-row">
       <div class="seg" role="group" aria-label="스케일 방향">
         <button class="seg-btn on" type="button" data-dir="up">상행</button>
@@ -492,17 +506,18 @@
       </button>
     </div>
 
-    <div class="scale-col" id="scaleCol" hidden>
-      <div class="sc-head">
-        <span id="scStep">1 / 15</span>
-        <span id="scMatch">준비</span>
-        <button id="scaleReset" type="button" aria-label="처음 음으로 되돌리기">↺ 처음</button>
-      </div>
+    <div class="sc-head">
+      <span id="scStep">1 / 15</span>
+      <span id="scMatch">준비</span>
+      <button id="scaleReset" type="button" aria-label="처음 음으로 되돌리기">↺ 처음</button>
+    </div>
+
+    <div class="scale-col" id="scaleCol">
       <button class="big-breath" id="scaleBreath" type="button" aria-pressed="false"
               aria-label="바람, 누르고 있는 동안 스케일이 진행됩니다">
         <span class="ico">💨</span>
         <span class="lb">바람</span>
-        <span class="sub">누르고 있는 동안 연주</span>
+        <span class="sub">누르고 연주</span>
       </button>
     </div>
 
@@ -1401,7 +1416,12 @@
     if (state.valves[i] === on) return;
     state.valves[i] = on;
     refreshUI();
-    if (playing) applyPitch(false);
+    if (sc.mode === 'scale' && sc.hold) {
+      // 스케일 연습: 밸브를 누르면 그 순간부터 소리, 모두 떼면 소리를 닫는다
+      if (!scaleGateOpen()) stopNote();
+      else if (!playing) { startNote(); }
+      else applyPitch(false);
+    } else if (playing) applyPitch(false);
     if (sc.mode === 'scale') updateScaleUI();   // 운지 ✓ 표시 즉시 갱신
   }
 
@@ -1618,7 +1638,7 @@
   };
 
   const sc = {
-    mode: 'free',
+    mode: 'scale',
     dir: 'up',
     range: 'oct12',
     bpm: 72,
@@ -1728,14 +1748,21 @@
     const v0 = document.querySelector('.valve');
     if (!col || !v0) return;
     document.body.style.removeProperty('--vsize');
+    document.body.style.removeProperty('--vgap');
     const cs = getComputedStyle(col);
-    const gap = parseFloat(cs.columnGap) || 18;
     const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
     const avail = col.clientHeight - pad;
+    if (!(avail > 60)) return;
+    const baseGap = parseFloat(cs.columnGap) || 18;
     const cssSize = v0.getBoundingClientRect().height;
-    const fit = Math.floor((avail - gap * 2) / 3);
-    if (cssSize > fit && fit > 30) {
+    let gap = baseGap;
+    // 높이가 모자라면 먼저 버튼 사이 간격을 줄이고(최소 8px), 그래도 모자라면 버튼을 줄인다(최소 28px)
+    if (cssSize * 3 + gap * 2 > avail) gap = Math.max(8, (avail - cssSize * 3) / 2);
+    let fit = Math.floor((avail - gap * 2) / 3);
+    fit = Math.max(28, Math.min(fit, cssSize));
+    if (fit < cssSize - 0.5 || gap < baseGap - 0.5) {
       document.body.style.setProperty('--vsize', fit + 'px');
+      document.body.style.setProperty('--vgap', Math.round(gap) + 'px');
     }
   }
 
@@ -1953,10 +1980,25 @@
     g.setTargetAtTime(0.66, n + 0.048, 0.13);
   }
 
+  /* ── 스케일 연습 소리 문(gate) ──
+     밸브가 필요한 음(D4·E4 등)은 밸브를 하나라도 누르고 있어야만 소리가 난다.
+     바람만 불고 밸브를 아직 누르지 않은 순간에는 개방 배음이 새어 나오지 않도록
+     소리를 닫아 두어, 박자 경계에서 두 소리가 겹치지 않게 한다. */
+  function scaleGateOpen() {
+    if (sc.mode !== 'scale') return true;
+    if (!sc.hold) return true;
+    const n = sc.notes[sc.index];
+    if (!n) return true;
+    const needValve = n.valves.some(function (v) { return !!v; });
+    if (!needValve) return true;                 // 개방음: 바람만으로 소리 남
+    return state.valves.some(function (v) { return v; }); // 밸브음: 밸브를 눌러야 소리 남
+  }
+
   function applyScaleNote(note) {
     state.breath = note.breath;
     state.octave = note.oct;
     refreshUI();
+    if (!scaleGateOpen()) { stopNote(); return; }
     if (!playing) startNote();
     else { applyPitch(false); retongue(); }
   }
@@ -2105,8 +2147,8 @@
     if (wasHolding) { stopHold(); sc.index = keep; startHold(); }
   }
 
-  function setMode(m) {
-    if (sc.mode === m) return;
+  function setMode(m, force) {
+    if (sc.mode === m && !force) return;
     sc.mode = m;
     const isScale = (m === 'scale');
     document.body.classList.toggle('mode-scale', isScale);
@@ -2197,6 +2239,7 @@
     }
   }
   refreshUI();
+  setMode('scale', true);   // 시작은 스케일 연습 모드
   fitValves();
   requestAnimationFrame(fitValves);
   window.addEventListener('orientationchange', function () { setTimeout(fitValves, 120); });
