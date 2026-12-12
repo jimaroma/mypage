@@ -415,12 +415,12 @@
     d.line.apply(d, Q(0, 0).concat(Q(0, -30), [ST.dim]));
     d.line.apply(d, Q(S.L, 0).concat(Q(S.L, -30), [ST.dim]));
     d.dimH(70, 70 + S.L, 34, '동체 길이 ' + S.L + ' mm');
-    d.dimH(70, 70 + S.Lbody, 46, '포드 ' + S.Lbody);
+    d.dimH(70, 70 + S.Lbody, 46, '포드 ' + S.Lbody, { ts: ST.txtS });
     d.dimV(70 - 22, 0, -S.Hf, 'H ' + S.Hf);
-    d.dimH(70, 70 + S.wingY, -S.Hf - 26, '날개 앞전 ' + S.wingY);
-    d.dimH(70 + S.wingY, 70 + S.wingY + S.cr, -S.Hf - 38, '익현 ' + S.cr);
-    d.dimV(70 + S.motorY + 40, -S.motorZ, -(S.motorZ - S.propR), '프롭 Ø' + S.propD);
-    d.dimV(70 + S.L + 22, -S.boomZ1, -S.Hf, '파일런 ' + S.pylH);
+    d.dimH(70, 70 + S.wingY, -S.Hf - 26, '날개 앞전 ' + S.wingY, { ts: ST.txtS });
+    d.dimH(70 + S.wingY, 70 + S.wingY + S.cr, -S.Hf - 38, '익현 ' + S.cr, { ts: ST.txtS });
+    d.dimV(70 + S.motorY + 40, -S.motorZ, -(S.motorZ - S.propR), '프롭 Ø' + S.propD, { ts: ST.txtS });
+    d.dimV(70 + S.L + 22, -S.boomZ1, -S.Hf, '파일런 ' + S.pylH, { ts: ST.txtS });
 
     /* 날개 위치 표시 */
     var posTxt = { high: '상단(고익)', mid: '중앙(중익)', low: '하단(저익)' }[S.st.pos];
@@ -440,7 +440,7 @@
     /* 스파 채널 */
     d.line.apply(d, P(S.wingY + S.cr * 0.3, -S.Wf / 2 - 8).concat(P(S.wingY + S.cr * 0.3, S.Wf / 2 + 8), [ST.glue]));
     d.text.apply(d, P(S.wingY + S.cr * 0.3 + 4, S.Wf / 2 + 14).concat(['스파 채널', ST.txtB2]));
-    d.dimH(70, 70 + S.Wf, dy + S.Wf / 2 + 24, 'W ' + S.Wf);
+    d.dimH(70, 70 + S.Wf, dy + S.Wf / 2 + 24, 'W ' + S.Wf, { ts: ST.txtS });
     d.text(70, dy + S.Wf / 2 + 40, '평면도(아래에서 본 모습)', ST.txtS);
 
     /* ---- 격벽 단면 ---- */
@@ -505,8 +505,8 @@
       d.line(-hs / 2 + 5, hc * 0.70, hs / 2 - 5, hc * 0.70, ST.glue);
       d.text(0, hc * 0.70 + 6, '승강타 힌지 · 30%', ST.txtS, { anc: 'middle' });
       d.dimH(-hs / 2, hs / 2, -18, '수평미익 폭 ' + hs);
-      d.dimV(-hs / 2 - 18, 0, hc, '루트 ' + hc);
-      d.dimV(hs / 2 + 18, 0, ht, '팁 ' + ht);
+      d.dimV(-hs / 2 - 18, 0, hc, '루트 ' + hc, { ts: ST.txtS });
+      d.dimV(hs / 2 + 18, 0, ht, '팁 ' + ht, { ts: ST.txtS });
       d.text(0, -32, '수평미익 (평면)', ST.txtB, { anc: 'middle' });
 
       /* 수직미익 */
@@ -514,8 +514,8 @@
       var vp = [[vx, vy], [vx + S.vRootC, vy], [vx + S.vRootC, vy - S.vH], [vx + S.vRootC - S.vTipC, vy - S.vH]];
       d.poly([vp[0], [vx + S.vRootC, vy], vp[2], vp[3]], ST.fillT);
       d.line(vx + S.vRootC * 0.28, vy, vx + S.vRootC * 0.28, vy - S.vH, ST.glue);
-      d.dimV(vx - 18, vy, vy - S.vH, '높이 ' + S.vH);
-      d.dimH(vx, vx + S.vRootC, vy + 20, '루트 ' + S.vRootC);
+      d.dimV(vx - 18, vy, vy - S.vH, '높이 ' + S.vH, { ts: ST.txtS });
+      d.dimH(vx, vx + S.vRootC, vy + 20, '루트 ' + S.vRootC, { ts: ST.txtS });
       d.text(vx + S.vRootC / 2, vy - S.vH - 14, '수직미익 (측면)', ST.txtB, { anc: 'middle' });
 
       /* 쌍수직미익 위치 표시 */
