@@ -1174,6 +1174,18 @@ function shapePoses(sh){
   if(!sh.poses) sh.poses = choosePoses(sh.cells);
   return sh.poses;
 }
+/* 한 판 안에서 도형이 서로 '비슷하게' 보이지 않도록, 작은 그림으로 비교한다 */
+function shapeSig(sh){
+  if(!sh.sig) sh.sig = poseImg(shapePoses(sh).main);
+  return sh.sig;
+}
+function sigDiff(a, b){
+  var n = 0;
+  for(var i=0;i<a.length;i+=4){
+    if(Math.abs(a[i]-b[i]) + Math.abs(a[i+1]-b[i+1]) + Math.abs(a[i+2]-b[i+2]) + Math.abs(a[i+3]-b[i+3]) > 40) n++;
+  }
+  return n;
+}
 
 /* ── 도형 풀 ────────────────────────────────────────────────
    풀의 모든 도형은 3D 키랄(비대칭)이다.
@@ -1235,10 +1247,22 @@ function makeSession(record){
   var plan = [], used = {};
   want.forEach(function(w){
     var g = shuffleArr(poolOf(w.n).slice());
-    g.sort(function(a,b){ return (recentShapes[a.ck]?1:0) - (recentShapes[b.ck]?1:0); });
-    for(var i=0; i<g.length && i<w.k && plan.length<TOTAL; i++){
-      if(used[g[i].ck]) continue;
-      used[g[i].ck] = 1; plan.push(g[i]);
+    for(var t=0; t<w.k && plan.length<TOTAL; t++){
+      var best = null, bs = -1e9;
+      for(var i=0;i<g.length;i++){
+        var c = g[i];
+        if(used[c.ck]) continue;
+        var s = 1e7;                                  // 앞서 고른 도형과 가장 비슷한 정도
+        for(var j=0;j<plan.length;j++){
+          var d = sigDiff(shapeSig(c), shapeSig(plan[j]));
+          if(d < s) s = d;
+        }
+        if(plan.length === 0) s = 0;
+        if(recentShapes[c.ck]) s -= 1e9;              // 직전 판에 나온 도형은 뒤로
+        if(s > bs){ bs = s; best = c; }
+      }
+      if(!best) break;
+      used[best.ck] = 1; plan.push(best);
     }
   });
   if(plan.length < TOTAL){
