@@ -272,6 +272,13 @@
   .pinrow input:focus{ outline:none; border-color:#1D4ED8; }
   .pinrow button{ min-width:84px; height:52px; border-radius:13px; background:#1D4ED8; color:#fff; font-weight:900; font-size:15px; }
   .pinerr{ color:#BE123C; font-size:12.5px; font-weight:800; margin-top:9px; min-height:18px; }
+  .classbox{ margin-top:16px; padding-top:14px; border-top:1px dashed #CBD5E1; text-align:center; }
+  .classbox .hintline{ text-align:center; margin-bottom:8px; }
+  .linkcard{ background:#fff; border:1px solid #D9E3F2; border-radius:15px; padding:12px 14px; }
+  .linkcard .lkcls{ font-size:16px; font-weight:900; color:#0F1E33; line-height:1.3; }
+  .linkcard .lkcode{ margin-top:6px; font-size:12px; font-weight:800; color:#1E3A8A; }
+  .linkcard .lkcode b{ font-family:ui-monospace,Menlo,monospace; font-size:13px; background:#EEF4FF; border:1px solid #D5E3FB; border-radius:8px; padding:2px 8px; }
+  .field input#lkUrl{ font-family:ui-monospace,Menlo,monospace; font-size:11.5px; color:#1E3A8A; }
 
   .tbar{ display:flex; gap:7px; margin-bottom:10px; }
   .tbar .btn{ flex:1; min-height:42px; font-size:12.5px; }
@@ -483,6 +490,10 @@
           </div>
           <div class="pinerr" id="pinErr"></div>
         </div>
+        <div class="classbox">
+          <p class="hintline" id="newClassHint">다른 반 선생님이세요? 우리 반만의 링크를 만들 수 있어요.</p>
+          <button type="button" class="btn ghost" id="pinNewClass" style="width:100%">➕ 새 학급 만들기</button>
+        </div>
       </div>
 
       <!-- 관리 -->
@@ -490,6 +501,7 @@
         <div class="tbar">
           <button class="btn save" id="newBtn">✏️ 새 알림 쓰기</button>
           <button class="btn cancel" id="syncToggle">☁️ 여러 기기</button>
+          <button class="btn cancel" id="linkBtn">🏫 <span id="linkBtnLbl">학급 링크</span></button>
         </div>
 
         <div class="field" style="background:#fff;border:1px solid #E2E8F0;border-radius:13px;padding:10px 12px">
@@ -509,7 +521,7 @@
         <div id="syncPanel" hidden>
           <details class="box" open>
             <summary>☁️ 여러 기기에서 함께 쓰기 · 구글 시트 자동 연결</summary>
-            <p>이미 <b>구글 시트(스마트알림장_DB)</b>에 연결되어 있습니다. 선생님이 쓴 알림과 학급 이름은 시트에 저장되고, 학부모 화면은 30초마다 새 알림을 받아 갑니다. 학부모의 <b>확인 완료·준비물 체크</b>는 기기마다 따로 저장됩니다.</p>
+            <p>이미 <b>구글 시트(스마트알림장_DB)</b>에 연결되어 있습니다. 선생님이 쓴 알림과 학급 이름은 시트에 저장되고, 학부모 화면은 30초마다 새 알림을 받아 갑니다. 학부모의 <b>확인 완료·준비물 체크</b>는 기기마다 따로 저장됩니다. 학급마다 <b>?c=학급코드</b>로 따로 저장되므로 여러 반이 같은 시트를 써도 서로 섮이지 않습니다.</p>
             <div class="syncrow" style="margin-top:9px">
               <input id="syncUrl" type="text" placeholder="https://script.google.com/macros/s/…/exec">
               <button class="btn save" style="min-width:76px" id="syncSave">연결</button>
@@ -518,21 +530,11 @@
             <details class="box" style="margin-top:9px">
               <summary>Apps Script 코드 보기 (스마트알림장_DB 시트에 연결된 서버)</summary>
               <pre id="snippet">/* 스마트알림장_DB 시트 → 확장 프로그램 → Apps Script
- * '알림' 시트: A=id B=분류 C=작성일 D=마감일 E=제목 F=JSON
- * '설정' 시트: A=key B=value (className, updatedAt, version)  */
-function doGet(e) {
-  var m = meta_();
-  return json_({ ok:true, className:String(m.className||''),
-                 version:Number(m.version||0), notices:readNotices_() });
-}
-function doPost(e) {
-  var body = JSON.parse(e.postData.contents);
-  if (body.action === 'save' && Array.isArray(body.notices)) writeNotices_(body.notices);
-  if (typeof body.className === 'string') setMeta_('className', body.className);
-  setMeta_('updatedAt', new Date());
-  setMeta_('version', Number(meta_().version||0) + 1);
-  return json_({ ok:true, count:readNotices_().length });
-}</pre>
+ *  GET  ?classId=&lt;학급코드&gt;            → 그 학급 알림만 돌려준다
+ *  POST {action:'createClass', classId, className, pin}   새 학급 만들기
+ *  POST {action:'save', classId, pin, notices:[...]}      그 학급에 저장
+ * 시트: '알림'(기본 학급) · '알림_&lt;학급코드&gt;'(새 학급) · '학급'(학급 목록)
+ * 기본 학급(classId 없음)의 알림은 예전 그대로 유지됩니다. */</pre>
               <p>지금 쓰는 서버는 <b>스마트알림장_DB</b> 시트에 연결된 Apps Script 프로젝트로 이미 배포되어 있습니다. 같은 방식으로 새로 만들려면 ① 시트에서 확장 프로그램 → Apps Script ② 위 코드(전체는 시트의 Apps Script에 들어 있습니다)를 붙여넣기 ③ 배포 → 새 배포 → 유형 '웹앱' ④ 실행 계정 '나' ⑤ 액세스 권한 <b>'모든 사용자'</b> ⑥ 나온 <b>/exec</b> 주소를 위 칸에 넣고 [연결].</p>
             </details>
           </details>
@@ -617,6 +619,69 @@ function doPost(e) {
   </div>
 </div>
 
+<!-- ===================== 새 학급 만들기 ===================== -->
+<div class="sheet" id="classSheet">
+  <div class="panel tpanel">
+    <div class="phead">
+      <h3>🏫 <span id="ccHead">새 학급 만들기</span></h3>
+      <button class="exitpill" data-close="classSheet">← 닫기</button>
+    </div>
+    <div class="pbody">
+      <p class="hintline" id="ccIntro">학급 이름과 코드를 정하면, 그 반 학부모님께만 보낼 전용 링크가 만들어집니다.</p>
+      <div class="field" style="margin-top:10px">
+        <label id="ccNameLbl">학급 이름</label>
+        <input type="text" id="ccName" maxlength="40" placeholder="송도초 3학년 2반" autocomplete="off">
+      </div>
+      <div class="field">
+        <label id="ccCodeLbl">학급 코드</label>
+        <div class="syncrow">
+          <input type="text" id="ccCode" maxlength="30" placeholder="songdo-3-2" autocapitalize="off" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn ghost" style="min-width:56px" id="ccDice">🎲</button>
+        </div>
+        <p class="hintline" id="ccCodeHint">주소에 붙는 짧은 이름이에요. 영어 소문자·숫자·- 만 쓸 수 있습니다.</p>
+      </div>
+      <div class="field">
+        <label id="ccPinLbl">선생님 비밀번호</label>
+        <input type="text" id="ccPin" maxlength="20" placeholder="4자 이상" autocomplete="off">
+        <p class="hintline" id="ccPinHint">아이들이 맞히기 어렵게 4자 이상으로 정해 주세요. 잊으면 다시 찾을 수 없습니다.</p>
+      </div>
+      <p class="syncmsg no" id="ccMsg"></p>
+      <div class="formbtns" style="margin-top:10px">
+        <button type="button" class="btn cancel" data-close="classSheet" id="ccCancel">취소</button>
+        <button type="button" class="btn save" id="ccGo">학급 만들기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 우리 반 링크 ===================== -->
+<div class="sheet" id="linkSheet">
+  <div class="panel tpanel">
+    <div class="phead">
+      <h3>🏫 <span id="lkHead">우리 반 링크</span></h3>
+      <button class="exitpill" data-close="linkSheet">← 닫기</button>
+    </div>
+    <div class="pbody">
+      <div class="linkcard">
+        <div class="lkcls" id="lkClass"></div>
+        <div class="lkcode"><span id="lkCodeLbl">학급 코드</span> <b id="lkCode"></b></div>
+      </div>
+      <p class="hintline" id="lkMsg" style="display:none;font-size:12.5px;line-height:1.6;color:#047857;font-weight:800;margin-top:10px"></p>
+      <div class="field" style="margin-top:10px">
+        <label id="lkUrlLbl">학부모님게 보낼 링크</label>
+        <input type="text" id="lkUrl" readonly>
+      </div>
+      <div class="formbtns">
+        <button type="button" class="btn ghost" id="lkCopy">🔗 복사</button>
+        <button type="button" class="btn kakao" id="lkKakao">💬 카톡</button>
+      </div>
+      <button type="button" class="btn save" id="lkOpen" style="width:100%;margin-top:10px">🏫 우리 반 열기</button>
+      <button type="button" class="btn cancel" id="lkNew" style="width:100%;margin-top:8px">➕ 새 학급 만들기</button>
+      <p class="hintline" id="lkInfo" style="margin-top:10px"></p>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"><span id="toastText"></span><button id="toastAct" hidden></button></div>
 
 <script>
@@ -635,8 +700,30 @@ var K_READ='sn_n_read_v1', K_CHECK='sn_n_checks_v1', K_NOTICE='sn_n_notices_v1',
 var DEFAULT_SYNC_URL='https://script.google.com/macros/s/AKfycbyN5RssyeogB8WceclhVFvX01yp_ftYEUP0SXZY-WcKatDRurutGQVzMyu-mAzKgybtTw/exec';
 var POLL_MS=30000;      /* 학부모 화면이 새 알림을 받아 가는 주기 */
 var CLEANUP_DAYS=7;     /* 마감일이 지난 뒤 자동 정리까지 두는 유예 기간(일) */
-function storeGet(k,d){ try{ var v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-function storeSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+/* ---------- 학급 전용 링크 (?c=학급코드) ----------
+   주소에 ?c=songdo-3-2 처럼 들어오면 그 학급 알림장만 연다.
+   없으면 예전 그대로 'default' 학급 — 기존에 쓰던 알림·설정이 그대로 남는다. */
+function parseClassId(){
+  var raw='';
+  try{
+    var m=String(location.search||'').match(/[?&]c=([^&#]*)/);
+    raw=m? decodeURIComponent(m[1].replace(/\+/g,' ')) : '';
+  }catch(e){ raw=''; }
+  raw=String(raw||'').trim().toLowerCase().replace(/[^a-z0-9\-_]/g,'').slice(0,30);
+  return (raw && raw!=='default') ? raw : 'default';
+}
+var CLASS_ID=parseClassId();
+/* 언어·글씨크기·서버주소는 기기 전체 설정, 나머지는 학급마다 따로 저장 */
+function scoped(k){
+  if(k===K_LANG||k===K_FONT||k===K_SYNC) return k;
+  return CLASS_ID==='default' ? k : k+'@'+CLASS_ID;
+}
+function storeGet(k,d){ try{ var v=localStorage.getItem(scoped(k)); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
+function storeSet(k,v){ try{ localStorage.setItem(scoped(k),JSON.stringify(v)); }catch(e){} }
+/* 선생님 비밀번호는 이 탭에서만 기억한다 (창을 닫으면 다시 입력) */
+function sessGet(k){ try{ return sessionStorage.getItem(k)||''; }catch(e){ return ''; } }
+function sessSet(k,v){ try{ if(v) sessionStorage.setItem(k,v); else sessionStorage.removeItem(k); }catch(e){} }
 
 /* ---------- 언어 ---------- */
 var LANGS=[
@@ -674,7 +761,22 @@ var UI={
     chalkGuide:'프로젝터·TV에 띄워 두세요', cardTitle:'우리 반 알림장', due:'마감',
     edit:'수정', detailHead:'알림 자세히 보기', langNote:'번역은 알림 내용과 화면 글자에 바로 적용됩니다. 새로 쓴 알림은 낱말 사전으로 자동 번역돼요.',
     taught:'선생님이 쓴 알림', builtin:'기본 알림', pinGo:'확인', syncConnect:'연결', syncing:'불러오는 중…',
-    imgTip:'링크를 열고 [✓ 확인 완료]를 누르면 미확인 목록에서 사라져요.'},
+    imgTip:'링크를 열고 [✓ 확인 완료]를 누르면 미확인 목록에서 사라져요.',
+    /* --- 학급별 전용 링크 --- */
+    pinHintClass:'우리 반 선생님 비밀번호를 넣어 주세요 (만든 사람이 정한 4자 이상)',
+    linkBtn:'🏫 학급 링크', linkTitle:'🏫 우리 반 링크',
+    linkCreated:'학급이 만들어졌어요! 아래 링크를 학부모님께 보내세요.',
+    linkInfo:'이 링크를 연 학부모님은 우리 반 알림만 봅니다. 앱 설치나 가입은 필요 없어요.',
+    codeLabel:'학급 코드', classNameLabel:'학급 이름 (예: 송도초 3학년 2반)', pinLabel:'선생님 비밀번호 (4자 이상)',
+    createBtn:'학급 만들기', openClass:'우리 반 열기', codeSuggest:'🎲 코드 다시 뽑기',
+    newClass:'➕ 새 학급 만들기', newClassHint:'다른 반 선생님이세요? 우리 반만의 링크를 만들 수 있어요.',
+    badPin:'선생님 비밀번호가 달라서 서버에 저장하지 못했어요.',
+    classExists:'이미 쓰고 있는 학급 코드예요. 다른 코드를 넣어 주세요.',
+    classMissing:'학급을 찾을 수 없어요. 링크를 다시 확인해 주세요.',
+    needServer:'학급을 만들려면 서버 연결이 필요해요. 위 [☁️ 여러 기기]에서 주소를 확인해 주세요.',
+    pinRule:'아이들이 맞히기 어렵게 4자 이상으로 정해 주세요. 잊으면 다시 찾을 수 없어요.',
+    linkCopy:'🔗 링크 복사', linkKakao:'💬 카톡으로 보내기', linkCopied:'학급 링크를 복사했어요', linkUrlLbl:'학부모님께 보낼 링크',
+    linkFirst:'학급을 만들면 학부모님께 보낼 링크가 여기에 나옵니다.', createWait:'만드는 중…'},
   ru:{ app:'📢 Умный дневник', sub:'Открывается по ссылке · без установки и регистрации', cls:'3 класс, 2 группа · Классный руководитель Ким',
     tabUnread:'Непрочитанные', tabRead:'Прочитано', sum:'⚡ Кратко за 3 секунды', sup:'🎒 Собрать всё нужное', readBtn:'Отметить прочитанным',
     undoBtn:'Вернуть в непрочитанные', readTag:'✓ Прочитано', more:'Подробнее', speak:'Прослушать', stop:'Стоп', close:'Закрыть', kakao:'В Kakao', supShort:'🎒 Что взять',
@@ -699,7 +801,21 @@ var UI={
     chalkGuide:'Показывайте на проекторе или ТВ', cardTitle:'Дневник класса', due:'Срок',
     edit:'Изменить', detailHead:'Объявление', langNote:'Перевод сразу применяется к объявлениям и надписям. Новые объявления переводятся по словарю.',
     taught:'Объявление учителя', builtin:'Базовое объявление', pinGo:'Войти', syncConnect:'Подключить', syncing:'Загрузка…',
-    imgTip:'Откройте ссылку и нажмите «Отметить прочитанным» — объявление уйдёт из непрочитанных.'},
+    imgTip:'Откройте ссылку и нажмите «Отметить прочитанным» — объявление уйдёт из непрочитанных.',
+    pinHintClass:'Введите пароль учителя этого класса (4+ символа)',
+    linkBtn:'🏫 Ссылка класса', linkTitle:'🏫 Ссылка нашего класса',
+    linkCreated:'Класс создан! Отправьте эту ссылку родителям.',
+    linkInfo:'По этой ссылке родители видят объявления только нашего класса. Установка и регистрация не нужны.',
+    codeLabel:'Код класса', classNameLabel:'Название класса (напр. Сондо, 3 класс, 2 группа)', pinLabel:'Пароль учителя (4+ символа)',
+    createBtn:'Создать класс', openClass:'Открыть наш класс', codeSuggest:'🎲 Другой код',
+    newClass:'➕ Создать новый класс', newClassHint:'Вы учитель другого класса? Создайте отдельную ссылку для своего класса.',
+    badPin:'Пароль учителя не совпал — сохранить на сервере не удалось.',
+    classExists:'Такой код класса уже используется. Введите другой.',
+    classMissing:'Класс не найден. Проверьте ссылку.',
+    needServer:'Чтобы создать класс, нужно подключение к серверу (Google Таблица).',
+    pinRule:'Придумайте пароль от 4 символов, чтобы дети не угадали. Восстановить его нельзя.',
+    linkCopy:'🔗 Скопировать ссылку', linkKakao:'💬 Отправить в Kakao', linkCopied:'Ссылка класса скопирована', linkUrlLbl:'Ссылка для родителей',
+    linkFirst:'После создания класса здесь появится ссылка для родителей.', createWait:'Создаём…'},
   vi:{ app:'📢 Sổ thông báo thông minh', sub:'Mở bằng liên kết · không cần cài đặt, không cần đăng nhập', cls:'Lớp 3-2 · Giáo viên chủ nhiệm Kim',
     tabUnread:'Chưa xem', tabRead:'Đã xem', sum:'⚡ Tóm tắt trong 3 giây', sup:'🎒 Chuẩn bị đồ dùng', readBtn:'Đã xem xong',
     undoBtn:'Đưa về chưa xem', readTag:'✓ Đã xem', more:'Xem chi tiết', speak:'Đọc to', stop:'Dừng', close:'Đóng', kakao:'Chia sẻ Kakao', supShort:'🎒 Đồ dùng',
@@ -724,7 +840,21 @@ var UI={
     chalkGuide:'Hãy chiếu trên máy chiếu hoặc TV', cardTitle:'Sổ liên lạc lớp', due:'Hạn',
     edit:'Sửa', detailHead:'Chi tiết thông báo', langNote:'Bản dịch áp dụng ngay cho nội dung và nhãn hiển thị. Thông báo mới được dịch tự động bằng từ điển.',
     taught:'Thông báo của giáo viên', builtin:'Thông báo mẫu', pinGo:'Vào', syncConnect:'Kết nối', syncing:'Đang tải…',
-    imgTip:'Mở liên kết và nhấn “Đã xem xong” — thông báo sẽ rời khỏi mục chưa xem.'},
+    imgTip:'Mở liên kết và nhấn “Đã xem xong” — thông báo sẽ rời khỏi mục chưa xem.',
+    pinHintClass:'Nhập mật khẩu giáo viên của lớp này (từ 4 ký tự)',
+    linkBtn:'🏫 Liên kết lớp', linkTitle:'🏫 Liên kết lớp của chúng ta',
+    linkCreated:'Đã tạo lớp! Hãy gửi liên kết dưới đây cho phụ huynh.',
+    linkInfo:'Phụ huynh mở liên kết này chỉ thấy thông báo của lớp mình. Không cần cài đặt hay đăng nhập.',
+    codeLabel:'Mã lớp', classNameLabel:'Tên lớp (ví dụ: Songdo 3-2)', pinLabel:'Mật khẩu giáo viên (từ 4 ký tự)',
+    createBtn:'Tạo lớp', openClass:'Mở lớp của chúng ta', codeSuggest:'🎲 Mã khác',
+    newClass:'➕ Tạo lớp mới', newClassHint:'Bạn là giáo viên lớp khác? Hãy tạo liên kết riêng cho lớp mình.',
+    badPin:'Mật khẩu giáo viên không đúng nên chưa lưu được lên máy chủ.',
+    classExists:'Mã lớp này đã được dùng. Hãy nhập mã khác.',
+    classMissing:'Không tìm thấy lớp. Hãy kiểm tra lại liên kết.',
+    needServer:'Cần kết nối máy chủ (Google Trang tính) để tạo lớp.',
+    pinRule:'Hãy đặt từ 4 ký tự để học sinh khó đoán. Mật khẩu không thể khôi phục.',
+    linkCopy:'🔗 Sao chép liên kết', linkKakao:'💬 Gửi qua Kakao', linkCopied:'Đã sao chép liên kết lớp', linkUrlLbl:'Liên kết gửi phụ huynh',
+    linkFirst:'Sau khi tạo lớp, liên kết cho phụ huynh sẽ hiện ở đây.', createWait:'Đang tạo…'},
   zh:{ app:'📢 智能通知簿', sub:'打开链接即可查看 · 无需安装、无需登录', cls:'3年级2班 · 班主任 金老师',
     tabUnread:'未查看', tabRead:'已查看', sum:'⚡ 3秒摘要', sup:'🎒 物品准备清单', readBtn:'已查看',
     undoBtn:'改回未查看', readTag:'✓ 已查看', more:'查看详情', speak:'朗读', stop:'停止', close:'关闭', kakao:'分享到Kakao', supShort:'🎒 需要准备',
@@ -749,7 +879,21 @@ var UI={
     chalkGuide:'请投到投影仪或电视上', cardTitle:'班级通知簿', due:'截止',
     edit:'修改', detailHead:'通知详情', langNote:'翻译会立即应用到通知内容和界面文字。新写的通知将按词汇表自动翻译。',
     taught:'老师写的通知', builtin:'示例通知', pinGo:'进入', syncConnect:'连接', syncing:'载入中…',
-    imgTip:'打开链接并点击“已查看”，通知就会从“未查看”中移出。'},
+    imgTip:'打开链接并点击“已查看”，通知就会从“未查看”中移出。',
+    pinHintClass:'请输入本班老师密码（4位以上）',
+    linkBtn:'🏫 班级链接', linkTitle:'🏫 我们班的链接',
+    linkCreated:'班级已创建！请把下面的链接发给家长。',
+    linkInfo:'家长打开这个链接只会看到本班通知，无需安装或注册。',
+    codeLabel:'班级代码', classNameLabel:'班级名称（例：松岛小学 3年级2班）', pinLabel:'老师密码（4位以上）',
+    createBtn:'创建班级', openClass:'打开我们班', codeSuggest:'🎲 换一个代码',
+    newClass:'➕ 创建新班级', newClassHint:'您是其他班的老师吗？可以为自己的班级创建专属链接。',
+    badPin:'老师密码不一致，未能保存到服务器。',
+    classExists:'这个班级代码已被使用，请换一个。',
+    classMissing:'找不到这个班级，请再确认链接。',
+    needServer:'创建班级需要连接服务器（Google 表格）。',
+    pinRule:'请设置4位以上、学生不易猜到的密码。密码无法找回。',
+    linkCopy:'🔗 复制链接', linkKakao:'💬 用Kakao发送', linkCopied:'已复制班级链接', linkUrlLbl:'发给家长的链接',
+    linkFirst:'创建班级后，家长链接会显示在这里。', createWait:'正在创建…'},
   en:{ app:'📢 Smart Notice', sub:'Open by link · no install, no sign-up', cls:'Grade 3, Class 2 · Homeroom Teacher Kim',
     tabUnread:'Unread', tabRead:'Read', sum:'⚡ 3-second summary', sup:'🎒 Packing checklist', readBtn:'Mark as read',
     undoBtn:'Back to unread', readTag:'✓ Read', more:'Details', speak:'Read aloud', stop:'Stop', close:'Close', kakao:'Share to Kakao', supShort:'🎒 To bring',
@@ -774,10 +918,24 @@ var UI={
     chalkGuide:'Show this on the projector or TV', cardTitle:'Class Notice', due:'Due',
     edit:'Edit', detailHead:'Notice details', langNote:'The translation applies to notices and screen labels right away. New notices are auto-translated with a glossary.',
     taught:'Teacher notice', builtin:'Sample notice', pinGo:'Enter', syncConnect:'Connect', syncing:'Loading…',
-    imgTip:'Open the link and tap “Mark as read” — it leaves the Unread list.'}
+    imgTip:'Open the link and tap “Mark as read” — it leaves the Unread list.',
+    pinHintClass:'Enter this class’s teacher password (4+ characters)',
+    linkBtn:'🏫 Class link', linkTitle:'🏫 Our class link',
+    linkCreated:'Class created! Send the link below to parents.',
+    linkInfo:'Parents who open this link see only our class notices. No install or sign-up.',
+    codeLabel:'Class code', classNameLabel:'Class name (e.g. Songdo Elem. Grade 3 Class 2)', pinLabel:'Teacher password (4+ characters)',
+    createBtn:'Create class', openClass:'Open our class', codeSuggest:'🎲 Another code',
+    newClass:'➕ Create a new class', newClassHint:'Teaching another class? Make a link just for your class.',
+    badPin:'Teacher password did not match, so it was not saved to the server.',
+    classExists:'That class code is already in use. Please choose another.',
+    classMissing:'Class not found. Please check the link again.',
+    needServer:'Creating a class needs the server (Google Sheets) connection.',
+    pinRule:'Use 4+ characters students cannot guess. It cannot be recovered.',
+    linkCopy:'🔗 Copy link', linkKakao:'💬 Share to Kakao', linkCopied:'Class link copied', linkUrlLbl:'Link to send to parents',
+    linkFirst:'The parent link appears here once you create the class.', createWait:'Creating…'}
 };
 function t(k){ var o=UI[state.lang]||UI.ko; return o[k]!==undefined?o[k]:UI.ko[k]; }
-function clsText(){ return (state.cls && state.cls.trim()) ? state.cls : t('cls'); }
+function clsText(){ return (state.cls && state.cls.trim()) ? state.cls : (CLASS_ID==='default'? t('cls') : '🏫 '+CLASS_ID); }
 
 /* ---------- 카테고리 ---------- */
 var CATS={
@@ -1163,6 +1321,9 @@ var state={
   syncUrl: storeGet(K_SYNC,DEFAULT_SYNC_URL),
   cls: storeGet(K_CLS,''),
   autoClean: storeGet(K_AUTO,true)!==false,
+  classId: CLASS_ID,
+  pin: sessGet('sn_pin@'+CLASS_ID),
+  classMissing:false,
   detailId:null, editingId:null, speaking:false
 };
 if(LANGS.every(function(l){ return l.code!==state.lang; })) state.lang='ko';
@@ -1171,9 +1332,11 @@ var savedRead=storeGet(K_READ,null);
 state.checks=storeGet(K_CHECK,{}) || {};
 var savedNotices=storeGet(K_NOTICE,null);
 if(Array.isArray(savedNotices)){ state.notices=migrateNotices(savedNotices); }
-else { state.notices=sampleNotices(); storeSet(K_NOTICE,state.notices); }
+else if(CLASS_ID==='default'){ state.notices=sampleNotices(); storeSet(K_NOTICE,state.notices); }
+else { state.notices=[]; }                 /* 새 학급은 시트에서 알림을 받아 온다 */
 if(Array.isArray(savedRead)){ state.read={}; savedRead.forEach(function(id){ state.read[id]=1; }); }
-else { state.read={ n4:1, n5:1 }; storeSet(K_READ,['n4','n5']); }
+else if(CLASS_ID==='default'){ state.read={ n4:1, n5:1 }; storeSet(K_READ,['n4','n5']); }
+else { state.read={}; }
 
 /* 저장된 알림 중 작성 날짜 정보가 없는 것(예전 버전)은 기본 알림은 샘플 날짜를 따르고,
    선생님이 쓴 알림은 차례대로 예전 순서로 채운다 */
@@ -1364,7 +1527,15 @@ function render(){
   document.getElementById('chalkClose').textContent='✕ '+t('close');
   document.getElementById('teacherHead').textContent=t('teacher');
   document.getElementById('pinTitle').textContent=t('pinTitle');
-  document.getElementById('pinHint').textContent=t('pinHint');
+  document.getElementById('pinHint').textContent = (CLASS_ID==='default')? t('pinHint') : t('pinHintClass');
+  document.getElementById('newClassHint').textContent=t('newClassHint');
+  document.getElementById('pinNewClass').textContent=t('newClass');
+  document.getElementById('linkBtnLbl').textContent=t('linkBtn');
+  var pinEl=document.getElementById('pinInput');
+  if(pinEl){
+    if(CLASS_ID==='default'){ pinEl.setAttribute('maxlength','4'); pinEl.setAttribute('inputmode','numeric'); }
+    else { pinEl.setAttribute('maxlength','20'); pinEl.setAttribute('inputmode','text'); }
+  }
   document.getElementById('pinGo').textContent=t('pinGo');
   document.getElementById('newBtn').textContent='✏️ '+t('newNotice');
   document.getElementById('myNoticesLabel').textContent=t('myNotices');
@@ -1409,7 +1580,9 @@ function render(){
   var emptyBox=document.getElementById('emptyBox');
   if(!items.length){
     emptyBox.hidden=false;
-    if(!state.notices.length){
+    if(state.classMissing){
+      emptyBox.innerHTML='<span class="big">🏫</span>'+esc(t('classMissing'));
+    }else if(!state.notices.length){
       emptyBox.innerHTML='<span class="big">🗒️</span>'+t('emptyNone');
     }else{
       emptyBox.innerHTML='<span class="big">'+(state.tab==='unread'?'🌤️':'📭')+'</span>'+(state.tab==='unread'?t('emptyUnread'):t('emptyRead'));
@@ -1922,7 +2095,7 @@ function saveCardImage(id){
 function shareNotice(id){
   var n=state.notices.filter(function(x){return x.id===id;})[0]; if(!n) return;
   var c=contentOf(n);
-  var url=location.origin+location.pathname+'#'+id;
+  var url=(location.href.split('#')[0])+'#'+id;   /* ?c=학급 링크를 그대로 살린다 */
   var lines=[t('app'), c.title];
   var pl=postedLabel(n);
   if(pl) lines.push('📅 '+t('posted')+' '+pl);
@@ -1990,7 +2163,7 @@ function closeSheet(id,noHistory){
 /* 뒤로가기(안드로이드 백 키 / 브라우저 뒤로가기) */
 window.addEventListener('popstate',function(){
   var open=null;
-  ['teacherSheet','detailSheet','langSheet'].forEach(function(k){
+  ['linkSheet','classSheet','teacherSheet','detailSheet','langSheet'].forEach(function(k){
     var el=document.getElementById(k);
     if(!open && el && el.classList.contains('open')) open=k;
   });
@@ -2000,7 +2173,7 @@ window.addEventListener('popstate',function(){
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape') return;
   var open=null;
-  ['teacherSheet','detailSheet','langSheet'].forEach(function(k){
+  ['linkSheet','classSheet','teacherSheet','detailSheet','langSheet'].forEach(function(k){
     var el=document.getElementById(k);
     if(!open && el && el.classList.contains('open')) open=k;
   });
@@ -2124,17 +2297,21 @@ function applyCloud(j){
   if(typeof j.className==='string' && j.className!==state.cls){
     state.cls=j.className; storeSet(K_CLS,state.cls); changed=true;
   }
+  if(state.classMissing){ state.classMissing=false; changed=true; }
   return changed;
 }
 function pushCloud(){
   if(!state.syncUrl) return;
+  /* 새로 만든 학급은 선생님 비밀번호가 있을 때만 서버에 쓴다 (학부모 기기는 읽기만) */
+  if(CLASS_ID!=='default' && !state.pin) return;
   autoCleanup(true);                     /* 지난 알림은 시트로 보내기 전에 정리 */
   try{
     fetch(state.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({action:'save',notices:state.notices,className:state.cls||''})})
+      body:JSON.stringify({action:'save',classId:CLASS_ID,pin:state.pin||'',notices:state.notices,className:state.cls||''})})
       .then(function(r){ return r.json().catch(function(){return{};}); })
       .then(function(j){
         if(j&&j.ok){ setSyncState('ok'); setSyncMsg(t('savedCloud'),true); }
+        else if(j&&j.error==='bad_pin'){ setSyncState('error'); setSyncMsg(t('badPin'),false); }
         else { setSyncState('error'); setSyncMsg(t('syncNo'),false); }
       })
       .catch(function(){ setSyncState('error'); setSyncMsg(t('syncNo'),false); });
@@ -2153,10 +2330,15 @@ function pullCloud(silent){
   pullBusy=true;
   setSyncState('pulling');
   if(!silent) setSyncMsg(t('syncing'),true);
-  fetch(state.syncUrl+'?action=list&t='+Date.now(),{cache:'no-store'})
+  fetch(state.syncUrl+'?action=load&classId='+encodeURIComponent(CLASS_ID)+'&t='+Date.now(),{cache:'no-store'})
     .then(function(r){ return r.json(); })
     .then(function(j){
       pullBusy=false;
+      if(j && j.ok===false && j.error==='no_such_class'){
+        state.classMissing=true; setSyncState('no'); render();
+        if(!silent){ setSyncMsg(t('classMissing'),false); toast(t('classMissing')); }
+        return;
+      }
       if(!j||!j.ok){ setSyncState('error'); if(!silent) setSyncMsg(t('syncNo'),false); return; }
       var changed=applyCloud(j);
       var cleaned=autoCleanup(true);
@@ -2221,24 +2403,141 @@ document.getElementById('teacherBtn').addEventListener('click',function(){
 });
 document.getElementById('pinGo').addEventListener('click',checkPin);
 document.getElementById('pinInput').addEventListener('input',function(){
-  if(this.value.length===4) checkPin();
+  if(CLASS_ID==='default' && this.value.length===4) checkPin();
 });
 document.getElementById('pinInput').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); checkPin(); } });
+/* 비밀번호 확인 — 새로 만든 학급은 서버에서 확인하고, 기본(체험) 학급은 예전처럼 1234 */
+var pinChecking=false;
 function checkPin(){
-  var v=document.getElementById('pinInput').value.trim();
-  if(v==='1234'){
-    document.getElementById('pinView').hidden=true;
-    document.getElementById('tView').hidden=false;
-    document.getElementById('syncUrl').value=state.syncUrl||'';
-    renderTeacherList();
-    if(state.syncUrl) pullCloud();
-  }else{
-    document.getElementById('pinErr').textContent=t('pinWrong');
-    document.getElementById('pinInput').value='';
-    document.getElementById('pinInput').focus();
-  }
+  var input=document.getElementById('pinInput'), err=document.getElementById('pinErr');
+  var v=input.value.trim();
+  if(!v || pinChecking) return;
+  function wrong(){ err.textContent=t('pinWrong'); input.value=''; input.focus(); }
+  if(CLASS_ID==='default' && v==='1234'){ err.textContent=''; enterTeacher(v); return; }
+  if(!state.syncUrl){ wrong(); return; }
+  pinChecking=true; err.textContent='';
+  fetch(state.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'auth',classId:CLASS_ID,pin:v})})
+    .then(function(r){ return r.json().catch(function(){return{};}); })
+    .then(function(j){
+      pinChecking=false;
+      if(j&&j.ok) enterTeacher(v); else wrong();
+    })
+    .catch(function(){
+      pinChecking=false;
+      if(CLASS_ID==='default' && v==='1234') enterTeacher(v); else wrong();
+    });
+}
+function enterTeacher(pin){
+  if(pin){ state.pin=pin; sessSet('sn_pin@'+CLASS_ID,pin); }
+  document.getElementById('pinView').hidden=true;
+  document.getElementById('tView').hidden=false;
+  document.getElementById('syncUrl').value=state.syncUrl||'';
+  renderTeacherList();
+  if(state.syncUrl) pullCloud();
+}
+
+/* ---------- 학급 링크 · 새 학급 만들기 ---------- */
+function classUrl(id){ return location.origin+location.pathname+'?c='+encodeURIComponent(id); }
+function suggestCode(){
+  var a=['songdo','hanbit','saessak','byeolbit','mirae','haneul','kkumnamu','jari','haemal','pureun'];
+  var pick=a[Math.floor(Math.random()*a.length)];
+  return pick+'-'+Math.floor(100+Math.random()*900);
+}
+function openClassSheet(){
+  document.getElementById('ccName').value='';
+  document.getElementById('ccCode').value=suggestCode();
+  document.getElementById('ccPin').value='';
+  var m=document.getElementById('ccMsg'); m.textContent=''; m.className='syncmsg';
+  paintClassSheetLabels();
+  closeSheet('teacherSheet',true);
+  openSheet('classSheet');
+  setTimeout(function(){ document.getElementById('ccName').focus(); },240);
+}
+function paintClassSheetLabels(){
+  document.getElementById('ccHead').textContent=t('newClass');
+  document.getElementById('ccNameLbl').textContent=t('classNameLabel');
+  document.getElementById('ccCodeLbl').textContent=t('codeLabel');
+  document.getElementById('ccPinLbl').textContent=t('pinLabel');
+  document.getElementById('ccPinHint').textContent=t('pinRule');
+  document.getElementById('ccCancel').textContent=t('cancel');
+  document.getElementById('ccGo').textContent=t('createBtn');
+  document.getElementById('ccDice').title=t('codeSuggest');
+}
+var classCreating=false;
+function submitCreateClass(){
+  var name=document.getElementById('ccName').value.trim();
+  var code=document.getElementById('ccCode').value.trim().toLowerCase().replace(/[^a-z0-9\-_]/g,'');
+  var pin=document.getElementById('ccPin').value.trim();
+  var msg=document.getElementById('ccMsg');
+  var go=document.getElementById('ccGo');
+  function bad(m){ msg.textContent=m; msg.className='syncmsg no'; }
+  document.getElementById('ccCode').value=code;
+  if(!name){ bad(t('classNameLabel')); document.getElementById('ccName').focus(); return; }
+  if(!/^[a-z0-9][a-z0-9_-]{1,29}$/.test(code)){ bad(document.getElementById('ccCodeHint').textContent); document.getElementById('ccCode').focus(); return; }
+  if(pin.length<4){ bad(t('pinRule')); document.getElementById('ccPin').focus(); return; }
+  if(!state.syncUrl){ bad(t('needServer')); return; }
+  if(classCreating) return;
+  classCreating=true;
+  var old=go.textContent; go.disabled=true; go.textContent=t('createWait');
+  msg.textContent=''; msg.className='syncmsg';
+  fetch(state.syncUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify({action:'createClass',classId:code,className:name,pin:pin})})
+    .then(function(r){ return r.json().catch(function(){return{};}); })
+    .then(function(j){
+      classCreating=false; go.disabled=false; go.textContent=old;
+      if(j&&j.ok){
+        var newId=j.classId||code;
+        sessSet('sn_pin@'+newId,pin);
+        closeSheet('classSheet',true);
+        showLinkSheet(newId, j.className||name, true);
+        toast(t('linkCreated'));
+      }
+      else if(j&&j.error==='class_exists') bad(t('classExists'));
+      else if(j&&j.error==='bad_pin_length') bad(t('pinRule'));
+      else bad(t('syncNo'));
+    })
+    .catch(function(){ classCreating=false; go.disabled=false; go.textContent=old; bad(t('syncNo')); });
+}
+var linkCtx={id:'',name:'',fresh:false};
+function showLinkSheet(id,name,fresh){
+  linkCtx={id:id||CLASS_ID,name:name||state.cls||'',fresh:!!fresh};
+  document.getElementById('lkHead').textContent=t('linkTitle');
+  document.getElementById('lkClass').textContent=linkCtx.name||linkCtx.id;
+  document.getElementById('lkCodeLbl').textContent=t('codeLabel');
+  document.getElementById('lkCode').textContent=linkCtx.id;
+  document.getElementById('lkUrlLbl').textContent=t('linkUrlLbl');
+  document.getElementById('lkUrl').value=classUrl(linkCtx.id);
+  document.getElementById('lkCopy').textContent=t('linkCopy');
+  document.getElementById('lkKakao').textContent=t('linkKakao');
+  document.getElementById('lkOpen').textContent='🏫 '+t('openClass');
+  document.getElementById('lkNew').textContent=t('newClass');
+  document.getElementById('lkInfo').textContent=t('linkInfo');
+  var m=document.getElementById('lkMsg');
+  m.textContent=fresh? t('linkCreated') : '';
+  m.style.display=fresh? 'block':'none';
+  document.getElementById('lkOpen').style.display=(fresh || linkCtx.id!==CLASS_ID)? '':'none';
+  openSheet('linkSheet');
+}
+function shareClassLink(){
+  var url=classUrl(linkCtx.id);
+  var text=(linkCtx.name||linkCtx.id)+' 알림장\n'+url;
+  if(navigator.share){
+    navigator.share({title:linkCtx.name||'스마트 알림장',text:text,url:url}).catch(function(){ copy(url); toast(t('linkCopied')); });
+  }else{ copy(url); toast(t('linkCopied')); }
 }
 document.getElementById('newBtn').addEventListener('click',function(){ showForm(null); });
+/* 학급 링크 · 새 학급 만들기 */
+document.getElementById('linkBtn').addEventListener('click',function(){ showLinkSheet(CLASS_ID,state.cls||'',false); });
+document.getElementById('pinNewClass').addEventListener('click',openClassSheet);
+document.getElementById('ccDice').addEventListener('click',function(){ document.getElementById('ccCode').value=suggestCode(); });
+document.getElementById('ccGo').addEventListener('click',submitCreateClass);
+document.getElementById('ccCode').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); submitCreateClass(); } });
+document.getElementById('ccPin').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); submitCreateClass(); } });
+document.getElementById('lkCopy').addEventListener('click',function(){ copy(document.getElementById('lkUrl').value); toast(t('linkCopied')); });
+document.getElementById('lkKakao').addEventListener('click',shareClassLink);
+document.getElementById('lkOpen').addEventListener('click',function(){ location.href=classUrl(linkCtx.id); });
+document.getElementById('lkNew').addEventListener('click',function(){ closeSheet('linkSheet',true); openClassSheet(); });
 document.getElementById('formCancel').addEventListener('click',hideForm);
 document.getElementById('fNoDue').addEventListener('change',function(){
   var f=document.getElementById('fDue');
