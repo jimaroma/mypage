@@ -44,11 +44,11 @@
 
   /* ------------------------------------------------------------ 1. 팔레트 */
   var C = {
-    podTop: '#d6e7fb', pod: '#bad4f0', podSide: '#a9c7e9', podBot: '#b4d0ee',
+    podTop: '#dde7f3', pod: '#c6d6e8', podSide: '#b4c8de', podBot: '#c0d1e4',
     canopy: '#8fa6c2',
-    wingTop: '#d3e5fb', wingBot: '#b6cdec', wingSide: '#aac3e4',
+    wingTop: '#c6dcf9', wingBot: '#a8c4e8', wingSide: '#9dbde3',
     ail: '#f9b573',
-    stabTop: '#d2f3de', stabBot: '#b6e4c9', stabSide: '#ade0c2',
+    stabTop: '#ccf0d8', stabBot: '#ade0c2', stabSide: '#a3d9ba',
     ele: '#9dbcef', rud: '#8fdcaa',
     boomTop: '#e6edf5', boom: '#d0dae6', boomSide: '#c3cfdd', boomBot: '#c8d3df',
     linkTop: '#dde5ee', link: '#c8d4e2',
@@ -325,7 +325,12 @@
   }
 
   /* 화면을 꽉 채우는 거리 + 중심 이동 (투영된 경계상자에 정확히 맞춤) */
+  var fitCache = { yaw: 1e9, pitch: 1e9, w: 0, h: 0, dist: 0, px: 0, py: 0 };
   function fitView(w, h) {
+    if (Math.abs(fitCache.yaw - yaw) < 1.2 && Math.abs(fitCache.pitch - pitch) < 1.2 &&
+      fitCache.w === w && fitCache.h === h && fitCache.dist > 0) {
+      return fitCache;
+    }
     var pts = (model && model.fitPts) ? model.fitPts : [];
     var padX = Math.max(9, w * 0.032), padY = Math.max(9, h * 0.045);
     var d = (model ? model.radius : 600) * 2.4;
@@ -348,7 +353,8 @@
       px = w / 2 - (minX + maxX) / 2;
       py = h / 2 - (minY + maxY) / 2;
     }
-    return { dist: d, px: px, py: py };
+    fitCache = { yaw: yaw, pitch: pitch, w: w, h: h, dist: d, px: px, py: py };
+    return fitCache;
   }
 
   /* --------------------------------------------------------- 4. 그리기 */
@@ -504,19 +510,25 @@
       ctx.fillStyle = t.c;
       ctx.fillText(t.s, pt[0] + t.dx, pt[1] + t.dy);
     }
-    /* CG · 추력선 글자 */
+    /* CG · 추력선 글자 (보이는 길이가 짧을 때는 생략) */
     ctx.font = '800 ' + Math.max(9.5, Math.min(13, W / 26)) + 'px "Noto Sans KR",system-ui,sans-serif';
     ctx.textAlign = 'left';
     ctx.lineWidth = 3.2;
     ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-    var cgTxt = 'CG ' + Math.round(spec.cg) + 'mm';
-    ctx.strokeText(cgTxt, ct[0] + 8, ct[1] - 4);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillText(cgTxt, ct[0] + 8, ct[1] - 4);
-    var thTxt = '추력선';
-    ctx.strokeText(thTxt, tb[0] + 6, tb[1] + 12);
-    ctx.fillStyle = '#ea580c';
-    ctx.fillText(thTxt, tb[0] + 6, tb[1] + 12);
+    var cgLen = Math.sqrt(Math.pow(ct[0] - cb[0], 2) + Math.pow(ct[1] - cb[1], 2));
+    if (cgLen > 26) {
+      var cgTxt = 'CG ' + Math.round(spec.cg) + 'mm';
+      ctx.strokeText(cgTxt, ct[0] + 8, ct[1] - 4);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText(cgTxt, ct[0] + 8, ct[1] - 4);
+    }
+    var thLen = Math.sqrt(Math.pow(tb[0] - ta[0], 2) + Math.pow(tb[1] - ta[1], 2));
+    if (thLen > 58) {
+      var thTxt = '추력선';
+      ctx.strokeText(thTxt, tb[0] + 6, tb[1] + 12);
+      ctx.fillStyle = '#ea580c';
+      ctx.fillText(thTxt, tb[0] + 6, tb[1] + 12);
+    }
   }
 
   function drawGround(P, alpha) {
@@ -730,6 +742,7 @@
     active = true;
     spec = sp;
     model = buildModel(sp);
+    fitCache.dist = 0;
     /* 2D 도면에서 넘어올 때 남아 있는 캔버스 픽셀 크기 인라인 스타일 제거 */
     cv.style.width = '';
     cv.style.height = '';
