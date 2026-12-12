@@ -1224,7 +1224,7 @@
     if (!wrap || !cv) return;
     var v = getView(view, spec);
     lastView = v;
-    var bb = bboxOf(v.ops);
+    var bb = bboxOf(zoom ? v.ops : v.ops.filter(function (o) { return !o.zo; }));
     $('bp-vtitle').textContent = v.title;
     $('bp-vsub').textContent = v.sub;
     var W = Math.max(280, (wrap.clientWidth || 340) - 2);
