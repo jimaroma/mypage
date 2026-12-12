@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="light only" />
+<meta name="theme-color" content="#1E63C8" />
+<title>사용법 · 실시간 좌석 감지 시스템 | JIMAROMA</title>
+<link rel="icon" type="image/png" sizes="128x128" href="jnr-logo.png" />
+<link rel="apple-touch-icon" href="jnr-logo.png" />
+<link rel="canonical" href="https://jimaroma.github.io/mypage/table-seat/guide.html" />
+<meta name="description" content="실시간 좌석 감지 시스템 사용법 — 좌석·테이블 바꾸는 법, 배치 편집과 사진 자동 배치, 카메라 AI 감지, 손님용 실시간 링크 공유까지 화면 순서대로 설명합니다. 식당·카페·스터디룸 어디서나 같은 방식으로 씁니다." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="JIMAROMA" />
+<meta property="og:title" content="사용법 · 실시간 좌석 감지 시스템" />
+<meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 배치 편집 · 사진 한 장 자동 배치 · 카메라 AI 감지 · 손님은 고정 링크 하나로 3초마다 자동 갱신. 화면 순서대로 익히는 사용법." />
+<meta property="og:url" content="https://jimaroma.github.io/mypage/table-seat/guide.html" />
+<meta property="og:image" content="https://jimaroma.github.io/mypage/table-seat/og-preview.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="사용법 · 실시간 좌석 감지 시스템" />
+<meta name="twitter:description" content="좌석·테이블 바꾸기, 배치 편집, 사진 자동 배치, 카메라 AI 감지, 손님용 실시간 링크까지." />
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/table-seat/og-preview.jpg" />
+<style>
+  :root{
+    --blue-d:#0F4C9C; --blue:#1E63C8; --blue-l:#3B8FE8;
+    --sky:#DBEAFE; --ink:#0F2A4A; --ink-soft:#33506E;
+    --floor:#EFF4FA; --line:#C7D8EC;
+    --sit:#22B14C; --idle:#C4738C; --amber:#F59E0B; --danger:#DC2626;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ background:var(--floor); }
+  body{
+    margin:0; background:var(--floor); color:var(--ink);
+    font-family:"Pretendard",system-ui,-apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif;
+    line-height:1.62; -webkit-text-size-adjust:100%; overflow-x:hidden;
+  }
+  a{ color:var(--blue); }
+  h1,h2,h3,p,ul,ol{ margin:0; }
+  img{ display:block; }
+
+  .wrap{ max-width:640px; margin:0 auto; }
+
+  /* ── 상단 바 ── */
+  .gbar{
+    position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:9px;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background:linear-gradient(160deg,#2C86E8 0%,var(--blue) 45%,var(--blue-d) 100%);
+    color:#fff; box-shadow:0 2px 10px rgba(15,42,74,.22);
+  }
+  .gbar img{ width:34px; height:34px; border-radius:50%; background:#fff; border:2px solid rgba(255,255,255,.85); flex:none; }
+  .gbar .gt{ flex:1; min-width:0; }
+  .gbar .gt b{ display:block; font-size:15px; font-weight:900; letter-spacing:.3px; line-height:1.2; }
+  .gbar .gt span{ display:block; font-size:10px; font-weight:700; color:#D7E8FF; line-height:1.3;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gback{
+    flex:none; display:inline-flex; align-items:center; gap:3px; text-decoration:none;
+    font-size:10.5px; font-weight:800; color:#fff; background:rgba(255,255,255,.18);
+    border:1px solid rgba(255,255,255,.38); border-radius:999px; padding:6px 10px; white-space:nowrap;
+  }
+  .gback:active{ background:rgba(255,255,255,.34); }
+
+  /* ── 히어로 ── */
+  .hero{
+    background:linear-gradient(165deg,#3B8FE8 0%,var(--blue) 55%,var(--blue-d) 100%);
+    color:#fff; padding:18px 16px 24px; text-align:center;
+    border-radius:0 0 22px 22px; box-shadow:0 8px 22px rgba(15,42,74,.14);
+  }
+  .hero .k{ display:inline-block; font-size:10px; font-weight:900; letter-spacing:.22em; color:#CFE4FF; }
+  .hero h1{ font-size:23px; font-weight:900; letter-spacing:-.02em; margin-top:5px; }
+  .hero p{ font-size:12px; color:#E2EEFF; margin-top:7px; font-weight:600; }
+  .hero .chips{ display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:12px; }
+  .hero .chips span{ font-size:10.5px; font-weight:800; background:rgba(255,255,255,.16);
+    border:1px solid rgba(255,255,255,.3); border-radius:999px; padding:4px 9px; }
+
+  main{ padding:14px 12px 8px; }
+
+  /* ── 카드 ── */
+  .card{
+    background:#fff; border:1px solid var(--line); border-radius:16px;
+    padding:14px 14px 15px; box-shadow:0 3px 12px rgba(15,42,74,.06); margin-bottom:12px;
+  }
+  .card > .hd{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .card > .hd .n{
+    flex:none; width:22px; height:22px; border-radius:7px; background:var(--sky); color:var(--blue-d);
+    font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .card > .hd h2{ font-size:15px; font-weight:900; color:var(--blue-d); letter-spacing:-.01em; }
+  .card p{ font-size:12.5px; color:var(--ink-soft); }
+  .card p + p{ margin-top:7px; }
+  .muted{ color:#6B86A3; }
+  .small{ font-size:11.5px; }
+
+  .step{ display:flex; gap:9px; padding:9px 0; border-bottom:1px dashed #E1EBF6; }
+  .step:last-child{ border-bottom:0; padding-bottom:0; }
+  .step:first-child{ padding-top:2px; }
+  .step .sn{
+    flex:none; width:21px; height:21px; margin-top:2px; border-radius:50%; background:var(--blue);
+    color:#fff; font-size:11px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .step .st > b{ display:block; font-size:12.5px; font-weight:800; color:var(--ink); }
+  .step .st > span{ display:block; font-size:11.5px; color:var(--ink-soft); line-height:1.6; margin-top:1px; }
+
+  /* ── 버튼 이름 표시 ── */
+  .ui{
+    display:inline-block; font-size:11.5px; font-weight:800; color:var(--blue-d);
+    background:#EAF2FD; border:1px solid #C3D9F5; border-radius:7px; padding:1px 6px;
+    white-space:nowrap; line-height:1.5;
+  }
+  .ui.g{ background:#E9FBEF; border-color:#B9E7C9; color:#0F7A37; }
+  .ui.r{ background:#FDECEC; border-color:#F3C4C4; color:#A02020; }
+  .ui.y{ background:#FEF6E0; border-color:#F2DCA4; color:#8A5A08; }
+  .ui.p{ background:#F5EBFA; border-color:#DFC3EE; color:#7A2C9E; }
+
+  .list{ list-style:none; padding:0; margin:6px 0 0; }
+  .list li{ position:relative; padding:5px 0 5px 15px; font-size:12.5px; color:var(--ink-soft); }
+  .list li::before{ content:""; position:absolute; left:2px; top:13px; width:5px; height:5px;
+    border-radius:50%; background:var(--blue-l); }
+  .list li b{ color:var(--ink); }
+
+  .tabs-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+  .tag{ font-size:11px; font-weight:800; border-radius:9px; padding:5px 9px;
+    background:#F1F6FC; border:1px solid var(--line); color:var(--ink-soft); }
+
+  .note{ background:#F3F8FE; border:1px solid #D7E5F5; border-radius:11px;
+    padding:9px 11px; font-size:11.5px; color:#2A4B70; line-height:1.65; margin-top:10px; }
+  .note b{ color:var(--blue-d); }
+  .warn{ background:#FFF8E8; border:1px solid #F0DCA6; border-radius:11px;
+    padding:9px 11px; font-size:11.5px; color:#7A5608; line-height:1.65; margin-top:10px; }
+
+  /* ── 색 범례 ── */
+  .legendrow{ display:flex; gap:14px; flex-wrap:wrap; margin-top:8px; }
+  .legendrow span{ display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:700; color:var(--ink-soft); }
+  .dot{ width:13px; height:13px; border-radius:50%; display:inline-block; }
+  .dot.sit{ background:var(--sit); }
+  .dot.idle{ background:var(--idle); }
+
+  .qa{ border-top:1px solid #EAF1F9; padding:11px 0; }
+  .qa:first-of-type{ border-top:0; padding-top:2px; }
+  .qa > b{ display:block; font-size:12.5px; color:var(--blue-d); font-weight:900; }
+  .qa > span{ display:block; font-size:11.5px; color:var(--ink-soft); margin-top:3px; line-height:1.65; }
+
+  .cta{
+    display:flex; align-items:center; justify-content:center; gap:6px; text-decoration:none;
+    background:linear-gradient(120deg,#2C86E8,var(--blue-d)); color:#fff; font-size:13.5px; font-weight:900;
+    border-radius:14px; padding:14px; box-shadow:0 6px 16px rgba(30,99,200,.28); margin:2px 0 14px;
+  }
+  .cta:active{ transform:scale(.99); }
+
+  footer{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    padding:16px 14px calc(22px + env(safe-area-inset-bottom));
+    font-size:10.5px; color:#6B86A3; text-align:center;
+  }
+  footer img{ width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+</style>
+</head>
+<body>
+
+<header class="gbar">
+  <img src="jnr-logo.png" alt="JNR 로고" />
+  <div class="gt">
+    <b>📖 사용법</b>
+    <span>실시간 좌석 감지 시스템</span>
+  </div>
+  <a class="gback" href="./">← 앱으로 돌아가기</a>
+</header>
+
+<section class="hero">
+  <span class="k">GUIDE</span>
+  <h1>사장님 손끝으로 좌석 현황</h1>
+  <p>좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로.<br>손님은 링크 하나로 3초마다 최신 빈자리를 봅니다.</p>
+  <div class="chips"><span>식당 · 카페 · 스터디룸</span><span>🖐 운영</span><span>✏️ 배치 편집</span><span>📷 카메라 감지</span><span>🔗 손님 링크</span></div>
+</section>
+
+<main class="wrap">
+
+  <div class="card">
+    <div class="hd"><span class="n">✓</span><h2>처음 3분, 이것만 하면 됩니다</h2></div>
+    <div class="step">
+      <span class="sn">1</span>
+      <div class="st"><b>손님 링크를 만든다</b><span>오른쪽 위 <span class="ui">🔗</span> 버튼을 누르고 <span class="ui">복사</span>를 누릅니다. 운영 탭의 <span class="ui">🔗 실시간 빈자리 확인</span>도 같은 창을 엽니다.</span></div>
+    </div>
+    <div class="step">
+      <span class="sn">2</span>
+      <div class="st"><b>카톡으로 손님께 보낸다</b><span><span class="ui p">📤 공유하기</span>로 바로 보내거나, 복사한 주소를 붙여넣습니다. 링크는 매번 같습니다.</span></div>
+    </div>
+    <div class="step">
+      <span class="sn">3</span>
+      <div class="st"><b>좌석을 눌러 현황을 바꾼다</b><span>손님이 앉으면 그 좌석을 한 번 누르세요. 사장님 폰에서 바뀌면 손님 화면은 3초 안에 저절로 바뀝니다.</span></div>
+    </div>
+    <div class="note">🔒 손님에게는 <b>좌석 현황만</b> 보입니다. 카메라 영상과 사진은 전송되지 않고, 손님 화면에서는 좌석을 누를 수 없습니다.</div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">1</span><h2>화면 위쪽부터 읽기</h2></div>
+    <ul class="list">
+      <li><b>가게(매장) 이름</b> — 제목 옆 <span class="ui">✎</span>를 누르면 바꿀 수 있습니다(24자까지). 식당·카페·스터디룸 등 실제 이름을 넣으세요.</li>
+      <li><b>🟢 실시간 공유 · 매장 ○○</b> — 지금 손님 링크로 잘 보내고 있다는 표시입니다. 누르면 공유 창이 열립니다. 보내는 중에는 노란색, 연결에 문제가 있으면 빨간색으로 바뀝니다.</li>
+      <li><b>여유 테이블 / 빈 좌석 / 마지막 업데이트</b> — 지금 앉을 수 있는 테이블과 자리 수, 마지막으로 바뀐 시각입니다.</li>
+      <li><b>탭 3개</b> — <span class="ui">🖐 운영</span> <span class="ui">✏️ 배치 편집</span> <span class="ui">📷 카메라 감지</span></li>
+    </ul>
+    <div class="legendrow">
+      <span><i class="dot sit"></i>착석 (초록)</span>
+      <span><i class="dot idle"></i>빈자리 (로즈)</span>
+    </div>
+    <p class="small muted" style="margin-top:8px">배치 편집 탭에서는 범례 옆에 <b>· 끌어서 이동</b> 안내가 함께 나옵니다.</p>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">2</span><h2>🖐 운영 — 손님이 오갈 때</h2></div>
+    <ul class="list">
+      <li><b>한 자리만 바꾸기</b> — 그 좌석(사람 아이콘)을 누릅니다. 누를 때마다 착석 ↔ 빈자리로 바뀝니다.</li>
+      <li><b>테이블 전체 바꾸기</b> — 테이블 가운데(몸통)를 한 번 누릅니다. 전부 비어 있으면 전부 착석, 하나라도 앉아 있으면 전부 비우기.</li>
+      <li><span class="ui">🔗 실시간 빈자리 확인</span> — 손님용 링크 창을 엽니다.</li>
+      <li><span class="ui">🧹 전체 비우기</span> — 모든 좌석을 한 번에 비웁니다.</li>
+    </ul>
+    <p class="small muted" style="margin-top:8px">바뀐 내용은 이 기기에 저장되고, 실시간 공유가 켜져 있으면 손님 링크로 바로 전송됩니다.</p>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">3</span><h2>✏️ 배치 편집 — 우리 매장 모양으로</h2></div>
+    <p>탭을 <span class="ui">✏️ 배치 편집</span>으로 바꾸면 테이블을 끌어 옮기고, 늘리고, 줄일 수 있습니다.</p>
+    <ul class="list">
+      <li><b>테이블 옮기기</b> — 테이블을 손가락으로 끌어 원하는 자리에 놓습니다. 옆 테이블과 겹치면 그 자리까지만 움직이고 안내가 뜹니다.</li>
+      <li><b>테이블 선택</b> — 테이블을 한 번 누르면 아래에 선택 카드가 열립니다.</li>
+      <li><b>선택 카드</b> — <span class="ui">−</span> <span class="ui">+</span>로 인원을 1~10인까지 바꾸고, <span class="ui">↕ 세로로</span>로 가로/세로를 돌리고, <span class="ui">🗑 삭제</span>로 지웁니다.</li>
+      <li><b>새 테이블</b> — <b>인원</b>에서 1~10 중 하나를 고른 뒤 <span class="ui">➕ N인석 추가</span>를 누릅니다.</li>
+      <li><b>처음 모양으로</b> — <span class="ui">↩️ 기본 배치</span> / 좌석만 비우려면 <span class="ui">🧹 비우기</span></li>
+      <li><b>격자 스냅</b> — 없음 · 10px · 20px. 켜 두면 테이블이 반듯하게 맞춰집니다.</li>
+    </ul>
+    <p class="small muted" style="margin-top:8px">배치 편집 탭에서만 테이블이 움직입니다. 운영 중에 손님이 실수로 옮기는 일은 없습니다.</p>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">4</span><h2>📷 사진 한 장으로 테이블 자동 배치</h2></div>
+    <p>배치 편집 탭의 <span class="ui">📷 사진으로 테이블 자동 배치</span>를 누르면 창이 열립니다.</p>
+    <div class="step">
+      <span class="sn">1</span>
+      <div class="st"><b>사진 고르기</b><span><span class="ui">내 사진 올리기</span>로 매장 사진을 찍거나 갤러리에서 고릅니다. 먼저 해 보려면 <span class="ui">🖼 샘플 사진 테스트</span>.</span></div>
+    </div>
+    <div class="step">
+      <span class="sn">2</span>
+      <div class="st"><b>놓는 방법 확인</b><span>AI가 식탁과 의자를 찾아 미리보기로 보여 줍니다. 마음에 들면 <span class="ui">✅ 배치하기</span>, 아니면 <span class="ui">🔄 다시 고르기</span>.</span></div>
+    </div>
+    <div class="step">
+      <span class="sn">3</span>
+      <div class="st"><b>어긋난 곳 다듬기</b><span>자동으로 놓인 테이블을 끌어 맞춥니다. 방금 배치는 아래 <span class="ui">↩️ 되돌리기</span>로 한 번에 취소됩니다.</span></div>
+    </div>
+    <div class="note">🔒 사진은 기기 밖으로 전송되지 않고 브라우저 안에서만 분석합니다. 식탁·의자만 찾고 사람은 분석하지 않습니다.</div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">5</span><h2>📷 카메라 감지 — 자동으로 착석 표시</h2></div>
+    <p>탭을 <span class="ui">📷 카메라 감지</span>로 바꾸면 카메라 화면과 미니 좌석판이 함께 나옵니다.</p>
+    <ul class="list">
+      <li><b>시작</b> — <span class="ui">📷 카메라 켜기</span>를 누르고 브라우저가 묻는 카메라 권한을 <b>허용</b>합니다. 카메라가 없으면 <span class="ui">🖼 샘플 화면</span>·<span class="ui">📁 사진</span>으로 확인할 수 있습니다.</li>
+      <li><b>전환</b> — <span class="ui">🔄 전환</span>으로 전면/후면 카메라를 바꿉니다.</li>
+      <li><b>모의 감지</b> — <span class="ui">🎬 모의 감지</span>는 카메라 없이 동작만 미리 보는 연습용입니다.</li>
+      <li><b>결과 보기</b> — 구역 안에 사람이 보이는 만큼 좌석이 초록불로 바뀝니다. 미니 좌석판의 <b>📷</b>는 지금 카메라가 보고 있는 테이블입니다.</li>
+      <li><b>구역 맞추기</b> — <span class="ui">🎯 테이블 구역 맞추기</span>에서 테이블을 고른 뒤 영상 위를 끌어 구역을 그립니다. 빠르게 하려면 <span class="ui">전체 자동 배치</span>. 구역을 그리지 않은 테이블은 그대로 둡니다.</li>
+    </ul>
+    <div class="note">🔒 <b>영상은 저장·전송되지 않고 이 기기 안에서만 판정합니다.</b> 사람만 찾고 얼굴은 인식하지 않습니다.</div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">6</span><h2>🔗 손님용 실시간 링크</h2></div>
+    <p><span class="ui">🔗 실시간 빈자리 확인</span> 창에서</p>
+    <ul class="list">
+      <li><b>링크</b> — <span class="ui">복사</span>해서 카톡·문자에 붙여넣거나, <span class="ui p">📤 공유하기</span>로 바로 보냅니다.</li>
+      <li><b>손님이 보는 화면</b> — <span class="ui">👀 실시간 빈자리 확인</span>을 누르면 손님과 똑같은 화면이 열립니다. 3초마다 자동으로 새로 받아 오고, 위쪽 초록 안내 바의 <span class="ui">↻ 새로고침</span>으로 즉시 확인할 수 있습니다.</li>
+      <li><b>매장 코드</b> — 링크에 들어가는 우리 매장 코드입니다. <span class="ui">바꾸기</span>로 영문·숫자 3자 이상으로 바꿀 수 있습니다. 코드를 바꾸면 예전 링크는 더 이상 이어지지 않으니 새 링크를 다시 보내 주세요.</li>
+      <li><b>스냅샷 링크</b> — <span class="ui">📸 스냅샷 링크</span>는 지금 화면을 사진처럼 고정한 링크입니다. 실시간이 아니므로 게시용·기록용으로만 쓰세요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="hd"><span class="n">?</span><h2>자주 막히는 곳</h2></div>
+    <div class="qa"><b>손님 화면이 안 바뀌어요</b><span>위쪽 공유 표시가 <b>🟢 실시간 공유</b>인지 확인하세요. 노란색(보내는 중)이나 빨간색(오류)이면 잠시 뒤 다시 시도하고, 손님은 <b>↻ 새로고침</b>을 한 번 눌러 주세요. 연결이 느릴 때는 간격을 늘렸다가 스스로 3초로 돌아옵니다.</span></div>
+    <div class="qa"><b>테이블이 안 움직여요</b><span>테이블은 <b>✏️ 배치 편집</b> 탭에서만 옮길 수 있습니다. 옆 테이블과 겹치는 자리로는 가지 않고 그 자리까지만 움직입니다.</span></div>
+    <div class="qa"><b>카메라가 안 켜져요</b><span>브라우저 주소창의 카메라 권한을 허용해 주세요. 그래도 안 되면 <b>🖼 샘플 화면</b>으로 기능을 먼저 확인하고, 카메라가 붙은 기기·브라우저에서 다시 열어 보세요.</span></div>
+    <div class="qa"><b>좌석 수를 바꾸고 싶어요</b><span><b>✏️ 배치 편집</b> → 테이블 선택 → <b>−</b> / <b>+</b> (1~10인). 새 테이블은 <b>인원</b>을 고른 뒤 <b>➕ N인석 추가</b>.</span></div>
+    <div class="qa"><b>화면이 갑자기 이상해졌어요</b><span>매장 이름은 <b>✎</b>로 되돌릴 수 있고, 배치는 <b>↩️ 기본 배치</b>로 처음 모양이 됩니다. 사진 배치는 <b>↩️ 되돌리기</b>로 취소됩니다.</span></div>
+  </div>
+
+  <a class="cta" href="./">← 앱으로 돌아가기</a>
+
+</main>
+
+<footer>
+  <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" />
+  <span>© 2026 JIMAROMA · 실시간 좌석 감지 시스템 사용법</span>
+</footer>
+
+</body>
+</html>

@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>식당 좌석 실시간 감지 시스템</title>
+  <title>실시간 좌석 감지 시스템</title>
   <link rel="icon" type="image/png" sizes="128x128" href="jnr-logo.png" />
   <link rel="apple-touch-icon" href="jnr-logo.png" />
   <link rel="canonical" href="https://jimaroma.github.io/mypage/table-seat/" />
   <meta name="color-scheme" content="light only" />
   <meta name="theme-color" content="#1E63C8" />
-  <meta name="description" content="식당 좌석 실시간 감지 시스템. 사장님 손끝으로 좌석 현황을 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 카메라 탭에서 감지 결과와 좌석판을 한 화면에 나란히 보며 바로 확인. 사장님 폰에서 바뀌면 손님은 고정 링크 하나로 3초마다 자동 갱신되는 실시간 현황을 봅니다." />
+  <meta name="description" content="실시간 좌석 감지 시스템. 식당·카페·스터디룸 등 매장의 좌석 현황을 손끝으로 바꾸는 실시간 좌석판. 좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 착석·비우기. 테이블 위치는 드래그&드롭으로 자유롭게 배치하고, 매장·거실 테이블 사진 한 장으로 식탁과 의자를 찾아 테이블을 자동 배치하며, 카메라 AI가 사람을 찾아 착석을 자동으로 표시합니다. 카메라 탭에서 감지 결과와 좌석판을 한 화면에 나란히 보며 바로 확인. 사장님 폰에서 바뀌면 손님은 고정 링크 하나로 3초마다 자동 갱신되는 실시간 현황을 봅니다." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="식당 좌석 실시간 감지 시스템" />
+  <meta property="og:title" content="실시간 좌석 감지 시스템" />
+  <meta property="og:site_name" content="JIMAROMA" />
   <meta property="og:description" content="좌석은 한 자리씩, 테이블은 가운데를 한 번 눌러 통째로 · 드래그&드롭 자유 배치 · 사진 한 장으로 테이블 자동 배치 · 카메라 AI 자동 감지 · 손님은 고정 링크 하나로 3초마다 실시간 자동 갱신" />
   <meta name="twitter:image" content="https://jimaroma.github.io/mypage/table-seat/og-preview.jpg" />
   <meta property="og:url" content="https://jimaroma.github.io/mypage/table-seat/" />
@@ -90,10 +91,23 @@
       background:rgba(255,255,255,.22); color:#fff;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
     }
+    /* 상태 알약 + 사용법 링크 한 줄 */
+    .pillrow{ display:flex; align-items:center; gap:6px; margin-top:3px; min-width:0; }
+    .pillrow .syncpill{ margin-top:0; flex:0 1 auto; min-width:0; }
+    body.guest .pillrow .helpbtn{ margin-left:0; }
     .syncpill:active{ background:rgba(255,255,255,.34); }
     .syncpill.sending{ background:rgba(253,230,138,.30); }
     .syncpill.err{ background:rgba(220,38,38,.34); }
     body.guest .syncpill{ display:none; }
+
+    /* 사용법 링크 */
+    .helpbtn{
+      flex:none; display:inline-flex; align-items:center; gap:3px; text-decoration:none;
+      font-family:inherit; font-size:9.5px; font-weight:800; letter-spacing:.1px; color:#fff;
+      background:rgba(255,255,255,.20); border:1px solid rgba(255,255,255,.40);
+      border-radius:999px; padding:3px 8px; white-space:nowrap;
+    }
+    .helpbtn:active{ background:rgba(255,255,255,.34); }
 
     /* 손님 실시간 안내 바 */
     .livebar{
@@ -438,11 +452,14 @@
     <img class="logo" src="jnr-logo.png" alt="JNR" />
     <div class="titlewrap">
       <div class="titlerow">
-        <h1 id="shopTitle">식당 좌석 실시간 감지 시스템</h1>
-        <button id="editTitle" type="button" aria-label="가게 이름 바꾸기" title="가게 이름 바꾸기">✎</button>
+        <h1 id="shopTitle">실시간 좌석 감지 시스템</h1>
+        <button id="editTitle" type="button" aria-label="매장 이름 바꾸기" title="매장 이름 바꾸기">✎</button>
       </div>
       <div class="hint" id="subHint">🪑 실시간 좌석 현황판 · 가운데를 누르면 테이블 전체</div>
-      <button class="syncpill" id="syncPill" type="button" title="실시간 공유 상태">🟢 실시간 공유</button>
+      <div class="pillrow">
+        <button class="syncpill" id="syncPill" type="button" title="실시간 공유 상태">🟢 실시간 공유</button>
+        <a class="helpbtn" href="guide.html" aria-label="사용법 안내" title="사용법 안내">❓ 사용법</a>
+      </div>
     </div>
     <div class="rt">
       <span class="guest-tag" id="guestTag" hidden>👀 실시간 빈자리 확인</span>
@@ -627,7 +644,7 @@
       <button class="btn" id="shOpen" type="button" style="background:#EEF2F7;color:#33506E;">👀 실시간 빈자리 확인</button>
     </div>
     <div class="sh-code">
-      <span>식당 코드</span><b id="shRoom">-</b>
+      <span>매장 코드</span><b id="shRoom">-</b>
       <button type="button" id="shRoomEdit">바꾸기</button>
     </div>
     <button class="sh-snap" type="button" id="shSnap">📸 스냅샷 링크 (지금 화면을 사진처럼 고정 · 실시간 아님)</button>
@@ -651,11 +668,11 @@
 {
   "@context":"https://schema.org",
   "@type":"SoftwareApplication",
-  "name":"식당 좌석 실시간 감지 시스템",
+  "name":"실시간 좌석 감지 시스템",
   "applicationCategory":"BusinessApplication",
   "operatingSystem":"Web",
   "url":"https://jimaroma.github.io/mypage/table-seat/",
-  "description":"식당·주점 사장님용 실시간 좌석 감지 시스템. 좌석 한 자리씩 토글, 테이블 가운데를 눌러 전체 착석·비우기, 드래그&드롭 자유 배치, 테이블 사진 한 장으로 식탁·의자를 찾아 자동 배치, 카메라 AI 사람 감지로 자동 동기화(카메라 탭의 미니 좌석판에서 한 화면 확인), 손님용 읽기 전용 링크 공유.",
+  "description":"식당·카페·스터디룸 사장님용 실시간 좌석 감지 시스템. 좌석 한 자리씩 토글, 테이블 가운데를 눌러 전체 착석·비우기, 드래그&드롭 자유 배치, 테이블 사진 한 장으로 식탁·의자를 찾아 자동 배치, 카메라 AI 사람 감지로 자동 동기화(카메라 탭의 미니 좌석판에서 한 화면 확인), 손님용 읽기 전용 링크 공유.",
   "author":{"@type":"Person","name":"정암 서병태","alternateName":"JIMAROMA"},
   "offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}
 }
@@ -668,14 +685,15 @@
   var R = 32, GAP = 4;
   var CAP_MIN = 1, CAP_MAX = 10, COLL_M = 6;   // COLL_M = 테이블 사이 최소 여백(px)
   var LS_KEY = 'jimaroma.tableSeat.v1';
-  var LS_ROOM = 'jimaroma.tableSeat.room';          // 사장님 식당 코드(손님 링크에 들어감, URL 파라미터는 ?room= 그대로)
+  var LS_ROOM = 'jimaroma.tableSeat.room';          // 사장님 매장 코드(손님 링크에 들어감, URL 파라미터는 ?room= 그대로)
   var SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbzuaKXAIFVWTFTGe8CbF0QIL4UsV6bjS8hWkUIGsGA3UcyaWpnB-lFPosAiHN7E6ZRF/exec';
-  var room = '';                                    // 지금 쓰는 식당 코드(사장님=발급/저장, 손님=링크의 room)
-  var DEFAULT_TITLE = '식당 좌석 실시간 감지 시스템';   // 앱 기본 이름(저장된 옛 기본값 'HOMAC'은 이 이름으로 바뀐다)
+  var room = '';                                    // 지금 쓰는 매장 코드(사장님=발급/저장, 손님=링크의 room)
+  var DEFAULT_TITLE = '실시간 좌석 감지 시스템';   // 앱 기본 이름
+  var OLD_DEFAULTS = ['HOMAC', '식당 좌석 실시간 감지 시스템'];  // 예전 기본 이름 → 새 기본 이름으로 바뀐다
   /* 예전 기본 이름이 저장돼 있으면 새 기본 이름으로 보여 준다. 직접 고친 이름은 그대로 둔다. */
   function normTitle(t){
     t = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
-    if(!t || t === 'HOMAC') return DEFAULT_TITLE;
+    if(!t || OLD_DEFAULTS.indexOf(t) >= 0) return DEFAULT_TITLE;
     return t.slice(0, 24);
   }
   window.__camErrs = [];
@@ -871,7 +889,7 @@
     if(!el) return;
     el.classList.toggle('sending', kind === 'sending');
     el.classList.toggle('err', kind === 'err');
-    if(kind === 'ok'){ el.textContent = '🟢 실시간 공유 · 식당 ' + room; el.title = '좌석이 바뀔 때마다 손님 링크로 자동 전송됩니다'; }
+    if(kind === 'ok'){ el.textContent = '🟢 실시간 공유 · 매장 ' + room; el.title = '좌석이 바뀔 때마다 손님 링크로 자동 전송됩니다'; }
     else if(kind === 'sending'){ el.textContent = '⏳ 전송 중…'; }
     else if(kind === 'err'){ el.textContent = '🔴 오프라인 · 다음 변경 때 재시도'; }
     else { el.textContent = '⚪ 실시간 공유 꺼짐'; }
@@ -1412,18 +1430,18 @@
   function editRoomCode(){
     closeShareSheet();
     openModal({
-      title:'식당 코드 바꾸기',
-      msg:'실시간 빈자리 확인 링크에 들어가는 식당 코드입니다(영문·숫자 3~24자). 바꾸면 이전에 보낸 링크는 더 이상 갱신되지 않습니다.',
+      title:'매장 코드 바꾸기',
+      msg:'실시간 빈자리 확인 링크에 들어가는 매장 코드입니다(영문·숫자 3~24자). 바꾸면 이전에 보낸 링크는 더 이상 갱신되지 않습니다.',
       input:true, value:room, ok:'바꾸기',
       onOk:function(){
         var v = normRoom($('mInput').value);
-        if(v.length < 3){ toast('식당 코드를 영문·숫자 3자 이상으로 정해 주세요'); return; }
+        if(v.length < 3){ toast('매장 코드를 영문·숫자 3자 이상으로 정해 주세요'); return; }
         room = v;
         try{ localStorage.setItem(LS_ROOM, room); }catch(e){}
         closeModal();
         setSync('sending');
         schedulePush(0);
-        toast('식당 코드를 ' + room + '(으)로 바꿨어요');
+        toast('매장 코드를 ' + room + '(으)로 바꿨어요');
         openShareSheet();
       }
     });
@@ -1572,12 +1590,12 @@
   $('editTitle').addEventListener('click', function(){
     if(guest) return;
     openModal({
-      title:'가게 이름 바꾸기', msg:'상단에 크게 보일 이름입니다. (예: 🍺 우리 동네 식당)',
+      title:'매장 이름 바꾸기', msg:'상단에 크게 보일 이름입니다. (예: 🍺 우리 동네 식당 · ☕ 골목 카페)',
       input:true, value:state.title, ok:'저장',
       onOk:function(){
         var v = $('mInput').value.trim(); if(!v){ closeModal(); return; }
         state.title = v.slice(0,24); $('shopTitle').textContent = state.title; fitTitle();
-        bump(); save(); closeModal(); toast('가게 이름을 바꿨어요');
+        bump(); save(); closeModal(); toast('매장 이름을 바꿨어요');
       }
     });
   });
