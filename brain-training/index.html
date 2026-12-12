@@ -1226,24 +1226,34 @@ var POOL = [], GROUPS = {};
 })();
 function poolOf(n){ return GROUPS[n] || []; }
 
-/* 한 판 6문제: 칸 수를 섞어 서로 다른 도형 6개를 뽑는다 (한 판 안에서 중복 없음) */
-function makeSession(){
+/* 한 판 6문제: 칸 수를 섞어 서로 다른 도형 6개를 뽑는다 (한 판 안에서 중복 없음)
+   직전 판에 나온 도형은 뒤로 미뤄, 다시 해도 새 모양이 나오게 한다. */
+var recentShapes = {};
+function makeSession(record){
   var base = cfg().cubes || 6;
   var want = [{n:base, k:2}, {n:base+1, k:2}, {n:base+2, k:2}];
   var plan = [], used = {};
   want.forEach(function(w){
     var g = shuffleArr(poolOf(w.n).slice());
+    g.sort(function(a,b){ return (recentShapes[a.ck]?1:0) - (recentShapes[b.ck]?1:0); });
     for(var i=0; i<g.length && i<w.k && plan.length<TOTAL; i++){
       if(used[g[i].ck]) continue;
       used[g[i].ck] = 1; plan.push(g[i]);
     }
   });
   if(plan.length < TOTAL){
-    shuffleArr(POOL.slice()).forEach(function(s){
+    var rest = shuffleArr(POOL.slice());
+    rest.sort(function(a,b){ return (recentShapes[a.ck]?1:0) - (recentShapes[b.ck]?1:0); });
+    rest.forEach(function(s){
       if(plan.length < TOTAL && !used[s.ck]){ used[s.ck] = 1; plan.push(s); }
     });
   }
-  return shuffleArr(plan).slice(0, TOTAL);
+  plan = shuffleArr(plan).slice(0, TOTAL);
+  if(record !== false){
+    recentShapes = {};
+    plan.forEach(function(s){ recentShapes[s.ck] = 1; });
+  }
+  return plan;
 }
 
 /* ── 3D 투영 ── */
@@ -1383,7 +1393,7 @@ function drawCand(o){
 /* ── 문제 만들기 ── */
 function newItem(){
   var c = cfg();
-  if(!sessionShapes.length) sessionShapes = makeSession();
+  if(!sessionShapes.length) sessionShapes = makeSession(running);
   var tgt = sessionShapes[Math.min(idx, sessionShapes.length-1)];
   if(!tgt) return;
 
