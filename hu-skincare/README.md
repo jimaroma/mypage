@@ -54,6 +54,7 @@ https://jimaroma.github.io/mypage/hu-skincare/
 - `hu-logo.png` — 앱 안 원형 브랜드 로고(상단 헤더·로그인 화면)
 - `icon-180.png` · `icon-192.png` · `icon-512.png` — 홈 화면 바로가기 아이콘
 - `manifest.json` — 홈 화면 추가(PWA) 설정
-- `og-preview.jpg` — 링크 미리보기 이미지(1200×630)
+- `og-preview.jpg` — 링크 미리보기 이미지 원본(1200×630)
+- `og-preview-v2.jpg` — 카카오톡 미리보기 캐시 갱신용 사본(내용은 원본과 동일, og:image·twitter:image가 이 파일을 가리킴)
 
 © 2026 JIMAROMA
