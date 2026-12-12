@@ -4,12 +4,26 @@
 </head><body><iframe id="f" src="bpcheck.html"></iframe>
 <script>
 var q=new URLSearchParams(location.search);
-var e=q.get('e');
 document.getElementById('f').addEventListener('load',function(){
   var w=this.contentWindow, d=this.contentDocument;
   try{
-    if(w.RCBlueprint){ /* ensure tab open */ }
-    if(e){ var t=d.getElementById(e); if(t) t.scrollIntoView({block:'start'}); }
+    var go=function(){
+      if(q.get('auto')){
+        var s=d.getElementById('btn-start-workshop'); if(s) s.click();
+        setTimeout(function(){
+          var b=Array.prototype.find.call(d.querySelectorAll('.tab-btn'),function(x){return x.dataset.tab==='blueprint';});
+          if(b) b.click();
+          setTimeout(function(){
+            if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
+            if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
+            setTimeout(function(){
+              if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'start'});}
+            },200);
+          },250);
+        },120);
+      }
+    };
+    go();
   }catch(err){ document.title='ERR '+err.message; }
 });
 </script>
