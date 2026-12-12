@@ -11,22 +11,32 @@ var timer=setInterval(function(){
   n++;
   var d,w;
   try{ d=f.contentDocument; w=f.contentWindow; }catch(e){ return; }
-  if(!d || !d.getElementById('btn-start-workshop') || typeof w.enterWorkshop!=='function'){ if(n>80) clearInterval(timer); return; }
+  if(!d || !d.getElementById('btn-start-workshop') || typeof w.enterWorkshop!=='function'){ if(n>90) clearInterval(timer); return; }
   clearInterval(timer);
   try{
-    if(q.get('auto')){
-      w.enterWorkshop('blueprint');
+    w.enterWorkshop('blueprint');
+    setTimeout(function(){
+      d=f.contentDocument; w=f.contentWindow;
+      if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
+      if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
+      if(q.get('random')){var rb=d.getElementById('bp-random'); if(rb) rb.click();}
       setTimeout(function(){
-        d=f.contentDocument; w=f.contentWindow;
-        if(q.get('mode')){var mb=d.querySelector('.bp-mode[data-mode="'+q.get('mode')+'"]'); if(mb) mb.click();}
-        if(q.get('view')){var vb=d.querySelector('.bp-view[data-view="'+q.get('view')+'"]'); if(vb) vb.click();}
-        setTimeout(function(){
-          if(q.get('zoom')){var zb=d.getElementById('bp-zoom'); if(zb) zb.click();}
-          if(q.get('e')){var t=d.getElementById(q.get('e')); if(t) t.scrollIntoView({block:'center'});}
-          document.title='ready '+n;
-        },300);
-      },250);
-    } else { document.title='ready '+n; }
+        if(q.get('zoom')){var zb=d.getElementById('bp-zoom'); if(zb) zb.click();}
+        if(q.get('stl')){var b=d.querySelector('.bp-stl-dl'); if(b) b.click();}
+        if(q.get('print')){
+          var r=w.RCBlueprint.buildPages(w.RCBlueprint.spec(), q.get('print'));
+          d.getElementById('bp-print-root').innerHTML=r.html;
+          var st=d.createElement('style');
+          st.textContent='html,body{background:#fff}#app-shell,header,footer{display:none!important}#bp-print-root{display:block!important;transform:scale(0.365);transform-origin:top left;background:#fff}.bp-page{margin:0 0 6px 6px;border:1px solid #cbd5e1}';
+          d.head.appendChild(st);
+          document.title='print '+r.count;
+          return;
+        }
+        var id=q.get('s');
+        if(id){var t=d.getElementById(id); if(t){ d.documentElement.scrollTop = t.getBoundingClientRect().top + d.documentElement.scrollTop - 6; }}
+        document.title='ready '+n;
+      },320);
+    },260);
   }catch(err){ document.title='ERR '+err.message; }
 },200);
 </script>
