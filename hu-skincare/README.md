@@ -51,6 +51,9 @@ https://jimaroma.github.io/mypage/hu-skincare/
 
 - `index.html` — 앱 전체(화면·로직·Code.gs 내장)
 - `code.gs` — 구글 시트 연동용 Apps Script (앱의 연동 탭에서 복사 가능)
+- `hu-logo.png` — 앱 안 원형 브랜드 로고(상단 헤더·로그인 화면)
+- `icon-180.png` · `icon-192.png` · `icon-512.png` — 홈 화면 바로가기 아이콘
+- `manifest.json` — 홈 화면 추가(PWA) 설정
 - `og-preview.jpg` — 링크 미리보기 이미지(1200×630)
 
 © 2026 JIMAROMA
