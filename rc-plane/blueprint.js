@@ -588,7 +588,7 @@
       var y0a = leAt(x0), y1a = leAt(x1);
       var teA = y0a + cAt(x0), teB = y1a + cAt(x1);
       var zA = zAt(x0), zB = zAt(x1);
-      addSolid(S.L, function (dw) {
+      addSolid(S.Lbody - 1, function (dw) {
         var top = [
           [x0, y0a, zA + S.thick], [x1, y1a, zB + S.thick], [x1, teB, zB + S.thick], [x0, teA, zA + S.thick]
         ].map(function (p) { return P.apply(null, p); });
@@ -1151,7 +1151,7 @@
     L.push({ g: '전자', n: '서보', s: S.servoSize + (st.ch === 4 ? ' · 에일러론2+승강+방향' : ' · 승강+방향'), q: S.servoN });
     L.push({ g: '전자', n: 'LiPo 배터리', s: S.pwr.bat, q: 1 });
     L.push({ g: '전자', n: '수신기', s: st.ch === 4 ? '6채널 이상' : '4채널 이상', q: 1 });
-    L.push({ g: '전자', n: '커넥터', s: S.pwr.cur <= 15 ? 'XT30 1쌍' : 'XT60 1쌍', q: 1 });
+    L.push({ g: '전자', n: '커넥터', s: S.pwr.cur <= 10 ? 'XT30 1쌍' : 'XT60 1쌍', q: 1 });
     L.push({ g: '전자', n: '프로펠러 + 어댑터', s: S.pwr.p + ' 푸셔 · 콜릿/세이버', q: 1 });
     L.push({ g: '기구', n: '컨트롤 혼 · 클레비스', s: '1.2mm 푸시로드 세트', q: S.servoN });
     L.push({ g: '기구', n: '푸시로드 강선', s: 'Ø1.2 × ' + R1(S.L * 0.55 + 60) + 'mm', q: S.servoN });
