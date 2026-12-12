@@ -120,6 +120,10 @@
   .dday.soon{ background:#FFE4E6; color:#BE123C; border-color:#FECDD3; }
   .dday.today{ background:#BE123C; color:#fff; border-color:#BE123C; }
   .dday.past{ background:#E2E8F0; color:#64748B; border-color:#CBD5E1; }
+  .posted{
+    font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:9px; white-space:nowrap;
+    background:#EEF4FF; color:#1E3A8A; border:1px solid #D5E3FB;
+  }
   .ctitle{ font-size:17px; font-weight:900; line-height:1.32; letter-spacing:-.35px; color:#0F1E33; }
   body.big .ctitle{ font-size:19px; }
 
@@ -264,6 +268,22 @@
     font-size:13.5px; font-weight:600; color:#12233B; background:#fff; line-height:1.45;
   }
   .field textarea{ resize:vertical; min-height:76px; }
+  .field input[disabled]{ background:#F1F5F9; color:#A3AEC2; }
+  .field label.noduetoog{
+    display:flex; align-items:center; gap:8px; margin:8px 0 0; padding:10px 11px;
+    border:1.6px solid #CDD9EC; border-radius:12px; background:#F8FAFF;
+    font-size:12.5px; font-weight:800; color:#334155; cursor:pointer; line-height:1.25;
+  }
+  .field label.noduetoog.on{ background:#EEF4FF; border-color:#93B4F0; color:#1E3A8A; }
+  .field label.noduetoog input{
+    appearance:none; -webkit-appearance:none; width:19px; height:19px; border-radius:6px;
+    border:2px solid #94A3B8; background:#fff; margin:0; flex:0 0 auto; position:relative;
+  }
+  .field label.noduetoog input:checked{ background:#1D4ED8; border-color:#1D4ED8; }
+  .field label.noduetoog input:checked::after{
+    content:'✓'; position:absolute; inset:0; color:#fff; font-size:13px; font-weight:900;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
   .field input:focus, .field textarea:focus, .field select:focus{ outline:none; border-color:#1D4ED8; box-shadow:0 0 0 3px #DBEAFE; }
   .hintline{ font-size:10.5px; font-weight:700; color:#64748B; margin-top:4px; line-height:1.45; }
   .formbtns{ display:flex; gap:8px; margin-top:6px; }
@@ -513,8 +533,13 @@ function doPost(e) {
             <input type="text" id="fSup" placeholder="도시락, 물통, 우비, 연필">
           </div>
           <div class="field">
-            <label id="lblDue">마감일</label>
+            <label id="lblPosted">작성 날짜</label>
+            <input type="date" id="fPosted">
+          </div>
+          <div class="field">
+            <label id="lblDue">마감일 (선택)</label>
             <input type="date" id="fDue">
+            <label class="noduetoog" id="noDueWrap"><input type="checkbox" id="fNoDue"><span id="lblNoDue">마감일 없음 · D-Day 표시 안 함</span></label>
           </div>
           <div class="field">
             <label id="lblCat">분류</label>
@@ -602,7 +627,8 @@ var UI={
     todayDue:'오늘 마감', overdue:'마감 지남', pinTitle:'선생님 모드', pinHint:'시범용 PIN은 1234예요 (알림장 앱 체험용)',
     pinWrong:'PIN이 맞지 않아요. 다시 입력해 주세요.', newNotice:'새 알림 쓰기', formNew:'새 알림 쓰기', formEdit:'알림 수정',
     myNotices:'쓴 알림 목록', lblTitle:'제목', lblSummary:'3초 요약 (한 줄에 하나, 최대 3줄)', lblBody:'자세한 내용',
-    lblSup:'준비물 (쉼표로 구분)', lblDue:'마감일', lblCat:'분류', lblTr:'🌐 다국어 번역 직접 넣기 (선택)',
+    lblSup:'준비물 (쉼표로 구분)', lblDue:'마감일 (선택)', lblPosted:'작성 날짜',
+    noDue:'마감일 없음 · D-Day 표시 안 함', posted:'작성', postedToday:'오늘', postedYesterday:'어제', lblCat:'분류', lblTr:'🌐 다국어 번역 직접 넣기 (선택)',
     save:'저장', cancel:'취소', del:'삭제', confirmDel:'이 알림을 지울까요?', saved:'저장했어요',
     savedCloud:'저장했어요 (서버에도 보냄)', savedLocal:'이 기기에 저장했어요', syncTitle:'여러 기기에서 함께 쓰기 (선택)',
     syncOk:'연결됐어요! 다른 기기 알림을 불러왔어요.', syncNo:'연결하지 못했어요. 주소와 배포 설정을 확인해 주세요.',
@@ -626,7 +652,8 @@ var UI={
     todayDue:'срок сегодня', overdue:'срок прошёл', pinTitle:'Режим учителя', pinHint:'Демо-PIN: 1234 (для проверки приложения)',
     pinWrong:'Неверный PIN. Попробуйте ещё раз.', newNotice:'Новое объявление', formNew:'Новое объявление', formEdit:'Изменить объявление',
     myNotices:'Мои объявления', lblTitle:'Заголовок', lblSummary:'Краткое содержание (одна строка = один пункт, до 3)', lblBody:'Подробное содержание',
-    lblSup:'Что взять (через запятую)', lblDue:'Срок', lblCat:'Категория', lblTr:'🌐 Ввести перевод вручную (необязательно)',
+    lblSup:'Что взять (через запятую)', lblDue:'Срок (необязательно)', lblPosted:'Дата объявления',
+    noDue:'Без срока · без D-Day', posted:'Опубликовано', postedToday:'сегодня', postedYesterday:'вчера', lblCat:'Категория', lblTr:'🌐 Ввести перевод вручную (необязательно)',
     save:'Сохранить', cancel:'Отмена', del:'Удалить', confirmDel:'Удалить это объявление?', saved:'Сохранено',
     savedCloud:'Сохранено (отправлено на сервер)', savedLocal:'Сохранено на этом устройстве', syncTitle:'Общий доступ с других устройств (необязательно)',
     syncOk:'Готово! Объявления загружены.', syncNo:'Не удалось подключиться. Проверьте адрес и настройки публикации.',
@@ -650,7 +677,8 @@ var UI={
     todayDue:'hạn hôm nay', overdue:'đã quá hạn', pinTitle:'Chế độ giáo viên', pinHint:'PIN dùng thử: 1234 (để trải nghiệm ứng dụng)',
     pinWrong:'PIN không đúng. Vui lòng nhập lại.', newNotice:'Viết thông báo mới', formNew:'Viết thông báo mới', formEdit:'Sửa thông báo',
     myNotices:'Danh sách thông báo đã viết', lblTitle:'Tiêu đề', lblSummary:'Tóm tắt 3 giây (mỗi dòng một ý, tối đa 3 dòng)', lblBody:'Nội dung chi tiết',
-    lblSup:'Đồ dùng cần mang (cách nhau bằng dấu phẩy)', lblDue:'Hạn chót', lblCat:'Phân loại', lblTr:'🌐 Nhập bản dịch thủ công (không bắt buộc)',
+    lblSup:'Đồ dùng cần mang (cách nhau bằng dấu phẩy)', lblDue:'Hạn chót (không bắt buộc)', lblPosted:'Ngày viết',
+    noDue:'Không có hạn · ẩn D-Day', posted:'Ngày viết', postedToday:'hôm nay', postedYesterday:'hôm qua', lblCat:'Phân loại', lblTr:'🌐 Nhập bản dịch thủ công (không bắt buộc)',
     save:'Lưu', cancel:'Hủy', del:'Xóa', confirmDel:'Xóa thông báo này?', saved:'Đã lưu',
     savedCloud:'Đã lưu (đã gửi lên máy chủ)', savedLocal:'Đã lưu trên thiết bị này', syncTitle:'Dùng chung nhiều thiết bị (không bắt buộc)',
     syncOk:'Đã kết nối! Đã tải thông báo từ thiết bị khác.', syncNo:'Không kết nối được. Hãy kiểm tra địa chỉ và cài đặt triển khai.',
@@ -674,7 +702,8 @@ var UI={
     todayDue:'今天截止', overdue:'已过期', pinTitle:'老师模式', pinHint:'演示用 PIN：1234（用于体验本应用）',
     pinWrong:'PIN 不正确，请重新输入。', newNotice:'写新通知', formNew:'写新通知', formEdit:'修改通知',
     myNotices:'已写通知列表', lblTitle:'标题', lblSummary:'3秒摘要（每行一条，最多3行）', lblBody:'详细内容',
-    lblSup:'需要准备（用逗号分隔）', lblDue:'截止日期', lblCat:'分类', lblTr:'🌐 手动输入翻译（可选）',
+    lblSup:'需要准备（用逗号分隔）', lblDue:'截止日期（可选）', lblPosted:'编写日期',
+    noDue:'无截止日期 · 不显示D-Day', posted:'编写', postedToday:'今天', postedYesterday:'昨天', lblCat:'分类', lblTr:'🌐 手动输入翻译（可选）',
     save:'保存', cancel:'取消', del:'删除', confirmDel:'要删除这条通知吗？', saved:'已保存',
     savedCloud:'已保存（已发送到服务器）', savedLocal:'已保存在本设备', syncTitle:'多设备共享（可选）',
     syncOk:'连接成功！已载入其他设备的通知。', syncNo:'连接失败，请检查地址和部署设置。',
@@ -698,7 +727,8 @@ var UI={
     todayDue:'due today', overdue:'overdue', pinTitle:'Teacher mode', pinHint:'Demo PIN: 1234 (for trying the app)',
     pinWrong:'Wrong PIN. Please try again.', newNotice:'Write new notice', formNew:'Write new notice', formEdit:'Edit notice',
     myNotices:'My notices', lblTitle:'Title', lblSummary:'3-second summary (one line each, up to 3)', lblBody:'Details',
-    lblSup:'What to bring (comma separated)', lblDue:'Due date', lblCat:'Category', lblTr:'🌐 Add translations manually (optional)',
+    lblSup:'What to bring (comma separated)', lblDue:'Due date (optional)', lblPosted:'Date posted',
+    noDue:'No due date · hide D-Day', posted:'Posted', postedToday:'Today', postedYesterday:'Yesterday', lblCat:'Category', lblTr:'🌐 Add translations manually (optional)',
     save:'Save', cancel:'Cancel', del:'Delete', confirmDel:'Delete this notice?', saved:'Saved',
     savedCloud:'Saved (also sent to server)', savedLocal:'Saved on this device', syncTitle:'Share across devices (optional)',
     syncOk:'Connected! Notices loaded.', syncNo:'Could not connect. Check the URL and deployment settings.',
@@ -936,11 +966,48 @@ function dday(n){
   if(diff===0) return {text:t('todayDue'), cls:'today', diff:0};
   return {text:'D-'+diff, cls:diff<=2?'soon':'', diff:diff};
 }
+function ymd(d){
+  if(!d) return '';
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function parseYMD(s){
+  var p=String(s||'').split('-');
+  if(p.length!==3) return null;
+  var d=new Date(+p[0],+p[1]-1,+p[2]);
+  if(isNaN(d.getTime())) return null;
+  d.setHours(0,0,0,0);
+  return d;
+}
+/* 작성 날짜: 샘플은 오늘 기준 상대값(postedOffset), 선생님이 쓴 알림은 날짜(posted) */
+function postedDate(n){
+  if(!n) return null;
+  if(n.postedMode==='date' && n.posted) return parseYMD(n.posted);
+  if(n.postedMode==='offset') return addDays(startOfToday(), n.postedOffset||0);
+  if(n.posted) return parseYMD(n.posted);
+  return null;
+}
+function fmtMD(d,lang){
+  if(!d) return '';
+  lang=lang||state.lang;
+  if(lang==='ko') return (d.getMonth()+1)+'.'+d.getDate()+' ('+KO_DOW[d.getDay()]+')';
+  try{
+    return new Intl.DateTimeFormat(LOCALE[lang],{month:'short',day:'numeric',weekday:'short'}).format(d);
+  }catch(e){ return (d.getMonth()+1)+'/'+d.getDate(); }
+}
+function postedLabel(n){
+  var d=postedDate(n); if(!d) return '';
+  var diff=Math.round((startOfToday()-d)/86400000);
+  var s=fmtMD(d);
+  if(diff===0) return t('postedToday')+' '+s;
+  if(diff===1) return t('postedYesterday')+' '+s;
+  return s;
+}
+function postedStamp(n){ var d=postedDate(n); return d? d.getTime() : 0; }
 
 /* ---------- 샘플 알림 ---------- */
 function sampleNotices(){
   return [
-    { id:'n1', cat:'trip', dueMode:'offset', offset:4, builtin:true, i18n:{
+    { id:'n1', cat:'trip', dueMode:'offset', offset:4, postedMode:'offset', postedOffset:-1, builtin:true, i18n:{
       ko:{ title:'🎒 현장학습 안내 · 인천상상플랫폼',
         summary:['{d}에 인천상상플랫폼으로 현장학습을 갑니다.','8시 40분까지 등교, 15시 30분 하교 예정입니다.','도시락과 우비를 꼭 챙겨 주세요.'],
         body:'{d}에 3학년 2반은 인천상상플랫폼으로 현장학습을 갑니다.\n• 집결: 8시 40분까지 교실 (지각하지 않도록 해 주세요)\n• 출발: 9시 정각 버스 출발\n• 도착: 15시 30분 학교 도착 후 정상 하교\n• 복장: 학교 체육복, 운동화\n• 준비물: 도시락, 물 500ml, 우비, 필기도구\n\n현장에서는 반별로 이동하며 해설사 선생님과 함께 활동합니다. 멀미가 있는 학생은 아침에 멀미약을 먹이고 담임에게 알려 주세요. 개인 휴대전화와 용돈은 가져오지 않습니다.',
@@ -962,7 +1029,7 @@ function sampleNotices(){
         body:'Class 3-2 is going on a field trip to Incheon on {d}.\n• Meet: in the classroom by 8:40 (please don\'t be late)\n• Depart: the bus leaves at 9:00 sharp\n• Return: back at school at 15:30, then home as usual\n• Wear: school P.E. uniform and sneakers\n• Bring: lunch box, 500ml water, raincoat, pencil case\n\nStudents move in class groups with a guide. If your child gets carsick, give medicine in the morning and tell the homeroom teacher. Please do not bring a phone or pocket money.',
         supplies:['Lunch box','500ml water','Raincoat','Pencil case','Carsick medicine'] }
     }},
-    { id:'n2', cat:'form', dueMode:'offset', offset:3, builtin:true, i18n:{
+    { id:'n2', cat:'form', dueMode:'offset', offset:3, postedMode:'offset', postedOffset:-2, builtin:true, i18n:{
       ko:{ title:'🥛 우유급식 신청서 제출',
         summary:['{d}까지 우유급식 신청서를 내주세요.','보호자 서명이 꼭 필요합니다.','기한이 지나면 1월부터 우유가 나오지 않습니다.'],
         body:'2학기 우유급식 신청서를 {d}까지 제출해 주세요.\n• 신청서에 학생 이름과 보호자 서명을 꼭 적어 주세요.\n• 알레르기가 있는 학생은 ‘우유 알레르기’ 칸에 표시해 주세요.\n• 기한 안에 내지 않으면 1월부터 우유급식이 제공되지 않습니다.\n• 신청서를 잃어버렸다면 담임 선생님께 말씀해 주세요.',
@@ -984,7 +1051,7 @@ function sampleNotices(){
         body:'Please submit the second-term milk program form by {d}.\n• Write the student\'s name and a parent\'s signature.\n• If your child has an allergy, check the “milk allergy” box.\n• If the form is late, milk will not be provided from January.\n• If you lost the form, please tell the homeroom teacher.',
         supplies:['Form','Parent signature','Pen'] }
     }},
-    { id:'n3', cat:'study', dueMode:'offset', offset:2, builtin:true, i18n:{
+    { id:'n3', cat:'study', dueMode:'offset', offset:2, postedMode:'offset', postedOffset:0, builtin:true, i18n:{
       ko:{ title:'📚 받아쓰기 10급 시험',
         summary:['{d} 3교시에 받아쓰기 10급 시험을 봅니다.','범위는 10급 낱말 30개입니다.','깎은 연필과 받아쓰기 공책을 준비해 주세요.'],
         body:'{d} 3교시에 국어 받아쓰기 10급 시험을 봅니다.\n• 범위: 10급 낱말 30개 (받아쓰기 공책 12~13쪽)\n• 준비물: 깎은 연필 2자루, 지우개, 받아쓰기 공책\n• 틀린 낱말은 집에서 3번씩 써 오기로 합니다.\n\n쉬는 시간과 점심시간에 소리 내어 읽으며 연습해 보세요.',
@@ -1006,7 +1073,7 @@ function sampleNotices(){
         body:'We will have the Korean spelling test (level 10) in period 3 on {d}.\n• Range: 30 words from level 10 (spelling notebook pages 12–13)\n• Bring: two sharpened pencils, an eraser, the spelling notebook\n• Misspelled words will be written three times each at home.\n\nPlease read the words aloud during breaks to practice.',
         supplies:['Sharpened pencils','Eraser','Spelling notebook'] }
     }},
-    { id:'n4', cat:'gym', dueMode:'offset', offset:9, builtin:true, i18n:{
+    { id:'n4', cat:'gym', dueMode:'offset', offset:9, postedMode:'offset', postedOffset:-3, builtin:true, i18n:{
       ko:{ title:'🏃 겨울 체육 한마당',
         summary:['{d} 2~4교시에 겨울 체육 한마당을 엽니다.','체육복과 실내화를 준비해 주세요.','학부모 참관은 3교시부터 가능합니다.'],
         body:'{d} 2~4교시에 겨울 체육 한마당을 엽니다.\n• 종목: 줄넘기, 이어달리기, 단체 줄다리기\n• 복장: 체육복, 실내화, 따뜻한 겉옷\n• 물통을 꼭 가져오고, 활동은 체육관에서 합니다.\n\n학부모님 참관은 3교시(10시 50분)부터 가능합니다.',
@@ -1028,7 +1095,7 @@ function sampleNotices(){
         body:'We will hold the winter sports day in periods 2–4 on {d}.\n• Events: jump rope, relay race, tug of war\n• Wear: P.E. clothes, indoor shoes, a warm jacket\n• Please bring a water bottle; activities are in the gym.\n\nParents may visit from period 3 (10:50).',
         supplies:['P.E. clothes','Indoor shoes','Water bottle','Warm jacket'] }
     }},
-    { id:'n5', cat:'vacation', dueMode:'offset', offset:23, builtin:true, i18n:{
+    { id:'n5', cat:'vacation', dueMode:'offset', offset:23, postedMode:'offset', postedOffset:-5, builtin:true, i18n:{
       ko:{ title:'🎄 겨울방학 안내',
         summary:['{d}부터 겨울방학이 시작됩니다.','방학식은 12월 31일(목) 4교시 후입니다.','독서 10권과 줄넘기 1000개에 도전해 보세요.'],
         body:'{d}부터 겨울방학이 시작됩니다.\n• 방학식: 12월 31일(목) 4교시 후 하교 (급식 없음)\n• 방학 중 도서관 개방: 매주 화·목 10시~12시\n• 방학 과제: 독서 10권, 줄넘기 1000개, 가족과 요리하기\n• 개학일: 2월 1일(월) 정상 등교\n\n건강하고 안전한 방학 보내세요.',
@@ -1068,11 +1135,24 @@ if(LANGS.every(function(l){ return l.code!==state.lang; })) state.lang='ko';
 var savedRead=storeGet(K_READ,null);
 state.checks=storeGet(K_CHECK,{}) || {};
 var savedNotices=storeGet(K_NOTICE,null);
-if(Array.isArray(savedNotices)){ state.notices=savedNotices; }
+if(Array.isArray(savedNotices)){ state.notices=migrateNotices(savedNotices); }
 else { state.notices=sampleNotices(); storeSet(K_NOTICE,state.notices); }
 if(Array.isArray(savedRead)){ state.read={}; savedRead.forEach(function(id){ state.read[id]=1; }); }
 else { state.read={ n4:1, n5:1 }; storeSet(K_READ,['n4','n5']); }
 
+/* 저장된 알림 중 작성 날짜 정보가 없는 것(예전 버전)은 차례대로 어제·그제…로 채운다 */
+function migrateNotices(list){
+  var n=list.length;
+  return list.map(function(item,i){
+    if(!item || typeof item!=='object') return item;
+    if(item.postedMode===undefined && item.posted===undefined && item.postedOffset===undefined){
+      item.postedMode='offset';
+      item.postedOffset=-(n-1-i);
+    }
+    if(item.dueMode===undefined && item.due===undefined && item.offset===undefined) item.dueMode='none';
+    return item;
+  });
+}
 function persistRead(){ storeSet(K_READ,Object.keys(state.read)); }
 function persistChecks(){ storeSet(K_CHECK,state.checks); }
 function persistNotices(){ storeSet(K_NOTICE,state.notices); }
@@ -1128,13 +1208,32 @@ function koContent(n){
 }
 
 /* ---------- 목록 ---------- */
+/* 목록: 최근에 쓴 알림이 위로. 같은 날이면 마감이 가까운 알림 먼저 */
 function sortedNotices(list){
   return list.slice().sort(function(a,b){
+    var pa=postedStamp(a), pb=postedStamp(b);
+    if(pa!==pb) return pb-pa;
     var da=dueDate(a), db=dueDate(b);
     if(!da&&!db) return 0;
     if(!da) return 1;
     if(!db) return -1;
     return da-db;
+  });
+}
+/* 칠판: 마감이 임박한 알림부터 (마감 없는 알림은 뒤로, 그 안에서는 최신순) */
+function chalkOrder(list){
+  var today=startOfToday();
+  function key(n){
+    var d=dueDate(n);
+    if(!d) return 1000000;
+    var diff=Math.round((d-today)/86400000);
+    if(diff<0) return 500000+(-diff);
+    return diff;
+  }
+  return list.slice().sort(function(a,b){
+    var ka=key(a), kb=key(b);
+    if(ka!==kb) return ka-kb;
+    return postedStamp(b)-postedStamp(a);
   });
 }
 function checkedOf(id){ var a=state.checks[id]; return Array.isArray(a)?a:[]; }
@@ -1146,6 +1245,8 @@ function cardHTML(n){
   var html='';
   html+='<article class="card'+(read?' read':'')+'" data-card="'+esc(n.id)+'">';
   html+='<div class="ctop"><span class="cat '+esc(n.cat)+'">'+esc(catLabel(n.cat))+'</span>';
+  var pl=postedLabel(n);
+  if(pl) html+='<span class="posted">📅 '+esc(pl)+'</span>';
   if(dd.text) html+='<span class="dday '+dd.cls+'">'+esc(dd.text)+'</span>';
   if(read) html+='<span class="readtag">'+esc(t('readTag'))+'</span>';
   html+='</div>';
@@ -1212,6 +1313,8 @@ function render(){
   document.getElementById('lblBody').textContent=t('lblBody');
   document.getElementById('lblSup').textContent=t('lblSup');
   document.getElementById('lblDue').textContent=t('lblDue');
+  document.getElementById('lblPosted').textContent=t('lblPosted');
+  document.getElementById('lblNoDue').textContent=t('noDue');
   document.getElementById('lblCat').textContent=t('lblCat');
   document.getElementById('lblTr').textContent=t('lblTr');
   document.getElementById('formSave').textContent=t('save');
@@ -1299,6 +1402,8 @@ function renderDetail(id){
   var c=contentOf(n), dd=dday(n), read=isRead(id), chk=checkedOf(id);
   var h='';
   h+='<div class="dmeta"><span class="cat '+esc(n.cat)+'">'+esc(catLabel(n.cat))+'</span>';
+  var pl=postedLabel(n);
+  if(pl) h+='<span class="posted" style="white-space:normal">📅 '+esc(t('posted'))+' '+esc(pl)+'</span>';
   if(dd.text) h+='<span class="dday '+dd.cls+'">'+esc(dd.text)+'</span>';
   if(c.due) h+='<span style="font-size:11.5px;font-weight:800;color:#56678A">'+esc(t('due'))+' '+esc(fmtDate(c.due))+'</span>';
   if(c.auto) h+='<span class="auto">'+esc(t('auto'))+'</span>';
@@ -1339,7 +1444,7 @@ function renderDetail(id){
 
 /* ---------- 칠판 ---------- */
 function renderChalk(){
-  var all=sortedNotices(state.notices);
+  var all=chalkOrder(state.notices);
   var list=all.slice(0,3);
   var h='';
   if(!list.length){ h='<div class="citem"><div class="ct">'+esc(t('emptyUnread'))+'</div></div>'; }
@@ -1654,6 +1759,11 @@ function saveCardImage(id){
   ctx.fillStyle='#13233C'; ctx.font='bold 52px "Noto Sans KR",sans-serif';
   var tlines=wrapText(ctx,c.title,w-96);
   tlines.slice(0,3).forEach(function(ln){ ctx.fillText(ln,x+48,cy); cy+=64; });
+  var pl=postedLabel(n);
+  if(pl){
+    ctx.fillStyle='#334155'; ctx.font='bold 26px "Noto Sans KR",sans-serif';
+    ctx.fillText('✍️ '+t('posted')+' '+pl,x+48,cy+4); cy+=44;
+  }
   if(c.due){
     ctx.fillStyle='#1E3A8A'; ctx.font='bold 28px "Noto Sans KR",sans-serif';
     ctx.fillText('📅 '+t('due')+' '+fmtDate(c.due),x+48,cy+6); cy+=44;
@@ -1745,6 +1855,8 @@ function shareNotice(id){
   var c=contentOf(n);
   var url=location.origin+location.pathname+'#'+id;
   var lines=[t('app'), c.title];
+  var pl=postedLabel(n);
+  if(pl) lines.push('📅 '+t('posted')+' '+pl);
   if(c.summary.length) lines.push('', c.summary.map(function(s){ return '• '+s; }).join('\n'));
   if(c.supplies.length) lines.push(t('supShort')+': '+c.supplies.join(', '));
   var text=lines.join('\n');
@@ -1799,9 +1911,9 @@ function openSheet(id){
 /* ---------- 선생님 모드 ---------- */
 function renderTeacherList(){
   var list=document.getElementById('tList');
-  var html=state.notices.map(function(n){
-    var c=contentOf(n), dd=dday(n);
-    return '<div class="trow"><div class="tt">'+esc(c.title)+'</div><div class="tm">'+esc(catLabel(n.cat))+(dd.text?' · '+esc(dd.text):'')+(n.builtin?' · '+esc(t('builtin')):' · '+esc(t('taught')))+'</div>'+
+  var html=sortedNotices(state.notices).map(function(n){
+    var c=contentOf(n), dd=dday(n), pl=postedLabel(n);
+    return '<div class="trow"><div class="tt">'+esc(c.title)+'</div><div class="tm">'+esc(catLabel(n.cat))+(pl?' · 📅 '+esc(pl):'')+(dd.text?' · '+esc(dd.text):'')+(n.builtin?' · '+esc(t('builtin')):' · '+esc(t('taught')))+'</div>'+
       '<div class="ta"><button data-tedit="'+esc(n.id)+'">✏️ '+esc(t('edit'))+'</button><button class="del" data-tdel="'+esc(n.id)+'">🗑 '+esc(t('del'))+'</button></div></div>';
   }).join('');
   list.innerHTML=html||'<p class="hintline">'+esc(t('myNotices'))+' — 0</p>';
@@ -1817,8 +1929,14 @@ function showForm(n){
   document.getElementById('fSummary').value = c? c.summary.join('\n') : '';
   document.getElementById('fBody').value = c? c.body : '';
   document.getElementById('fSup').value = c? c.supplies.join(', ') : '';
-  var due= n? dueDate(n) : addDays(startOfToday(),3);
-  document.getElementById('fDue').value = due? (due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0')) : '';
+  var pd= postedDate(n) || startOfToday();
+  document.getElementById('fPosted').value = ymd(pd);
+  var due= n? dueDate(n) : null;
+  var fDue=document.getElementById('fDue'), noDue=document.getElementById('fNoDue');
+  fDue.value = due? ymd(due) : '';
+  fDue.disabled = !due;
+  noDue.checked = !due;
+  document.getElementById('noDueWrap').classList.toggle('on',!due);
   document.getElementById('fCat').value = n? (CATS[n.cat]?n.cat:'etc') : 'trip';
   var tr=(n&&n.tr)||{};
   if(n && n.builtin){
@@ -1848,7 +1966,9 @@ function submitForm(e){
   var summary=document.getElementById('fSummary').value.split('\n').map(function(s){return s.trim();}).filter(Boolean).slice(0,3);
   var body=document.getElementById('fBody').value;
   var sup=document.getElementById('fSup').value.split(',').map(function(s){return s.trim();}).filter(Boolean);
-  var due=document.getElementById('fDue').value;
+  var posted=document.getElementById('fPosted').value;
+  var noDue=document.getElementById('fNoDue').checked;
+  var due=noDue? '' : document.getElementById('fDue').value;
   var cat=document.getElementById('fCat').value;
   var tr={};
   ['ru','vi','zh','en'].forEach(function(L){
@@ -1863,11 +1983,18 @@ function submitForm(e){
     target=state.notices.filter(function(x){return x.id===state.editingId;})[0];
   }
   if(target){
-    target.cat=cat; target.dueMode='date'; target.due=due||''; target.builtin=false;
+    target.cat=cat;
+    target.dueMode=due?'date':'none'; target.due=due||'';
+    delete target.offset;
+    target.postedMode=posted?'date':'offset'; target.posted=posted||'';
+    if(!posted) target.postedOffset=0; else delete target.postedOffset;
+    target.builtin=false;
     target.i18n=i18n; target.tr=tr;
     if(!target.id) target.id='c'+Date.now();
   }else{
-    state.notices.push({id:'c'+Date.now(),cat:cat,dueMode:due?'date':'none',due:due||'',builtin:false,i18n:i18n,tr:tr});
+    state.notices.push({id:'c'+Date.now(),cat:cat,dueMode:due?'date':'none',due:due||'',
+      postedMode:posted?'date':'offset',posted:posted||'',postedOffset:posted?undefined:0,
+      builtin:false,i18n:i18n,tr:tr});
   }
   persistNotices();
   hideForm(); renderTeacherList(); render();
@@ -1931,7 +2058,7 @@ document.getElementById('fontBtn').addEventListener('click',function(){
 document.getElementById('chalkBtn').addEventListener('click',openChalk);
 document.getElementById('chalkClose').addEventListener('click',closeChalk);
 document.getElementById('chalkSpeak').addEventListener('click',function(){
-  var list=sortedNotices(state.notices).slice(0,3);
+  var list=chalkOrder(state.notices).slice(0,3);
   var txt=list.map(function(n){ return noticeSpeech(n); }).join('. ');
   speak((state.lang==='ko'? '오늘의 알림장입니다. ':'')+txt, langOf(state.lang));
 });
@@ -1964,6 +2091,18 @@ function checkPin(){
 }
 document.getElementById('newBtn').addEventListener('click',function(){ showForm(null); });
 document.getElementById('formCancel').addEventListener('click',hideForm);
+document.getElementById('fNoDue').addEventListener('change',function(){
+  var f=document.getElementById('fDue');
+  f.disabled=this.checked;
+  if(this.checked) f.value='';
+  document.getElementById('noDueWrap').classList.toggle('on',this.checked);
+});
+document.getElementById('fDue').addEventListener('input',function(){
+  if(this.value){
+    var c=document.getElementById('fNoDue');
+    if(c.checked){ c.checked=false; document.getElementById('noDueWrap').classList.remove('on'); }
+  }
+});
 document.getElementById('noticeForm').addEventListener('submit',submitForm);
 document.getElementById('resetBtn').addEventListener('click',function(){
   if(!confirm(t('reset')+'?')) return;
