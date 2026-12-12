@@ -254,40 +254,28 @@
     var tailAnchor = tail === 'vtail'
       ? [0, S.L - 6, S.boomZ1 + S.hSpan * 0.55 * Math.sin(35 * D2R) * 0.9]
       : [0, S.L - 6, S.hz + (tail === 'ttail' ? S.vH : S.vH * 0.55)];
-    text(tailAnchor, tailLabel, '#15803d', 7, -8);
+    text(tailAnchor, tailLabel, '#15803d', 9, -12);
 
-    /* ---- 경계상자 ---- */
+    /* ---- 경계상자 (실제 형상만 — 주석선은 제외) ---- */
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     function grow(p) {
       for (var q2 = 0; q2 < 3; q2++) { if (p[q2] < lo[q2]) lo[q2] = p[q2]; if (p[q2] > hi[q2]) hi[q2] = p[q2]; }
     }
-    F.forEach(function (f) { f.p.forEach(grow); });
-    LN.forEach(function (l) { grow(l.a); grow(l.b); });
-    grow(cgTop); grow(cgBot); grow(thB);
-    disc.forEach(grow);
+    var fitPts = [];
+    F.forEach(function (f) {
+      f.p.forEach(function (p) { grow(p); fitPts.push(p); });
+    });
+    /* 주석(CG 선·추력선·프롭 원반)은 화면 밖으로 살짝 넘어가도 되도록 앞뒤 끝만 포함 */
+    fitPts.push(cgTop); fitPts.push(cgBot);
 
     var center = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
     var dx = hi[0] - lo[0], dy = hi[1] - lo[1], dz = hi[2] - lo[2];
-    var radius = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz * 0.25);
-
-    /* 화면 맞춤용 극단점 (경계상자 8귀퉁이 + 주요 부위) */
-    var fitPts = [];
-    [lo[0], hi[0]].forEach(function (x) {
-      [lo[1], hi[1]].forEach(function (y) {
-        [lo[2], hi[2]].forEach(function (z) { fitPts.push([x, y, z]); });
-      });
-    });
-    fitPts.push([0, S.L, S.hz + (S.vH || 0)]);
-    fitPts.push([0, S.motorY, S.motorZ + S.propR]);
-    fitPts.push([0, S.motorY, S.motorZ - S.propR]);
-    fitPts.push([half, S.wingY + S.sweep + S.ct, S.wingZ + half * Math.tan(S.dih * D2R)]);
-    fitPts.push([-half, S.wingY + S.sweep + S.ct, S.wingZ + half * Math.tan(S.dih * D2R)]);
-    fitPts.push(thB);
+    var radius = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz);
 
     return {
       F: F, L: LN, T: TX,
       guides: { disc: disc, cgTop: cgTop, cgBot: cgBot, thA: thA, thB: thB, propR: S.propR, propLabel: S.pwr ? S.pwr.p : '',
-        propC: [S.propR * 0.66, S.motorY + 3, S.motorZ + S.propR * 0.66] },
+        propC: [S.propR * 0.72, S.motorY + 3, S.motorZ - S.propR * 0.72] },
       center: center, radius: radius, fitPts: fitPts,
       ext: [dx, dy, dz]
     };
@@ -528,9 +516,9 @@
     var pp = P(G.propC);
     ctx.textAlign = 'left';
     var propTxt = '프롭 ' + G.propLabel + ' Ø' + Math.round(G.propR * 2);
-    ctx.strokeText(propTxt, pp[0] + 4, pp[1] - 8);
+    ctx.strokeText(propTxt, pp[0] - 6, pp[1] + 12);
     ctx.fillStyle = '#c2410c';
-    ctx.fillText(propTxt, pp[0] + 4, pp[1] - 8);
+    ctx.fillText(propTxt, pp[0] - 6, pp[1] + 12);
   }
 
   function drawGround(P, alpha) {
