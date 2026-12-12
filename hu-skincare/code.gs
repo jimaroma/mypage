@@ -176,11 +176,11 @@ function writeTable_(name, dataRows) {
   var last = sh.getLastRow();
   if (last > 1) sh.getRange(2, 1, last - 1, HEADERS[name].length).clearContent();
   if (dataRows.length) {
+    // 날짜(6열)·시간(7열)이 날짜/시간값으로 자동 변환되지 않도록 텍스트 서식을 먼저 지정합니다.
+    if (name === T_BOOKINGS) {
+      sh.getRange(2, 6, dataRows.length, 2).setNumberFormat('@');
+    }
     sh.getRange(2, 1, dataRows.length, HEADERS[name].length).setValues(dataRows);
-  }
-  // 날짜 열이 자동 변환되지 않도록 텍스트로 유지
-  if (name === T_BOOKINGS && dataRows.length) {
-    sh.getRange(2, 6, dataRows.length, 1).setNumberFormat('@');
   }
 }
 

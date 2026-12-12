@@ -494,11 +494,11 @@ function writeTable_(name, dataRows) {
   var last = sh.getLastRow();
   if (last > 1) sh.getRange(2, 1, last - 1, HEADERS[name].length).clearContent();
   if (dataRows.length) {
+    // 날짜(6열)·시간(7열)이 날짜/시간값으로 자동 변환되지 않도록 텍스트 서식을 먼저 지정합니다.
+    if (name === T_BOOKINGS) {
+      sh.getRange(2, 6, dataRows.length, 2).setNumberFormat('@');
+    }
     sh.getRange(2, 1, dataRows.length, HEADERS[name].length).setValues(dataRows);
-  }
-  // 날짜 열이 자동 변환되지 않도록 텍스트로 유지
-  if (name === T_BOOKINGS && dataRows.length) {
-    sh.getRange(2, 6, dataRows.length, 1).setNumberFormat('@');
   }
 }
 
@@ -667,6 +667,14 @@ function fmtTimeAgo(iso) {
 function toMin(hhmm) { var p = String(hhmm). split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
 function fromMin(m) { return pad2(Math.floor(m / 60)) + ':' + pad2(m % 60); }
 function krwTime(hhmm) { return hhmm; }
+/* 구글 시트가 시간 열을 시간값으로 바꿔 저장해 돌려줄 때("Sat Dec 30 1899 11:00:00 GMT..." 등)도 HH:MM으로 맞춥니다. */
+function normTime(v) {
+  if (v == null) return '';
+  var s = String(v).trim();
+  var m = s.match(/(\d{1,2}):(\d{2})/);
+  if (m) return pad2(+m[1]) + ':' + m[2];
+  return s;
+}
 function phoneDigits(s) { return String(s || '').replace(/[^0-9]/g, ''); }
 function fmtPhone(v) {
   var d = phoneDigits(v);
@@ -757,7 +765,7 @@ function normalize(s) {
     return {
       id: b.id || uid('b'), memberId: b.memberId || '', memberName: String(b.memberName || ''),
       careType: b.careType || 'skin', careName: b.careName || careName(b.careType || 'skin'),
-      date: b.date, time: b.time, note: String(b.note || ''),
+      date: b.date, time: normTime(b.time), note: String(b.note || ''),
       status: STATUS[b.status] ? b.status : 'pending',
       createdAt: b.createdAt || nowISO(), updatedAt: b.updatedAt || nowISO(), log: Array.isArray(b.log) ? b.log : []
     };
@@ -821,6 +829,7 @@ var ui = {
 })();
 
 var cloudStatus = { state: 'off', last: '' };
+var localRev = 0;   /* 이 기기에서 저장한 횟수 — 불러오는 중에 저장하면 그 응답으로 덮어쓰지 않음 */
 var pendingConfirm = null;
 
 /* ---------- 휴무·영업시간 계산 ---------- */
@@ -880,6 +889,7 @@ function unreadCount() {
 }
 function save(pushCloud) {
   state.settings.updatedAt = nowISO();
+  localRev++;
   writeLocal();
   if (pushCloud !== false) queueCloudPush();
 }
@@ -989,12 +999,20 @@ function cloudPull(silent) {
   if (!url) return Promise.resolve(false);
   if (cloudStatus.state !== 'connected') cloudStatus.state = 'connecting';
   updateCloudBadge();
+  var revAtStart = localRev;
   return fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'action=load&t=' + Date.now(), {
     method: 'GET', redirect: 'follow', cache: 'no-store'
   }).then(function (res) { return res.text(); }).then(function (txt) {
     var data = null;
     try { data = JSON.parse(txt); } catch (e) { data = null; }
     if (!data || data.ok === false || !data.state) throw new Error('bad payload');
+    if (localRev !== revAtStart) {
+      /* 불러오는 사이에 이 기기에서 예약·회원을 저장했습니다. 이 응답으로 덮어쓰지 않고 올리기로 보냅니다. */
+      cloudStatus.state = 'connected';
+      cloudStatus.last = new Date().toTimeString().slice(0, 5);
+      updateCloudBadge();
+      return true;
+    }
     var localUrl = state.settings.cloudUrl;
     var adopt = adoptLocalOnce(data.state);
     if (adopt) {
