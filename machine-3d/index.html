@@ -503,8 +503,16 @@
     const tl = LEVER.massL * LEVER.distL;
     const tr = LEVER.massR * LEVER.distR;
     const net = tr - tl;
+    const hl = weightSize(LEVER.massL).h, hr = weightSize(LEVER.massR).h;
+
+    // 내려가는 쪽 추가 탁자에 닿지 않도록 기울기 한계를 계산한다
+    const dDown = net >= 0 ? LEVER.distR : LEVER.distL;
+    const hDown = net >= 0 ? hr : hl;
+    const sinCap = (BAR_Y - STRING_LEN - hDown - 0.12) / Math.max(1, dDown);
+    const tiltCap = Math.max(0.05, Math.min(0.19, Math.asin(Math.max(-1, Math.min(1, sinCap)))));
+
     const mag = 0.09 + 0.10 * Math.min(1, Math.abs(net) / 10);
-    leverTiltGoal = Math.abs(net) < 0.01 ? 0 : (net > 0 ? -mag : mag);
+    leverTiltGoal = Math.abs(net) < 0.01 ? 0 : (net > 0 ? -Math.min(mag, tiltCap) : Math.min(mag, tiltCap));
     leverTilt += (leverTiltGoal - leverTilt) * Math.min(1, dt * 9);
     if (Math.abs(leverTiltGoal - leverTilt) < 0.0004) leverTilt = leverTiltGoal;
 
@@ -512,7 +520,6 @@
 
     const px = leverPivotX();
     const cos = Math.cos(leverTilt), sin = Math.sin(leverTilt);
-    const hl = weightSize(LEVER.massL).h, hr = weightSize(LEVER.massR).h;
     const axL = px - LEVER.distL * cos, ayL = BAR_Y - LEVER.distL * sin;
     const axR = px + LEVER.distR * cos, ayR = BAR_Y + LEVER.distR * sin;
 
