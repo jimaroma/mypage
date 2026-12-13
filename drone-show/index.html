@@ -356,10 +356,10 @@
     body.panel-open #panelBackdrop{ opacity:1; pointer-events:auto; }
     .handle{ display:block; width:42px; height:4px; border-radius:99px; background:rgba(160,200,235,.35); margin:2px auto 9px; }
     #timeline{ padding:7px 10px calc(8px + env(safe-area-inset-bottom)); gap:6px; }
+    .quick{ gap:5px; }
     .quick .qk{ display:none; }
-    .quick input{ height:38px; font-size:14px; }
-    .quick .qbtn{ height:38px; padding:0 10px; font-size:12px; }
-    .quick .qbtn .full{ display:none; }
+    .quick input{ height:38px; font-size:14px; padding:0 10px; }
+    .quick .qbtn{ height:38px; padding:0 9px; font-size:12.5px; flex:none; }
     .scene-track{ height:54px; }
     .scene-block{ min-width:124px !important; height:54px; padding:6px 20px 6px 9px; }
     .scene-block .sb-x{ width:18px; height:18px; top:3px; right:2px; font-size:10.5px; }
@@ -377,6 +377,11 @@
     .loopbtn{ height:31px; padding:0 8px; }
     .audio-row .al{ display:none; }
     #toast{ top:58px; font-size:11.5px; padding:8px 12px; }
+  }
+  @media (max-width: 400px){
+    .quick{ gap:4px; }
+    .quick input{ padding:0 8px; font-size:13px; }
+    .quick .qbtn{ padding:0 8px; font-size:12px; }
   }
   @media (max-width: 560px){
     .brand .t1{ font-size:13.5px; }
@@ -439,8 +444,8 @@
     <div class="quick">
       <span class="qk">✏️ 문구 입력</span>
       <input id="quickText" type="text" maxlength="24" placeholder="예: SEOUL · 병태형님 ^^ · HELLO 2027" autocomplete="off" spellcheck="false">
-      <button class="btn primary qbtn" id="quickApply" title="이 문구를 드론 대형에 적용">✓ 적용</button>
-      <button class="btn qbtn add" id="quickAdd" title="이 문구로 새 텍스트 씬을 타임라인에 추가">＋<span class="full"> 새 씬</span></button>
+      <button class="btn primary qbtn" id="quickApply" title="선택된 씬을 이 문구의 글자 대형으로 바꿉니다 (새 씬을 만들지 않음)">적용</button>
+      <button class="btn qbtn add" id="quickAdd" title="이 문구로 새 글자 씬을 지금 씬 바로 뒤에 추가합니다">＋ 추가</button>
     </div>
 
     <div class="transport">
@@ -551,7 +556,7 @@
         <button data-add="crystal">💎<span>크리스탈</span></button>
         <button data-add="spiral">🌌<span>나선</span></button>
       </div>
-      <p class="hintline">아래 ＋ 버튼으로 새 씬을 추가하면 바로 그 씬으로 이동합니다.</p>
+      <p class="hintline">아래 ＋ 버튼으로 새 씬을 추가하면 바로 그 씬으로 이동합니다. 문구 입력창의 <b>적용</b>은 지금 씬만 바꾸고, <b>＋ 추가</b>는 새 씬을 만듭니다.</p>
     </section>
 
     <section class="sec">
@@ -604,7 +609,7 @@
     <h2>🛸 사이버 드론 쇼 사용법</h2>
     <div class="sub">3분이면 나만의 드론 라이트쇼 영상이 완성됩니다.</div>
     <ul>
-      <li><b>문구 띄우기</b> — 아래 입력창에 <b>SEOUL</b>, <b>병태형님 ^^</b>처럼 한글·영문·이모지를 넣고 <b>✓ 적용</b>을 누르면 곧바로 드론 대형이 바뀝니다. <b>＋ 새 씬</b>은 타임라인에 새 글자 씬을 추가합니다.</li>
+      <li><b>문구 띄우기</b> — 아래 입력창에 <b>SEOUL</b>, <b>병태형님 ^^</b>처럼 한글·영문·이모지를 넣고 <b>적용</b>을 누르면 <b>지금 선택된 씬 하나만</b> 그 글자 대형으로 바뀝니다(씬이 늘어나지 않음 · 하트·로켓 같은 도형 씬에서 눌러도 그 씬이 글자 씬으로 바뀝니다). <b>＋ 추가</b>는 지금 씬 바로 뒤에 새 글자 씬을 하나 더 만듭니다.</li>
       <li><b>타임라인</b> — 씬 블록을 누르면 그 장면으로 이동합니다. 블록 길이는 씬 길이에 비례합니다. 설정에서 씬 종류·문구·길이·색을 바꾸고, ＋ 버튼으로 하트·로켓·불꽃놀이·토성·DNA·크리스탈·나선을 추가하세요.</li>
       <li><b>🎲 랜덤 배경</b> — 누를 때마다 네온 팔레트와 도시·그리드·홀로그램 링·오로라·행성이 새로 조합됩니다. 쇼는 멈추지 않고 배경만 바뀝니다.</li>
       <li><b>시점</b> — 화면을 드래그해 360° 회전, 휠·핀치로 줌. <b>자동 카메라</b>를 켜 두면 쇼가 천천히 돌아갑니다.</li>
@@ -2535,6 +2540,7 @@ function bindUI(){
   function currentQuick(){
     return (qIn.value || '').trim();
   }
+  /* 적용 — 새 씬을 만들지 않고 '지금 선택된 씬'만 글자 씬으로 바꿉니다 */
   function applyQuick(){
     var txt = currentQuick();
     if(!txt){
@@ -2544,27 +2550,31 @@ function bindUI(){
     }
     var sc = scenes[S.selected];
     if(!sc){ return; }
-    if(sc.type !== 'text'){
-      addScene('text', txt);
-      qIn.value = txt;
-      toast('🚀 "' + txt + '" 새 텍스트 씬으로 띄웠어요');
-      return;
-    }
+    var st = sceneStarts()[S.selected] || 0;
+    var lt = (S.time >= st && S.time < st + sc.dur) ? (S.time - st) : 0;
+    var wasShape = (sc.type !== 'text');
+    var oldName = sceneLabel(sc);
+    sc.type = 'text';
     sc.text = txt;
-    if(sc.dur < 6) sc.dur = 10;
-    S.time = sceneStarts()[S.selected] + 0.001;
-    beginScene(S.selected, 0, false);
+    S.time = st + lt;
+    beginScene(S.selected, lt, false);
     S.playing = true; updatePlayBtn();
-    renderTimeline(); syncPanel();
-    toast('🚀 "' + txt + '" 드론 대형으로 띄웠어요');
+    saveState();
+    qIn.value = txt;
+    toast(wasShape
+      ? ('✏️ ' + (S.selected + 1) + '번 ' + oldName + ' 씬을 "' + txt + '" 글자 씬으로 바꿨어요')
+      : ('🚀 ' + (S.selected + 1) + '번 씬을 "' + txt + '" 드론 대형으로 바꿨어요'));
   }
   $('#quickApply').addEventListener('click', applyQuick);
   qIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); applyQuick(); } });
+  /* 추가 — 지금 씬 바로 뒤에 새 글자 씬을 만들고 그 씬으로 이동합니다 */
   $('#quickAdd').addEventListener('click', function(){
     var txt = currentQuick();
-    if(!txt){ qIn.focus(); toast('새 씬에 넣을 문구를 입력해 주세요 ✏️'); return; }
+    if(!txt){ qIn.focus(); toast('추가할 씬의 문구를 입력해 주세요 ✏️'); return; }
+    var prev = S.selected + 1;
     addScene('text', txt);
-    toast('＋ "' + txt + '" 새 텍스트 씬 추가');
+    renderTimeline();
+    toast('＋ ' + (S.selected + 1) + '번 씬 "' + txt + '"을 ' + (prev + 1) + '번 자리에 새로 추가했어요');
   });
 
   $('#btnPlay').addEventListener('click', togglePlay);
