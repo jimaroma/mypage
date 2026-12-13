@@ -9,10 +9,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png" />
 <link rel="canonical" href="https://jimaroma.github.io/mypage/trumpet/" />
-<meta name="description" content="Bb조 트럼펫을 3D로 자유롭게 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다. 스케일 연습 모드에서는 1옥타브·2옥타브·1,2옥타브를 골라 오선보 악보를 보며 바람 버튼을 누르고 있는 동안 4/4 메트로놈에 맞춰 진행하고, 개방음은 자동으로 소리 나며 나머지 음은 밸브만 눌러 연주합니다." />
+<meta name="description" content="Bb조 트럼펫을 3D로 자유롭게 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다. 스케일 연습 모드에서는 1옥타브·2옥타브·1,2옥타브를 골라 오선보 악보를 보며, 바람과 밸브를 누르고 있는 동안만 소리 나고 떼면 다음 음으로 넘어갑니다. 메트로놈은 박자 참고용입니다." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="🎺 3D Bb 트럼펫 운지법 · 연주 | JIMAROMA" />
-<meta property="og:description" content="3D 황동 트럼펫을 돌려 보며 호흡·밸브로 소리 내는 운지법 연주 웹앱 · 스케일 연습(1·2옥타브 음역 선택·오선보 악보·4/4 메트로놈·바람 홀드) 수록" />
+<meta property="og:description" content="3D 황동 트럼펫을 돌려 보며 호흡·밸브로 소리 내는 운지법 연주 웹앱 · 스케일 연습(기본 상행 1옥타브·오선보 악보·박자 참고용 4/4 메트로놈·누르고 있는 동안 발음) 수록" />
 <meta property="og:image" content="https://jimaroma.github.io/mypage/trumpet/og-preview.jpg" />
 <meta name="twitter:image" content="https://jimaroma.github.io/mypage/trumpet/og-preview.jpg" />
 <script type="application/ld+json">
@@ -435,7 +435,7 @@
       <button class="msel on" id="modeScale" type="button" aria-pressed="true">🎼 스케일 연습</button>
       <button class="msel" id="modeFree" type="button" aria-pressed="false">🎺 자유 연주</button>
     </div>
-    <div class="mode-info" id="modeInfo">상행·도 C4 → 높은 도 C6 · 15음</div>
+    <div class="mode-info" id="modeInfo">상행 · 도 C4 → 도 C5 · 8음</div>
   </div>
 
   <section id="stage" aria-label="3D 트럼펫 무대">
@@ -472,9 +472,9 @@
         <button class="seg-btn" type="button" data-dir="both">연속</button>
       </div>
       <div class="seg seg-range" role="group" aria-label="스케일 음역">
-        <button class="seg-btn" type="button" data-range="oct1" aria-pressed="false">1옥타브</button>
+        <button class="seg-btn on" type="button" data-range="oct1" aria-pressed="true">1옥타브</button>
         <button class="seg-btn" type="button" data-range="oct2" aria-pressed="false">2옥타브</button>
-        <button class="seg-btn on" type="button" data-range="oct12" aria-pressed="true">1,2옥타브</button>
+        <button class="seg-btn" type="button" data-range="oct12" aria-pressed="false">1,2옥타브</button>
       </div>
       <div class="bpm">
         <button class="mini" id="bpmMinus" type="button" aria-label="템포 느리게">−</button>
@@ -487,7 +487,7 @@
     </div>
     <div class="staff-wrap" id="staffWrap">
       <svg id="staff" xmlns="http://www.w3.org/2000/svg" role="img"
-           aria-label="C4 부터 C6 까지 2옥타브 장음계 오선보"></svg>
+           aria-label="도 C4 부터 도 C5 까지 장음계 오선보"></svg>
     </div>
   </section>
 
@@ -511,14 +511,14 @@
     </div>
 
     <div class="sc-head">
-      <span id="scStep">1 / 15</span>
+      <span id="scStep">1 / 8</span>
       <span id="scMatch">준비</span>
       <button id="scaleReset" type="button" aria-label="처음 음으로 되돌리기">↺ 처음</button>
     </div>
 
     <div class="scale-col" id="scaleCol">
       <button class="big-breath" id="scaleBreath" type="button" aria-pressed="false"
-              aria-label="바람, 누르고 있는 동안 스케일이 진행됩니다">
+              aria-label="바람, 누르고 있는 동안 소리 나고 떼면 다음 음으로 넘어갑니다">
         <span class="ico">💨</span>
         <span class="lb">바람</span>
         <span class="sub">누르고 연주</span>
@@ -1390,7 +1390,7 @@
     if (w === null) {
       elWritten.textContent = '—';
       elConcert.textContent = (sc.mode === 'scale')
-        ? '💨 바람을 누르면 스케일이 시작됩니다'
+        ? '💨 바람을 누르고 있으면 소리 납니다'
         : '호흡 버튼 1~5를 눌러 보세요';
     } else {
       elWritten.textContent = nameOf(w);
@@ -1420,13 +1420,13 @@
     if (state.valves[i] === on) return;
     state.valves[i] = on;
     refreshUI();
-    if (sc.mode === 'scale' && sc.hold) {
-      // 스케일 연습: 밸브를 누르면 그 순간부터 소리, 모두 떼면 소리를 닫는다
-      if (!scaleGateOpen()) stopNote();
-      else if (!playing) { startNote(); }
-      else applyPitch(false);
-    } else if (playing) applyPitch(false);
-    if (sc.mode === 'scale') updateScaleUI();   // 운지 ✓ 표시 즉시 갱신
+    if (sc.mode === 'scale') {
+      // 스케일 연습: 운지가 맞으면 그 순간부터 소리, 풀리면 닫고 다음 음으로
+      if (sc.hold) scaleValveChanged();
+      updateScaleUI();   // 운지 ✓ 표시 즉시 갱신
+      return;
+    }
+    if (playing) applyPitch(false);
   }
 
   /* ── 포인터(멀티터치) ── */
@@ -1495,7 +1495,7 @@
   document.addEventListener('pointerup', releasePointer);
   document.addEventListener('pointercancel', releasePointer);
   window.addEventListener('blur', function () {
-    if (sc.mode === 'scale') stopHold();
+    if (sc.mode === 'scale') stopHold(false);
     pointers.clear();
     breathPointerCount = 0;
     state.valves = [false, false, false];
@@ -1503,6 +1503,15 @@
     state.breath = -1;
     refreshUI();
     stopNote();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) {
+      if (sc.mode === 'scale') stopHold(false);
+      stopMetronome();
+    } else if (sc.met && sc.mode === 'scale' && ctx) {
+      startMetronome();
+    }
   });
 
   // 브라우저 기본 동작(스크롤·확대) 막기 — 조작부/무대
@@ -1533,7 +1542,7 @@
         if (!e.repeat) startHold();
         return;
       }
-      if (e.key === 'Escape') { stopHold(); return; }
+      if (e.key === 'Escape') { stopHold(false); return; }
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
       if (KEY_VALVE[k] !== undefined) { e.preventDefault(); setValve(KEY_VALVE[k], true); return; }
       return;
@@ -1557,7 +1566,7 @@
   document.addEventListener('keyup', function (e) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
     if (sc.mode === 'scale') {
-      if (k === ' ' || k === 'spacebar' || k === '1') { stopHold(); return; }
+      if (k === ' ' || k === 'spacebar' || k === '1') { stopHold(true); return; }
       if (KEY_VALVE[k] !== undefined) { setValve(KEY_VALVE[k], false); return; }
       return;
     }
@@ -1644,12 +1653,13 @@
   const sc = {
     mode: 'scale',
     dir: 'up',
-    range: 'oct12',
+    range: 'oct1',
     bpm: 72,
     met: true,
     notes: [],
     index: 0,
-    hold: false,
+    hold: false,       // 💨 바람을 누르고 있는가
+    sounding: false,   // 지금 차례의 음이 실제로 소리 나고 있는가
     running: false,
     finished: false
   };
@@ -1890,6 +1900,7 @@
     staffSvg.setAttribute('height', H);
     staffSvg.innerHTML = s;
     staffGeom = { noteLeft: noteLeft, gap: gap };
+    staffSvg.setAttribute('aria-label', rangeLabel() + ' 장음계 오선보');
   }
 
   staffSvg.addEventListener('click', function (e) {
@@ -1897,13 +1908,15 @@
     if (!t || sc.hold) return;
     sc.index = +t.dataset.i;
     sc.finished = false;
+    sc.sounding = false;
+    clearPendingStart();
     const n = sc.notes[sc.index];
     if (n) { state.breath = n.breath; state.octave = n.oct; }
     refreshUI();
     renderStaff();
     updateScaleUI();
     scrollActive(true);
-    if (ctx) { ensureAudio(); applyPitch(false); }
+    if (ctx) { ensureAudio(); if (playing) applyPitch(false); }
   });
 
   function scrollActive(smooth) {
@@ -1923,11 +1936,8 @@
   function matchState() {
     const n = sc.notes[sc.index];
     if (!n) return 'need';
-    if (n.vtext === 'Open') return 'open';
-    for (let i = 0; i < 3; i++) {
-      if (!!state.valves[i] !== !!n.valves[i]) return 'need';
-    }
-    return 'ok';
+    if (!valvesMatchExact(n)) return 'need';
+    return n.vtext === 'Open' ? 'open' : 'ok';
   }
 
   function updateScaleUI() {
@@ -1938,14 +1948,25 @@
     }
     if (!n) return;
     elScStep.textContent = (sc.index + 1) + ' / ' + sc.notes.length;
-    const m = matchState();
-    elScMatch.className = m;
-    elScMatch.textContent = m === 'ok' ? '✓ 정확'
-      : (m === 'open' ? '자동 발음' : (m === 'need' ? n.vtext + ' 누르기' : '—'));
     valveBtns.forEach(function (b) {
       const v = +b.dataset.valve;
-      b.classList.toggle('hint', !!n.valves[v] && n.vtext !== 'Open');
+      b.classList.toggle('hint', !!n.valves[v] && n.vtext !== 'Open' && !sc.finished);
     });
+    if (sc.finished) {
+      elScMatch.className = 'open';
+      elScMatch.textContent = '✓ 완주!';
+      return;
+    }
+    const m = matchState();
+    elScMatch.className = m;
+    if (m === 'ok' || m === 'open') {
+      // 운지가 맞다 — 바람을 불고 있으면 소리 나고, 아니면 불라는 안내
+      elScMatch.textContent = sc.hold ? '✓ 정확'
+        : (n.vtext === 'Open' ? '💨 바람' : n.vtext + ' + 바람');
+    } else {
+      elScMatch.textContent = (n.vtext === 'Open') ? '밸브 떼기'
+        : (sc.hold ? n.vtext + ' 누르기' : n.vtext + ' + 바람');
+    }
   }
 
   function setBeatDots(bi) {
@@ -1956,7 +1977,8 @@
     beatDotEls.forEach(function (d) { d.classList.remove('on'); });
   }
 
-  /* ── 메트로놈 ── */
+  /* ── 메트로놈 ──
+     박자 참고용으로만 쓴다. 스케일 커서를 넘기지도, 트럼펫 소리를 내지도 않는다. */
   function metClick(at, accent) {
     if (!sc.met || !ctx) return;
     const o = ctx.createOscillator();
@@ -1972,75 +1994,108 @@
     o.stop(at + 0.1);
   }
 
-  /* ── 발음 (숨은 계속 불고, 혀만 다시 차는 느낌) ── */
-  function retongue() {
-    if (!ctx || !playing) return;
-    const n = ctx.currentTime;
-    const g = vca.gain;
-    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(n);
-    else { g.cancelScheduledValues(n); g.setValueAtTime(Math.max(g.value, 0.0001), n); }
-    g.linearRampToValueAtTime(0.16, n + 0.017);
-    g.linearRampToValueAtTime(0.95, n + 0.040);
-    g.setTargetAtTime(0.66, n + 0.048, 0.13);
+  const met = { timer: null, nextAt: 0, beat: 0, running: false };
+
+  function startMetronome() {
+    if (met.running) return;
+    if (!sc.met || sc.mode !== 'scale' || !ctx) return;
+    met.running = true;
+    if (!met.beat) met.beat = 0;
+    met.nextAt = ctx.currentTime + 0.08;
+    if (met.timer) clearInterval(met.timer);
+    met.timer = setInterval(metTick, 25);
   }
 
-  /* ── 스케일 연습 소리 문(gate) ──
-     밸브가 필요한 음(D4·E4 등)은 밸브를 하나라도 누르고 있어야만 소리가 난다.
-     바람만 불고 밸브를 아직 누르지 않은 순간에는 개방 배음이 새어 나오지 않도록
-     소리를 닫아 두어, 박자 경계에서 두 소리가 겹치지 않게 한다. */
-  function scaleGateOpen() {
-    if (sc.mode !== 'scale') return true;
-    if (!sc.hold) return true;
-    const n = sc.notes[sc.index];
-    if (!n) return true;
-    const needValve = n.valves.some(function (v) { return !!v; });
-    if (!needValve) return true;                 // 개방음: 바람만으로 소리 남
-    return state.valves.some(function (v) { return v; }); // 밸브음: 밸브를 눌러야 소리 남
+  function stopMetronome() {
+    if (met.timer) { clearInterval(met.timer); met.timer = null; }
+    met.running = false;
+    met.beat = 0;
+    clearBeatDots();
   }
 
-  function applyScaleNote(note) {
-    state.breath = note.breath;
-    state.octave = note.oct;
-    refreshUI();
-    if (!scaleGateOpen()) { stopNote(); return; }
-    if (!playing) startNote();
-    else { applyPitch(false); retongue(); }
-  }
-
-  /* ── 박자 진행 ── */
-  let runTimer = null;
-  let runTimers = [];
-  const run = { active: false, nextAt: 0, nextBeat: 0 };
-  function beatSeconds() { return 60 / sc.bpm; }
-
-  function runTick() {
-    if (!run.active || !ctx) return;
-    const ahead = 0.12;
-    while (run.nextAt < ctx.currentTime + ahead) {
-      const at = run.nextAt;
-      const bi = run.nextBeat;
+  function metTick() {
+    if (!met.running) return;
+    if (!ctx || !sc.met || sc.mode !== 'scale') { stopMetronome(); return; }
+    if (ctx.state !== 'running') { met.nextAt = ctx.currentTime + 0.08; return; }
+    if (met.nextAt < ctx.currentTime - 0.4) met.nextAt = ctx.currentTime + 0.08;
+    while (met.nextAt < ctx.currentTime + 0.10) {
+      const at = met.nextAt;
+      const bi = met.beat;
       metClick(at, bi % 4 === 0);
       const delay = Math.max(0, (at - ctx.currentTime) * 1000);
-      const id = setTimeout(function () { beatFire(bi); }, delay);
-      runTimers.push(id);
-      if (runTimers.length > 60) runTimers.splice(0, runTimers.length - 60);
-      run.nextBeat++;
-      run.nextAt += beatSeconds();
+      setTimeout(function () {
+        if (met.running && sc.met && sc.mode === 'scale') setBeatDots(bi);
+      }, delay);
+      met.beat++;
+      met.nextAt += 60 / sc.bpm;
     }
   }
 
-  function beatFire(bi) {
-    if (!run.active) return;
-    if (bi > 0) {
-      if (sc.index >= sc.notes.length - 1) { finishScale(); return; }
-      sc.index++;
-      renderStaff();
-      scrollActive(true);
+  /* ── 스케일 연습 — 누르고 있는 동안 발음, 떼면 다음 음 ──
+     지금 차례의 음은 ①💨 바람을 누르고 있고 ②그 음의 운지(밸브)가 정확히 눌린
+     두 조건이 모두 맞을 때만 소리 난다. 운지가 하나라도 다르면 조용히 기다린다
+     (개방 배음이 새어 나가지 않도록). 소리 나던 음이 풀리면(바람을 떼거나 밸브를
+     떼면) 소리를 닫고 다음 음으로 넘어간다. */
+  let pendingStart = null;
+
+  function valvesMatchExact(n) {
+    for (let i = 0; i < 3; i++) {
+      if (!!state.valves[i] !== !!n.valves[i]) return false;
     }
-    const note = sc.notes[sc.index];
-    if (note) applyScaleNote(note);
-    setBeatDots(bi);
+    return true;
+  }
+
+  function clearPendingStart() {
+    if (pendingStart) { clearTimeout(pendingStart); pendingStart = null; }
+  }
+
+  function scaleTryStart() {
+    if (sc.mode !== 'scale' || !sc.hold || sc.finished) return;
+    const n = sc.notes[sc.index];
+    if (!n) return;
+    if (!valvesMatchExact(n)) {
+      if (sc.sounding) { sc.sounding = false; stopNote(); }
+      return;
+    }
+    if (sc.sounding) return;
+    state.breath = n.breath;
+    state.octave = n.oct;
+    refreshUI();
+    startNote();
+    sc.sounding = true;
     updateScaleUI();
+  }
+
+  function advanceScale(autoStart) {
+    clearPendingStart();
+    if (sc.index >= sc.notes.length - 1) { finishScale(); return; }
+    sc.index++;
+    sc.finished = false;
+    renderStaff();
+    scrollActive(true);
+    updateScaleUI();
+    // 다음 음으로 미끄러져 이어 갈 수 있게 살짝 뒤에 한 번 더 확인한다.
+    // 그 사이 바람을 떼면(짧은 간격) 두 칸씩 넘어가지 않는다.
+    if (autoStart) {
+      pendingStart = setTimeout(function () {
+        pendingStart = null;
+        scaleTryStart();
+      }, 60);
+    }
+  }
+
+  /* 밸브가 바뀌었을 때: 소리 나던 음의 운지가 풀렸으면 소리를 닫고 다음 음으로 */
+  function scaleValveChanged() {
+    if (sc.mode !== 'scale' || !sc.hold) return;
+    const n = sc.notes[sc.index];
+    if (!n) return;
+    if (sc.sounding && !valvesMatchExact(n)) {
+      sc.sounding = false;
+      stopNote();
+      advanceScale(true);
+      return;
+    }
+    scaleTryStart();
   }
 
   function startHold() {
@@ -2048,57 +2103,55 @@
     ensureAudio();
     if (!ctx) return;
     if (sc.finished) { sc.index = 0; sc.finished = false; renderStaff(); scrollActive(true); }
+    clearPendingStart();
     sc.hold = true;
     sc.running = true;
+    sc.sounding = false;
     elScaleBreath.classList.add('on');
     elScaleBreath.setAttribute('aria-pressed', 'true');
-    run.active = true;
-    run.nextBeat = 1;
-    run.nextAt = ctx.currentTime + beatSeconds();
-    metClick(ctx.currentTime + 0.005, true);
-    beatFire(0);
-    if (runTimer) clearInterval(runTimer);
-    runTimer = setInterval(runTick, 20);
+    if (sc.met) startMetronome();
+    scaleTryStart();
+    updateScaleUI();
   }
 
-  function stopHold() {
-    if (runTimer) { clearInterval(runTimer); runTimer = null; }
-    runTimers.forEach(function (id) { clearTimeout(id); });
-    runTimers = [];
-    run.active = false;
-    const was = sc.hold || sc.running;
+  /* advance=true: 손을 떼서 끝난 것 → 방금 소리 낸 음 다음으로 커서 이동
+     advance=false: 모드·음역 변경·화면 전환 등 프로그램이 멈춘 것 → 자리 유지 */
+  function stopHold(advance) {
+    clearPendingStart();
+    const wasSounding = sc.sounding;
+    const wasHold = sc.hold;
     sc.hold = false;
     sc.running = false;
+    sc.sounding = false;
     elScaleBreath.classList.remove('on');
     elScaleBreath.setAttribute('aria-pressed', 'false');
-    if (was) {
-      stopNote();
-      clearBeatDots();
-      updateScaleUI();
-    }
+    if (playing) stopNote();
+    if (advance && wasSounding && !sc.finished) advanceScale(false);
+    if (wasHold || wasSounding) updateScaleUI();
   }
 
   function finishScale() {
-    if (runTimer) { clearInterval(runTimer); runTimer = null; }
-    runTimers.forEach(function (id) { clearTimeout(id); });
-    runTimers = [];
-    run.active = false;
+    clearPendingStart();
     sc.hold = false;
     sc.running = false;
+    sc.sounding = false;
     sc.finished = true;
     stopNote();
-    clearBeatDots();
     elScaleBreath.classList.remove('on');
     elScaleBreath.setAttribute('aria-pressed', 'false');
-    elScMatch.className = 'open';
-    elScMatch.textContent = '✓ 완주!';
+    updateScaleUI();
   }
 
   function resetScale() {
-    stopHold();
+    stopHold(false);
+    clearPendingStart();
     sc.index = 0;
     sc.finished = false;
+    sc.sounding = false;
+    state.breath = -1;
+    state.octave = false;
     stopNote();
+    refreshUI();
     renderStaff();
     scrollActive(true);
     updateScaleUI();
@@ -2113,7 +2166,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    stopHold();
+    stopHold(false);
     sc.index = 0;
     sc.finished = false;
     renderStaff();
@@ -2130,7 +2183,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    stopHold();
+    stopHold(false);
     sc.index = 0;
     sc.finished = false;
     stopNote();
@@ -2143,12 +2196,10 @@
   function setBpm(v, restart) {
     const nv = Math.max(50, Math.min(120, Math.round(v)));
     if (nv === sc.bpm && !restart) return;
-    const wasHolding = sc.hold;
-    const keep = sc.index;
     sc.bpm = nv;
     elBpmVal.textContent = nv;
     elBpmRange.value = nv;
-    if (wasHolding) { stopHold(); sc.index = keep; startHold(); }
+    // 메트로놈은 새 템포로 이어서 돈다(스케일 진행·발음과 무관)
   }
 
   function setMode(m, force) {
@@ -2167,7 +2218,7 @@
       state.breath = -1;
       state.octave = false;
       state.valves = [false, false, false];
-      stopHold();
+      stopHold(false);
       sc.index = 0;
       sc.finished = false;
       refreshUI();
@@ -2176,8 +2227,10 @@
       fitValves();
       scrollActive(false);
       requestAnimationFrame(function () { renderStaff(); scrollActive(false); fitValves(); });
+      if (sc.met) startMetronome();
     } else {
-      stopHold();
+      stopHold(false);
+      stopMetronome();
       state.breath = -1;
       state.octave = false;
       state.valves = [false, false, false];
@@ -2212,7 +2265,23 @@
     sc.met = !sc.met;
     elMetBtn.classList.toggle('on', sc.met);
     elMetBtn.setAttribute('aria-pressed', sc.met ? 'true' : 'false');
+    if (sc.met) { ensureAudio(); startMetronome(); }
+    else stopMetronome();
   });
+
+  /* 첫 손짓에서 오디오를 열고 메트로놈(박자 참고)을 돌린다. */
+  let audioUnlocked = false;
+  function unlockAudio() {
+    ensureAudio();
+    if (!audioUnlocked) {
+      audioUnlocked = true;
+      if (sc.met && sc.mode === 'scale') startMetronome();
+    } else if (sc.met && sc.mode === 'scale' && !met.running) {
+      startMetronome();
+    }
+  }
+  document.addEventListener('pointerdown', unlockAudio, true);
+  document.addEventListener('keydown', unlockAudio, true);
 
   elScaleBreath.addEventListener('pointerdown', function (e) {
     e.preventDefault();
@@ -2221,11 +2290,11 @@
   });
   function endBreathHold(e) {
     if (e) e.preventDefault();
-    stopHold();
+    stopHold(true);
   }
   elScaleBreath.addEventListener('pointerup', endBreathHold);
   elScaleBreath.addEventListener('pointercancel', endBreathHold);
-  elScaleBreath.addEventListener('lostpointercapture', function () { stopHold(); });
+  elScaleBreath.addEventListener('lostpointercapture', function () { stopHold(true); });
   elScaleBreath.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   window.addEventListener('resize', function () {
@@ -2268,6 +2337,7 @@
       return {
         mode: sc.mode, dir: sc.dir, range: sc.range, bpm: sc.bpm, met: sc.met, index: sc.index,
         count: sc.notes.length, running: sc.running, hold: sc.hold, finished: sc.finished,
+        sounding: sc.sounding, metRunning: met.running, beat: met.beat,
         note: sc.notes[sc.index] ? sc.notes[sc.index].name : null,
         target: sc.notes[sc.index] ? sc.notes[sc.index].vtext : null,
         first: sc.notes[0] ? sc.notes[0].name : null,
