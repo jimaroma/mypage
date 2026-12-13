@@ -861,7 +861,7 @@ function buildDrones(n, initial){
       '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
       '  float tw = 0.86 + 0.14 * sin(uTime * 2.4 + aPhase * 3.1);',
       '  vTwinkle = tw;',
-      '  gl_PointSize = aSize * uScale * uPixelRatio * tw * (168.0 / max(1.0, -mv.z));',
+      '  gl_PointSize = aSize * uScale * uPixelRatio * tw * (200.0 / max(1.0, -mv.z));',
       '  gl_Position = projectionMatrix * mv;',
       '}'
     ].join('\n'),
@@ -1194,7 +1194,29 @@ function normalizeShape(pts, maxW, maxH){
   return pts;
 }
 
-// 화면에 고르게 퍼지도록 셀 단위로 점을 뽑는다 (점 뭉침 방지)
+// 화면에 고르게 퍼지도록 셀 단위로 점을 뽑는다 (점 뭉침·구멍 방지)
+// 셀마다 셀 중심에 가장 가까운 점 하나를 골라 일정한 간격을 만든다.
+function gridPick(pts, cell, minX, minY, maxX, maxY){
+  var cols = Math.max(1, Math.ceil((maxX-minX)/cell) + 1);
+  var rows = Math.max(1, Math.ceil((maxY-minY)/cell) + 1);
+  var best = new Array(cols*rows);
+  var bestD = new Float64Array(cols*rows);
+  for(var i=0;i<bestD.length;i++) bestD[i] = Infinity;
+  for(var j=0;j<pts.length;j++){
+    var q = pts[j];
+    var cx = Math.min(cols-1, Math.max(0, Math.floor((q[0]-minX)/cell)));
+    var cy = Math.min(rows-1, Math.max(0, Math.floor((q[1]-minY)/cell)));
+    var ccx = minX + (cx + 0.5)*cell, ccy = minY + (cy + 0.5)*cell;
+    var dx = q[0]-ccx, dy = q[1]-ccy;
+    var d = dx*dx + dy*dy;
+    var key = cy*cols + cx;
+    if(d < bestD[key]){ bestD[key] = d; best[key] = q; }
+  }
+  var out = [];
+  for(var k=0;k<best.length;k++) if(best[k]) out.push(best[k]);
+  return out;
+}
+
 function pickEven(pts, n){
   if(pts.length <= n) return pts.slice();
   var minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
@@ -1204,27 +1226,23 @@ function pickEven(pts, n){
     if(p[1]<minY) minY=p[1]; if(p[1]>maxY) maxY=p[1];
   }
   var w = Math.max(0.001, maxX-minX), h = Math.max(0.001, maxY-minY);
-  var cell = Math.sqrt((w*h)/n) * 0.46;
-  var cols = Math.max(1, Math.ceil(w/cell));
-  var rows = Math.max(1, Math.ceil(h/cell));
-  var buckets = new Array(cols*rows);
-  for(var j=0;j<pts.length;j++){
-    var q = pts[j];
-    var cx = Math.min(cols-1, Math.max(0, Math.floor((q[0]-minX)/cell)));
-    var cy = Math.min(rows-1, Math.max(0, Math.floor((q[1]-minY)/cell)));
-    var key = cy*cols + cx;
-    (buckets[key] || (buckets[key] = [])).push(q);
+  var cell = Math.sqrt((w*h)/n) * 0.72;
+  var out = [];
+  for(var guard=0; guard<7; guard++){
+    out = gridPick(pts, cell, minX, minY, maxX, maxY);
+    if(out.length >= n) break;
+    cell *= 0.8;
   }
-  var occ = [];
-  for(var k=0;k<buckets.length;k++) if(buckets[k] && buckets[k].length) occ.push(buckets[k]);
-  if(!occ.length) return pts.slice(0, n);
-  for(var m=occ.length-1;m>0;m--){ var r = Math.floor(Math.random()*(m+1)); var tmp=occ[m]; occ[m]=occ[r]; occ[r]=tmp; }
-  var out = new Array(n);
+  if(!out.length) return pts.slice(0, n);
+  if(out.length <= n) return out;
+  // 점이 넘치면 섞은 뒤 균등 간격으로 뽑아 전체에 고르게 남긴다
+  for(var m=out.length-1;m>0;m--){ var r = Math.floor(Math.random()*(m+1)); var tmp=out[m]; out[m]=out[r]; out[r]=tmp; }
+  var keep = new Array(n), acc = 0;
   for(var a=0;a<n;a++){
-    var b = occ[a % occ.length];
-    out[a] = b[Math.floor(Math.random()*b.length)];
+    keep[a] = out[Math.min(out.length-1, Math.floor(acc))];
+    acc += out.length/n;
   }
-  return out;
+  return keep;
 }
 
 function buildTargets(sc, n, localT){
