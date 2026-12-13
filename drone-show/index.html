@@ -162,11 +162,13 @@
   .scrub .fill{ position:absolute; inset:0 auto 0 0; width:0%; background:linear-gradient(90deg,var(--neon1),var(--neon2)); box-shadow:0 0 10px rgba(0,229,255,.6); }
   .loopbtn{ height:34px; padding:0 9px; font-size:11.5px; }
   .loopbtn.on{ border-color:var(--neon1); color:#BFF4FF; background:rgba(0,229,255,.10); }
+  .loopbtn.addbtn{ border-color:rgba(0,229,255,.45); color:#BFF4FF; background:rgba(0,229,255,.08); }
+  .loopbtn.addbtn:hover{ border-color:var(--neon1); background:rgba(0,229,255,.18); }
 
   .scene-track{ display:flex; gap:6px; height:58px; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
   .scene-track::-webkit-scrollbar{ display:none; }
   .scene-block{
-    position:relative; flex:0 0 auto; min-width:92px; max-width:230px; height:58px; padding:6px 9px 6px 10px;
+    position:relative; flex:0 0 auto; min-width:92px; max-width:230px; height:58px; padding:6px 26px 6px 10px;
     border-radius:9px; border:1px solid rgba(120,200,255,.20);
     background:linear-gradient(160deg, rgba(20,35,60,.92), rgba(10,17,32,.92));
     text-align:left; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:2px;
@@ -185,6 +187,37 @@
   .scene-block .sb-fill{ position:absolute; left:0; bottom:0; height:2px; width:0%; background:var(--neon1); box-shadow:0 0 8px var(--neon1); }
   .scene-block.active{ border-color:var(--neon1); box-shadow:0 0 0 1px rgba(0,229,255,.25) inset, 0 0 16px rgba(0,229,255,.14); background:linear-gradient(160deg, rgba(0,70,95,.55), rgba(30,15,55,.75)); }
   .scene-block.active .sb-num{ opacity:1; }
+  .scene-block .sb-x{
+    position:absolute; top:3px; right:3px; width:19px; height:19px; border-radius:6px; z-index:2;
+    display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; line-height:1;
+    color:#BBD9F5; background:rgba(5,10,20,.78); border:1px solid rgba(120,200,255,.26);
+    transition:.14s background, .14s border-color, .14s color;
+  }
+  .scene-block .sb-x:hover{ background:rgba(255,43,214,.32); border-color:var(--neon2); color:#fff; }
+  .scene-block .sb-x:active{ transform:scale(.92); }
+  .scene-block.add-card{
+    min-width:66px; max-width:66px; padding:4px; align-items:center; justify-content:center; gap:1px;
+    border-style:dashed; border-color:rgba(120,200,255,.45); color:#9FD9FF; text-align:center;
+    background:linear-gradient(160deg, rgba(16,30,52,.85), rgba(9,15,28,.85));
+    font-size:16px; font-weight:900; line-height:1;
+  }
+  .scene-block.add-card span{ font-size:9.5px; font-weight:800; letter-spacing:.2px; }
+  .scene-block.add-card:hover{ border-color:var(--neon1); color:#DFF6FF; background:rgba(0,229,255,.1); }
+
+  #addMenu{
+    position:fixed; z-index:80; display:none; grid-template-columns:repeat(4, 62px); gap:6px; padding:8px;
+    border-radius:12px; border:1px solid rgba(120,200,255,.4); background:rgba(7,12,23,.98);
+    box-shadow:0 20px 50px rgba(0,0,0,.66);
+  }
+  #addMenu.on{ display:grid; }
+  #addMenu .am-t{ grid-column:1/-1; font-size:10.5px; font-weight:800; color:var(--muted); letter-spacing:.3px; padding:0 2px 1px; }
+  #addMenu button{
+    width:62px; height:54px; border-radius:9px; border:1px solid rgba(120,200,255,.22);
+    background:rgba(255,255,255,.04); color:#DDF2FF; font-size:9.5px; font-weight:800;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  }
+  #addMenu button em{ font-style:normal; font-size:17px; line-height:1; }
+  #addMenu button:hover{ border-color:var(--neon1); background:rgba(0,229,255,.12); }
 
   .audio-row{ display:flex; align-items:center; gap:8px; min-width:0; }
   .audio-row .al{ font-size:11px; color:var(--muted); flex:none; font-weight:700; }
@@ -318,7 +351,11 @@
     .quick .qbtn{ height:38px; padding:0 10px; font-size:12px; }
     .quick .qbtn .full{ display:none; }
     .scene-track{ height:54px; }
-    .scene-block{ min-width:104px !important; height:54px; padding:6px 9px; }
+    .scene-block{ min-width:104px !important; height:54px; padding:6px 24px 6px 9px; }
+    .scene-block .sb-x{ width:21px; height:21px; top:2px; right:2px; font-size:11.5px; }
+    .scene-block.add-card{ min-width:62px !important; max-width:62px; }
+    #addMenu{ grid-template-columns:repeat(4, minmax(0,1fr)); width:calc(100% - 16px); }
+    #addMenu button{ width:100%; height:56px; }
     .scene-block .sb-name{ font-size:11.5px; }
     .scene-block .sb-type{ font-size:9px; }
     .copy{ display:none; }
@@ -399,6 +436,7 @@
       <div class="tc"><span id="timeNow">00:00.0</span><span class="sep">/</span><span id="timeTotal">00:00.0</span></div>
       <div class="scrub" id="scrub"><div class="rail"><div class="fill" id="scrubFill"></div></div></div>
       <button class="btn loopbtn on" id="loopToggle" title="반복 재생">🔁 반복</button>
+      <button class="btn loopbtn addbtn" id="btnAddScene" title="씬 추가 — 글자·하트·로켓·불꽃·토성·DNA·크리스탈·나선" aria-haspopup="true" aria-expanded="false">＋ 씬</button>
     </div>
 
     <div class="scene-track" id="sceneTrack"></div>
@@ -488,6 +526,7 @@
       </div>
       <div class="row2">
         <button class="btn" id="btnSceneDel">🗑 이 씬 삭제</button>
+        <button class="btn" id="btnSceneReset" title="기본 씬 5개(각 5초)로 되돌립니다">↺ 기본 씬 초기화</button>
       </div>
       <div class="addgrid" id="addGrid">
         <button data-add="text">✏️<span>글자</span></button>
@@ -535,6 +574,18 @@
 
 <div id="toast"></div>
 
+<div id="addMenu" role="menu" aria-label="씬 추가">
+  <div class="am-t">현재 씬 다음에 추가</div>
+  <button data-add="text" role="menuitem"><em>✏️</em>글자</button>
+  <button data-add="heart" role="menuitem"><em>❤️</em>하트</button>
+  <button data-add="rocket" role="menuitem"><em>🚀</em>로켓</button>
+  <button data-add="fireworks" role="menuitem"><em>🎆</em>불꽃</button>
+  <button data-add="saturn" role="menuitem"><em>🪐</em>토성</button>
+  <button data-add="dna" role="menuitem"><em>🧬</em>DNA</button>
+  <button data-add="crystal" role="menuitem"><em>💎</em>크리스탈</button>
+  <button data-add="spiral" role="menuitem"><em>🌌</em>나선</button>
+</div>
+
 <div class="modal" id="helpModal">
   <div class="box">
     <h2>🛸 사이버 드론 쇼 사용법</h2>
@@ -545,6 +596,8 @@
       <li><b>🎲 랜덤 배경</b> — 누를 때마다 네온 팔레트와 도시·그리드·홀로그램 링·오로라·행성이 새로 조합됩니다. 쇼는 멈추지 않고 배경만 바뀝니다.</li>
       <li><b>시점</b> — 화면을 드래그해 360° 회전, 휠·핀치로 줌. <b>자동 카메라</b>를 켜 두면 쇼가 천천히 돌아갑니다.</li>
       <li><b>🎵 음악</b> — 내장 사이버 신스 BGM이 기본으로 켜져 있습니다. 브라우저 정책상 첫 터치·클릭에서 재생이 시작되며, 설정에서 끄거나 내 MP3를 불러올 수 있습니다.</li>
+      <li><b>＋ 씬 · ✕ 삭제</b> — 타임라인 끝의 <b>＋ 씬</b> 카드나 재생 바의 <b>＋ 씬</b> 버튼을 누르면 글자·하트·로켓·불꽃·토성·DNA·크리스탈·나선을 바로 골라 추가합니다. 씬 카드 오른쪽 위 <b>✕</b>를 누르면 그 씬이 지워집니다. 설정 패널을 열지 않아도 됩니다.</li>
+      <li><b>💾 자동 저장</b> — 씬 구성·시간·색, 드느 수, 자동 카메라·BGM, 배경 요소가 이 브라우저에 자동 저장되어 다음에 열면 그대로 이어집니다. 처음 상태로 돌리려면 ⚙️ 설정의 <b>↺ 기본 씬 초기화</b>를 누르세요.</li>
       <li><b>🎬 쇼 보기 · ● 녹화</b> — 쇼 보기는 컨트롤을 숨기고 화면만 감상합니다. 녹화를 누르면 처음부터 다시 재생되며 영상으로 저장됩니다. (모바일은 저장 후 갤러리·파일 앱에서 확인)</li>
     </ul>
     <button class="btn wide primary close" id="helpClose">알겠어요</button>
@@ -627,6 +680,68 @@ var S = {
   volume: 0.7,
   recording: false
 };
+
+/* ============================================================
+   자동 저장 · 복원 (localStorage)
+   ============================================================ */
+var STORE_KEY = 'jimaroma_drone_show_v2';
+var DRONE_COUNTS = [300, 600, 900, 1200, 2000];
+
+function saveState(){
+  try{
+    var feats = {};
+    var cbs = document.querySelectorAll('#panel input[data-feat]');
+    for(var i=0;i<cbs.length;i++) feats[cbs[i].getAttribute('data-feat')] = !!cbs[i].checked;
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      v: 2,
+      savedAt: Date.now(),
+      scenes: scenes.map(function(s){ return { type:s.type, text:s.text || '', dur:s.dur, color:s.color }; }),
+      N: S.N,
+      autoCam: !!S.autoCam,
+      bgm: !!S.bgm,
+      loop: !!S.loop,
+      feats: feats
+    }));
+  }catch(err){}
+}
+
+function loadState(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return null;
+    var d = JSON.parse(raw);
+    if(!d || !Array.isArray(d.scenes) || !d.scenes.length) return null;
+    return d;
+  }catch(err){ return null; }
+}
+
+function applySavedState(d){
+  var restored = d.scenes.filter(function(s){ return s && TYPES[s.type]; }).map(function(s){
+    return {
+      id: Math.random().toString(36).slice(2,8),
+      type: s.type,
+      text: (typeof s.text === 'string') ? s.text : '',
+      dur: clamp(parseFloat(s.dur) || 5, 4, 25),
+      color: DRONE_THEMES[s.color] ? s.color : 'neon'
+    };
+  });
+  if(!restored.length) return false;
+  scenes = restored;
+  curScene = 0;
+  if(DRONE_COUNTS.indexOf(+d.N) >= 0) S.N = +d.N;
+  if(typeof d.autoCam === 'boolean') S.autoCam = d.autoCam;
+  if(typeof d.bgm === 'boolean') S.bgm = d.bgm;
+  if(typeof d.loop === 'boolean') S.loop = d.loop;
+  if(d.feats){
+    var cbs = document.querySelectorAll('#panel input[data-feat]');
+    for(var i=0;i<cbs.length;i++){
+      var k = cbs[i].getAttribute('data-feat');
+      if(typeof d.feats[k] === 'boolean') cbs[i].checked = d.feats[k];
+      BG.features[k] = cbs[i].checked;
+    }
+  }
+  return true;
+}
 
 /* ============================================================
    Three.js 기본
@@ -2211,16 +2326,17 @@ function renderTimeline(){
   var track = $('#sceneTrack');
   if(!track) return;
   track.innerHTML = scenes.map(function(sc, i){
-    return '<button class="scene-block' + (i === S.selected ? ' active' : '') + '" data-i="' + i + '" style="flex:' + sc.dur + ' 1 0px;min-width:76px" title="' + esc(sceneLabel(sc)) + ' · ' + sc.dur + '초">' +
+    return '<button type="button" class="scene-block' + (i === S.selected ? ' active' : '') + '" data-i="' + i + '" style="flex:' + sc.dur + ' 1 0px;min-width:76px" title="' + esc(sceneLabel(sc)) + ' · ' + sc.dur + '초">' +
       '<span class="sb-num"></span>' +
       '<span class="sb-name">' + (i+1) + '. ' + esc(sceneLabel(sc)) + '</span>' +
       '<span class="sb-type">' + TYPES[sc.type].icon + ' ' + TYPES[sc.type].short + ' · ' + sc.dur + '초</span>' +
       '<span class="sb-fill" data-fill="' + i + '"></span>' +
+      '<span class="sb-x" data-del="' + i + '" role="button" aria-label="' + esc(sceneLabel(sc)) + ' 씬 삭제" title="이 씬 삭제">✕</span>' +
       '</button>';
-  }).join('');
+  }).join('') +
+  '<button type="button" class="scene-block add-card" id="addSceneCard" aria-label="씬 추가"><em style="font-style:normal">＋</em><span>씬 추가</span></button>';
   $('#timeTotal').textContent = fmt(totalDuration());
-  var active = track.querySelector('.scene-block.active');
-  if(active && active.scrollIntoView){ /* no scroll on every render */ }
+  saveState();
 }
 
 function updateTimelineUI(){
@@ -2285,7 +2401,57 @@ function addScene(type, text){
   S.time = sceneStarts()[at] + 0.001;
   beginScene(at, 0, false);
   renderTimeline();
+  syncPanel();
+  var card = document.querySelector('.scene-block[data-i="' + at + '"]');
+  if(card && card.scrollIntoView){ try{ card.scrollIntoView({ block:'nearest', inline:'nearest' }); }catch(err){} }
   toast('씬을 추가했어요 · ' + TYPES[type].short);
+}
+
+function deleteScene(i){
+  if(typeof i !== 'number' || isNaN(i)) i = S.selected;
+  if(scenes.length <= 1){ toast('씬은 최소 1개가 필요해요'); return; }
+  if(i < 0 || i >= scenes.length) return;
+  scenes.splice(i, 1);
+  S.selected = Math.min(i, scenes.length - 1);
+  S.time = sceneStarts()[S.selected] + 0.001;
+  beginScene(S.selected, 0, false);
+  renderTimeline(); syncPanel(); saveState();
+  toast('씬을 삭제했어요');
+}
+
+function resetScenes(){
+  scenes = DEFAULT_SCENES.map(function(s){
+    var o = {}; for(var k in s) o[k] = s[k];
+    o.id = Math.random().toString(36).slice(2,8);
+    return o;
+  });
+  S.selected = 0;
+  S.time = 0;
+  beginScene(0, 0, false);
+  renderTimeline(); syncPanel(); saveState();
+  toast('↺ 기본 씬 5개(각 5초)로 초기화했어요');
+}
+
+/* 메인 화면 씬 추가 메뉴 */
+function openAddMenu(anchor){
+  var m = $('#addMenu');
+  if(!m || !anchor) return;
+  m.classList.add('on');
+  var r = anchor.getBoundingClientRect();
+  var mw = m.offsetWidth, mh = m.offsetHeight;
+  var left = Math.min(Math.max(8, r.left + r.width/2 - mw/2), Math.max(8, window.innerWidth - mw - 8));
+  var top = r.top - mh - 8;
+  if(top < 8) top = Math.min(window.innerHeight - mh - 8, r.bottom + 8);
+  m.style.left = left + 'px';
+  m.style.top = top + 'px';
+  var b = $('#btnAddScene');
+  if(b) b.setAttribute('aria-expanded', 'true');
+}
+function closeAddMenu(){
+  var m = $('#addMenu');
+  if(m) m.classList.remove('on');
+  var b = $('#btnAddScene');
+  if(b) b.setAttribute('aria-expanded', 'false');
 }
 
 /* ============================================================
@@ -2383,17 +2549,50 @@ function bindUI(){
     S.loop = !S.loop;
     this.classList.toggle('on', S.loop);
     this.textContent = S.loop ? '🔁 반복' : '➡️ 1회';
+    saveState();
   });
 
   $('#sceneTrack').addEventListener('click', function(e){
+    var del = e.target.closest('[data-del]');
+    if(del){
+      e.preventDefault(); e.stopPropagation();
+      deleteScene(+del.getAttribute('data-del'));
+      return;
+    }
+    if(e.target.closest('.add-card')){
+      e.preventDefault(); e.stopPropagation();
+      openAddMenu(e.target.closest('.add-card'));
+      return;
+    }
     var b = e.target.closest('.scene-block');
     if(!b) return;
     var i = +b.getAttribute('data-i');
+    if(isNaN(i)) return;
     S.selected = i;
     jumpToScene(i);
     renderTimeline();
     syncPanel();
   });
+
+  $('#btnAddScene').addEventListener('click', function(e){
+    e.preventDefault();
+    if($('#addMenu').classList.contains('on')) closeAddMenu();
+    else openAddMenu(this);
+  });
+
+  $('#addMenu').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-add]');
+    if(!b) return;
+    var t = b.getAttribute('data-add');
+    closeAddMenu();
+    addScene(t);
+  });
+
+  document.addEventListener('pointerdown', function(e){
+    if(!$('#addMenu').classList.contains('on')) return;
+    if(e.target.closest('#addMenu') || e.target.closest('#btnAddScene') || e.target.closest('.add-card')) return;
+    closeAddMenu();
+  }, true);
 
   $('#btnBg').addEventListener('click', function(){ newBackground(); });
   $('#btnBg2').addEventListener('click', function(){ newBackground(); });
@@ -2419,9 +2618,10 @@ function bindUI(){
     $$('#countChips .chip').forEach(function(c){ c.classList.toggle('on', c === b); });
     buildDrones(n, true);
     toast('드론 ' + n + '대로 재편성');
+    saveState();
   });
 
-  $('#autoCam').addEventListener('change', function(){ S.autoCam = this.checked; });
+  $('#autoCam').addEventListener('change', function(){ S.autoCam = this.checked; saveState(); });
   $('#viewChips').addEventListener('click', function(e){
     var b = e.target.closest('.chip[data-view]');
     if(!b) return;
@@ -2436,6 +2636,7 @@ function bindUI(){
     cb.addEventListener('change', function(){
       BG.features[this.getAttribute('data-feat')] = this.checked;
       newBackground(PALETTES.indexOf(BG.palette));
+      saveState();
     });
   });
 
@@ -2481,6 +2682,7 @@ function bindUI(){
     sc.color = b.getAttribute('data-color');
     beginScene(S.selected, localTime(), false);
     syncPanel();
+    saveState();
   });
 
   $('#addGrid').addEventListener('click', function(e){
@@ -2489,19 +2691,16 @@ function bindUI(){
     addScene(b.getAttribute('data-add'));
   });
 
-  $('#btnSceneDel').addEventListener('click', function(){
-    if(scenes.length <= 1){ toast('씬은 최소 1개가 필요해요'); return; }
-    var i = S.selected;
-    scenes.splice(i, 1);
-    S.selected = Math.min(i, scenes.length-1);
-    S.time = sceneStarts()[S.selected] + 0.001;
-    beginScene(S.selected, 0, false);
-    renderTimeline(); syncPanel();
-    toast('씬을 삭제했어요');
+  $('#btnSceneDel').addEventListener('click', function(){ deleteScene(S.selected); });
+
+  $('#btnSceneReset').addEventListener('click', function(){
+    if(!window.confirm('기본 씬 5개(각 5초)로 초기화할까요? 지금 씬 구성은 사라집니다.')) return;
+    resetScenes();
   });
 
   $('#bgmToggle').addEventListener('change', function(){
     S.bgm = this.checked;
+    saveState();
     if(S.bgm){
       if(!AudioEng.ensure()){ toast('이 브라우저에서는 소리를 켤 수 없어요'); this.checked = false; S.bgm = false; return; }
       ensureBgm();
@@ -2539,7 +2738,7 @@ function bindUI(){
     else if(e.key === 'r' || e.key === 'R'){ newBackground(); }
     else if(e.key === 'f' || e.key === 'F'){ if(document.body.classList.contains('show')) exitShow(); else enterShow(); }
     else if(e.key === 'Home'){ restartShow(); }
-    else if(e.key === 'Escape'){ exitShow(); document.body.classList.remove('panel-open'); $('#helpModal').classList.remove('on'); }
+    else if(e.key === 'Escape'){ exitShow(); document.body.classList.remove('panel-open'); $('#helpModal').classList.remove('on'); closeAddMenu(); }
   });
 
   // 쇼 모드에서 탭하면 나가기 버튼 표시
@@ -2597,6 +2796,11 @@ function frame(now){
 function boot(){
   stage = $('#stage');
   canvas = $('#gl');
+
+  // 이전에 편집한 씬·설정 복원 (localStorage)
+  var savedState = loadState();
+  var restoredState = savedState ? applySavedState(savedState) : false;
+
   bindUI();
 
   // 모바일에서는 설정 패널을 ⚙️ 버튼으로
@@ -2616,6 +2820,14 @@ function boot(){
   if(qIn) qIn.value = 'JIMAROMA';
   S.selected = 0;
   setTimeout(function(){ hideHint(); }, 9000);
+
+  if(restoredState){
+    $$('#countChips .chip[data-n]').forEach(function(c){ c.classList.toggle('on', +c.getAttribute('data-n') === S.N); });
+    var acEl = $('#autoCam'); if(acEl) acEl.checked = !!S.autoCam;
+    var ltEl = $('#loopToggle');
+    if(ltEl){ ltEl.classList.toggle('on', S.loop); ltEl.textContent = S.loop ? '🔁 반복' : '➡️ 1회'; }
+    renderTimeline(); syncPanel();
+  }
 
   // 내장 BGM은 기본 ON: 가능하면 바로 시작하고, 자동재생이 막히면 첫 터치·클릭에서 재생
   if(S.bgm){
