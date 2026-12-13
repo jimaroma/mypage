@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark only">
+<meta name="theme-color" content="#070912">
+<title>🛸 사이버 드론 쇼 시뮬레이터 · 내 글자를 3D 드론 라이트쇼로</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/drone-show/">
+<meta name="description" content="원하는 문구를 입력하면 수백 대의 3D 드론이 밤하늘에 글자·하트·로켓·불꽃놀이로 날아오르는 사이버펑크 드론 라이트쇼 시뮬레이터. 배경을 랜덤으로 바꾸고, 내장 신스 음악이나 MP3를 얹고, 쇼 화면을 영상으로 녹화해 저장하세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="🛸 사이버 드론 쇼 시뮬레이터">
+<meta property="og:description" content="내 문구를 3D 드론 라이트쇼로 · 랜덤 사이버 배경 · 타임라인 · 음악 · 쇼 보기 · 녹화">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/drone-show/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"사이버 드론 쇼 시뮬레이터","description":"원하는 문구를 입력하면 수백 대의 3D 드론이 밤하늘에 글자·하트·로켓·불꽃놀이로 날아오르는 웹 기반 드론 라이트쇼 시뮬레이터입니다. 랜덤 사이버펑크 배경, 타임라인 씬 편집, 내장 신스 BGM과 음원 업로드, 쇼 보기, 화면 녹화를 지원합니다.","applicationCategory":"EntertainmentApplication","operatingSystem":"All","inLanguage":"ko","author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/drone-show/"}</script>
+<style>
+  :root{
+    color-scheme: dark only;
+    --bg:#05070f;
+    --panel:#080d1a;
+    --panel2:#0a1120;
+    --line:rgba(120,200,255,.14);
+    --line2:rgba(120,200,255,.30);
+    --ink:#E9F4FF;
+    --muted:#8DA6C6;
+    --dim:#5C7392;
+    --neon1:#00E5FF;
+    --neon2:#FF2BD6;
+    --neon3:#7C4DFF;
+    --panel-w:324px;
+    --top-h:54px;
+    --tl-h:212px;
+    --r:10px;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+    overscroll-behavior:none; }
+  body{ overflow:hidden; }
+  button, input, select{ font-family:inherit; color:inherit; }
+  button{ cursor:pointer; }
+  #layout{
+    position:fixed; inset:0; display:grid;
+    grid-template-columns:minmax(0,1fr) var(--panel-w);
+    grid-template-rows:var(--top-h) minmax(0,1fr) var(--tl-h);
+    grid-template-areas:"top top" "stage panel" "tl panel";
+  }
+
+  /* ---------- top bar ---------- */
+  #topbar{
+    grid-area:top; display:flex; align-items:center; gap:10px;
+    padding:0 12px; min-width:0;
+    background:linear-gradient(180deg, rgba(10,18,34,.96), rgba(7,11,22,.92));
+    border-bottom:1px solid var(--line); position:relative; z-index:48;
+  }
+  #topbar:after{
+    content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
+    background:linear-gradient(90deg, transparent, var(--neon1), var(--neon2), transparent);
+    opacity:.55;
+  }
+  .brand{ display:flex; align-items:center; gap:9px; min-width:0; }
+  .brand img{ width:30px; height:30px; border-radius:50%; display:block; background:#fff; flex:none; }
+  .brand .tt{ min-width:0; }
+  .brand .t1{
+    font-size:15px; font-weight:900; letter-spacing:.2px; line-height:1.12; white-space:nowrap;
+    background:linear-gradient(90deg,#FFFFFF,#BFEBFF 40%,var(--neon2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand .t2{ font-size:10px; color:var(--muted); letter-spacing:1.3px; font-weight:700; white-space:nowrap; }
+  .top-actions{ display:flex; align-items:center; gap:6px; margin-left:auto; flex:none; }
+.btn{
+    height:34px; padding:0 11px; border-radius:9px; border:1px solid var(--line2);
+    background:rgba(255,255,255,.035); color:var(--ink); font-size:12.5px; font-weight:700;
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+    transition:.16s border-color, .16s background, .16s box-shadow;
+  }
+  .btn:hover{ border-color:var(--neon1); background:rgba(0,229,255,.09); }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{
+    border-color:transparent; color:#03121c;
+    background:linear-gradient(100deg,var(--neon1), #7DF9FF 45%, var(--neon2));
+    box-shadow:0 0 18px rgba(0,229,255,.28);
+  }
+  .btn.primary:hover{ filter:brightness(1.07); }
+  .btn.rec{ border-color:rgba(255,60,90,.55); color:#FFD5DD; background:rgba(255,45,85,.10); }
+  .btn.rec.on{ background:rgba(255,45,85,.24); border-color:#FF2D55; color:#fff; }
+  .btn.icon{ width:34px; padding:0; justify-content:center; font-size:15px; }
+  .lbl{ display:inline; }
+
+  /* ---------- stage ---------- */
+  #stage{ grid-area:stage; position:relative; min-width:0; min-height:0; overflow:hidden; background:#04060d; }
+  #gl{ display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
+  #gl:active{ cursor:grabbing; }
+  #stageHud{
+    position:absolute; left:14px; top:12px; pointer-events:none; display:flex; align-items:center; gap:8px;
+    font-size:11px; letter-spacing:.6px; text-transform:uppercase; color:#BFE9FF; z-index:5;
+  }
+  #stageHud .pill{
+    background:rgba(5,10,20,.55); border:1px solid rgba(120,200,255,.22); border-radius:999px;
+    padding:5px 10px; backdrop-filter:blur(6px); font-weight:800;
+  }
+  #stageHud .dot{ width:6px; height:6px; border-radius:50%; background:var(--neon1); box-shadow:0 0 8px var(--neon1); }
+  #hint{
+    position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
+    font-size:11px; color:rgba(190,225,255,.72); background:rgba(4,8,16,.5);
+    border:1px solid rgba(120,200,255,.16); border-radius:999px; padding:5px 12px;
+    pointer-events:none; transition:opacity .6s; white-space:nowrap; z-index:5;
+    max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis;
+  }
+  #recPill{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    display:none; align-items:center; gap:7px; z-index:6;
+    background:rgba(40,3,10,.78); border:1px solid #FF2D55; border-radius:999px;
+    padding:5px 12px; font-size:11.5px; font-weight:800; color:#FFE2E8;
+  }
+  #recPill.on{ display:flex; }
+  #recPill i{ width:8px; height:8px; border-radius:50%; background:#FF2D55; animation:blink 1s infinite; }
+  @keyframes blink{ 50%{ opacity:.2 } }
+  #exitShow{
+    position:absolute; left:50%; bottom:18px; transform:translateX(-50%);
+    display:none; z-index:20;
+  }
+  body.show #exitShow{ display:inline-flex; }
+  #recStop{ display:none; }
+  body.recording #recStop{ display:inline-flex; }
+  body.show #stageHud{ opacity:.55; }
+
+  /* ---------- timeline ---------- */
+  #timeline{
+    grid-area:tl; min-width:0; display:flex; flex-direction:column; gap:7px;
+    padding:9px 12px 10px; background:linear-gradient(180deg,#070c17,#05080f);
+    border-top:1px solid var(--line); position:relative; z-index:20;
+  }
+  .quick{ display:flex; align-items:center; gap:7px; min-width:0; }
+  .quick .qk{ font-size:12px; font-weight:800; color:var(--neon1); white-space:nowrap; letter-spacing:.2px; }
+  .quick input{
+    flex:1 1 auto; min-width:0; height:36px; padding:0 12px; border-radius:9px;
+    border:1px solid var(--line2); background:rgba(255,255,255,.05); color:#fff;
+    font-size:13.5px; font-weight:700; letter-spacing:.2px; outline:none;
+  }
+  .quick input:focus{ border-color:var(--neon1); box-shadow:0 0 0 2px rgba(0,229,255,.14) inset; }
+  .quick .qbtn{ height:36px; padding:0 12px; font-size:12.5px; }
+  .quick .qbtn.add{ background:rgba(124,77,255,.16); border-color:rgba(150,120,255,.5); }
+
+  .transport{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .tbtn{
+    width:34px; height:34px; flex:none; border-radius:9px; border:1px solid var(--line2);
+    background:rgba(255,255,255,.04); font-size:14px; display:flex; align-items:center; justify-content:center;
+  }
+  .tbtn:hover{ border-color:var(--neon1); }
+  .tbtn.play{ width:40px; background:linear-gradient(140deg, rgba(0,229,255,.22), rgba(255,43,214,.20)); border-color:rgba(0,229,255,.6); font-size:15px; }
+  .tc{ font-size:12px; font-variant-numeric:tabular-nums; color:#CFE8FF; white-space:nowrap; font-weight:700; }
+  .tc .sep{ color:var(--dim); margin:0 2px; }
+  .scrub{
+    flex:1 1 auto; height:22px; display:flex; align-items:center; min-width:40px; cursor:pointer; touch-action:none;
+  }
+  .scrub .rail{ position:relative; width:100%; height:5px; border-radius:99px; background:rgba(255,255,255,.10); overflow:hidden; }
+  .scrub .fill{ position:absolute; inset:0 auto 0 0; width:0%; background:linear-gradient(90deg,var(--neon1),var(--neon2)); box-shadow:0 0 10px rgba(0,229,255,.6); }
+  .loopbtn{ height:34px; padding:0 9px; font-size:11.5px; }
+  .loopbtn.on{ border-color:var(--neon1); color:#BFF4FF; background:rgba(0,229,255,.10); }
+
+  .scene-track{ display:flex; gap:6px; height:58px; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  .scene-track::-webkit-scrollbar{ display:none; }
+  .scene-block{
+    position:relative; flex:0 0 auto; min-width:92px; max-width:230px; height:58px; padding:6px 9px 6px 10px;
+    border-radius:9px; border:1px solid rgba(120,200,255,.20);
+    background:linear-gradient(160deg, rgba(20,35,60,.92), rgba(10,17,32,.92));
+    text-align:left; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:2px;
+    transition:.14s border-color, .14s box-shadow;
+  }
+  .scene-block:hover{ border-color:rgba(0,229,255,.55); }
+  .scene-block .sb-num{
+    position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:linear-gradient(180deg,var(--neon1),var(--neon2)); opacity:.5;
+  }
+  .scene-block .sb-name{
+    font-size:12.5px; font-weight:900; color:#EAF6FF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    letter-spacing:.2px;
+  }
+  .scene-block .sb-type{ font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .scene-block .sb-fill{ position:absolute; left:0; bottom:0; height:2px; width:0%; background:var(--neon1); box-shadow:0 0 8px var(--neon1); }
+  .scene-block.active{ border-color:var(--neon1); box-shadow:0 0 0 1px rgba(0,229,255,.25) inset, 0 0 16px rgba(0,229,255,.14); background:linear-gradient(160deg, rgba(0,70,95,.55), rgba(30,15,55,.75)); }
+  .scene-block.active .sb-num{ opacity:1; }
+
+  .audio-row{ display:flex; align-items:center; gap:8px; min-width:0; }
+  .audio-row .al{ font-size:11px; color:var(--muted); flex:none; font-weight:700; }
+  .audio-track{
+    flex:1 1 auto; min-width:0; height:26px; border-radius:7px; border:1px solid rgba(120,200,255,.16);
+    background:rgba(255,255,255,.03); display:flex; align-items:center; gap:8px; padding:0 9px; overflow:hidden;
+  }
+  .abars{ display:flex; align-items:flex-end; gap:2px; height:14px; flex:none; }
+  .abars i{ width:2px; height:40%; background:linear-gradient(180deg,var(--neon1),var(--neon2)); opacity:.8; border-radius:1px; animation:eq 1.1s infinite ease-in-out; }
+  .abars i:nth-child(3n){ animation-duration:.83s } .abars i:nth-child(2n){ animation-duration:1.32s }
+  @keyframes eq{ 0%,100%{ height:25% } 50%{ height:100% } }
+  .abars.paused i{ animation-play-state:paused; opacity:.35; }
+  #audioName{ font-size:11.5px; color:#CFE8FF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .copy{ font-size:10px; color:var(--dim); white-space:nowrap; flex:none; }
+
+  /* ---------- panel ---------- */
+  #panel{
+    grid-area:panel; min-width:0; min-height:0; overflow-y:auto; overflow-x:hidden;
+    background:linear-gradient(180deg,#080e1c,#060a14);
+    border-left:1px solid var(--line); padding:12px 12px 18px;
+    scrollbar-width:thin; scrollbar-color:rgba(120,200,255,.3) transparent;
+  }
+  #panel::-webkit-scrollbar{ width:6px } #panel::-webkit-scrollbar-thumb{ background:rgba(120,200,255,.25); border-radius:99px }
+  .sec{ border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.018); padding:10px 10px 11px; margin-bottom:9px; }
+  .sec h3{ margin:0 0 8px; font-size:11.5px; font-weight:900; letter-spacing:.6px; color:#BFE4FF; display:flex; align-items:center; gap:6px; }
+  .sec h3 .tag{ margin-left:auto; font-size:9.5px; color:var(--dim); font-weight:700; letter-spacing:.3px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:5px; }
+  .chip{
+    height:30px; padding:0 10px; border-radius:8px; border:1px solid rgba(120,200,255,.20);
+    background:rgba(255,255,255,.03); font-size:11.5px; font-weight:800; color:#C6DEF7;
+  }
+  .chip:hover{ border-color:rgba(0,229,255,.5); }
+  .chip.on{ color:#03121c; border-color:transparent; background:linear-gradient(100deg,var(--neon1),#9BF3FF); box-shadow:0 0 12px rgba(0,229,255,.25); }
+  .chip.sw{ width:28px; padding:0; height:28px; border-radius:8px; position:relative; }
+  .chip.sw.on{ box-shadow:0 0 0 2px #fff inset, 0 0 12px rgba(255,255,255,.3) inset; }
+  .wide{ width:100%; justify-content:center; }
+  .btn.wide{ height:36px; }
+  .bgline{ display:flex; align-items:center; gap:7px; margin-top:7px; font-size:10.5px; color:var(--muted); }
+  .swatches{ display:flex; gap:3px; }
+  .swatches i{ width:12px; height:12px; border-radius:3px; display:block; }
+  .toggles{ display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; margin-top:8px; }
+  .tgl{ display:flex; align-items:center; gap:6px; font-size:11px; color:#BBD3EC; font-weight:700; }
+  .tgl input{ accent-color:var(--neon1); width:14px; height:14px; }
+
+  .field{ margin-top:7px; }
+  .field label{ display:block; font-size:10.5px; color:var(--muted); margin-bottom:4px; font-weight:700; }
+  .field input[type=text], .field select{
+    width:100%; height:34px; border-radius:8px; border:1px solid rgba(120,200,255,.22);
+    background:rgba(255,255,255,.04); padding:0 10px; font-size:12.5px; font-weight:700; outline:none;
+  }
+  .field input[type=text]:focus, .field select:focus{ border-color:var(--neon1); }
+  .field select{ appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:calc(100% - 15px) 14px, calc(100% - 10px) 14px; background-size:5px 5px; background-repeat:no-repeat; }
+  .field select option{ background:#0a1222; }
+  .row{ display:flex; align-items:center; gap:8px; margin-top:7px; }
+  .row .rv{ font-size:11px; color:#CFE8FF; min-width:44px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; }
+  input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:18px; background:transparent; }
+  input[type=range]::-webkit-slider-runnable-track{ height:4px; border-radius:99px; background:rgba(255,255,255,.13); }
+  input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; width:14px; height:14px; margin-top:-5px; border-radius:50%; background:var(--neon1); box-shadow:0 0 10px rgba(0,229,255,.8); }
+  input[type=range]::-moz-range-track{ height:4px; border-radius:99px; background:rgba(255,255,255,.13); }
+  input[type=range]::-moz-range-thumb{ width:14px; height:14px; border:none; border-radius:50%; background:var(--neon1); }
+  .row2{ display:flex; gap:5px; margin-top:8px; }
+  .row2 .btn{ flex:1; justify-content:center; height:32px; font-size:11.5px; }
+  .addgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:4px; margin-top:7px; }
+  .addgrid button{
+    height:40px; border-radius:8px; border:1px solid rgba(120,200,255,.18); background:rgba(255,255,255,.03);
+    font-size:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; line-height:1;
+  }
+  .addgrid button span{ font-size:8.5px; color:var(--muted); font-weight:700; }
+  .addgrid button:hover{ border-color:rgba(124,77,255,.7); background:rgba(124,77,255,.12); }
+  .switch-row{ display:flex; align-items:center; justifY-content:space-between; gap:8px; font-size:11.5px; font-weight:700; color:#C6DEF7; }
+  .sw-toggle{ position:relative; width:38px; height:21px; flex:none; }
+  .sw-toggle input{ position:absolute; opacity:0; inset:0; margin:0; z-index:2; cursor:pointer; }
+  .sw-toggle i{ position:absolute; inset:0; pointer-events:none; border-radius:99px; background:rgba(255,255,255,.14); border:1px solid var(--line2); transition:.18s; }
+  .sw-toggle i:after{ content:""; position:absolute; width:15px; height:15px; border-radius:50%; background:#9FB6D0; left:2px; top:2px; transition:.18s; }
+  .sw-toggle input:checked + i{ background:linear-gradient(90deg,var(--neon1),var(--neon2)); border-color:transparent; }
+  .sw-toggle input:checked + i:after{ left:19px; background:#04121c; }
+  .filebtn{
+    display:flex; align-items:center; justify-content:center; gap:6px; height:34px; margin-top:8px;
+    border:1px dashed rgba(120,200,255,.35); border-radius:8px; font-size:11.5px; font-weight:800; color:#CFE8FF; cursor:pointer;
+  }
+  .filebtn:hover{ border-color:var(--neon1); background:rgba(0,229,255,.06); }
+  .fname{ margin-top:6px; font-size:10.5px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hintline{ font-size:10px; color:var(--dim); line-height:1.5; margin:7px 0 0; }
+  .brandfoot{ display:flex; align-items:center; gap:7px; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); font-size:10px; color:var(--dim); }
+  .brandfoot img{ width:20px; height:20px; border-radius:50%; display:block; background:#fff; }
+  .brandfoot b{ color:#9FC4E4; font-weight:700; }
+
+  #panelBackdrop{ display:none; }
+  .handle{ display:none; }
+
+  #toast{
+    position:fixed; left:50%; top:calc(var(--top-h) + 10px); transform:translate(-50%, -8px);
+    background:rgba(6,14,26,.94); border:1px solid var(--line2); color:#DDF2FF;
+    padding:9px 14px; border-radius:10px; font-size:12px; font-weight:700; z-index:60;
+    opacity:0; pointer-events:none; transition:.22s; max-width:min(92vw,520px); text-align:center;
+  }
+  #toast.on{ opacity:1; transform:translate(-50%,0); }
+  body.show #toast{ top:16px; bottom:auto; }
+
+  .modal{ position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(2,5,12,.72); backdrop-filter:blur(4px); }
+  .modal.on{ display:flex; }
+  .modal .box{ width:min(520px,100%); max-height:88dvh; overflow:auto; background:linear-gradient(180deg,#0a1222,#070c17); border:1px solid var(--line2); border-radius:16px; padding:16px 16px 14px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .modal h2{ margin:0 0 4px; font-size:15px; }
+  .modal .sub{ font-size:11px; color:var(--muted); margin-bottom:10px; }
+  .modal ul{ margin:0; padding-left:17px; font-size:12px; line-height:1.85; color:#C9E0F6; }
+  .modal b{ color:#8DF0FF; }
+  .modal .close{ margin-top:12px; width:100%; }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 860px){
+    :root{ --tl-h:auto; }
+    #layout{
+      grid-template-columns:1fr;
+      grid-template-rows:50px minmax(0,1fr) auto;
+      grid-template-areas:"top" "stage" "tl";
+    }
+    #panel{
+      position:fixed; left:0; right:0; bottom:0; top:auto; z-index:45;
+      max-height:80dvh; height:auto; border-left:none; border-top:1px solid var(--line2);
+      border-radius:18px 18px 0 0; padding:8px 12px calc(16px + env(safe-area-inset-bottom));
+      transform:translateY(104%); transition:transform .26s cubic-bezier(.3,.8,.3,1);
+      box-shadow:0 -18px 50px rgba(0,0,0,.6);
+    }
+    body.panel-open #panel{ transform:translateY(0); }
+    #panelBackdrop{ display:block; position:fixed; inset:0; z-index:44; background:rgba(2,5,12,.55); opacity:0; pointer-events:none; transition:.2s; }
+    body.panel-open #panelBackdrop{ opacity:1; pointer-events:auto; }
+    .handle{ display:block; width:42px; height:4px; border-radius:99px; background:rgba(160,200,235,.35); margin:2px auto 9px; }
+    #timeline{ padding:7px 10px calc(8px + env(safe-area-inset-bottom)); gap:6px; }
+    .quick .qk{ display:none; }
+    .quick input{ height:38px; font-size:14px; }
+    .quick .qbtn{ height:38px; padding:0 10px; font-size:12px; }
+    .quick .qbtn .full{ display:none; }
+    .scene-track{ height:54px; }
+    .scene-block{ min-width:104px !important; height:54px; padding:6px 9px; }
+    .scene-block .sb-name{ font-size:11.5px; }
+    .scene-block .sb-type{ font-size:9px; }
+    .copy{ display:none; }
+    .tc{ font-size:11px; }
+    .scrub{ height:20px; }
+    .transport{ gap:6px; }
+    .tbtn{ width:31px; height:31px; }
+    .tbtn.play{ width:36px; }
+    .loopbtn{ height:31px; padding:0 8px; }
+    .audio-row .al{ display:none; }
+    #toast{ top:58px; font-size:11.5px; padding:8px 12px; }
+  }
+  @media (max-width: 560px){
+    .brand .t1{ font-size:13.5px; }
+    .brand .t2{ display:none; }
+    .brand img{ width:27px; height:27px; }
+    #topbar{ padding:0 9px; gap:7px; }
+    .top-actions{ gap:4px; }
+    .btn{ height:32px; padding:0 8px; font-size:11.5px; gap:4px; }
+    .btn.icon{ width:32px; }
+    .lbl{ display:none; }
+    .btn.primary .lbl{ display:inline; }
+    #stageHud{ left:10px; top:9px; font-size:10px; }
+    #hint{ font-size:10px; padding:4px 10px; max-width:calc(100% - 20px); }
+    #stageHud .pill{ padding:4px 8px; }
+  }
+  body.show #layout{ grid-template-columns:1fr; grid-template-rows:1fr; grid-template-areas:"stage"; }
+  body.show #topbar, body.show #panel, body.show #timeline, body.show #panelBackdrop{ display:none !important; }
+
+  @media (prefers-reduced-motion: reduce){
+    .abars i{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="layout">
+  <header id="topbar">
+    <div class="brand">
+      <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" width="30" height="30">
+      <div class="tt">
+        <div class="t1">사이버 드론 쇼</div>
+        <div class="t2">CYBER DRONE SHOW · 3D SIMULATOR</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnBg" title="사이버 배경을 랜덤으로 바꿉니다 (R)">🎲 <span class="lbl">랜덤 배경</span></button>
+      <button class="btn" id="btnShow" title="컨트롤을 숨기고 쇼 화면만 봅니다 (F)">🎬 <span class="lbl">쇼 보기</span></button>
+      <button class="btn rec" id="btnRec" title="지금 화면을 영상으로 녹화합니다">● <span class="lbl">녹화</span></button>
+      <button class="btn icon" id="btnHelp" title="사용법" aria-label="사용법">❓</button>
+      <button class="btn icon" id="btnPanel" title="설정 열기" aria-label="설정" style="display:none">⚙️</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <div id="stageHud">
+      <span class="dot"></span>
+      <span class="pill" id="hudScene">01 · JIMAROMA</span>
+      <span class="pill" id="hudDrones">600 DRONES</span>
+    </div>
+    <div id="recPill"><i></i><span id="recTime">REC 00:00</span></div>
+    <div id="hint">드래그로 360° 회전 · 휠/핀치로 줌 · 아래 입력창에 문구를 넣어 드론으로 띄워 보세요</div>
+    <button class="btn primary" id="exitShow">나가기 ✕</button>
+    <button class="btn rec" id="recStop" style="position:absolute;right:12px;top:12px;z-index:22;height:34px;">■ 녹화 중지</button>
+  </main>
+
+  <section id="timeline">
+    <div class="quick">
+      <span class="qk">✏️ 문구 입력</span>
+      <input id="quickText" type="text" maxlength="24" placeholder="예: SEOUL · 병태형님 ^^ · HELLO 2026" autocomplete="off" spellcheck="false">
+      <button class="btn primary qbtn" id="quickApply">🚀 <span class="full">드론으로 </span>띄우기</button>
+      <button class="btn qbtn add" id="quickAdd" title="이 문구로 새 텍스트 씬을 타임라인에 추가">＋<span class="full"> 새 씬</span></button>
+    </div>
+
+    <div class="transport">
+      <button class="tbtn" id="btnRestart" title="처음부터 (Home)">⏮</button>
+      <button class="tbtn play" id="btnPlay" title="재생/일시정지 (Space)">⏸</button>
+      <div class="tc"><span id="timeNow">00:00.0</span><span class="sep">/</span><span id="timeTotal">00:00.0</span></div>
+      <div class="scrub" id="scrub"><div class="rail"><div class="fill" id="scrubFill"></div></div></div>
+      <button class="btn loopbtn on" id="loopToggle" title="반복 재생">🔁 반복</button>
+    </div>
+
+    <div class="scene-track" id="sceneTrack"></div>
+
+    <div class="audio-row">
+      <span class="al">🎵 음악</span>
+      <div class="audio-track">
+        <div class="abars paused" id="audioBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="audioName">음악 없음 · ⚙️ 설정에서 내장 BGM 또는 MP3 선택</span>
+      </div>
+      <span class="copy">© 2026 JIMAROMA</span>
+    </div>
+  </section>
+
+  <aside id="panel">
+    <div class="handle"></div>
+
+    <section class="sec">
+      <h3>🚁 드론 군집 <span class="tag">SWARM</span></h3>
+      <div class="chips" id="countChips">
+        <button class="chip" data-n="300">300대</button>
+        <button class="chip on" data-n="600">600대</button>
+        <button class="chip" data-n="900">900대</button>
+        <button class="chip" data-n="1200">1200대</button>
+        <button class="chip" data-n="2000">2000대</button>
+      </div>
+      <p class="hintline">드론이 많을수록 글자가 촘촘하고 선명해집니다(글자가 흐리면 1200~2000대 추천). 3D 대형 이동·색 모핑·호버링이 실시간으로 적용됩니다.</p>
+    </section>
+
+    <section class="sec">
+      <h3>🎥 카메라 <span class="tag">CAMERA</span></h3>
+      <div class="switch-row" style="margin-bottom:8px;">
+        <span>자동 카메라 회전</span>
+        <label class="sw-toggle"><input type="checkbox" id="autoCam" checked><i></i></label>
+      </div>
+      <div class="chips" id="viewChips">
+        <button class="chip" data-view="front">정면</button>
+        <button class="chip" data-view="side">측면</button>
+        <button class="chip" data-view="top">위에서</button>
+        <button class="chip" data-view="reset">시점 초기화</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3>🌆 사이버 배경 <span class="tag">RANDOM</span></h3>
+      <button class="btn wide primary" id="btnBg2">🎲 사이버 배경 랜덤</button>
+      <div class="bgline"><span class="swatches" id="bgSwatch"></span><span id="bgName">CYAN · MAGENTA</span></div>
+      <div class="toggles">
+        <label class="tgl"><input type="checkbox" data-feat="city" checked>도시 스카이라인</label>
+        <label class="tgl"><input type="checkbox" data-feat="grid" checked>레이저 그리드</label>
+        <label class="tgl"><input type="checkbox" data-feat="rings" checked>홀로그램 링</label>
+        <label class="tgl"><input type="checkbox" data-feat="aurora" checked>오로라</label>
+        <label class="tgl"><input type="checkbox" data-feat="planet" checked>행성·달</label>
+        <label class="tgl"><input type="checkbox" data-feat="stars" checked>별·유성</label>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3>🎬 타임라인 씬 <span class="tag">SCENES</span></h3>
+      <div class="field">
+        <label>선택한 씬 종류</label>
+        <select id="sceneType">
+          <option value="text">✏️ 글자 (한글·영문·이모지)</option>
+          <option value="heart">❤️ 3D 하트</option>
+          <option value="rocket">🚀 3D 로켓</option>
+          <option value="fireworks">🎆 3D 불꽃놀이</option>
+          <option value="saturn">🪐 3D 토성</option>
+          <option value="dna">🧬 3D DNA 나선</option>
+          <option value="crystal">💎 3D 크리스탈</option>
+          <option value="spiral">🌌 3D 나선</option>
+        </select>
+      </div>
+      <div class="field" id="textField">
+        <label>드론으로 띄울 문구</label>
+        <input type="text" id="sceneText" maxlength="24" placeholder="예: 병태형님 ^^" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label>씬 길이</label>
+        <div class="row" style="margin-top:0">
+          <input type="range" id="sceneDur" min="4" max="25" step="1" value="12">
+          <span class="rv" id="durVal">12초</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>드론 색상 테마</label>
+        <div class="chips" id="colorChips"></div>
+      </div>
+      <div class="row2">
+        <button class="btn" id="btnSceneDel">🗑 이 씬 삭제</button>
+      </div>
+      <div class="addgrid" id="addGrid">
+        <button data-add="text">✏️<span>글자</span></button>
+        <button data-add="heart">❤️<span>하트</span></button>
+        <button data-add="rocket">🚀<span>로켓</span></button>
+        <button data-add="fireworks">🎆<span>불꽃</span></button>
+        <button data-add="saturn">🪐<span>토성</span></button>
+        <button data-add="dna">🧬<span>DNA</span></button>
+        <button data-add="crystal">💎<span>크리스탈</span></button>
+        <button data-add="spiral">🌌<span>나선</span></button>
+      </div>
+      <p class="hintline">아래 ＋ 버튼으로 새 씬을 추가하면 바로 그 씬으로 이동합니다.</p>
+    </section>
+
+    <section class="sec">
+      <h3>🎵 음악 <span class="tag">AUDIO</span></h3>
+      <div class="switch-row">
+        <span>내장 사이버 신스 BGM</span>
+        <label class="sw-toggle"><input type="checkbox" id="bgmToggle"><i></i></label>
+      </div>
+      <label class="filebtn" for="fileMusic">🎵 음악 파일 선택 (MP3·WAV·M4A)</label>
+      <input type="file" id="fileMusic" accept="audio/*" style="display:none">
+      <div class="fname" id="musicName">선택된 파일 없음</div>
+      <div class="row">
+        <span style="font-size:10.5px;color:var(--muted);font-weight:700;flex:none">볼륨</span>
+        <input type="range" id="vol" min="0" max="100" value="70">
+        <span class="rv" id="volVal">70</span>
+      </div>
+    </section>
+
+    <section class="sec">
+      <h3>● 녹화 · 쇼 보기 <span class="tag">EXPORT</span></h3>
+      <button class="btn wide rec" id="btnRec2" style="height:36px;">● 녹화 시작</button>
+      <button class="btn wide" id="btnShow2" style="height:36px;margin-top:6px;">🎬 쇼 보기</button>
+      <p class="hintline">녹화를 시작하면 쇼가 처음부터 재생되며 화면과 음악이 영상 파일(.webm)로 저장됩니다. 브라우저가 MP4를 지원하면 MP4로 저장됩니다.</p>
+    </section>
+
+    <div class="brandfoot">
+      <img src="../jr-logo-circle.png" alt="JR 로고" width="20" height="20">
+      <span><b>JIMAROMA</b> · © 2026 JIMAROMA · 사이버 드론 쇼</span>
+    </div>
+  </aside>
+  <div id="panelBackdrop"></div>
+</div>
+
+<div id="toast"></div>
+
+<div class="modal" id="helpModal">
+  <div class="box">
+    <h2>🛸 사이버 드론 쇼 사용법</h2>
+    <div class="sub">3분이면 나만의 드론 라이트쇼 영상이 완성됩니다.</div>
+    <ul>
+      <li><b>문구 띄우기</b> — 아래 입력창에 <b>SEOUL</b>, <b>병태형님 ^^</b>처럼 한글·영문·이모지를 넣고 <b>🚀 드론으로 띄우기</b>를 누르면 곧바로 드론 대형이 바뀝니다. <b>＋ 새 씬</b>은 타임라인에 새 글자 씬을 추가합니다.</li>
+      <li><b>타임라인</b> — 씬 블록을 누르면 그 장면으로 이동합니다. 블록 길이는 씬 길이에 비례합니다. 설정에서 씬 종류·문구·길이·색을 바꾸고, ＋ 버튼으로 하트·로켓·불꽃놀이·토성·DNA·크리스탈·나선을 추가하세요.</li>
+      <li><b>🎲 랜덤 배경</b> — 누를 때마다 네온 팔레트와 도시·그리드·홀로그램 링·오로라·행성이 새로 조합됩니다. 쇼는 멈추지 않고 배경만 바뀝니다.</li>
+      <li><b>시점</b> — 화면을 드래그해 360° 회전, 휠·핀치로 줌. <b>자동 카메라</b>를 켜 두면 쇼가 천천히 돌아갑니다.</li>
+      <li><b>🎵 음악</b> — 내장 신스 BGM을 켜거나 내 MP3를 불러오면 쇼와 함께 재생됩니다.</li>
+      <li><b>🎬 쇼 보기 · ● 녹화</b> — 쇼 보기는 컨트롤을 숨기고 화면만 감상합니다. 녹화를 누르면 처음부터 다시 재생되며 영상으로 저장됩니다. (모바일은 저장 후 갤러리·파일 앱에서 확인)</li>
+    </ul>
+    <button class="btn wide primary close" id="helpClose">알겠어요</button>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+var lerp = function(a,b,t){ return a + (b-a)*t; };
+var rand = function(a,b){ return a + Math.random()*(b-a); };
+var randi = function(a,b){ return Math.floor(rand(a,b+1)); };
+var pick = function(arr){ return arr[Math.floor(Math.random()*arr.length)]; };
+var easeInOut = function(t){ return t<0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; };
+var easeOut = function(t){ return 1 - Math.pow(1-t,3); };
+var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+
+/* ============================================================
+   팔레트 · 씬 정의
+   ============================================================ */
+var PALETTES = [
+  { id:'cyan',     name:'시안 · 마젠타',        a:'#00E5FF', b:'#FF2BD6', c:'#7C4DFF', sky:'#050714' },
+  { id:'bluegold', name:'일렉트릭 블루 · 골드',  a:'#3B82F6', b:'#FFC93C', c:'#22D3EE', sky:'#04060F' },
+  { id:'emerald',  name:'에메랄드 · 바이올렛',   a:'#00FFA3', b:'#A855F7', c:'#22FFD0', sky:'#03080B' },
+  { id:'crimson',  name:'크림슨 · 앰버',        a:'#FF3355', b:'#FF9D2E', c:'#FF6B9D', sky:'#0B0509' },
+  { id:'ice',      name:'아이스 · 퍼플',        a:'#7DF9FF', b:'#B388FF', c:'#4FC3F7', sky:'#050611' },
+  { id:'sunset',   name:'선셋 신스',            a:'#FF6EC7', b:'#FFB86B', c:'#FF4D8D', sky:'#0A0510' },
+  { id:'lime',     name:'라임 · 스카이',        a:'#A3FF12', b:'#12D8FF', c:'#E8FF6B', sky:'#040A06' },
+  { id:'rose',     name:'로즈 · 틸',            a:'#FF4D8D', b:'#2DE2C5', c:'#FF9ED2', sky:'#0A050C' }
+];
+
+var DRONE_THEMES = {
+  neon:    { name:'네온',   a:'#00E5FF', b:'#FF2BD6' },
+  gold:    { name:'골드',   a:'#FFD24A', b:'#FF7A18' },
+  ice:     { name:'아이스', a:'#A8F0FF', b:'#6C8CFF' },
+  emerald: { name:'에메랄드', a:'#3BFFB0', b:'#00E5FF' },
+  sunset:  { name:'선셋',   a:'#FF8A5C', b:'#FF2BD6' },
+  violet:  { name:'바이올렛', a:'#B388FF', b:'#38BDF8' },
+  white:   { name:'화이트', a:'#FFFFFF', b:'#BFE9FF' },
+  rainbow: { name:'무지개', a:'#FF2BD6', b:'#00E5FF' }
+};
+
+var TYPES = {
+  text:      { icon:'✏️', short:'글자' },
+  heart:     { icon:'❤️', short:'3D 하트' },
+  rocket:    { icon:'🚀', short:'3D 로켓' },
+  fireworks: { icon:'🎆', short:'3D 불꽃놀이' },
+  saturn:    { icon:'🪐', short:'3D 토성' },
+  dna:       { icon:'🧬', short:'3D DNA' },
+  crystal:   { icon:'💎', short:'3D 크리스탈' },
+  spiral:    { icon:'🌌', short:'3D 나선' }
+};
+
+var DEFAULT_SCENES = [
+  { type:'text',      text:'JIMAROMA',    dur:12, color:'neon' },
+  { type:'text',      text:'HELLO 2026',  dur:10, color:'gold' },
+  { type:'heart',     text:'',            dur:10, color:'rainbow' },
+  { type:'rocket',    text:'',            dur:10, color:'neon' },
+  { type:'fireworks', text:'',            dur:12, color:'sunset' }
+];
+
+var scenes = DEFAULT_SCENES.map(function(s){ var o={}; for(var k in s) o[k]=s[k]; o.id=Math.random().toString(36).slice(2,8); return o; });
+var curScene = 0;
+
+/* ============================================================
+   상태
+   ============================================================ */
+var S = {
+  N: 600,
+  playing: true,
+  time: 0,
+  loop: true,
+  autoCam: true,
+  selected: 0,
+  bgm: false,
+  volume: 0.7,
+  recording: false
+};
+
+/* ============================================================
+   Three.js 기본
+   ============================================================ */
+var stage, canvas, renderer, scene3, camera;
+var droneGroup, dronePoints, droneGeo;
+var cam = { theta: 0.10, phi: 1.44, zoom: 1, tTheta: 0.10, tPhi: 1.44, tZoom: 1, baseRadius: 40 };
+var arrays = { pos:null, col:null, fromPos:null, fromCol:null, tgtPos:null, tgtCol:null, size:null, phase:null, stag:null };
+var transElapsed = 9, transDur = 1.45, dynamicScene = false;
+var clockPrev = 0, uiTick = 0;
+var pointerMap = {}, dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+var photoMode = false;
+
+function initThree(){
+  stage = $('#stage');
+  canvas = $('#gl');
+  renderer = new THREE.WebGLRenderer({ canvas:canvas, antialias:true, alpha:false, powerPreference:'high-performance' });
+  renderer.setClearColor(0x04060d, 1);
+  scene3 = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(55, 1, 0.5, 2600);
+  camera.position.set(0, 16, 44);
+  droneGroup = new THREE.Group();
+  droneGroup.position.y = 9;
+  scene3.add(droneGroup);
+  resize();
+  buildDrones(S.N, true);
+  newBackground(randi(0,PALETTES.length-1));
+  bindPointer();
+  window.addEventListener('resize', resize);
+  if(window.ResizeObserver){ new ResizeObserver(function(){ resize(); }).observe(stage); }
+  requestAnimationFrame(frame);
+}
+
+function resize(){
+  if(!renderer) return;
+  var r = stage.getBoundingClientRect();
+  var w = Math.max(1, Math.floor(r.width)), h = Math.max(1, Math.floor(r.height));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  fitCamera();
+}
+
+function fitCamera(){
+  var vf = (camera.fov * Math.PI/180) / 2;
+  var aspect = camera.aspect || 1;
+  var needW = 41, needH = 23;
+  var distH = (needH/2) / Math.tan(vf);
+  var distW = (needW/2) / Math.tan(vf) / Math.max(0.32, aspect);
+  cam.baseRadius = clamp(Math.max(distH, distW) * 1.02, 19, 64);
+}
+
+/* ============================================================
+   드론 생성
+   ============================================================ */
+function buildDrones(n, initial){
+  S.N = n;
+  arrays.pos = new Float32Array(n*3);
+  arrays.col = new Float32Array(n*3);
+  arrays.fromPos = new Float32Array(n*3);
+  arrays.fromCol = new Float32Array(n*3);
+  arrays.tgtPos = new Float32Array(n*3);
+  arrays.tgtCol = new Float32Array(n*3);
+  arrays.size = new Float32Array(n);
+  arrays.phase = new Float32Array(n);
+  arrays.stag = new Float32Array(n);
+
+  for(var i=0;i<n;i++){
+    arrays.size[i] = rand(0.92, 1.52) * (n > 900 ? 0.84 : 1);
+    arrays.phase[i] = Math.random()*Math.PI*2;
+    arrays.stag[i] = Math.random();
+  }
+
+  if(dronePoints){
+    droneGroup.remove(dronePoints);
+    droneGeo.dispose();
+    dronePoints.material.dispose();
+  }
+  droneGeo = new THREE.BufferGeometry();
+  droneGeo.setAttribute('position', new THREE.BufferAttribute(arrays.pos, 3));
+  droneGeo.setAttribute('color', new THREE.BufferAttribute(arrays.col, 3));
+  droneGeo.setAttribute('aSize', new THREE.BufferAttribute(arrays.size, 1));
+  droneGeo.setAttribute('aPhase', new THREE.BufferAttribute(arrays.phase, 1));
+
+  var mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uPixelRatio: { value: Math.min(window.devicePixelRatio||1, 2) },
+      uTime: { value: 0 },
+      uScale: { value: 1 },
+      uGain: { value: clamp(Math.sqrt(600/n), 0.5, 1.0) }
+    },
+    vertexShader: [
+      'attribute float aSize;',
+      'attribute float aPhase;',
+      'uniform float uPixelRatio;',
+      'uniform float uTime;',
+      'uniform float uScale;',
+      'uniform float uGain;',
+      'varying vec3 vColor;',
+      'varying float vTwinkle;',
+      'void main(){',
+      '  vColor = color;',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  float tw = 0.86 + 0.14 * sin(uTime * 2.4 + aPhase * 3.1);',
+      '  vTwinkle = tw;',
+      '  gl_PointSize = aSize * uScale * uPixelRatio * tw * (302.0 / max(1.0, -mv.z));',
+      '  gl_Position = projectionMatrix * mv;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uGain;',
+      'varying vec3 vColor;',
+      'varying float vTwinkle;',
+      'void main(){',
+      '  vec2 uv = gl_PointCoord - vec2(0.5);',
+      '  float d = length(uv);',
+      '  if(d > 0.5) discard;',
+      '  float core = smoothstep(0.5, 0.16, d);',
+      '  float glow = pow(core, 1.9);',
+      '  float hot = pow(core, 2.8);',
+      '  vec3 col = vColor * (0.5 + 2.1 * hot) * (0.9 + 0.2 * vTwinkle);',
+      '  col += vec3(0.35, 0.42, 0.5) * hot;',
+      '  gl_FragColor = vec4(col * uGain, glow * 0.92);',
+      '}'
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true
+  });
+  dronePoints = new THREE.Points(droneGeo, mat);
+  dronePoints.frustumCulled = false;
+  droneGroup.add(dronePoints);
+
+  if(initial){
+    for(var j=0;j<n;j++){
+      var u = Math.random()*Math.PI*2, v = Math.acos(rand(-1,1)), rr = rand(6,26);
+      arrays.pos[j*3]   = Math.sin(v)*Math.cos(u)*rr;
+      arrays.pos[j*3+1] = (Math.cos(v))*rr*0.6;
+      arrays.pos[j*3+2] = Math.sin(v)*Math.sin(u)*rr;
+      arrays.col[j*3]=0.2; arrays.col[j*3+1]=0.95; arrays.col[j*3+2]=1.0;
+    }
+  }
+  beginScene(S.selected, localTime(), true);
+  droneGeo.attributes.position.needsUpdate = true;
+  droneGeo.attributes.color.needsUpdate = true;
+}
+
+/* ============================================================
+   씬 타이밍
+   ============================================================ */
+function sceneStarts(){
+  var arr = [], acc = 0;
+  for(var i=0;i<scenes.length;i++){ arr.push(acc); acc += scenes[i].dur; }
+  return arr;
+}
+function totalDuration(){ var t=0; for(var i=0;i<scenes.length;i++) t += scenes[i].dur; return t; }
+function sceneIndexAt(t){
+  var starts = sceneStarts();
+  for(var i=scenes.length-1;i>=0;i--){ if(t >= starts[i] - 1e-6) return i; }
+  return 0;
+}
+function localTime(){
+  var starts = sceneStarts();
+  return Math.max(0, S.time - (starts[S.selected] || 0));
+}
+function sceneLabel(sc){
+  if(!sc) return '';
+  if(sc.type === 'text') return sc.text && sc.text.trim() ? sc.text.trim() : '글자';
+  return TYPES[sc.type] ? TYPES[sc.type].short : sc.type;
+}
+
+/* ============================================================
+   씬 대형(포인트) 생성 — Canvas 2D 픽셀 샘플링
+   ============================================================ */
+function textPoints(text){
+  text = (text == null ? '' : String(text)).trim();
+  if(!text) text = 'JIMAROMA';
+  var FS = 260;
+  var fontStr = '900 ' + FS + 'px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Nanum Gothic",system-ui,sans-serif';
+  var measure = document.createElement('canvas').getContext('2d');
+  measure.font = fontStr;
+  var m = measure.measureText(text);
+  var pad = FS * 0.42;
+  var W = Math.max(320, Math.ceil(m.width + pad*2));
+  var H = Math.ceil(FS * 1.62);
+  var c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  var g = c.getContext('2d');
+  g.font = fontStr;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#fff';
+  g.fillText(text, W/2, H/2);
+
+  var data;
+  try { data = g.getImageData(0,0,W,H).data; } catch(err){ data = null; }
+
+  var pts = [];
+  if(data){
+    var step = Math.max(2, Math.round(Math.max(W,H) / 260));
+    var minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
+    for(var y=0;y<H;y+=step){
+      for(var x=0;x<W;x+=step){
+        if(data[(y*W+x)*4+3] > 130){
+          pts.push([x,y]);
+          if(x<minX)minX=x; if(x>maxX)maxX=x;
+          if(y<minY)minY=y; if(y>maxY)maxY=y;
+        }
+      }
+    }
+    if(pts.length < 60){
+      // 아주 얇은 글자(마침표 등)는 촘촘히 다시 샘플링
+      pts = [];
+      for(var y2=0;y2<H;y2+=2){ for(var x2=0;x2<W;x2+=2){ if(data[(y2*W+x2)*4+3] > 90){ pts.push([x2,y2]); if(x2<minX)minX=x2; if(x2>maxX)maxX=x2; if(y2<minY)minY=y2; if(y2>maxY)maxY=y2; } } }
+    }
+    if(pts.length){
+      var bw = Math.max(1, maxX-minX), bh = Math.max(1, maxY-minY);
+      var scale = 34 / bw;
+      var cx = (minX+maxX)/2, cy = (minY+maxY)/2;
+      var out = [];
+      for(var i=0;i<pts.length;i++){
+        var px = pts[i][0], py = pts[i][1];
+        var X = (px - cx) * scale;
+        var Y = (cy - py) * scale;
+        var layer = i % 3;                       // 2~3겹 Z 레이어로 입체감
+        var Z = (layer - 1) * 0.62 + rand(-0.18, 0.18) - Math.pow(X/26, 2) * 1.25;
+        out.push([X, Y, Z, (X + 17) / 34, 0]);
+      }
+      return out;
+    }
+  }
+  // 캔버스를 못 읽는 환경(매우 드묾): 간단한 원형 폴백
+  var fb = [];
+  for(var k=0;k<3000;k++){
+    var a = Math.random()*Math.PI*2, r = Math.sqrt(Math.random())*9;
+    fb.push([Math.cos(a)*r, Math.sin(a)*r, rand(-0.6,0.6), Math.random(), 0]);
+  }
+  return fb;
+}
+
+function heartPoints(){
+  var pts = [];
+  var guard = 0;
+  while(pts.length < 6000 && guard < 90000){
+    guard++;
+    var x = rand(-1.25, 1.25), y = rand(-1.18, 1.22);
+    var a = x*x + y*y - 1;
+    if(a*a*a - x*x*y*y*y <= 0){
+      var depth = Math.sqrt(Math.max(0, 1 - (x*x + y*y*0.55))) * 0.92;
+      var z = rand(-1,1) * depth;
+      pts.push([x*8.4, y*8.4 + 1.2, z*4.2, (y+1.18)/2.4, 0]);
+    }
+  }
+  return pts;
+}
+
+function rocketPoints(){
+  var pts = [];
+  var i, a, r, y, k;
+  // 동체
+  for(i=0;i<2600;i++){
+    a = Math.random()*Math.PI*2;
+    y = rand(-4.6, 7.2);
+    r = 2.75;
+    pts.push([Math.cos(a)*r, y, Math.sin(a)*r, (y+4.6)/12, 0]);
+  }
+  // 노즈 콘
+  for(i=0;i<1800;i++){
+    a = Math.random()*Math.PI*2;
+    k = Math.pow(Math.random(), 0.75);
+    y = 7.2 + k*6.8;
+    r = 2.75 * (1 - k);
+    pts.push([Math.cos(a)*r, y, Math.sin(a)*r, 0.7 + k*0.3, 1]);
+  }
+  // 3개 날개(핀)
+  for(i=0;i<1800;i++){
+    var fin = i % 3;
+    var base = fin * Math.PI*2/3;
+    var h = rand(-4.6, 0.8);
+    var w = (4.6 + h) / 5.4;
+    var spread = rand(0.1, 1);
+    var px = 2.6 + w*3.4*spread;
+    var pz = rand(-0.3, 0.3);
+    var cs = Math.cos(base), sn = Math.sin(base);
+    pts.push([px*cs - pz*sn, h, px*sn + pz*cs, 0.45, 2]);
+  }
+  // 창문 링
+  for(i=0;i<700;i++){
+    a = Math.random()*Math.PI*2;
+    var rr = rand(0.55, 1.05);
+    pts.push([Math.cos(a)*rr, 3.4 + Math.sin(a)*rr, 2.76 + 0.02, 1, 3]);
+  }
+  // 불꽃
+  for(i=0;i<900;i++){
+    a = Math.random()*Math.PI*2;
+    k = Math.pow(Math.random(), 0.6);
+    y = -4.6 - k*5.0;
+    r = 2.0 * (1 - k*0.72) * Math.sqrt(Math.random());
+    pts.push([Math.cos(a)*r, y, Math.sin(a)*r, 1-k, 4]);
+  }
+  return pts;
+}
+
+function saturnPoints(){
+  var pts = [];
+  var N = 3200, golden = Math.PI * (3 - Math.sqrt(5));
+  for(var i=0;i<N;i++){
+    var y = 1 - (i/(N-1))*2;
+    var rad = Math.sqrt(Math.max(0,1-y*y));
+    var th = golden*i;
+    pts.push([Math.cos(th)*rad*6.6, y*6.6, Math.sin(th)*rad*6.6, (y+1)/2, 0]);
+  }
+  var tilt = 0.42, cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+  for(var j=0;j<3200;j++){
+    var ang = Math.random()*Math.PI*2;
+    var rr = rand(8.6, 12.6);
+    var x = Math.cos(ang)*rr, z = Math.sin(ang)*rr;
+    var y2 = x * sinT * 0.42;
+    var x2 = x * cosT, z2 = z;
+    pts.push([x2, y2, z2, (rr-8.6)/4.0, 1]);
+  }
+  return pts;
+}
+
+function dnaPoints(){
+  var pts = [];
+  var turns = 3.1, height = 17.5, radius = 5.2, steps = 900;
+  for(var i=0;i<steps;i++){
+    var t = i/(steps-1);
+    var y = (t-0.5)*height;
+    var a = t*Math.PI*2*turns;
+    pts.push([Math.cos(a)*radius, y, Math.sin(a)*radius, t, 0]);
+    pts.push([Math.cos(a+Math.PI)*radius, y, Math.sin(a+Math.PI)*radius, t, 1]);
+  }
+  for(var j=0;j<820;j++){
+    var t2 = Math.random();
+    var y2 = (t2-0.5)*height;
+    var a2 = t2*Math.PI*2*turns;
+    var k = rand(-1,1);
+    pts.push([Math.cos(a2)*radius*k, y2, Math.sin(a2)*radius*k, t2, 2]);
+  }
+  return pts;
+}
+
+function crystalPoints(){
+  var pts = [];
+  var i;
+  for(i=0;i<5200;i++){
+    // 팔면체 표면에 균일 투영
+    var u = Math.random()*2-1, v = Math.random()*2-1, w = Math.random()*2-1;
+    var len = Math.abs(u)+Math.abs(v)+Math.abs(w);
+    if(len < 1e-4) continue;
+    var x = u/len, y = v/len, z = w/len;
+    var sx = 8.6, sy = 12.2, sz = 8.6;
+    pts.push([x*sx, y*sy, z*sz, Math.min(1, Math.abs(y)), 0]);
+  }
+  return pts;
+}
+
+function spiralPoints(){
+  var pts = [];
+  var arms = 3, per = 1600;
+  for(var a=0;a<arms;a++){
+    for(var i=0;i<per;i++){
+      var t = Math.pow(Math.random(), 0.65);
+      var angle = a*Math.PI*2/arms + t*Math.PI*2.1;
+      var r = 0.9 + t*8.6;
+      var y = (t-0.5)*19 + rand(-0.5,0.5);
+      pts.push([Math.cos(angle)*r + rand(-0.3,0.3), y, Math.sin(angle)*r + rand(-0.3,0.3), t, 0]);
+    }
+  }
+  return pts;
+}
+
+/* ============================================================
+   타깃 배열 만들기
+   ============================================================ */
+function hexRGB(hex){
+  var h = hex.replace('#','');
+  return [parseInt(h.substr(0,2),16)/255, parseInt(h.substr(2,2),16)/255, parseInt(h.substr(4,2),16)/255];
+}
+function lerpRGB(a,b,t){
+  return [lerp(a[0],b[0],t), lerp(a[1],b[1],t), lerp(a[2],b[2],t)];
+}
+function hueRGB(h){
+  h = ((h % 360) + 360) % 360 / 60;
+  var c = 1, x = 1 - Math.abs((h % 2) - 1);
+  var r=0,g=0,b=0;
+  if(h<1){r=c;g=x;} else if(h<2){r=x;g=c;} else if(h<3){g=c;b=x;}
+  else if(h<4){g=x;b=c;} else if(h<5){r=x;b=c;} else {r=c;b=x;}
+  return [r,g,b];
+}
+
+function normalizeShape(pts, maxW, maxH){
+  if(!pts.length) return pts;
+  var minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9, minZ=1e9, maxZ=-1e9;
+  for(var i=0;i<pts.length;i++){
+    var p = pts[i];
+    if(p[0]<minX) minX=p[0]; if(p[0]>maxX) maxX=p[0];
+    if(p[1]<minY) minY=p[1]; if(p[1]>maxY) maxY=p[1];
+    if(p[2]<minZ) minZ=p[2]; if(p[2]>maxZ) maxZ=p[2];
+  }
+  var w = Math.max(0.001, maxX-minX), h = Math.max(0.001, maxY-minY);
+  var s = Math.min(maxW/w, maxH/h);
+  var cx = (minX+maxX)/2, cy = (minY+maxY)/2, cz = (minZ+maxZ)/2;
+  for(var j=0;j<pts.length;j++){
+    var q = pts[j];
+    q[0] = (q[0]-cx)*s; q[1] = (q[1]-cy)*s; q[2] = (q[2]-cz)*s;
+  }
+  return pts;
+}
+
+// 화면에 고르게 퍼지도록 셀 단위로 점을 뽑는다 (점 뭉침 방지)
+function pickEven(pts, n){
+  if(pts.length <= n) return pts.slice();
+  var minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
+  for(var i=0;i<pts.length;i++){
+    var p = pts[i];
+    if(p[0]<minX) minX=p[0]; if(p[0]>maxX) maxX=p[0];
+    if(p[1]<minY) minY=p[1]; if(p[1]>maxY) maxY=p[1];
+  }
+  var w = Math.max(0.001, maxX-minX), h = Math.max(0.001, maxY-minY);
+  var cell = Math.sqrt((w*h)/n) * 0.46;
+  var cols = Math.max(1, Math.ceil(w/cell));
+  var rows = Math.max(1, Math.ceil(h/cell));
+  var buckets = new Array(cols*rows);
+  for(var j=0;j<pts.length;j++){
+    var q = pts[j];
+    var cx = Math.min(cols-1, Math.max(0, Math.floor((q[0]-minX)/cell)));
+    var cy = Math.min(rows-1, Math.max(0, Math.floor((q[1]-minY)/cell)));
+    var key = cy*cols + cx;
+    (buckets[key] || (buckets[key] = [])).push(q);
+  }
+  var occ = [];
+  for(var k=0;k<buckets.length;k++) if(buckets[k] && buckets[k].length) occ.push(buckets[k]);
+  if(!occ.length) return pts.slice(0, n);
+  for(var m=occ.length-1;m>0;m--){ var r = Math.floor(Math.random()*(m+1)); var tmp=occ[m]; occ[m]=occ[r]; occ[r]=tmp; }
+  var out = new Array(n);
+  for(var a=0;a<n;a++){
+    var b = occ[a % occ.length];
+    out[a] = b[Math.floor(Math.random()*b.length)];
+  }
+  return out;
+}
+
+function buildTargets(sc, n, localT){
+  var posA = new Float32Array(n*3), colA = new Float32Array(n*3);
+  var theme = DRONE_THEMES[sc.color] || DRONE_THEMES.neon;
+  var A = hexRGB(theme.a), B = hexRGB(theme.b);
+  var pts;
+
+  if(sc.type === 'fireworks'){
+    fillFireworks(sc, n, localT, posA, colA);
+    return { pos: posA, col: colA };
+  }
+
+  switch(sc.type){
+    case 'text': pts = textPoints(sc.text); break;
+    case 'heart': pts = heartPoints(); break;
+    case 'rocket': pts = rocketPoints(); break;
+    case 'saturn': pts = saturnPoints(); break;
+    case 'dna': pts = dnaPoints(); break;
+    case 'crystal': pts = crystalPoints(); break;
+    case 'spiral': pts = spiralPoints(); break;
+    default: pts = textPoints(sc.text);
+  }
+  var isText = (sc.type === 'text');
+  normalizeShape(pts, isText ? 34.5 : 30, isText ? 18 : 14.2);
+  pts = pickEven(pts, n);
+
+  for(var j=0;j<n;j++){
+    var p = pts[j % pts.length];
+    var x = p[0], y = p[1], z = p[2], t = (p[3] == null ? 0.5 : p[3]), part = p[4] || 0;
+    if(j >= pts.length){ x += rand(-0.3,0.3); y += rand(-0.3,0.3); z += rand(-0.3,0.3); }
+    posA[j*3] = x; posA[j*3+1] = y; posA[j*3+2] = z;
+
+    var col;
+    if(sc.type === 'rocket'){
+      if(part === 0) col = lerpRGB(A,B,0.35 + 0.35*t);
+      else if(part === 1) col = lerpRGB(B, [1,1,1], 0.35);
+      else if(part === 2) col = lerpRGB(A,B,0.15);
+      else if(part === 3) col = [1,1,1];
+      else col = [1, 0.62, 0.18];
+    } else if(sc.type === 'saturn'){
+      if(part === 0) col = lerpRGB(A, B, (y/6.6+1)/2);
+      else col = lerpRGB(B, [1,1,1], 0.35 + 0.35*t);
+    } else if(sc.type === 'dna'){
+      if(part === 0) col = A;
+      else if(part === 1) col = B;
+      else col = lerpRGB([1,1,1], B, 0.25);
+    } else if(sc.type === 'crystal'){
+      col = lerpRGB(B, [1,1,1], Math.pow(t, 1.6) * 0.85);
+      col = lerpRGB(col, A, 0.35);
+    } else if(sc.type === 'heart'){
+      col = lerpRGB(A, B, t);
+    } else if(sc.type === 'spiral'){
+      col = lerpRGB(A, B, t);
+    } else {
+      col = (sc.color === 'rainbow') ? hueRGB(200 + t*150) : lerpRGB(A, B, t);
+    }
+    colA[j*3] = col[0]; colA[j*3+1] = col[1]; colA[j*3+2] = col[2];
+  }
+  return { pos: posA, col: colA };
+}
+
+function fillFireworks(sc, n, localT, posA, colA){
+  var theme = DRONE_THEMES[sc.color] || DRONE_THEMES.sunset;
+  var A = hexRGB(theme.a), B = hexRGB(theme.b);
+  var dur = sc.dur || 12;
+  var waves = 3;
+  var golden = Math.PI * (3 - Math.sqrt(5));
+  var spin = localT * 0.16;
+  var cs = Math.cos(spin), sn = Math.sin(spin);
+  var fade = localT > dur*0.78 ? clamp(1 - (localT - dur*0.78)/(dur*0.2), 0.12, 1) : 1;
+  var fall = Math.max(0, localT - 2.1) * 0.5;
+  var cy = 1.5;
+
+  for(var i=0;i<n;i++){
+    var w = i % waves;
+    var idx = Math.floor(i / waves);
+    var yy = 1 - (idx % 320) / 160;
+    var rr = Math.sqrt(Math.max(0, 1 - yy*yy));
+    var th = golden * idx;
+    var dx = Math.cos(th) * rr, dy = yy, dz = Math.sin(th) * rr;
+    var rx = dx * cs - dz * sn;
+    var rz = dx * sn + dz * cs;
+
+    var delay = w * 0.16;
+    var k = easeOut(clamp((localT - delay) / 1.55, 0, 1));
+    var baseR = [13.2, 10.0, 6.6][w];
+    var jit = 0.93 + 0.14 * fract(Math.sin(i * 12.9898) * 43758.5453);
+    var radius = baseR * (0.05 + 0.95 * k) * jit;
+
+    var px = rx * radius;
+    var py = cy + dy * radius - fall * (0.7 + 0.3 * k);
+    var pz = rz * radius;
+
+    posA[i*3] = px; posA[i*3+1] = py; posA[i*3+2] = pz;
+
+    var col;
+    if(w === 0) col = A;
+    else if(w === 1) col = B;
+    else col = lerpRGB(A, [1,1,1], 0.55);
+    if(i % 17 === 0) col = [1,1,1];
+    var spark = 0.78 + 0.22 * Math.sin(i * 1.7 + localT * 7.0);
+    var lit = k < 0.04 ? 0.02 : 1;
+    colA[i*3]   = col[0] * spark * fade * lit;
+    colA[i*3+1] = col[1] * spark * fade * lit;
+    colA[i*3+2] = col[2] * spark * fade * lit;
+  }
+}
+
+function fract(x){ return x - Math.floor(x); }
+
+/* ============================================================
+   씬 시작/전환
+   ============================================================ */
+function beginScene(idx, lt, instant){
+  idx = clamp(idx|0, 0, scenes.length-1);
+  curScene = idx;
+  var sc = scenes[idx];
+  if(!sc) return;
+
+  for(var i=0;i<arrays.pos.length;i++) arrays.fromPos[i] = arrays.pos[i];
+  for(var c=0;c<arrays.col.length;c++) arrays.fromCol[c] = arrays.col[c];
+
+  var t = buildTargets(sc, S.N, lt || 0);
+  arrays.tgtPos.set(t.pos);
+  arrays.tgtCol.set(t.col);
+  dynamicScene = (sc.type === 'fireworks');
+  transElapsed = instant ? 99 : 0;
+  if(dronePoints) dronePoints.material.uniforms.uScale.value = (sc.type === 'text') ? 1.0 : (sc.type === 'fireworks' ? 1.0 : 0.86);
+
+  if(instant){
+    arrays.pos.set(t.pos); arrays.col.set(t.col);
+  }
+  $('#hudScene').textContent = pad2(idx+1) + ' · ' + sceneLabel(sc).toUpperCase();
+  $('#hudDrones').textContent = S.N + ' DRONES';
+  S.selected = idx;
+  syncPanel();
+  renderTimeline();
+  var track = document.getElementById('sceneTrack');
+  var act = track && track.querySelector('.scene-block.active');
+  if(act && track){
+    var left = act.offsetLeft - (track.clientWidth - act.offsetWidth)/2;
+    track.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }
+}
+
+/* ============================================================
+   드론 업데이트
+   ============================================================ */
+function updateDrones(dt, now){
+  var sc = scenes[curScene];
+  if(!sc) return;
+  var lt = localTime();
+  if(dynamicScene){
+    var t = buildTargets(sc, S.N, lt);
+    arrays.tgtPos.set(t.pos);
+    arrays.tgtCol.set(t.col);
+  }
+  if(transElapsed < 90) transElapsed += dt;
+
+  var amp = (sc.type === 'text') ? 0.10 : 0.16;
+  var pos = arrays.pos, col = arrays.col, fpos = arrays.fromPos, fcol = arrays.fromCol;
+  var tp = arrays.tgtPos, tc = arrays.tgtCol, ph = arrays.phase, st = arrays.stag;
+  var n = S.N;
+  var trans = clamp(transElapsed / transDur, 0, 1);
+  var wob = now * 0.0016;
+
+  for(var i=0;i<n;i++){
+    var i3 = i*3;
+    var k;
+    if(trans >= 1) k = 1;
+    else {
+      var d = clamp((transElapsed - st[i]*0.45) / (transDur*0.82), 0, 1);
+      k = easeInOut(d);
+    }
+    var hx = Math.sin(wob*2.1 + ph[i]*1.7) * amp;
+    var hy = Math.cos(wob*1.7 + ph[i]*2.3) * amp;
+    var hz = Math.sin(wob*1.3 + ph[i]*3.1) * amp;
+
+    if(k >= 1){
+      pos[i3]   = tp[i3]   + hx;
+      pos[i3+1] = tp[i3+1] + hy;
+      pos[i3+2] = tp[i3+2] + hz;
+    } else {
+      var hk = 0.35 + 0.65*k;
+      pos[i3]   = lerp(fpos[i3],   tp[i3],   k) + hx*hk;
+      pos[i3+1] = lerp(fpos[i3+1], tp[i3+1], k) + hy*hk;
+      pos[i3+2] = lerp(fpos[i3+2], tp[i3+2], k) + hz*hk;
+    }
+    col[i3]   = lerp(fcol[i3],   tc[i3],   k);
+    col[i3+1] = lerp(fcol[i3+1], tc[i3+1], k);
+    col[i3+2] = lerp(fcol[i3+2], tc[i3+2], k);
+  }
+  droneGeo.attributes.position.needsUpdate = true;
+  droneGeo.attributes.color.needsUpdate = true;
+  dronePoints.material.uniforms.uTime.value = now * 0.003;
+}
+
+/* ============================================================
+   랜덤 사이버 배경
+   ============================================================ */
+var BG = {
+  group: null,
+  textures: [],
+  features: { city:true, grid:true, rings:true, aurora:true, planet:true, stars:true },
+  palette: null,
+  rings: [],
+  streams: null,
+  gridMat: null,
+  auroraMat: null,
+  planet: null
+};
+
+function disposeObj(obj){
+  if(!obj) return;
+  obj.traverse(function(o){
+    if(o.geometry) o.geometry.dispose();
+    if(o.material){
+      var mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(function(mm){
+        for(var k in mm){
+          var v = mm[k];
+          if(v && v.isTexture) v.dispose();
+        }
+        mm.dispose();
+      });
+    }
+  });
+}
+
+function newBackground(forceIdx){
+  var p = (forceIdx != null) ? PALETTES[forceIdx] : pick(PALETTES);
+  BG.palette = p;
+
+  if(BG.group){ scene3.remove(BG.group); disposeObj(BG.group); BG.group = null; }
+  BG.rings = []; BG.streams = null; BG.gridMat = null; BG.auroraMat = null; BG.planet = null;
+  var g = new THREE.Group();
+  BG.group = g;
+  scene3.add(g);
+
+  var cA = new THREE.Color(p.a), cB = new THREE.Color(p.b), cC = new THREE.Color(p.c);
+  var skyBase = new THREE.Color(p.sky);
+
+  buildSky(g, skyBase, cA, cB, cC);
+  if(BG.features.stars) buildStars(g, cA, cB);
+  if(BG.features.city) buildCity(g, p, cA, cB, cC);
+  if(BG.features.grid) buildGrid(g, cA, cB);
+  buildStageGlow(g, cA, cB);
+  if(BG.features.rings) buildRings(g, cA, cB, cC);
+  if(BG.features.aurora) buildAurora(g, cA, cB, cC);
+  if(BG.features.planet) buildPlanet(g, p, cA, cB, cC);
+
+  document.documentElement.style.setProperty('--neon1', p.a);
+  document.documentElement.style.setProperty('--neon2', p.b);
+  document.documentElement.style.setProperty('--neon3', p.c);
+  var sw = $('#bgSwatch');
+  if(sw) sw.innerHTML = '<i style="background:'+p.a+'"></i><i style="background:'+p.b+'"></i><i style="background:'+p.c+'"></i>';
+  var nm = $('#bgName');
+  if(nm) nm.textContent = p.name + ' · ' + ['NEON CITY','LASER GRID','HOLO RING','AURORA','PLANET','METEOR'][randi(0,5)];
+  toast('🎲 사이버 배경 · ' + p.name);
+}
+
+function buildSky(g, base, cA, cB, cC){
+  var geo = new THREE.SphereGeometry(600, 32, 24);
+  var mat = new THREE.ShaderMaterial({
+    uniforms: {
+      cTop: { value: base.clone().lerp(new THREE.Color(0x04050c), 0.55) },
+      cHor: { value: cA.clone().multiplyScalar(0.20).add(cB.clone().multiplyScalar(0.09)) },
+      cBot: { value: base.clone().multiplyScalar(0.35) },
+      cAccent: { value: cC.clone() }
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform vec3 cTop; uniform vec3 cHor; uniform vec3 cBot; uniform vec3 cAccent;',
+      'varying vec3 vP;',
+      'void main(){',
+      '  vec3 d = normalize(vP);',
+      '  float h = d.y;',
+      '  vec3 col;',
+      '  if(h > 0.0) col = mix(cHor, cTop, pow(h, 0.52));',
+      '  else col = mix(cHor, cBot, pow(-h, 0.55));',
+      '  col += cHor * 0.55 * exp(-abs(h) * 5.2);',
+      '  col += cAccent * 0.03 * pow(max(0.0, 1.0 - abs(h)), 3.0);',
+      '  col += vec3(0.004, 0.006, 0.012);',
+      '  gl_FragColor = vec4(col, 1.0);',
+      '}'
+    ].join('\n'),
+    side: THREE.BackSide,
+    depthWrite: false
+  });
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  g.add(mesh);
+}
+
+function glowTexture(){
+  var c = document.createElement('canvas'); c.width = c.height = 128;
+  var x = c.getContext('2d');
+  var grd = x.createRadialGradient(64,64,0,64,64,64);
+  grd.addColorStop(0,'rgba(255,255,255,1)');
+  grd.addColorStop(0.18,'rgba(255,255,255,.72)');
+  grd.addColorStop(0.45,'rgba(255,255,255,.18)');
+  grd.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle = grd; x.fillRect(0,0,128,128);
+  var t = new THREE.CanvasTexture(c);
+  BG.textures.push(t);
+  return t;
+}
+
+function buildStars(g, cA, cB){
+  var N = randi(520, 900);
+  var pos = new Float32Array(N*3), col = new Float32Array(N*3), size = new Float32Array(N);
+  for(var i=0;i<N;i++){
+    var u = Math.random()*Math.PI*2, v = Math.acos(rand(-0.15, 1)), r = rand(330, 520);
+    pos[i*3] = Math.sin(v)*Math.cos(u)*r;
+    pos[i*3+1] = Math.abs(Math.cos(v))*r*0.9 + 6;
+    pos[i*3+2] = Math.sin(v)*Math.sin(u)*r;
+    var c = Math.random() < 0.7 ? [1,1,1] : (Math.random()<0.5 ? [cA.r,cA.g,cA.b] : [cB.r,cB.g,cB.b]);
+    var dim = rand(0.35, 1);
+    col[i*3] = c[0]*dim; col[i*3+1] = c[1]*dim; col[i*3+2] = c[2]*dim;
+    size[i] = rand(0.7, 2.1);
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col,3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size,1));
+  var mat = new THREE.ShaderMaterial({
+    uniforms:{ uPR:{ value: Math.min(window.devicePixelRatio||1,2) } },
+    vertexShader:[
+      'attribute float aSize; varying vec3 vC; uniform float uPR;',
+      'void main(){ vC=color; vec4 mv=modelViewMatrix*vec4(position,1.0);',
+      ' gl_PointSize = aSize * uPR * 1.6; gl_Position=projectionMatrix*mv; }'
+    ].join('\n'),
+    fragmentShader:[
+      'varying vec3 vC; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5) discard;',
+      ' float a=pow(smoothstep(0.5,0.0,d),1.8); gl_FragColor=vec4(vC,a); }'
+    ].join('\n'),
+    transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, vertexColors:true
+  });
+  var pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  g.add(pts);
+
+  // 유성/데이터 스트림
+  var M = 26;
+  var lp = new Float32Array(M*6), lc = new Float32Array(M*6);
+  for(var j=0;j<M;j++){
+    var ax = rand(-260,260), ay = rand(40,180), az = rand(-300,60);
+    lp[j*6]=ax; lp[j*6+1]=ay; lp[j*6+2]=az;
+    lp[j*6+3]=ax+rand(-3,3); lp[j*6+4]=ay-rand(6,16); lp[j*6+5]=az+rand(-2,2);
+    var cc = Math.random()<0.5 ? cA : cB;
+    lc[j*6]=cc.r; lc[j*6+1]=cc.g; lc[j*6+2]=cc.b;
+    lc[j*6+3]=cc.r*0.1; lc[j*6+4]=cc.g*0.1; lc[j*6+5]=cc.b*0.1;
+  }
+  var lgeo = new THREE.BufferGeometry();
+  lgeo.setAttribute('position', new THREE.BufferAttribute(lp,3));
+  lgeo.setAttribute('color', new THREE.BufferAttribute(lc,3));
+  var lmat = new THREE.LineBasicMaterial({ vertexColors:true, transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false });
+  var lines = new THREE.LineSegments(lgeo, lmat);
+  lines.frustumCulled = false;
+  g.add(lines);
+  BG.streams = { mesh: lines, pos: lp, vel: new Float32Array(M) };
+  for(var k=0;k<M;k++) BG.streams.vel[k] = rand(6, 22);
+}
+
+function windowTexture(p){
+  var c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  var x = c.getContext('2d');
+  var grad = x.createLinearGradient(0, 128, 0, 0);
+  grad.addColorStop(0, '#131c2c');
+  grad.addColorStop(0.55, '#26344c');
+  grad.addColorStop(1, '#3a4c6b');
+  x.fillStyle = grad; x.fillRect(0,0,64,128);
+  var cols = [p.a, p.b, '#EAF6FF', '#FFE0B0'];
+  for(var gy=0; gy<16; gy++){
+    for(var gx=0; gx<6; gx++){
+      var on = Math.random();
+      if(on < 0.46){
+        x.fillStyle = cols[Math.floor(Math.random()*cols.length)];
+        x.globalAlpha = rand(0.5, 1.0);
+        x.fillRect(3 + gx*10, 4 + gy*8, 6.5, 4.6);
+      }
+    }
+  }
+  x.globalAlpha = 1;
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1.6, 2.4);
+  t.magFilter = THREE.LinearFilter;
+  BG.textures.push(t);
+  return t;
+}
+
+function buildCity(g, p, cA, cB, cC){
+  var tex1 = windowTexture(p);
+  var mat = new THREE.MeshBasicMaterial({ map: tex1, color: 0xffffff });
+  var boxGeo = new THREE.BoxGeometry(1,1,1);
+  var count = randi(58, 84);
+  var mesh = new THREE.InstancedMesh(boxGeo, mat, count);
+  var dummy = new THREE.Object3D();
+  var edgePos = [], edgeCol = [];
+  var tintA = cA.clone().multiplyScalar(0.30).add(new THREE.Color(0x18263e));
+  var tintB = cB.clone().multiplyScalar(0.18).add(new THREE.Color(0x101a2d));
+  var tmpColor = new THREE.Color();
+
+  for(var i=0;i<count;i++){
+    var ang = (i/count)*Math.PI*2 + rand(-0.06,0.06) + (Math.random()<0.12 ? rand(0.05,0.12) : 0);
+    var radius = rand(118, 168) + rand(-10,10);
+    var w = rand(7, 19), d = rand(7, 16), h = rand(16, 58) * (Math.random()<0.14 ? 1.55 : 1);
+    var x = Math.cos(ang)*radius, z = Math.sin(ang)*radius;
+    dummy.position.set(x, h/2, z);
+    dummy.rotation.set(0, -ang + rand(-0.25,0.25), 0);
+    dummy.scale.set(w, h, d);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    tmpColor.copy(Math.random()<0.55 ? tintA : tintB).multiplyScalar(rand(0.55, 1.25));
+    mesh.setColorAt(i, tmpColor);
+
+    if(Math.random() < 0.5){
+      var hw = w/2, hd = d/2;
+      var corners = [
+        [-hw, 0, -hd], [hw, 0, -hd], [hw, 0, hd], [-hw, 0, hd]
+      ];
+      var col = Math.random()<0.6 ? cA : cB;
+      var ca = Math.cos(-ang), sa = Math.sin(-ang);
+      var top = Math.random() < 0.65;
+      for(var e=0;e<4;e++){
+        var a = corners[e], b = corners[(e+1)%4];
+        var va = [a[0]*ca - a[2]*sa + x, a[1], a[0]*sa + a[2]*ca + z];
+        var vb = [b[0]*ca - b[2]*sa + x, b[1], b[0]*sa + b[2]*ca + z];
+        edgePos.push(va[0], 0, va[2], va[0], h, va[2]);
+        edgeCol.push(col.r*0.8, col.g*0.8, col.b*0.8, col.r*0.8, col.g*0.8, col.b*0.8);
+        if(top){
+          edgePos.push(va[0], h, va[2], vb[0], h, vb[2]);
+          edgeCol.push(col.r, col.g, col.b, col.r, col.g, col.b);
+        }
+      }
+    }
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  if(mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  g.add(mesh);
+
+  if(edgePos.length){
+    var eg = new THREE.BufferGeometry();
+    eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(edgePos),3));
+    eg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(edgeCol),3));
+    var em = new THREE.LineBasicMaterial({ vertexColors:true, transparent:true, opacity:0.5, blending:THREE.AdditiveBlending, depthWrite:false });
+    var lines = new THREE.LineSegments(eg, em);
+    lines.frustumCulled = false;
+    g.add(lines);
+  }
+
+  // 멀리 희미한 두 번째 스카이라인
+  var farMat = new THREE.MeshBasicMaterial({ color: cC.clone().multiplyScalar(0.13).add(new THREE.Color(0x0b1424)) });
+  var farCount = 46;
+  var far = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), farMat, farCount);
+  for(var f=0; f<farCount; f++){
+    var fa = (f/farCount)*Math.PI*2 + rand(-0.05,0.05);
+    var fr = rand(300, 400);
+    var fw = rand(18, 40), fh = rand(40, 110);
+    dummy.position.set(Math.cos(fa)*fr, fh/2, Math.sin(fa)*fr);
+    dummy.rotation.set(0, -fa, 0);
+    dummy.scale.set(fw, fh, fw*0.8);
+    dummy.updateMatrix();
+    far.setMatrixAt(f, dummy.matrix);
+  }
+  far.instanceMatrix.needsUpdate = true;
+  far.frustumCulled = false;
+  g.add(far);
+}
+
+function buildGrid(g, cA, cB){
+  var geo = new THREE.PlaneGeometry(1400, 1400, 1, 1);
+  var mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uA: { value: cA.clone() },
+      uB: { value: cB.clone() },
+      uSpeed: { value: rand(0.06, 0.22) }
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform float uSpeed;',
+      'varying vec2 vUv;',
+      'void main(){',
+      '  vec2 p = vUv * 58.0;',
+      '  p.y += uTime * 8.0 * uSpeed;',
+      '  vec2 f = abs(fract(p) - 0.5);',
+      '  float w = 0.045;',
+      '  float line = max(smoothstep(0.5 - w, 0.5, f.x), smoothstep(0.5 - w, 0.5, f.y));',
+      '  line = pow(line, 2.2);',
+      '  float dist = length(vUv - 0.5) * 2.0;',
+      '  float fade = smoothstep(1.0, 0.04, dist);',
+      '  vec3 col = mix(uA, uB, clamp(vUv.y * 1.4 + 0.15 * sin(uTime*0.4), 0.0, 1.0));',
+      '  gl_FragColor = vec4(col * line * fade * 0.9, line * fade * 0.38);',
+      '}'
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide
+  });
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.x = -Math.PI/2;
+  mesh.position.y = 0.02;
+  g.add(mesh);
+  BG.gridMat = mat;
+}
+
+function buildStageGlow(g, cA, cB){
+  var tex = glowTexture();
+  var mat = new THREE.MeshBasicMaterial({ map: tex, color: cA.clone().lerp(cB, 0.35).multiplyScalar(1.1), transparent:true, opacity:0.30, blending:THREE.AdditiveBlending, depthWrite:false });
+  var mesh = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), mat);
+  mesh.rotation.x = -Math.PI/2;
+  mesh.position.y = 0.06;
+  g.add(mesh);
+  for(var i=0;i<2;i++){
+    var r = i === 0 ? 24 : 31;
+    var ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.08, 4, 120),
+      new THREE.MeshBasicMaterial({ color: (i===0?cA:cB).clone().multiplyScalar(1.2), transparent:true, opacity:0.35, blending:THREE.AdditiveBlending, depthWrite:false })
+    );
+    ring.rotation.x = -Math.PI/2;
+    ring.position.y = 0.1;
+    g.add(ring);
+  }
+}
+
+function buildRings(g, cA, cB, cC){
+  var count = randi(2, 4);
+  for(var i=0;i<count;i++){
+    var r = rand(30, 58);
+    var geo = new THREE.TorusGeometry(r, rand(0.06, 0.14), 6, 140);
+    var col = i%2 === 0 ? cA : cB;
+    if(i===count-1) col = cC;
+    var mat = new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(1.5), transparent:true, opacity:rand(0.18,0.36), blending:THREE.AdditiveBlending, depthWrite:false });
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(rand(-30,30), rand(26, 56), rand(-180, -110));
+    mesh.rotation.set(rand(0.9, 1.55), rand(0, Math.PI), rand(-0.4, 0.4));
+    mesh.userData.spin = rand(-0.12, 0.12);
+    g.add(mesh);
+    BG.rings.push(mesh);
+  }
+}
+
+function buildAurora(g, cA, cB, cC){
+  var geo = new THREE.CylinderGeometry(320, 320, 110, 64, 1, true);
+  var mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uA: { value: cA.clone() },
+      uB: { value: cB.clone() },
+      uC: { value: cC.clone() }
+    },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform vec3 uC;',
+      'varying vec2 vUv;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }',
+      'float noise(vec2 p){',
+      '  vec2 i = floor(p), f = fract(p);',
+      '  vec2 u = f*f*(3.0-2.0*f);',
+      '  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), u.x), mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), u.x), u.y);',
+      '}',
+      'void main(){',
+      '  float t = uTime * 0.035;',
+      '  float n = noise(vec2(vUv.x*9.0 + t, vUv.y*3.0 - t*0.6));',
+      '  n += 0.5 * noise(vec2(vUv.x*23.0 - t*1.4, vUv.y*7.0 + t));',
+      '  float band = smoothstep(0.55, 1.05, n);',
+      '  band *= smoothstep(0.02, 0.35, vUv.y) * smoothstep(1.0, 0.45, vUv.y);',
+      '  vec3 col = mix(uA, uB, vUv.x*0.6 + 0.2);',
+      '  col = mix(col, uC, 0.25 * noise(vec2(vUv.x*4.0, vUv.y*2.0)));',
+      '  gl_FragColor = vec4(col * band * 0.62, band * 0.22);',
+      '}'
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide
+  });
+  var mesh = new THREE.Mesh(geo, mat);
+  mesh.position.y = 82;
+  g.add(mesh);
+  BG.auroraMat = mat;
+}
+
+function buildPlanet(g, p, cA, cB, cC){
+  var ang = rand(0, Math.PI*2);
+  var dist = rand(380, 460);
+  var size = rand(22, 46);
+  var x = Math.cos(ang)*dist, z = Math.sin(ang)*dist, y = rand(110, 210);
+  var geo = new THREE.SphereGeometry(size, 40, 28);
+  var mat = new THREE.ShaderMaterial({
+    uniforms: {
+      lit: { value: cA.clone().multiplyScalar(0.9) },
+      dark: { value: new THREE.Color(p.sky).multiplyScalar(0.9).add(new THREE.Color(0x060a14)) },
+      rim: { value: cB.clone() }
+    },
+    vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(mat3(modelMatrix)*normal); vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform vec3 lit; uniform vec3 dark; uniform vec3 rim; varying vec3 vN; varying vec3 vP;',
+      'void main(){',
+      '  vec3 n = normalize(vN);',
+      '  float d = dot(n, normalize(vec3(-0.55, 0.45, 0.7)));',
+      '  vec3 col = mix(dark, lit, smoothstep(-0.35, 0.65, d));',
+      '  col += rim * pow(1.0 - abs(d), 4.0) * 0.32;',
+      '  float bands = 0.94 + 0.06 * sin(vP.y * 0.9 + vP.x * 0.06);',
+      '  gl_FragColor = vec4(col * bands, 1.0);',
+      '}'
+    ].join('\n')
+  });
+  var planet = new THREE.Mesh(geo, mat);
+  planet.position.set(x, y, z);
+  g.add(planet);
+  BG.planet = planet;
+
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: cB.clone().multiplyScalar(0.7), transparent:true, opacity:0.5, blending:THREE.AdditiveBlending, depthWrite:false }));
+  glow.scale.set(size*5.2, size*5.2, 1);
+  glow.position.copy(planet.position);
+  g.add(glow);
+
+  // 달 · 달무리
+  var moonAng = ang + Math.PI + rand(-0.7, 0.7);
+  var moonR = rand(360, 440);
+  var mx = Math.cos(moonAng)*moonR, mz = Math.sin(moonAng)*moonR, my = rand(70, 165);
+  var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: cA.clone().lerp(new THREE.Color(0xffffff), 0.6), transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false }));
+  halo.scale.set(rand(60, 95), rand(60, 95), 1);
+  halo.position.set(mx, my, mz);
+  g.add(halo);
+  var disc = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent:true, opacity:0.95, blending:THREE.AdditiveBlending, depthWrite:false }));
+  var ds = rand(13, 22);
+  disc.scale.set(ds, ds, 1);
+  disc.position.set(mx, my, mz);
+  g.add(disc);
+
+  if(Math.random() < 0.55){
+    var ring = new THREE.Mesh(
+      new THREE.TorusGeometry(size*1.8, size*0.05, 3, 120),
+      new THREE.MeshBasicMaterial({ color: cC.clone().multiplyScalar(1.4), transparent:true, opacity:0.55, blending:THREE.AdditiveBlending, depthWrite:false })
+    );
+    ring.position.copy(planet.position);
+    ring.rotation.set(rand(1.0,1.4), rand(0,3), 0.2);
+    g.add(ring);
+  }
+}
+
+function animateBackground(dt, t){
+  if(!BG.group) return;
+  if(BG.gridMat) BG.gridMat.uniforms.uTime.value = t;
+  if(BG.auroraMat) BG.auroraMat.uniforms.uTime.value = t;
+  for(var i=0;i<BG.rings.length;i++){
+    BG.rings[i].rotation.z += BG.rings[i].userData.spin * dt;
+    BG.rings[i].rotation.y += BG.rings[i].userData.spin * dt * 0.6;
+  }
+  if(BG.streams){
+    var lp = BG.streams.pos, vel = BG.streams.vel, M = vel.length;
+    for(var j=0;j<M;j++){
+      var drop = vel[j] * dt;
+      lp[j*6+1] -= drop; lp[j*6+4] -= drop;
+      if(lp[j*6+1] < 10){
+        var ny = rand(120, 190);
+        var nx = rand(-260,260), nz = rand(-300,60);
+        lp[j*6]=nx; lp[j*6+1]=ny; lp[j*6+2]=nz;
+        lp[j*6+3]=nx; lp[j*6+4]=ny-rand(6,16); lp[j*6+5]=nz;
+      }
+    }
+    BG.streams.mesh.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/* ============================================================
+   카메라 · 입력
+   ============================================================ */
+function bindPointer(){
+  canvas.addEventListener('pointerdown', function(e){
+    pointerMap[e.pointerId] = { x:e.clientX, y:e.clientY };
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    if(Object.keys(pointerMap).length === 1){ dragging = true; lastX = e.clientX; lastY = e.clientY; }
+    else if(Object.keys(pointerMap).length === 2){
+      var ks = Object.keys(pointerMap);
+      pinchDist = Math.hypot(pointerMap[ks[0]].x - pointerMap[ks[1]].x, pointerMap[ks[0]].y - pointerMap[ks[1]].y);
+      dragging = false;
+    }
+    hideHint();
+  });
+  canvas.addEventListener('pointermove', function(e){
+    if(!pointerMap[e.pointerId]) return;
+    pointerMap[e.pointerId].x = e.clientX; pointerMap[e.pointerId].y = e.clientY;
+    var ks = Object.keys(pointerMap);
+    if(ks.length === 2){
+      var d = Math.hypot(pointerMap[ks[0]].x - pointerMap[ks[1]].x, pointerMap[ks[0]].y - pointerMap[ks[1]].y);
+      if(pinchDist > 0 && d > 0){ cam.tZoom = clamp(cam.tZoom * (pinchDist/d), 0.5, 2.4); }
+      pinchDist = d;
+    } else if(dragging){
+      var dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      cam.tTheta -= dx * 0.0052;
+      cam.tPhi = clamp(cam.tPhi - dy * 0.0042, 0.22, 1.66);
+    }
+  });
+  function up(e){
+    delete pointerMap[e.pointerId];
+    if(Object.keys(pointerMap).length < 2) pinchDist = 0;
+    if(Object.keys(pointerMap).length === 0) dragging = false;
+  }
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function(e){
+    e.preventDefault();
+    cam.tZoom = clamp(cam.tZoom * Math.exp(e.deltaY * 0.0011), 0.5, 2.4);
+    hideHint();
+  }, { passive:false });
+}
+
+var hintTimer = null;
+function hideHint(){
+  var h = $('#hint');
+  if(h){ h.style.opacity = '0'; }
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(function(){ if(h) h.style.display='none'; }, 800);
+}
+
+function updateCamera(dt){
+  S.autoPhase = (S.autoPhase || 0) + dt * 0.20;
+  var sway = (S.autoCam && !dragging) ? Math.sin(S.autoPhase) * 0.17 : 0;
+  var targetTheta = cam.tTheta + sway;
+  cam.theta += (targetTheta - cam.theta) * Math.min(1, dt*4.5);
+  cam.phi += (cam.tPhi - cam.phi) * Math.min(1, dt*4.5);
+  cam.zoom += (cam.tZoom - cam.zoom) * Math.min(1, dt*4.5);
+  var r = cam.baseRadius * cam.zoom;
+  var ty = 9;
+  var sp = Math.sin(cam.phi), cp = Math.cos(cam.phi);
+  camera.position.set(
+    Math.sin(cam.theta) * sp * r,
+    ty + cp * r,
+    Math.cos(cam.theta) * sp * r
+  );
+  camera.lookAt(0, ty, 0);
+}
+
+/* ============================================================
+   배경음악 (Web Audio)
+   ============================================================ */
+var AudioEng = {
+  ctx: null, master: null, recDest: null, delay: null, delayGain: null,
+  pad: null, padGain: null, arpTimer: null, step: 0, nextTime: 0,
+  fileEl: null, fileSrc: null, filePlaying: false,
+  ensure: function(){
+    if(this.ctx) return true;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return false;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = S.volume;
+    this.master.connect(this.ctx.destination);
+    this.recDest = this.ctx.createMediaStreamDestination();
+    this.master.connect(this.recDest);
+    this.delay = this.ctx.createDelay(1.2);
+    this.delay.delayTime.value = 0.34;
+    this.delayGain = this.ctx.createGain();
+    this.delayGain.gain.value = 0.34;
+    this.delay.connect(this.delayGain);
+    this.delayGain.connect(this.delay);
+    this.delay.connect(this.master);
+    return true;
+  },
+  setVolume: function(v){
+    S.volume = v;
+    if(this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    if(this.fileEl) this.fileEl.volume = Math.min(1, v + 0.15);
+  },
+  startBgm: function(){
+    if(!this.ensure()) return false;
+    if(this.ctx.state === 'suspended') this.ctx.resume();
+    if(this.pad) return true;
+    var ctx = this.ctx;
+    this.padGain = ctx.createGain();
+    this.padGain.gain.value = 0.0;
+    this.padGain.connect(this.master);
+    this.padGain.gain.setTargetAtTime(0.5, ctx.currentTime, 1.2);
+
+    var filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 780;
+    filter.Q.value = 0.9;
+    filter.connect(this.padGain);
+
+    var lfo = ctx.createOscillator();
+    var lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.07;
+    lfoGain.gain.value = 260;
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
+    lfo.start();
+
+    var chord = [110, 130.81, 164.81, 196.0, 246.94];
+    var oscs = [];
+    for(var i=0;i<chord.length;i++){
+      var o = ctx.createOscillator();
+      o.type = i < 3 ? 'sawtooth' : 'triangle';
+      o.frequency.value = chord[i];
+      o.detune.value = (i - 2) * 6;
+      var og = ctx.createGain();
+      og.gain.value = i < 3 ? 0.10 : 0.06;
+      o.connect(og); og.connect(filter);
+      o.start();
+      oscs.push(o);
+    }
+    this.pad = { oscs: oscs, filter: filter, lfo: lfo, chord: [0,3,7,10], prog: [
+      [0,0,0,0,0], [2,2,3,3,1], [-2,-2,-1,0,0], [1,1,2,3,2]
+    ], idx: 0 };
+
+    var self = this;
+    this.step = 0;
+    this.nextTime = ctx.currentTime + 0.12;
+    this.arpTimer = setInterval(function(){ self.schedule(); }, 30);
+    this.chordTimer = setInterval(function(){ self.nextChord(); }, 7200);
+    return true;
+  },
+  nextChord: function(){
+    if(!this.pad || !this.ctx) return;
+    var ctx = this.ctx;
+    var p = this.pad.prog[this.pad.idx % this.pad.prog.length];
+    this.pad.idx++;
+    var base = [110, 130.81, 164.81, 196.0, 246.94];
+    for(var i=0;i<this.pad.oscs.length;i++){
+      this.pad.oscs[i].frequency.setTargetAtTime(base[i] * Math.pow(2, p[i]/12), ctx.currentTime, 1.4);
+    }
+  },
+  schedule: function(){
+    if(!this.ctx || this.ctx.state !== 'running') return;
+    var ahead = this.ctx.currentTime + 0.18;
+    var scale = [0, 3, 5, 7, 10, 12, 15, 19];
+    while(this.nextTime < ahead){
+      var step = this.step++;
+      if(step % 2 === 0){
+        var note = scale[(step * 3 + (step >> 3)) % scale.length];
+        var oct = (step % 8 < 4) ? 2 : 4;
+        var freq = 220 * Math.pow(2, note/12) * (oct === 4 ? 2 : 1) * 0.5;
+        this.pluck(freq, this.nextTime, step % 16 === 0 ? 0.10 : 0.055);
+      }
+      this.nextTime += 0.1875;
+    }
+  },
+  pluck: function(freq, when, vol){
+    var ctx = this.ctx;
+    var o = ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = freq;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.55);
+    o.connect(g);
+    g.connect(this.master);
+    g.connect(this.delay);
+    if(ctx.createStereoPanner){
+      var pan = ctx.createStereoPanner();
+      pan.pan.value = rand(-0.55, 0.55);
+      g.disconnect();
+      g.connect(pan); pan.connect(this.master); pan.connect(this.delay);
+    }
+    o.start(when);
+    o.stop(when + 0.7);
+  },
+  stopBgm: function(){
+    var self = this;
+    if(!this.pad) return;
+    try{
+      this.padGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.4);
+    }catch(err){}
+    clearInterval(this.arpTimer); clearInterval(this.chordTimer);
+    var pad = this.pad;
+    this.pad = null;
+    setTimeout(function(){
+      try{
+        pad.oscs.forEach(function(o){ o.stop(); });
+        pad.lfo.stop();
+      }catch(err){}
+    }, 900);
+    this.arpTimer = null;
+  },
+  loadFile: function(file, onDone){
+    var self = this;
+    if(!this.ensure()){
+      toast('이 브라우저에서는 음악을 재생할 수 없어요.');
+      return;
+    }
+    if(this.fileEl){
+      try{ this.fileEl.pause(); }catch(err){}
+      try{ this.fileSrc.disconnect(); }catch(err){}
+    }
+    var url = URL.createObjectURL(file);
+    var el = new Audio();
+    el.src = url;
+    el.loop = true;
+    el.crossOrigin = 'anonymous';
+    el.volume = Math.min(1, S.volume + 0.15);
+    this.fileEl = el;
+    this.fileSrc = this.ctx.createMediaElementSource(el);
+    this.fileSrc.connect(this.master);
+    this.filePlaying = false;
+    el.addEventListener('loadedmetadata', function(){ if(onDone) onDone(file, el.duration || 0); });
+    el.play().then(function(){
+      self.filePlaying = true;
+      if(onDone) onDone(file, el.duration || 0);
+    }).catch(function(){
+      if(onDone) onDone(file, el.duration || 0);
+    });
+  },
+  playFile: function(){
+    if(this.fileEl && !this.filePlaying){ this.fileEl.play().catch(function(){}); this.filePlaying = true; }
+  },
+  pauseFile: function(){
+    if(this.fileEl && this.filePlaying){ this.fileEl.pause(); this.filePlaying = false; }
+  }
+};
+
+/* ============================================================
+   녹화
+   ============================================================ */
+var REC = { mr:null, chunks:[], stream:null, t0:0, timer:null, ext:'webm', pending:false };
+
+function pickMime(){
+  if(!window.MediaRecorder) return null;
+  var list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  for(var i=0;i<list.length;i++){
+    try{ if(MediaRecorder.isTypeSupported(list[i])) return list[i]; }catch(err){}
+  }
+  return '';
+}
+
+function startRecording(){
+  if(REC.mr || REC.pending){ return; }
+  if(!window.MediaRecorder || !canvas.captureStream){
+    toast('이 브라우저는 화면 녹화를 지원하지 않아요. Chrome에서 열어 주세요.');
+    return;
+  }
+  AudioEng.ensure();
+  if(AudioEng.ctx && AudioEng.ctx.state === 'suspended') AudioEng.ctx.resume();
+  var mime = pickMime();
+  if(mime === null){ toast('화면 녹화를 사용할 수 없는 브라우저예요.'); return; }
+
+  REC.pending = true;
+  S.recording = true;
+  document.body.classList.add('recording');
+  $('#recPill').classList.add('on');
+  $('#btnRec').classList.add('on');
+  $('#btnRec').innerHTML = '■ <span class="lbl">녹화 중지</span>';
+  $('#btnRec2').textContent = '■ 녹화 중지';
+  REC.t0 = Date.now();
+  clearInterval(REC.timer);
+  REC.timer = setInterval(function(){
+    var s = Math.floor((Date.now() - REC.t0)/1000);
+    $('#recTime').textContent = 'REC ' + pad2(Math.floor(s/60)) + ':' + pad2(s%60);
+  }, 400);
+
+  enterShow(true);
+  restartShow();
+  setTimeout(function(){ beginCapture(mime); }, 220);
+}
+
+function beginCapture(mime){
+  if(!REC.pending){ return; }
+  var stream;
+  try{ stream = canvas.captureStream(30); }
+  catch(err){ REC.pending = false; S.recording = false; document.body.classList.remove('recording'); toast('화면 녹화를 시작할 수 없어요.'); return; }
+  if(AudioEng.recDest && AudioEng.recDest.stream){
+    AudioEng.recDest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+  }
+  var opts = { videoBitsPerSecond: 9000000 };
+  if(mime) opts.mimeType = mime;
+  var mr;
+  try{ mr = new MediaRecorder(stream, opts); }
+  catch(err){
+    try{ mr = new MediaRecorder(stream); }catch(err2){ REC.pending = false; S.recording = false; document.body.classList.remove('recording'); toast('녹화를 시작할 수 없어요.'); return; }
+  }
+  REC.chunks = [];
+  REC.mr = mr;
+  REC.stream = stream;
+  REC.pending = false;
+  REC.ext = (mr.mimeType && mr.mimeType.indexOf('mp4') >= 0) ? 'mp4' : 'webm';
+  mr.ondataavailable = function(e){ if(e.data && e.data.size) REC.chunks.push(e.data); };
+  mr.onstop = function(){
+    var blob = new Blob(REC.chunks, { type: mr.mimeType || 'video/webm' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var d = new Date();
+    var stamp = '' + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes());
+    a.href = url; a.download = 'cyber-drone-show-' + stamp + '.' + REC.ext;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+    toast('🎬 녹화 저장 완료 · ' + REC.ext.toUpperCase() + ' 파일로 다운로드했어요 (' + Math.round(blob.size/1048576*10)/10 + 'MB)');
+    REC.mr = null; REC.chunks = [];
+    if(REC.stream){ REC.stream.getTracks().forEach(function(t){ t.stop(); }); REC.stream = null; }
+  };
+  try{ mr.start(250); }
+  catch(err){ REC.mr = null; S.recording = false; document.body.classList.remove('recording'); toast('녹화를 시작할 수 없어요.'); return; }
+  toast('● 녹화 시작 · 쇼가 처음부터 재생됩니다');
+}
+
+function stopRecording(){
+  if(REC.pending){
+    REC.pending = false;
+    S.recording = false;
+    document.body.classList.remove('recording');
+    clearInterval(REC.timer);
+    $('#recPill').classList.remove('on');
+    $('#btnRec').classList.remove('on');
+    $('#btnRec').innerHTML = '● <span class="lbl">녹화</span>';
+    $('#btnRec2').textContent = '● 녹화 시작';
+    return;
+  }
+  if(!REC.mr) return;
+  try{ REC.mr.stop(); }catch(err){}
+  S.recording = false;
+  document.body.classList.remove('recording');
+  clearInterval(REC.timer);
+  $('#recPill').classList.remove('on');
+  $('#btnRec').classList.remove('on');
+  $('#btnRec').innerHTML = '● <span class="lbl">녹화</span>';
+  $('#btnRec2').textContent = '● 녹화 시작';
+}
+
+/* ============================================================
+   쇼 제어
+   ============================================================ */
+function restartShow(){
+  S.time = 0;
+  S.selected = 0;
+  beginScene(0, 0, false);
+  S.playing = true;
+  updatePlayBtn();
+  if(AudioEng.fileEl){ try{ AudioEng.fileEl.currentTime = 0; }catch(err){} }
+  if(AudioEng.fileEl && !AudioEng.filePlaying) AudioEng.playFile();
+}
+
+function jumpToScene(i){
+  var starts = sceneStarts();
+  S.time = starts[i] + 0.001;
+  S.selected = i;
+  beginScene(i, 0, false);
+}
+
+function updatePlayBtn(){
+  var b = $('#btnPlay');
+  b.textContent = S.playing ? '⏸' : '▶';
+  $('#audioBars').classList.toggle('paused', !S.playing);
+}
+
+function togglePlay(){
+  S.playing = !S.playing;
+  updatePlayBtn();
+  if(S.playing){
+    if(AudioEng.bgm && !AudioEng.pad) AudioEng.startBgm();
+    AudioEng.playFile();
+  } else {
+    AudioEng.pauseFile();
+  }
+}
+
+/* ============================================================
+   타임라인 UI
+   ============================================================ */
+function pad2(n){ return (n<10?'0':'') + n; }
+function fmt(t){
+  t = Math.max(0, t);
+  var m = Math.floor(t/60), s = t - m*60;
+  return pad2(m) + ':' + (s<10?'0':'') + s.toFixed(1);
+}
+
+function renderTimeline(){
+  var track = $('#sceneTrack');
+  if(!track) return;
+  track.innerHTML = scenes.map(function(sc, i){
+    return '<button class="scene-block' + (i === S.selected ? ' active' : '') + '" data-i="' + i + '" style="flex:' + sc.dur + ' 1 0px;min-width:76px" title="' + esc(sceneLabel(sc)) + ' · ' + sc.dur + '초">' +
+      '<span class="sb-num"></span>' +
+      '<span class="sb-name">' + (i+1) + '. ' + esc(sceneLabel(sc)) + '</span>' +
+      '<span class="sb-type">' + TYPES[sc.type].icon + ' ' + TYPES[sc.type].short + ' · ' + sc.dur + '초</span>' +
+      '<span class="sb-fill" data-fill="' + i + '"></span>' +
+      '</button>';
+  }).join('');
+  $('#timeTotal').textContent = fmt(totalDuration());
+  var active = track.querySelector('.scene-block.active');
+  if(active && active.scrollIntoView){ /* no scroll on every render */ }
+}
+
+function updateTimelineUI(){
+  var total = totalDuration();
+  var pct = total > 0 ? clamp(S.time/total, 0, 1) * 100 : 0;
+  $('#scrubFill').style.width = pct + '%';
+  $('#timeNow').textContent = fmt(S.time);
+
+  var starts = sceneStarts();
+  var idx = sceneIndexAt(S.time);
+  var local = S.time - starts[idx];
+  var sc = scenes[idx];
+  var fills = document.querySelectorAll('.sb-fill');
+  for(var i=0;i<fills.length;i++){
+    var fi = +fills[i].getAttribute('data-fill');
+    if(fi === idx && sc){
+      fills[i].style.width = clamp(local/sc.dur, 0, 1) * 100 + '%';
+    } else if(fi < idx){
+      fills[i].style.width = '100%';
+    } else {
+      fills[i].style.width = '0%';
+    }
+  }
+}
+
+/* ============================================================
+   패널 · 편집
+   ============================================================ */
+function syncPanel(){
+  var sc = scenes[S.selected];
+  if(!sc) return;
+  var sel = $('#sceneType');
+  if(sel) sel.value = sc.type;
+  var tf = $('#textField');
+  if(tf) tf.style.display = (sc.type === 'text') ? 'block' : 'none';
+  var st = $('#sceneText');
+  if(st && document.activeElement !== st) st.value = sc.text || '';
+  var sd = $('#sceneDur');
+  if(sd) sd.value = sc.dur;
+  var dv = $('#durVal');
+  if(dv) dv.textContent = sc.dur + '초';
+  var chips = $('#colorChips');
+  if(chips){
+    chips.innerHTML = Object.keys(DRONE_THEMES).map(function(k){
+      var th = DRONE_THEMES[k];
+      var bg = k === 'rainbow'
+        ? 'linear-gradient(90deg,#FF2BD6,#FFD24A,#3BFFB0,#00E5FF)'
+        : 'linear-gradient(90deg,' + th.a + ',' + th.b + ')';
+      return '<button class="chip sw' + (sc.color === k ? ' on' : '') + '" data-color="' + k + '" title="' + th.name + '" style="background:' + bg + '"></button>';
+    }).join('');
+  }
+  $$('.scene-block').forEach(function(el){
+    el.classList.toggle('active', +el.getAttribute('data-i') === S.selected);
+  });
+}
+
+function addScene(type, text){
+  var sc = { id: Math.random().toString(36).slice(2,8), type:type, text: text != null ? text : (type === 'text' ? '새 드론 쇼' : ''), dur: type === 'text' ? 10 : 9, color: pick(['neon','gold','ice','emerald','sunset','violet','rainbow']) };
+  var at = S.selected + 1;
+  scenes.splice(at, 0, sc);
+  S.selected = at;
+  S.time = sceneStarts()[at] + 0.001;
+  beginScene(at, 0, false);
+  renderTimeline();
+  toast('씬을 추가했어요 · ' + TYPES[type].short);
+}
+
+/* ============================================================
+   토스트
+   ============================================================ */
+var toastTimer = null;
+function toast(msg){
+  var t = $('#toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 2400);
+}
+
+/* ============================================================
+   쇼 모드
+   ============================================================ */
+function enterShow(silent){
+  document.body.classList.add('show');
+  document.body.classList.remove('panel-open');
+  if(!silent) toast('🎬 쇼 모드 · 화면을 탭하면 나가기 버튼이 보입니다');
+  setTimeout(function(){ resize(); }, 60);
+}
+function exitShow(){
+  document.body.classList.remove('show');
+  setTimeout(function(){ resize(); }, 60);
+}
+
+/* ============================================================
+   이벤트 연결
+   ============================================================ */
+function bindUI(){
+  var qIn = $('#quickText');
+  function currentQuick(){
+    return (qIn.value || '').trim();
+  }
+  function applyQuick(){
+    var txt = currentQuick();
+    if(!txt){
+      qIn.focus();
+      toast('띄울 문구를 먼저 입력해 주세요 ✏️');
+      return;
+    }
+    var sc = scenes[S.selected];
+    if(!sc){ return; }
+    if(sc.type !== 'text'){
+      addScene('text', txt);
+      qIn.value = txt;
+      toast('🚀 "' + txt + '" 새 텍스트 씬으로 띄웠어요');
+      return;
+    }
+    sc.text = txt;
+    if(sc.dur < 6) sc.dur = 10;
+    S.time = sceneStarts()[S.selected] + 0.001;
+    beginScene(S.selected, 0, false);
+    S.playing = true; updatePlayBtn();
+    renderTimeline(); syncPanel();
+    toast('🚀 "' + txt + '" 드론 대형으로 띄웠어요');
+  }
+  $('#quickApply').addEventListener('click', applyQuick);
+  qIn.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); applyQuick(); } });
+  $('#quickAdd').addEventListener('click', function(){
+    var txt = currentQuick();
+    if(!txt){ qIn.focus(); toast('새 씬에 넣을 문구를 입력해 주세요 ✏️'); return; }
+    addScene('text', txt);
+    toast('＋ "' + txt + '" 새 텍스트 씬 추가');
+  });
+
+  $('#btnPlay').addEventListener('click', togglePlay);
+  $('#btnRestart').addEventListener('click', restartShow);
+
+  $('#scrub').addEventListener('pointerdown', function(e){
+    var el = this;
+    function seek(ev){
+      var r = el.getBoundingClientRect();
+      var p = clamp((ev.clientX - r.left)/r.width, 0, 1);
+      var total = totalDuration();
+      S.time = p * total;
+      var idx = sceneIndexAt(S.time);
+      if(idx !== curScene){
+        S.selected = idx;
+        beginScene(idx, S.time - sceneStarts()[idx], false);
+      }
+    }
+    seek(e);
+    var move = function(ev){ seek(ev); };
+    var up = function(){ document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    this.setPointerCapture && this.setPointerCapture(e.pointerId);
+  });
+
+  $('#loopToggle').addEventListener('click', function(){
+    S.loop = !S.loop;
+    this.classList.toggle('on', S.loop);
+    this.textContent = S.loop ? '🔁 반복' : '➡️ 1회';
+  });
+
+  $('#sceneTrack').addEventListener('click', function(e){
+    var b = e.target.closest('.scene-block');
+    if(!b) return;
+    var i = +b.getAttribute('data-i');
+    S.selected = i;
+    jumpToScene(i);
+    renderTimeline();
+    syncPanel();
+  });
+
+  $('#btnBg').addEventListener('click', function(){ newBackground(); });
+  $('#btnBg2').addEventListener('click', function(){ newBackground(); });
+  $('#btnShow').addEventListener('click', function(){ enterShow(); });
+  $('#btnShow2').addEventListener('click', function(){ enterShow(); });
+  $('#btnRec').addEventListener('click', function(){ if(S.recording) stopRecording(); else startRecording(); });
+  $('#btnRec2').addEventListener('click', function(){ if(S.recording) stopRecording(); else startRecording(); });
+  $('#exitShow').addEventListener('click', exitShow);
+  $('#recStop').addEventListener('click', function(){ if(S.recording) stopRecording(); });
+
+  $('#btnHelp').addEventListener('click', function(){ $('#helpModal').classList.add('on'); });
+  $('#helpClose').addEventListener('click', function(){ $('#helpModal').classList.remove('on'); });
+  $('#helpModal').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('on'); });
+
+  $('#btnPanel').addEventListener('click', function(){ document.body.classList.toggle('panel-open'); });
+  $('#panelBackdrop').addEventListener('click', function(){ document.body.classList.remove('panel-open'); });
+
+  $('#countChips').addEventListener('click', function(e){
+    var b = e.target.closest('.chip[data-n]');
+    if(!b) return;
+    var n = +b.getAttribute('data-n');
+    if(n === S.N) return;
+    $$('#countChips .chip').forEach(function(c){ c.classList.toggle('on', c === b); });
+    buildDrones(n, true);
+    toast('드론 ' + n + '대로 재편성');
+  });
+
+  $('#autoCam').addEventListener('change', function(){ S.autoCam = this.checked; });
+  $('#viewChips').addEventListener('click', function(e){
+    var b = e.target.closest('.chip[data-view]');
+    if(!b) return;
+    var v = b.getAttribute('data-view');
+    if(v === 'front'){ cam.tTheta = 0.10; cam.tPhi = 1.44; cam.tZoom = 1; }
+    else if(v === 'side'){ cam.tTheta = 1.48; cam.tPhi = 1.34; cam.tZoom = 1; }
+    else if(v === 'top'){ cam.tTheta = 0.55; cam.tPhi = 0.42; cam.tZoom = 1.1; }
+    else { cam.tTheta = 0.10; cam.tPhi = 1.44; cam.tZoom = 1; }
+  });
+
+  $$('#panel input[data-feat]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      BG.features[this.getAttribute('data-feat')] = this.checked;
+      newBackground(PALETTES.indexOf(BG.palette));
+    });
+  });
+
+  $('#sceneType').addEventListener('change', function(){
+    var sc = scenes[S.selected];
+    if(!sc) return;
+    sc.type = this.value;
+    if(sc.type === 'text' && !sc.text) sc.text = 'JIMAROMA';
+    if(sc.type !== 'text') sc.text = '';
+    if(S.time < sceneStarts()[S.selected]) S.time = sceneStarts()[S.selected];
+    beginScene(S.selected, localTime(), false);
+    syncPanel(); renderTimeline();
+  });
+
+  var textInput = $('#sceneText');
+  var textTimer = null;
+  textInput.addEventListener('input', function(){
+    var v = this.value;
+    var sc = scenes[S.selected];
+    if(!sc || sc.type !== 'text') return;
+    sc.text = v;
+    clearTimeout(textTimer);
+    textTimer = setTimeout(function(){
+      beginScene(S.selected, localTime(), false);
+      renderTimeline();
+    }, 220);
+  });
+
+  $('#sceneDur').addEventListener('input', function(){
+    var sc = scenes[S.selected];
+    if(!sc) return;
+    sc.dur = +this.value;
+    $('#durVal').textContent = sc.dur + '초';
+    renderTimeline();
+    $('#timeTotal').textContent = fmt(totalDuration());
+  });
+
+  $('#colorChips').addEventListener('click', function(e){
+    var b = e.target.closest('.chip[data-color]');
+    if(!b) return;
+    var sc = scenes[S.selected];
+    if(!sc) return;
+    sc.color = b.getAttribute('data-color');
+    beginScene(S.selected, localTime(), false);
+    syncPanel();
+  });
+
+  $('#addGrid').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-add]');
+    if(!b) return;
+    addScene(b.getAttribute('data-add'));
+  });
+
+  $('#btnSceneDel').addEventListener('click', function(){
+    if(scenes.length <= 1){ toast('씬은 최소 1개가 필요해요'); return; }
+    var i = S.selected;
+    scenes.splice(i, 1);
+    S.selected = Math.min(i, scenes.length-1);
+    S.time = sceneStarts()[S.selected] + 0.001;
+    beginScene(S.selected, 0, false);
+    renderTimeline(); syncPanel();
+    toast('씬을 삭제했어요');
+  });
+
+  $('#bgmToggle').addEventListener('change', function(){
+    S.bgm = this.checked;
+    if(S.bgm){
+      var ok = AudioEng.startBgm();
+      if(!ok){ toast('이 브라우저에서는 소리를 켤 수 없어요'); this.checked = false; S.bgm = false; return; }
+      $('#audioName').textContent = '내장 사이버 신스 BGM 재생 중';
+      $('#audioBars').classList.remove('paused');
+      toast('🎵 내장 사이버 BGM 켜짐');
+    } else {
+      AudioEng.stopBgm();
+      if(!AudioEng.fileEl){
+        $('#audioName').textContent = '음악 없음 · ⚙️ 설정에서 내장 BGM 또는 MP3 선택';
+        $('#audioBars').classList.add('paused');
+      }
+    }
+  });
+
+  $('#fileMusic').addEventListener('change', function(){
+    var f = this.files && this.files[0];
+    if(!f) return;
+    $('#musicName').textContent = f.name;
+    AudioEng.loadFile(f, function(file, dur){
+      $('#audioName').textContent = '🎵 ' + file.name + (dur ? ' · ' + fmt(dur) : '');
+      $('#musicName').textContent = file.name + (dur ? ' · ' + fmt(dur) : '');
+      $('#audioBars').classList.remove('paused');
+      toast('🎵 ' + file.name + ' 불러왔어요');
+      if(S.playing) AudioEng.playFile();
+    });
+    this.value = '';
+  });
+
+  $('#vol').addEventListener('input', function(){
+    var v = +this.value;
+    $('#volVal').textContent = v;
+    AudioEng.setVolume(v/100);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
+    else if(e.key === 'r' || e.key === 'R'){ newBackground(); }
+    else if(e.key === 'f' || e.key === 'F'){ if(document.body.classList.contains('show')) exitShow(); else enterShow(); }
+    else if(e.key === 'Home'){ restartShow(); }
+    else if(e.key === 'Escape'){ exitShow(); document.body.classList.remove('panel-open'); $('#helpModal').classList.remove('on'); }
+  });
+
+  // 쇼 모드에서 탭하면 나가기 버튼 표시
+  var shTimer = null;
+  stage.addEventListener('pointerup', function(){
+    if(!document.body.classList.contains('show')) return;
+    var b = $('#exitShow');
+    b.style.opacity = '1';
+    clearTimeout(shTimer);
+    shTimer = setTimeout(function(){ b.style.opacity = '0.0'; }, 3500);
+  });
+}
+
+/* ============================================================
+   메인 루프
+   ============================================================ */
+function frame(now){
+  var dt = Math.min(0.06, (now - clockPrev)/1000 || 0.016);
+  clockPrev = now;
+
+  if(S.playing){
+    S.time += dt;
+    if(S.time >= totalDuration()){
+      if(S.loop){
+        S.time = S.time % totalDuration();
+        S.selected = 0;
+        beginScene(0, S.time, false);
+      } else {
+        S.time = totalDuration();
+        S.playing = false;
+        updatePlayBtn();
+      }
+    }
+    var idx = sceneIndexAt(S.time);
+    if(idx !== curScene){
+      S.selected = idx;
+      beginScene(idx, S.time - sceneStarts()[idx], false);
+    }
+    if(AudioEng.fileEl && !AudioEng.filePlaying && !S.recording) AudioEng.playFile();
+  }
+
+  updateDrones(dt, now);
+  updateCamera(dt);
+  animateBackground(dt, now/1000);
+  renderer.render(scene3, camera);
+
+  uiTick += dt;
+  if(uiTick > 0.1){ uiTick = 0; updateTimelineUI(); }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   시작
+   ============================================================ */
+function boot(){
+  stage = $('#stage');
+  canvas = $('#gl');
+  bindUI();
+
+  // 모바일에서는 설정 패널을 ⚙️ 버튼으로
+  if(window.matchMedia('(max-width: 860px)').matches){
+    $('#btnPanel').style.display = 'flex';
+    $('#panel').classList.add('mobile');
+  } else {
+    $('#btnPanel').style.display = 'none';
+  }
+
+  initThree();
+  renderTimeline();
+  syncPanel();
+  updatePlayBtn();
+  $('#timeTotal').textContent = fmt(totalDuration());
+  var qIn = $('#quickText');
+  if(qIn) qIn.value = 'JIMAROMA';
+  S.selected = 0;
+  setTimeout(function(){ hideHint(); }, 9000);
+
+  // 모바일 설정 버튼을 상단에 노출
+  var mq = window.matchMedia('(max-width: 860px)');
+  var applyMq = function(){
+    $('#btnPanel').style.display = mq.matches ? 'flex' : 'none';
+    resize();
+  };
+  if(mq.addEventListener) mq.addEventListener('change', applyMq);
+  applyMq();
+}
+
+function showLoadError(){
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#05070f;color:#cfe8ff;font:600 14px system-ui;text-align:center;padding:24px;z-index:999';
+  d.innerHTML = '3D 엔진(Three.js)을 불러오지 못했어요.<br>인터넷 연결을 확인한 뒤 새로고침해 주세요.';
+  document.body.appendChild(d);
+}
+
+if(window.THREE){
+  boot();
+} else {
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  s.onload = boot;
+  s.onerror = showLoadError;
+  document.head.appendChild(s);
+}
+
+})();
+</script>
+</body>
+</html>
