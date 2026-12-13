@@ -1493,19 +1493,21 @@
     const searchClear = document.getElementById('search-clear');
     const emptyMsg = document.getElementById('empty-msg');
 
+    // 개발 순서 번호표 — 번호가 클수록 최신 (git 최초 커밋 날짜 기준, 1번부터 51번까지 앱 51종 전부)
     const devOrderMap = {
-      'cube': 1, 'object': 2, 'hangeul': 3, 'english': 4, 'personality': 5,
-      'shorttrack': 6, 'game': 7, 'work': 8, 'uilsin': 9, 'pickleball': 10,
-      'constellation': 11, 'solar': 12, 'scoreboard': 13, 'recorder': 14,
-      'clock': 15, 'korea-map': 16, 'fraction-rhythm': 17, 'melody-maker': 18,
-      'circuit-lab': 19, 'magnet-lab': 20, 'fraction-scale': 21, 'rc-plane': 22,
-      'shorttrack-3d': 23, 'moon-3d': 24, 'optics-3d': 25, 'earth-3d': 26,
-      'machine-3d': 27, 'blocks-3d': 28, 'rc-flight-sim': 29, 'korean-ru': 30,
-      'memory-test': 31, 'number-puzzle': 32, 'bomb-game': 33,
-      'story-wings': 34, 'tiny-habits': 35, 'table-seat': 36, 'greeting-card': 37,
-      'dongsi': 38, 'manuscript': 39, 'true-me': 40, 'rc-blueprint': 41, 'story-lecture': 42,
-      'brain-training': 43, 'smart-notice': 44, 'bmcenter': 45, 'school-diary': 46,
-      'worksheet': 47, 'worksheet-battle': 48, 'worksheet-race': 49
+      'cube': 1, 'object': 2, 'hangeul': 3, 'english': 4,
+      'personality': 5, 'shorttrack': 6, 'game': 7, 'work': 8,
+      'uilsin': 9, 'pickleball': 10, 'constellation': 11, 'solar': 12,
+      'scoreboard': 13, 'recorder': 14, 'clock': 15, 'korea-map': 16,
+      'fraction-rhythm': 17, 'melody-maker': 18, 'circuit-lab': 19, 'magnet-lab': 20,
+      'fraction-scale': 21, 'rc-plane': 22, 'shorttrack-3d': 23, 'moon-3d': 24,
+      'optics-3d': 25, 'earth-3d': 26, 'machine-3d': 27, 'blocks-3d': 28,
+      'rc-flight-sim': 29, 'korean-ru': 30, 'worksheet': 31, 'worksheet-battle': 32,
+      'worksheet-race': 33, 'memory-test': 34, 'number-puzzle': 35, 'bomb-game': 36,
+      'story-wings': 37, 'tiny-habits': 38, 'table-seat': 39, 'dongsi': 40,
+      'greeting-card': 41, 'manuscript': 42, 'slide-race': 43, 'true-me': 44,
+      'rc-blueprint': 45, 'story-lecture': 46, 'brain-training': 47, 'smart-notice': 48,
+      'bmcenter': 49, 'school-diary': 50, 'trumpet': 51
     };
 
     const allCards = Array.from(document.querySelectorAll('.group-block .card')).map((card, idx) => {
@@ -1519,7 +1521,9 @@
         if (title.includes('우일신')) slug = 'uilsin';
         else if (title.includes('피클볼')) slug = 'pickleball';
       }
-      const order = devOrderMap[slug] || (100 - idx);
+      // 번호표에 없는 앱은 0번(최신 정렬의 맨 아래)으로 — 예전처럼 (100 - idx)로 맨 위에 튀지 않게
+      if (!(slug in devOrderMap)) console.warn('[apps] devOrderMap에 없는 앱:', slug, idx);
+      const order = devOrderMap[slug] ?? 0;
       card.dataset.order = String(order);
       card.dataset.title = (card.querySelector('h2')?.textContent || '').trim();
       const extraKw = card.dataset.keywords || '';
