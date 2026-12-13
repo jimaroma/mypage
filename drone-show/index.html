@@ -66,8 +66,8 @@
   .brand .tt{ min-width:0; }
   .brand .t1{
     font-size:15px; font-weight:900; letter-spacing:.2px; line-height:1.12; white-space:nowrap;
-    background:linear-gradient(90deg,#FFFFFF,#BFEBFF 40%,var(--neon2));
-    -webkit-background-clip:text; background-clip:text; color:transparent;
+    color:#F4F7FF;
+    text-shadow:0 0 10px rgba(0,229,255,.5), 0 1px 2px rgba(0,0,0,.8);
   }
   .brand .t2{ font-size:10px; color:var(--muted); letter-spacing:1.3px; font-weight:700; white-space:nowrap; }
   .top-actions{ display:flex; align-items:center; gap:6px; margin-left:auto; flex:none; }
@@ -388,7 +388,7 @@
   <section id="timeline">
     <div class="quick">
       <span class="qk">✏️ 문구 입력</span>
-      <input id="quickText" type="text" maxlength="24" placeholder="예: SEOUL · 병태형님 ^^ · HELLO 2026" autocomplete="off" spellcheck="false">
+      <input id="quickText" type="text" maxlength="24" placeholder="예: SEOUL · 병태형님 ^^ · HELLO2027" autocomplete="off" spellcheck="false">
       <button class="btn primary qbtn" id="quickApply">🚀 <span class="full">드론으로 </span>띄우기</button>
       <button class="btn qbtn add" id="quickAdd" title="이 문구로 새 텍스트 씬을 타임라인에 추가">＋<span class="full"> 새 씬</span></button>
     </div>
@@ -407,7 +407,7 @@
       <span class="al">🎵 음악</span>
       <div class="audio-track">
         <div class="abars paused" id="audioBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <span id="audioName">음악 없음 · ⚙️ 설정에서 내장 BGM 또는 MP3 선택</span>
+        <span id="audioName">🎵 내장 사이버 BGM ON · 화면을 터치하면 재생</span>
       </div>
       <span class="copy">© 2026 JIMAROMA</span>
     </div>
@@ -506,7 +506,7 @@
       <h3>🎵 음악 <span class="tag">AUDIO</span></h3>
       <div class="switch-row">
         <span>내장 사이버 신스 BGM</span>
-        <label class="sw-toggle"><input type="checkbox" id="bgmToggle"><i></i></label>
+        <label class="sw-toggle"><input type="checkbox" id="bgmToggle" checked><i></i></label>
       </div>
       <label class="filebtn" for="fileMusic">🎵 음악 파일 선택 (MP3·WAV·M4A)</label>
       <input type="file" id="fileMusic" accept="audio/*" style="display:none">
@@ -544,7 +544,7 @@
       <li><b>타임라인</b> — 씬 블록을 누르면 그 장면으로 이동합니다. 블록 길이는 씬 길이에 비례합니다. 설정에서 씬 종류·문구·길이·색을 바꾸고, ＋ 버튼으로 하트·로켓·불꽃놀이·토성·DNA·크리스탈·나선을 추가하세요.</li>
       <li><b>🎲 랜덤 배경</b> — 누를 때마다 네온 팔레트와 도시·그리드·홀로그램 링·오로라·행성이 새로 조합됩니다. 쇼는 멈추지 않고 배경만 바뀝니다.</li>
       <li><b>시점</b> — 화면을 드래그해 360° 회전, 휠·핀치로 줌. <b>자동 카메라</b>를 켜 두면 쇼가 천천히 돌아갑니다.</li>
-      <li><b>🎵 음악</b> — 내장 신스 BGM을 켜거나 내 MP3를 불러오면 쇼와 함께 재생됩니다.</li>
+      <li><b>🎵 음악</b> — 내장 사이버 신스 BGM이 기본으로 켜져 있습니다. 브라우저 정책상 첫 터치·클릭에서 재생이 시작되며, 설정에서 끄거나 내 MP3를 불러올 수 있습니다.</li>
       <li><b>🎬 쇼 보기 · ● 녹화</b> — 쇼 보기는 컨트롤을 숨기고 화면만 감상합니다. 녹화를 누르면 처음부터 다시 재생되며 영상으로 저장됩니다. (모바일은 저장 후 갤러리·파일 앱에서 확인)</li>
     </ul>
     <button class="btn wide primary close" id="helpClose">알겠어요</button>
@@ -604,7 +604,7 @@ var TYPES = {
 
 var DEFAULT_SCENES = [
   { type:'text',      text:'JIMAROMA',    dur:12, color:'neon' },
-  { type:'text',      text:'HELLO 2026',  dur:10, color:'gold' },
+  { type:'text',      text:'HELLO2027',   dur:10, color:'gold' },
   { type:'heart',     text:'',            dur:10, color:'rainbow' },
   { type:'rocket',    text:'',            dur:10, color:'neon' },
   { type:'fireworks', text:'',            dur:12, color:'sunset' }
@@ -623,7 +623,7 @@ var S = {
   loop: true,
   autoCam: true,
   selected: 0,
-  bgm: false,
+  bgm: true,
   volume: 0.7,
   recording: false
 };
@@ -1832,7 +1832,7 @@ function updateCamera(dt){
 var AudioEng = {
   ctx: null, master: null, recDest: null, delay: null, delayGain: null,
   pad: null, padGain: null, arpTimer: null, step: 0, nextTime: 0,
-  fileEl: null, fileSrc: null, filePlaying: false,
+  fileEl: null, fileSrc: null, filePlaying: false, fileName: null,
   ensure: function(){
     if(this.ctx) return true;
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -1985,6 +1985,7 @@ var AudioEng = {
     el.crossOrigin = 'anonymous';
     el.volume = Math.min(1, S.volume + 0.15);
     this.fileEl = el;
+    this.fileName = file.name;
     this.fileSrc = this.ctx.createMediaElementSource(el);
     this.fileSrc.connect(this.master);
     this.filePlaying = false;
@@ -2003,6 +2004,55 @@ var AudioEng = {
     if(this.fileEl && this.filePlaying){ this.fileEl.pause(); this.filePlaying = false; }
   }
 };
+
+/* ============================================================
+   내장 BGM 기본 ON · 자동재생 정책 대응
+   ============================================================ */
+function syncAudioUI(){
+  var name = $('#audioName');
+  var bars = $('#audioBars');
+  var tg = $('#bgmToggle');
+  if(tg) tg.checked = !!S.bgm;
+  if(!name) return;
+  var live = !!(AudioEng.pad && AudioEng.ctx && AudioEng.ctx.state === 'running');
+  if(S.bgm){
+    name.textContent = live ? '🎵 내장 사이버 BGM ON' : '🎵 내장 사이버 BGM ON · 화면을 터치하면 재생';
+    if(bars) bars.classList.toggle('paused', !live);
+  } else if(AudioEng.fileEl){
+    name.textContent = '🎵 ' + (AudioEng.fileName || '내 음악') + (AudioEng.filePlaying ? ' · 재생 중' : ' · 일시정지');
+    if(bars) bars.classList.toggle('paused', !AudioEng.filePlaying);
+  } else {
+    name.textContent = '음악 꺼짐 · ⚙️ 설정에서 내장 BGM 또는 MP3 선택';
+    if(bars) bars.classList.add('paused');
+  }
+}
+
+function ensureBgm(){
+  if(!S.bgm) return;
+  if(!AudioEng.ensure()) return;
+  if(!AudioEng.pad) AudioEng.startBgm();
+  var ctx = AudioEng.ctx;
+  if(!ctx) return;
+  if(ctx.state === 'suspended'){
+    var p = ctx.resume();
+    if(p && p.then) p.then(syncAudioUI).catch(syncAudioUI);
+    else syncAudioUI();
+  } else {
+    syncAudioUI();
+  }
+}
+
+function installBgmUnlock(){
+  var evs = ['pointerdown','touchstart','mousedown','keydown','click'];
+  var handler = function(){
+    if(!S.bgm) return;
+    ensureBgm();
+    if(AudioEng.ctx && AudioEng.ctx.state === 'running'){
+      evs.forEach(function(ev){ document.removeEventListener(ev, handler, true); });
+    }
+  };
+  evs.forEach(function(ev){ document.addEventListener(ev, handler, true); });
+}
 
 /* ============================================================
    녹화
@@ -2140,7 +2190,7 @@ function togglePlay(){
   S.playing = !S.playing;
   updatePlayBtn();
   if(S.playing){
-    if(AudioEng.bgm && !AudioEng.pad) AudioEng.startBgm();
+    if(S.bgm) ensureBgm();
     AudioEng.playFile();
   } else {
     AudioEng.pauseFile();
@@ -2453,17 +2503,13 @@ function bindUI(){
   $('#bgmToggle').addEventListener('change', function(){
     S.bgm = this.checked;
     if(S.bgm){
-      var ok = AudioEng.startBgm();
-      if(!ok){ toast('이 브라우저에서는 소리를 켤 수 없어요'); this.checked = false; S.bgm = false; return; }
-      $('#audioName').textContent = '내장 사이버 신스 BGM 재생 중';
-      $('#audioBars').classList.remove('paused');
+      if(!AudioEng.ensure()){ toast('이 브라우저에서는 소리를 켤 수 없어요'); this.checked = false; S.bgm = false; return; }
+      ensureBgm();
       toast('🎵 내장 사이버 BGM 켜짐');
     } else {
       AudioEng.stopBgm();
-      if(!AudioEng.fileEl){
-        $('#audioName').textContent = '음악 없음 · ⚙️ 설정에서 내장 BGM 또는 MP3 선택';
-        $('#audioBars').classList.add('paused');
-      }
+      toast('🎵 내장 사이버 BGM 꺼짐');
+      syncAudioUI();
     }
   });
 
@@ -2570,6 +2616,13 @@ function boot(){
   if(qIn) qIn.value = 'JIMAROMA';
   S.selected = 0;
   setTimeout(function(){ hideHint(); }, 9000);
+
+  // 내장 BGM은 기본 ON: 가능하면 바로 시작하고, 자동재생이 막히면 첫 터치·클릭에서 재생
+  if(S.bgm){
+    if(AudioEng.ensure() && !AudioEng.pad) AudioEng.startBgm();
+  }
+  installBgmUnlock();
+  syncAudioUI();
 
   // 모바일 설정 버튼을 상단에 노출
   var mq = window.matchMedia('(max-width: 860px)');
