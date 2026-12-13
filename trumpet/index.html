@@ -152,8 +152,8 @@
   #deck{
     flex:1 1 auto;min-height:0;display:grid;align-items:stretch;
     grid-template-columns:1fr auto 1fr;grid-template-rows:minmax(0,1fr);
-    column-gap:clamp(10px,3vw,34px);row-gap:6px;
-    padding:9px 11px 11px;background:linear-gradient(180deg,#181713,#101010);
+    column-gap:clamp(10px,3vw,34px);row-gap:4px;
+    padding:7px 11px 8px;background:linear-gradient(180deg,#181713,#101010);
   }
   /* 자유 연주: 호흡은 왼쪽, 밸브 1·2·3은 조작부 가로 가운데 */
   #deck > .breath-col{grid-column:1;grid-row:2;justify-self:start;}
@@ -327,7 +327,7 @@
   .scale-col[hidden]{display:none;}
   body.mode-scale #deck{grid-template-rows:auto minmax(0,1fr);}
   body.mode-scale .valve-col{width:calc(var(--vsize) + 26px);}
-  .sc-head{display:flex;align-items:center;gap:6px;min-height:22px;}
+  .sc-head{display:flex;align-items:center;gap:6px;min-height:26px;}
   #scStep{
     font-size:11px;font-weight:900;color:#c9c0aa;font-variant-numeric:tabular-nums;letter-spacing:.02em;
   }
@@ -339,11 +339,22 @@
   #scMatch.need{color:#ffd98a;border-color:#6b5623;background:#2a2213;}
   #scMatch.open{color:#b9d8ff;border-color:#2f4a6b;background:#141f2a;}
   #scaleReset{
-    border:1px solid #443f31;background:#211f19;color:#d8cfb8;-webkit-appearance:none;appearance:none;
-    font-family:inherit;font-size:10.5px;font-weight:900;padding:3px 8px;border-radius:8px;
-    cursor:pointer;white-space:nowrap;flex:0 0 auto;
+    -webkit-appearance:none;appearance:none;
+    border:1.5px solid rgba(212,175,55,.7);
+    background:linear-gradient(180deg,#3a3116,#241f10);
+    color:#ffe9a8;font-family:inherit;font-size:12px;font-weight:900;letter-spacing:-.01em;
+    padding:5px 11px;border-radius:10px;cursor:pointer;white-space:nowrap;flex:0 0 auto;
+    box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(212,175,55,.14);
+    transition:background .15s,color .15s,box-shadow .15s,border-color .15s;
   }
   #scaleReset:active{transform:translateY(1px);}
+  /* 중간에 멈춘 상태(2번째 음 이후·완주)에서는 한 번 더 또렷한 금색으로 */
+  #scaleReset.on{
+    background:linear-gradient(180deg,#f9ecb4,#d6b23c 72%,#b3911f);
+    border-color:#fbeec0;color:#241b05;
+    box-shadow:0 2px 12px rgba(212,175,55,.42),inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  #scaleReset.on:active{transform:translateY(1px);}
   .big-breath{
     flex:1 1 auto;min-height:0;position:relative;border-radius:17px;cursor:pointer;-webkit-appearance:none;appearance:none;
     border:1px solid #4b4534;background:linear-gradient(180deg,#2a271e,#191710);
@@ -372,7 +383,7 @@
   .valve.hint.on .vnum{color:#221a05;}
   .valve.hint.on .vsub{color:#4c3c08;}
 
-  body.mode-scale{--vsize:clamp(44px,min(21vw,12.4vh),92px);}
+  body.mode-scale{--vsize:clamp(44px,min(21vw,12.4vh),106px);}
   body.mode-scale #stage{flex:0 0 23%;min-height:118px;}
   body.mode-scale .breath-col{display:none;}
   @media (min-width:761px){
@@ -394,8 +405,9 @@
     .modebar{padding:4px 8px;gap:6px;}
     .msel{font-size:11px;padding:5px 8px;}
     .mode-info{font-size:10px;}
-    .sp-row{gap:5px;}
-    .seg-btn{font-size:10.6px;padding:4px 7px;}
+    #scalePanel{padding:5px 10px 6px;gap:5px;}
+    .sp-row{gap:4px;min-height:24px;}
+    .seg-btn{font-size:10.6px;padding:3px 7px;}
     .bpm{gap:3px;}
   }
   @media (max-width:480px){
@@ -513,7 +525,7 @@
     <div class="sc-head">
       <span id="scStep">1 / 8</span>
       <span id="scMatch">준비</span>
-      <button id="scaleReset" type="button" aria-label="처음 음으로 되돌리기">↺ 처음</button>
+      <button id="scaleReset" type="button" aria-label="처음부터 다시 시작">↺ 처음부터</button>
     </div>
 
     <div class="scale-col" id="scaleCol">
@@ -1768,16 +1780,14 @@
     const avail = col.clientHeight - pad;
     if (!(avail > 60)) return;
     const baseGap = parseFloat(cs.columnGap) || 18;
-    const cssSize = v0.getBoundingClientRect().height;
-    let gap = baseGap;
-    // 높이가 모자라면 먼저 버튼 사이 간격을 줄이고(최소 8px), 그래도 모자라면 버튼을 줄인다(최소 28px)
-    if (cssSize * 3 + gap * 2 > avail) gap = Math.max(8, (avail - cssSize * 3) / 2);
+    const scaleMode = document.body.classList.contains('mode-scale');
+    const vmax = scaleMode ? 106 : 98;      // 버튼 지름 상한(스케일 연습에서 더 크게)
+    // 세로 공간에 맞춰 버튼 사이 간격을 먼저 정하고, 남는 높이를 세 버튼에 나눠 키운다.
+    const gap = Math.max(8, Math.min(baseGap, Math.round(avail * 0.045)));
     let fit = Math.floor((avail - gap * 2) / 3);
-    fit = Math.max(28, Math.min(fit, cssSize));
-    if (fit < cssSize - 0.5 || gap < baseGap - 0.5) {
-      document.body.style.setProperty('--vsize', fit + 'px');
-      document.body.style.setProperty('--vgap', Math.round(gap) + 'px');
-    }
+    fit = Math.max(28, Math.min(fit, vmax));
+    document.body.style.setProperty('--vsize', fit + 'px');
+    document.body.style.setProperty('--vgap', gap + 'px');
   }
 
   function renderStaff() {
@@ -1787,7 +1797,7 @@
     const narrow = window.innerWidth < 620;
     const wide = window.innerWidth >= 900;
     const short = window.innerHeight < 500;
-    const SP = short ? 9.5 : (narrow ? 12.5 : 15);  // 오선 한 칸(줄 간격)
+    const SP = short ? 9 : (narrow ? 11 : 13);      // 오선 한 칸(줄 간격)
     const k = (6.9 * SP) / 302.625;               // 높은음자리표 축적
     const clefW = 113.6 * k;
     const leftPad = 6;
@@ -1801,16 +1811,21 @@
       const fit = (avail - noteLeft - rightPad) / (notes.length - 1);
       gap = Math.max(gap, Math.min(narrow ? 40 : 78, fit));
     }
-    const staffTop = 2 * SP + 10;
+    // 세로 예산: 오선 → 계이름 → 음이름 → 운지 배지 순으로 촘촘히 쌓아 악보 높이를 줄인다
+    const fsSol = short ? 8.6 : (narrow ? 10.8 : (wide ? 12.6 : 12));
+    const fsName = short ? 6.9 : (narrow ? 8.4 : (wide ? 9.6 : 9.4));
+    const fsBadge = short ? 6.2 : (narrow ? 7.6 : (wide ? 8.6 : 8.3));
+    const badgeH = fsBadge + 4;
+    const staffTop = 2 * SP + (short ? 4 : (narrow ? 4 : 7));
     const staffBottom = staffTop + 4 * SP;
-    const labelTop = staffBottom + SP + 5;
-    const H = Math.round(labelTop + (short ? 33 : (narrow ? 45 : 48)));
+    const labelTop = staffBottom + Math.round(SP * 0.55) + (short ? 3 : 5);
+    const solY = labelTop + fsSol;
+    const nameY = solY + fsName + 3.6;
+    const badgeY = nameY + 3.2;
+    const H = Math.round(badgeY + badgeH + (short ? 3 : 4));
     const W = Math.round(Math.max(avail, noteLeft + (notes.length - 1) * gap + rightPad));
     const yOf = function (st) { return staffBottom - (st - 2) * (SP / 2); };
     const gLine = yOf(4);
-    const fsSol = short ? 8.6 : (narrow ? 11 : (wide ? 13 : 12.4));
-    const fsName = short ? 6.9 : (narrow ? 8.6 : (wide ? 10 : 9.6));
-    const fsBadge = short ? 6.2 : (narrow ? 7.6 : (wide ? 8.6 : 8.3));
 
     let s = '<defs><filter id="gl" x="-70%" y="-70%" width="240%" height="240%">' +
       '<feGaussianBlur stdDeviation="' + (SP * 0.17).toFixed(1) + '" result="b"/>' +
@@ -1877,18 +1892,18 @@
       s += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + (SP * 0.66) + '" ry="' + (SP * 0.47) +
         '" transform="rotate(-20 ' + x + ' ' + y + ')" fill="' + ink + '"' + (act ? ' filter="url(#gl)"' : '') + '/>';
 
-      // 계이름 · 음이름 · 운지 배지
-      s += '<text x="' + x + '" y="' + (labelTop + fsSol * 0.95) + '" text-anchor="middle" font-size="' + fsSol +
+      // 계이름 · 음이름 · 운지 배지 (세로로 촘촘히)
+      s += '<text x="' + x + '" y="' + solY + '" text-anchor="middle" font-size="' + fsSol +
         '" font-weight="900" fill="' + (act ? '#FFD75E' : '#EFE6CE') + '">' + n.sol + '</text>';
-      s += '<text x="' + x + '" y="' + (labelTop + fsSol + fsName + 5) + '" text-anchor="middle" font-size="' + fsName +
+      s += '<text x="' + x + '" y="' + nameY + '" text-anchor="middle" font-size="' + fsName +
         '" font-weight="800" fill="' + (act ? '#ffe9a8' : '#9d9482') + '">' + n.name + '</text>';
       const bw = Math.max(16, n.vtext.length * (fsBadge * 0.72) + 8);
-      const by = labelTop + fsSol + fsName + 9;
-      s += '<rect x="' + (x - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + (fsBadge + 4) + '" rx="' +
-        ((fsBadge + 4) / 2) + '" fill="' +
+      const by = badgeY;
+      s += '<rect x="' + (x - bw / 2) + '" y="' + by + '" width="' + bw + '" height="' + badgeH + '" rx="' +
+        (badgeH / 2) + '" fill="' +
         (n.vtext === 'Open' ? 'rgba(212,175,55,.16)' : 'rgba(255,255,255,.07)') + '" stroke="' +
         (act ? 'rgba(255,215,94,.85)' : 'rgba(255,255,255,.15)') + '"/>';
-      s += '<text x="' + x + '" y="' + (by + fsBadge + 1.6) + '" text-anchor="middle" font-size="' + fsBadge +
+      s += '<text x="' + x + '" y="' + (by + badgeH / 2 + fsBadge * 0.36) + '" text-anchor="middle" font-size="' + fsBadge +
         '" font-weight="900" fill="' + (act ? '#FFE9A8' : (n.vtext === 'Open' ? '#e0cfa0' : '#c8bfa8')) + '">' + n.vtext + '</text>';
 
       // 음 자리 누르면 그 음으로 이동
@@ -1948,6 +1963,8 @@
     }
     if (!n) return;
     elScStep.textContent = (sc.index + 1) + ' / ' + sc.notes.length;
+    // 중간에서 멈짐·완주했을 때는 '처음부터' 버튼을 더 또렷하게
+    elScaleReset.classList.toggle('on', sc.index > 0 || sc.finished);
     valveBtns.forEach(function (b) {
       const v = +b.dataset.valve;
       b.classList.toggle('hint', !!n.valves[v] && n.vtext !== 'Open' && !sc.finished);
@@ -2147,9 +2164,13 @@
     sc.index = 0;
     sc.finished = false;
     sc.sounding = false;
+    sc.running = false;
     state.breath = -1;
     state.octave = false;
-    stopNote();
+    state.valves = [false, false, false];
+    if (playing) stopNote();
+    elScaleBreath.classList.remove('on');
+    elScaleBreath.setAttribute('aria-pressed', 'false');
     refreshUI();
     renderStaff();
     scrollActive(true);
@@ -2253,6 +2274,13 @@
     b.addEventListener('click', function () { setRange(b.dataset.range); });
   });
 
+  // '처음부터'는 바람을 누른 채 다른 손가락으로 눌러도 바로 되돌아가게 pointerdown 에서 처리한다.
+  // (두 손가락 터치는 브라우저가 click 을 생략하는 경우가 있다. resetScale 은 여러 번 불러도 같은 상태)
+  elScaleReset.addEventListener('pointerdown', function (e) {
+    if (e.button) return;
+    e.preventDefault();
+    resetScale();
+  });
   elScaleReset.addEventListener('click', function () { resetScale(); });
 
   document.getElementById('bpmMinus').addEventListener('click', function () { setBpm(sc.bpm - 2); });
