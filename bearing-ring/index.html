@@ -201,8 +201,8 @@ footer.foot a{font-size:10.5px;color:#0284c7;font-weight:800;text-decoration:non
         <div class="hud-sub">높이 <i id="hudH">0.0</i> cm · <span id="hudT">0.00</span> s · 최고 <span id="hudM">0.00</span> m/s</div>
       </div>
       <div class="cambar">
-        <button class="cbtn on" data-cam="iso" type="button">입체 시점</button>
-        <button class="cbtn" data-cam="front" type="button">정면 시점</button>
+        <button class="cbtn" data-cam="iso" type="button">입체 시점</button>
+        <button class="cbtn on" data-cam="front" type="button">정면 시점</button>
       </div>
       <div class="hint" id="hint">👆 화면을 끌면 링이 돌아가요</div>
     </div>
@@ -600,7 +600,11 @@ function drawLabel(i){
 buildMarkers();
 
 /* ═════════════════ 6. 카메라 ═════════════════ */
-const cam = {az:0.36, el:0.63, dist:1.0, tx:0, ty:-0.12, mode:'iso'};
+const CAM_PRESET = { iso:{az:0.36, el:0.63}, front:{az:0.0, el:0.16} };
+const CAM_DEFAULT = 'front';              // 첫 로드 기본 시점 = 정면 시점
+const cam = {az:CAM_PRESET[CAM_DEFAULT].az, el:CAM_PRESET[CAM_DEFAULT].el, dist:1.0, tx:0, ty:-0.12, mode:CAM_DEFAULT};
+/* 버튼 표시도 기본 시점에 맞춘다 */
+document.querySelectorAll('.cbtn').forEach(x=>x.classList.toggle('on', x.dataset.cam===CAM_DEFAULT));
 const FIT = 0.96;           // 화면을 꽉 차게 잡는 프레이밍 목표(NDC)
 const _v = new THREE.Vector3();
 function applyCam(){
@@ -635,7 +639,7 @@ function collectFitPoints(){
   return pts;
 }
 function fitCamera(keepAngle){
-  if(!keepAngle){ cam.az=0.36; cam.el=0.63; }
+  if(!keepAngle){ const p=CAM_PRESET[cam.mode]||CAM_PRESET[CAM_DEFAULT]; cam.az=p.az; cam.el=p.el; }
   const pts=collectFitPoints();
   const TAN=Math.tan(camera.fov*Math.PI/360);
   function bbox(){
@@ -862,7 +866,7 @@ document.querySelectorAll('.cbtn').forEach(b=>{
     const m=b.dataset.cam;
     cam.mode=m;
     document.querySelectorAll('.cbtn').forEach(x=>x.classList.toggle('on',x===b));
-    if(m==='iso'){ cam.az=0.36; cam.el=0.63; } else { cam.az=0.0; cam.el=0.16; }
+    const p=CAM_PRESET[m]||CAM_PRESET[CAM_DEFAULT]; cam.az=p.az; cam.el=p.el;
     fitCamera(true);
   });
 });
