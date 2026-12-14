@@ -222,20 +222,20 @@ footer.foot a{font-size:10.5px;color:#0284c7;font-weight:800;text-decoration:non
         <div class="sl">
           <div class="slhead">
             <div class="slname"><em>↔️</em> 타원 링 좌우 폭</div>
-            <div class="slval"><span id="wVal">2.0</span>×<small id="wRatio">(a/b)</small></div>
+            <div class="slval"><span id="wVal">1.0</span>×<small id="wRatio">(a/b)</small></div>
           </div>
-          <input type="range" id="wSlider" min="1" max="3" step="0.05" value="2" aria-label="타원 링 좌우 폭">
+          <input type="range" id="wSlider" min="1" max="3" step="0.05" value="1" aria-label="타원 링 좌우 폭">
           <div class="ticks"><span>1.0× 둥근</span><span>2.0×</span><span>3.0× 넓은</span></div>
         </div>
 
         <div class="sl wide">
           <div class="slhead">
             <div class="slname"><em>🔴</em> 베어링 시작 위치</div>
-            <div class="slval"><span id="sVal">170</span>°</div>
+            <div class="slval"><span id="sVal">180</span>°</div>
           </div>
-          <input type="range" id="sSlider" min="100" max="180" step="1" value="170" aria-label="베어링 시작 위치">
+          <input type="range" id="sSlider" min="100" max="180" step="1" value="180" aria-label="베어링 시작 위치">
           <div class="ticks sp"><span>180° 왼쪽 끝</span><span>140°</span><span>100° 바닥 근처</span></div>
-          <div class="slnote">출발 높이 <b id="sH">16.5</b> cm <span>· 180°가 가장 높아요</span></div>
+          <div class="slnote">출발 높이 <b id="sH">20.0</b> cm <span>· 180°가 가장 높아요</span></div>
         </div>
 
         <div class="row2">
@@ -337,7 +337,7 @@ function heightAt(thetaDeg){ const t=thetaDeg*Math.PI/180; return B_AXIS*(1-Math
 /* ═════════════════ 3. 시뮬레이션 상태 ═════════════════ */
 const sim = {
   s:0, v:0, t:0, playing:true, speed:1, friction:false,
-  startDeg:170, thetaDeg:170,
+  startDeg:180, thetaDeg:180,
   rec:new Array(PTS_N).fill(null),
   active:-1, maxV:0
 };
@@ -872,18 +872,25 @@ document.querySelectorAll('.cbtn').forEach(b=>{
 });
 /* 트랙 길이 / 왕복 시간 표시 */
 function cycleTime(){                       // 출발점 → 반대편 → 다시 출발점까지 (한 번 왕복)
-  let s=sAtTheta(sim.startDeg*Math.PI/180), v=0, t=0;
-  const s0=s, h=1/1000;
-  let right=false;
-  for(let k=0;k<200000;k++){
+  /* 주의: 왼쪽 끝(180°)에서 출발하면 출발점이 곧 되돌아오는 벽이다.
+     벽에서 속도를 뒤집은 뒤에 "v<0"을 보면 영영 만족하지 못해 최대 반복(200s)에 걸리므로,
+     벽에 닿기 전(반전 전) 위치로 출발점 복귀를 판정한다. */
+  const s0 = sAtTheta(sim.startDeg*Math.PI/180);
+  const h  = 1/2000;
+  let s=s0, v=0, t=0, movedRight=false;
+  for(let k=0;k<400000;k++){
     const p=sampleAt(s);
     v += (-KG*G*p.nd)*h;
-    let ns = s + v*h;
+    const raw = s + v*h;                    // 벽 반전 전 위치
+    t += h;
+    if(raw > s0+1e-9) movedRight=true;
+    if(movedRight && v<0 && raw<=s0){       // 반대편에서 되돌아 출발점에 닿은 순간
+      const f = (s-raw)>1e-12 ? (s-s0)/(s-raw) : 0;
+      return Math.max(0, t-h+h*clamp(f,0,1));
+    }
+    let ns=raw;
     if(ns<0){ ns=0; v=Math.abs(v); }
     if(ns>path.S){ ns=path.S; v=-Math.abs(v); }
-    t += h;
-    if(ns>s0+1e-6) right=true;
-    if(right && ns<=s0 && v<0) return t;
     s=ns;
   }
   return t;
@@ -925,8 +932,8 @@ function schedulePick(){ if(hintTimer) return;
 function rebuildMarkersGeometry(){
   for(let i=0;i<PTS_N;i++) placeMarker(i);
 }
-/* 시작 폭(2.0×)에 맞춘 단면·구슬 스케일 */
-W_MUL = parseFloat(wS.value)||2;
+/* 시작 폭(1.0×)에 맞춘 단면·구슬 스케일 */
+W_MUL = parseFloat(wS.value)||1;
 A_AXIS = B_AXIS*W_MUL;
 VS = Math.pow(W_MUL,0.72);      // 1.0×→1.00, 2.0×→1.65, 3.0×→2.20
 buildSection(VS);
@@ -934,7 +941,7 @@ ball.scale.setScalar(VS);
 buildPath();
 buildTrackMeshes();
 rebuildMarkersGeometry();
-resize();resetSim(170,true);
+resize();resetSim(180,true);
 updateStats();
 setPlaying(true);
 schedulePick();
@@ -952,7 +959,7 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* 디버그용(테스트) */
-window.__bearing = {sim, get path(){return path;}, sampleAt, get A(){return A_AXIS;}, cam, applyCam, fitCamera, markers,
+window.__bearing = {sim, get path(){return path;}, sampleAt, cycleTime, get A(){return A_AXIS;}, cam, applyCam, fitCamera, markers,
   get RB(){return RB;}, get VS(){return VS;}, ball, camera, section(){return {RB,RC,ZC,FW,UND,LIP,YED,VS};}};
 })();
 </script>
