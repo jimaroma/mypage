@@ -84,6 +84,36 @@
         .animate-pop {
             animation: popBounce 0.32s ease-out forwards;
         }
+        /* ✨ 낱말 모아쓰기 시범 애니메이션 */
+        @keyframes demoFadeIn {
+            0% { opacity: 0; transform: translateY(-4px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes demoIn {
+            0% { opacity: 0; transform: translateX(-12px) scale(0.8); }
+            100% { opacity: 1; transform: translateX(0) scale(1); }
+        }
+        @keyframes demoMergePop {
+            0% { opacity: 0; transform: scale(0.45); }
+            60% { opacity: 1; transform: scale(1.15); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes demoMergeLeft {
+            0% { transform: translateX(0) scale(1); }
+            100% { transform: translateX(14px) scale(0.9); opacity: 0.85; }
+        }
+        @keyframes demoMergeRight {
+            0% { transform: translateX(0) scale(1); }
+            100% { transform: translateX(-14px) scale(0.9); opacity: 0.85; }
+        }
+        .demo-in { animation: demoIn 0.28s ease-out both; }
+        .demo-fade { animation: demoFadeIn 0.22s ease-out both; }
+        .demo-merge-pop { animation: demoMergePop 0.45s ease-out both; }
+        .demo-merge-left { animation: demoMergeLeft 0.42s ease-in both; }
+        .demo-merge-right { animation: demoMergeRight 0.42s ease-in both; }
+        .demo-focus {
+            box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.35) !important;
+        }
         @keyframes slideDownCard {
             0% { opacity: 0; transform: translateY(-22px) scale(0.92); }
             100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -667,6 +697,23 @@
              [메뉴 3] 자음·모음 조합 + 따라 쓰기 + 발화 학습 (앰버 테마)
         ================================================================== -->
         <section id="section-combine" class="space-y-4 hidden">
+
+            <!-- ✨ 낱말 모아쓰기 시범: 1음절 → 2음절 → 낱말 -->
+            <div id="word-demo-panel" class="bg-white dark:bg-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm border-2 border-amber-200 dark:border-amber-500/40">
+                <div class="flex items-center justify-between gap-2 mb-2 px-1">
+                    <span class="text-xs sm:text-sm font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ 낱말 모아쓰기 시범
+                    </span>
+                    <button id="btn-demo-stop" onclick="stopWordDemo(true)" class="hidden btn-3d bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-jua px-2.5 py-1 rounded-full border border-rose-600">■ 멈춤</button>
+                </div>
+                <div id="word-demo-buttons" class="grid grid-cols-4 gap-1.5 sm:gap-2">
+                    <!-- JS 렌더링 -->
+                </div>
+                <div id="word-demo-stage" class="hidden mt-2.5 rounded-2xl bg-amber-50/90 dark:bg-slate-900/60 border border-amber-200 dark:border-slate-700 px-2 py-2">
+                    <div id="word-demo-eq" class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 min-h-[48px] font-jua"></div>
+                    <p id="word-demo-caption" class="text-[11px] sm:text-xs font-bold text-amber-700 dark:text-amber-300 text-center mt-1 min-h-[17px]">낱말 버튼을 누르면 글자가 모이는 과정을 보여 드려요</p>
+                </div>
+            </div>
             
             <!-- 상단: 가로 자음 선택 배열 (19개) -->
             <div class="bg-white dark:bg-slate-800 rounded-3xl p-3 sm:p-4 shadow-sm border-2 border-amber-200 dark:border-amber-500/40">
@@ -1528,9 +1575,12 @@
 
     <!-- 하단 푸터 -->
     <footer class="w-full py-4 px-3 text-center border-t border-amber-200/70 dark:border-slate-800 bg-amber-50/60 dark:bg-slate-900/80 mt-auto">
-        <p class="text-xs sm:text-sm font-medium text-amber-800/80 dark:text-slate-400 tracking-wide">
-            Copyright JIMAROMA · 신나는 한글교실 v2
-        </p>
+        <div class="flex items-center justify-center gap-2">
+            <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고" class="w-8 h-8 rounded-full" loading="lazy">
+            <p class="text-xs sm:text-sm font-medium text-amber-800/80 dark:text-slate-400 tracking-wide">
+                © 2026 JIMAROMA · 신나는 한글교실 v2
+            </p>
+        </div>
     </footer>
 
     <!-- =====================================================================
@@ -2344,6 +2394,7 @@
         // =================================================================
         function switchTab(tabName) {
             stopStream();
+            stopWordDemo(false); // ✨ 낱말 모아쓰기 시범 타이머 정리
             try { if (window.SB) window.SB.stop(); } catch (e) {}
             if (tabName !== 'game') {
                 stopListenPlay();
@@ -3006,6 +3057,7 @@
 
         function toggleBatchimMode() {
             stopStream();
+            if (demoTimers.length) stopWordDemo(false);
             batchimEnabled = !batchimEnabled;
             const toggleBtn = document.getElementById('btn-toggle-batchim');
             const row = document.getElementById('batchim-selector-row');
@@ -3046,6 +3098,7 @@
 
         function selectBatchim(idx) {
             stopStream();
+            if (demoTimers.length) stopWordDemo(false);
             selectedBatchim = REPRESENTATIVE_BATCHIM[idx];
             renderBatchimButtons();
             updateCombinedResult(true);
@@ -3087,6 +3140,7 @@
 
         function selectCombineConsonant(c) {
             stopStream();
+            if (demoTimers.length) stopWordDemo(false);
             selectedConsonant = c;
             renderCombineControls();
             updateCombinedResult(true, true);
@@ -3094,6 +3148,7 @@
 
         function selectCombineVowel(v) {
             stopStream();
+            if (demoTimers.length) stopWordDemo(false);
             selectedVowel = v;
             renderCombineControls();
             updateCombinedResult(true, true);
@@ -3201,6 +3256,252 @@
         function playActionVerbSound() {
             const verb = document.getElementById('action-verb-text').innerText;
             if (verb) speakKorean(verb, 'word');
+        }
+
+        // =================================================================
+        // 8-1. ✨ 낱말 모아쓰기 시범 (1음절 → 2음절 → 낱말 완성)
+        // =================================================================
+        const WORD_DEMO_LIST = [
+            {
+                word: '사랑', icon: '❤️',
+                steps: [
+                    { cho: 'ㅅ', jung: 'ㅏ', jong: '',  syl: '사' },
+                    { cho: 'ㄹ', jung: 'ㅏ', jong: 'ㅇ', syl: '랑' }
+                ]
+            },
+            {
+                word: '한글', icon: '🇰🇷',
+                steps: [
+                    { cho: 'ㅎ', jung: 'ㅏ', jong: 'ㄴ', syl: '한' },
+                    { cho: 'ㄱ', jung: 'ㅡ', jong: 'ㄹ', syl: '글' }
+                ]
+            },
+            {
+                word: '하늘', icon: '☁️',
+                steps: [
+                    { cho: 'ㅎ', jung: 'ㅏ', jong: '',  syl: '하' },
+                    { cho: 'ㄴ', jung: 'ㅡ', jong: 'ㄹ', syl: '늘' }
+                ]
+            },
+            {
+                word: '바다', icon: '🌊',
+                steps: [
+                    { cho: 'ㅂ', jung: 'ㅏ', jong: '',  syl: '바' },
+                    { cho: 'ㄷ', jung: 'ㅏ', jong: '',  syl: '다' }
+                ]
+            }
+        ];
+
+        const DEMO_SYLLABLE_MS = 1700; // 한 음절 시범 길이
+        let demoRunId = 0;
+        let demoTimers = [];
+        let demoWordIndex = -1;
+
+        function demoTimer(fn, ms) {
+            const id = setTimeout(fn, ms);
+            demoTimers.push(id);
+            return id;
+        }
+
+        function demoClearTimers() {
+            demoRunId += 1; // 진행 중인 콜백 무효화
+            demoTimers.forEach(id => clearTimeout(id));
+            demoTimers = [];
+        }
+
+        function renderWordDemoButtons() {
+            const box = document.getElementById('word-demo-buttons');
+            if (!box) return;
+            box.innerHTML = WORD_DEMO_LIST.map((item, idx) => `
+                <button id="demo-word-${idx}" onclick="startWordDemo(${idx})" aria-label="${item.word} 모아쓰기 시범" class="btn-3d demo-word-btn bg-amber-50 hover:bg-amber-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-amber-100 border-2 border-amber-200 dark:border-slate-600 font-jua text-sm sm:text-base rounded-2xl py-1.5 px-1 flex items-center justify-center gap-1 whitespace-nowrap">
+                    <span class="text-base leading-none">${item.icon}</span><span>${item.word}</span>
+                </button>
+            `).join('');
+        }
+
+        function highlightDemoWord(idx) {
+            demoWordIndex = idx;
+            WORD_DEMO_LIST.forEach((item, i) => {
+                const btn = document.getElementById(`demo-word-${i}`);
+                if (!btn) return;
+                const on = i === idx;
+                btn.className = `btn-3d demo-word-btn border-2 font-jua text-sm sm:text-base rounded-2xl py-1.5 px-1 flex items-center justify-center gap-1 whitespace-nowrap ${on
+                    ? 'bg-amber-300 hover:bg-amber-300 dark:bg-amber-600 dark:hover:bg-amber-600 text-slate-900 dark:text-white border-amber-500 ring-2 ring-amber-400 shadow-lg'
+                    : 'bg-amber-50 hover:bg-amber-100 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-amber-100 border-amber-200 dark:border-slate-600'}`;
+            });
+        }
+
+        function demoChip(text, tone, anim = '') {
+            const toneCls = {
+                cho: 'bg-orange-100 text-orange-600 dark:bg-orange-900/50 dark:text-orange-300',
+                jung: 'bg-sky-100 text-sky-600 dark:bg-sky-900/50 dark:text-sky-300',
+                jong: 'bg-amber-200 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+            }[tone] || 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200';
+            return `<span class="${anim} w-8 h-8 rounded-lg flex items-center justify-center text-xl shrink-0 ${toneCls}">${text}</span>`;
+        }
+
+        function demoOp(text, anim = '') {
+            return `<span class="${anim} text-amber-500 text-lg font-bold shrink-0">${text}</span>`;
+        }
+
+        function demoSylChip(text, anim = '', mergeCls = '') {
+            return `<span class="${anim} ${mergeCls} w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300 border-2 border-emerald-300 dark:border-emerald-700 flex items-center justify-center text-2xl shrink-0">${text}</span>`;
+        }
+
+        function demoWordChip(text, anim = '') {
+            return `<span class="${anim} px-3.5 h-12 rounded-2xl bg-gradient-to-b from-yellow-300 to-amber-400 text-slate-900 border-2 border-white dark:border-amber-200 flex items-center justify-center text-3xl shadow-md">${text}</span>`;
+        }
+
+        // 시범 단계의 자음·모음·받침을 실제 조합 탭 UI에 반영 (소리는 시범에서 직접 냄)
+        function applyDemoCombine(step) {
+            selectedConsonant = step.cho;
+            selectedVowel = step.jung;
+            let bIdx = 0;
+            if (step.jong) {
+                const found = REPRESENTATIVE_BATCHIM.findIndex(b => b.char === step.jong);
+                bIdx = found >= 0 ? found : 0;
+            }
+            selectedBatchim = REPRESENTATIVE_BATCHIM[bIdx];
+
+            // 받침이 꺼져 있으면 시범 중에만 켜서 완성 글자를 보여 준다
+            if (bIdx > 0 && !batchimEnabled) {
+                batchimEnabled = true;
+                const toggleBtn = document.getElementById('btn-toggle-batchim');
+                const row = document.getElementById('batchim-selector-row');
+                const badge = document.getElementById('selected-batchim-badge');
+                if (toggleBtn) {
+                    toggleBtn.innerText = '받침 넣기: ON';
+                    toggleBtn.className = 'btn-3d bg-amber-400 text-slate-950 font-jua text-sm px-4 py-1.5 rounded-full border-2 border-amber-600';
+                }
+                if (row) row.classList.remove('hidden');
+                if (badge) badge.classList.remove('hidden');
+            }
+
+            renderCombineControls();
+            updateCombinedResult(false, false);
+        }
+
+        // 한 음절을 블록 조각이 모여 글자가 되는 모습으로 보여 준다
+        function demoPlaySyllable(step, si, base, alive) {
+            const eq = document.getElementById('word-demo-eq');
+            const cap = document.getElementById('word-demo-caption');
+            const pieces = [
+                { make: a => demoChip(step.cho, 'cho', a) },
+                { make: a => demoOp('+', a) },
+                { make: a => demoChip(step.jung, 'jung', a) }
+            ];
+            if (step.jong) {
+                pieces.push({ make: a => demoOp('+', a) });
+                pieces.push({ make: a => demoChip(step.jong, 'jong', a) });
+            }
+            pieces.push({ make: a => demoOp('=', a) });
+            pieces.push({ make: a => demoSylChip(step.syl, a) });
+
+            const caption = `${si + 1}음절  ${step.cho} + ${step.jung}${step.jong ? ' + ' + step.jong : ''} = ${step.syl}`;
+            const gapMs = step.jong ? 165 : 135;
+
+            demoTimer(() => {
+                if (!alive()) return;
+                applyDemoCombine(step);
+                if (cap) cap.innerText = caption;
+                eq.innerHTML = '';
+            }, base);
+
+            pieces.forEach((p, i) => {
+                demoTimer(() => {
+                    if (!alive()) return;
+                    const last = pieces.length - 1;
+                    eq.innerHTML = pieces.map((q, j) => {
+                        const anim = j !== i ? '' : (j === last ? 'demo-merge-pop' : 'demo-in');
+                        return q.make(anim);
+                    }).join('');
+                    if (i === last) speakKorean(step.syl, 'char');
+                }, base + 60 + i * gapMs);
+            });
+        }
+
+        function startWordDemo(idx) {
+            const item = WORD_DEMO_LIST[idx];
+            if (!item) return;
+
+            // 진행 중인 같은 낱말 버튼을 다시 누르면 멈춤
+            if (demoWordIndex === idx && demoTimers.length) {
+                stopWordDemo(true);
+                return;
+            }
+
+            stopStream();
+            demoClearTimers();          // 다른 낱말로 갈아타면 기존 타이머 정리
+            highlightDemoWord(idx);
+
+            const stage = document.getElementById('word-demo-stage');
+            const eq = document.getElementById('word-demo-eq');
+            const cap = document.getElementById('word-demo-caption');
+            const stopBtn = document.getElementById('btn-demo-stop');
+            const charBox = document.getElementById('completed-char-box');
+            if (!stage || !eq || !cap) return;
+
+            const run = demoRunId;
+            const alive = () => run === demoRunId;
+
+            stage.classList.remove('hidden');
+            if (stopBtn) stopBtn.classList.remove('hidden');
+            if (charBox) charBox.classList.add('demo-focus');
+            eq.innerHTML = '';
+            cap.innerText = `'${item.word}'을(를) 모아 볼까요?`;
+
+            // 1) 음절마다 차례대로 조합 과정 보여 주기
+            item.steps.forEach((step, si) => {
+                demoPlaySyllable(step, si, 60 + si * DEMO_SYLLABLE_MS, alive);
+            });
+
+            // 2) 완성된 음절 두 개가 하나의 낱말로 합쳐지는 마무리
+            const s1 = item.steps[0].syl;
+            const s2 = item.steps[1].syl;
+            const finalBase = 60 + item.steps.length * DEMO_SYLLABLE_MS;
+
+            demoTimer(() => {
+                if (!alive()) return;
+                eq.innerHTML = demoSylChip(s1, 'demo-merge-pop') + demoOp('+') + demoSylChip(s2, 'demo-merge-pop') + demoOp('=');
+                cap.innerText = `${s1} + ${s2} = ${item.word}`;
+            }, finalBase);
+
+            demoTimer(() => {
+                if (!alive()) return;
+                const chips = eq.querySelectorAll('span');
+                const syls = Array.from(chips).filter(el => el.className.includes('w-10'));
+                if (syls[0]) syls[0].classList.add('demo-merge-left');
+                if (syls[1]) syls[1].classList.add('demo-merge-right');
+            }, finalBase + 520);
+
+            demoTimer(() => {
+                if (!alive()) return;
+                eq.innerHTML = demoWordChip(item.word, 'demo-merge-pop');
+                cap.innerText = `✨ 완성! '${item.word}'`;
+                speakKorean(item.word, 'word');
+                if (stopBtn) stopBtn.classList.add('hidden');
+                if (charBox) charBox.classList.remove('demo-focus');
+                demoTimers = [];
+                demoWordIndex = -1;
+                highlightDemoWord(-1);
+            }, finalBase + 980);
+        }
+
+        function stopWordDemo(showMsg = false) {
+            const wasRunning = demoTimers.length > 0;
+            demoClearTimers();
+            const stopBtn = document.getElementById('btn-demo-stop');
+            const charBox = document.getElementById('completed-char-box');
+            if (stopBtn) stopBtn.classList.add('hidden');
+            if (charBox) charBox.classList.remove('demo-focus');
+            if (showMsg && wasRunning) {
+                const cap = document.getElementById('word-demo-caption');
+                if (cap) cap.innerText = '시범을 멈췄어요. 낱말을 다시 눌러 보세요.';
+            }
+            if (wasRunning) {
+                demoWordIndex = -1;
+                highlightDemoWord(-1);
+            }
         }
 
         // 따라 쓰기 HTML5 Canvas 로직
@@ -5456,6 +5757,7 @@
             renderLipDemoChips();
             renderLipDiagram('ㅏ');
             renderCombineControls();
+            renderWordDemoButtons();
             initWritingCanvas();
             updateCombinedResult(false, false);
 
