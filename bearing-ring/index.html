@@ -682,17 +682,19 @@ function stepSim(dt){
       const sgn=sim.v>0?1:(sim.v<0?-1:Math.sign(-p.nd)||1);
       a -= MU_R*G*cosA*sgn;
     }
+    const s0=sim.s, v0=sim.v;
     sim.v += a*h;
     let ns = sim.s + sim.v*h;
     if(ns<=0){ ns=0; sim.v=Math.abs(sim.v); }        // 왼쪽 끝 벽
     if(ns>=path.S){ ns=path.S; sim.v=-Math.abs(sim.v); }
     sim.s=ns;
     if(Math.abs(sim.v)>sim.maxV) sim.maxV=Math.abs(sim.v);
-    // 포인트 통과 판정
+    // 포인트 통과 판정 (통과 순간의 속력을 보간)
     for(let i=0;i<PTS_N;i++){
       const sp=sOfPoint(i);
-      if((lastS-sp)*(ns-sp)<=0 && Math.abs(ns-lastS)>1e-9){
-        recordPoint(i, Math.abs(sim.v));
+      if((s0-sp)*(ns-sp)<=0 && Math.abs(ns-s0)>1e-12){
+        const f=(sp-s0)/(ns-s0);
+        recordPoint(i, Math.abs(v0+(sim.v-v0)*Math.max(0,Math.min(1,f))));
       }
     }
     lastS=ns;
