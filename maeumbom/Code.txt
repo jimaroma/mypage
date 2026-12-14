@@ -36,7 +36,10 @@ function handleAiChat(body) {
     (body.history || []).map(m => m.who + ': ' + m.text).join('\n') + '\n전문가: ' + body.userText;
   const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=' + key, {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    payload: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { thinkingConfig: { thinkingBudget: 0 }, maxOutputTokens: 350 }
+    })
   });
   const json = JSON.parse(res.getContentText());
   if (json.error) {
@@ -56,7 +59,7 @@ function readSheet(ss, name) {
     const obj = {};
     headers.forEach((h, i) => {
       let v = r[i];
-      if (v instanceof Date) v = Utilities.formatDate(v, 'Asia/Seoul', 'yyyy-MM-dd');
+      if (v instanceof Date) v = Utilities.formatDate(v, 'Asia/Seoul', h === 'time' ? 'HH:mm' : 'yyyy-MM-dd');
       obj[h] = v;
     });
     if ('active' in obj) obj.active = obj.active === true || obj.active === 'TRUE' || obj.active === 'true';
