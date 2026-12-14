@@ -34,11 +34,14 @@ function handleAiChat(body) {
   const prompt = '당신은 학교폭력 갈등조정 역할극의 상대역입니다. 역할: ' + body.roleDesc +
     '\n사용자(갈등조정 전문가)의 말에 역할에 맞게 자연스럽게 2~3문장으로 답하고, 줄바꿈 후 [코칭] 으로 1문장 피드백을 덧붙이세요.\n대화 기록:\n' +
     (body.history || []).map(m => m.who + ': ' + m.text).join('\n') + '\n전문가: ' + body.userText;
-  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key, {
-    method: 'post', contentType: 'application/json',
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=' + key, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
   });
   const json = JSON.parse(res.getContentText());
+  if (json.error) {
+    return { ok: false, error: json.error.message || JSON.stringify(json.error) };
+  }
   const reply = json.candidates?.[0]?.content?.parts?.[0]?.text || '음... 잠깐만요.';
   return { ok: true, reply: reply };
 }
