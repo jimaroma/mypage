@@ -646,7 +646,7 @@ function doPost(e) {
   const body = JSON.parse(e.postData.contents);
   const ss = SpreadsheetApp.openById(SS_ID);
   if (body.members) writeSheet(ss, '회원명부', ['id','name','org','phone','role','spec','active'], body.members);
-  if (body.applications) writeSheet(ss, '갈등조정신청', ['id','school','district','applicant','type','date','consent','memo','status','expert'], body.applications);
+  if (body.applications) writeSheet(ss, '갈등조정신청', ['id','school','district','applicant','type','date','consent','memo','status','expert','subExpert'], body.applications);
   if (body.schedules) writeSheet(ss, '일정출장', ['id','type','date','time','expert','place','note','status'], body.schedules);
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -689,8 +689,8 @@ function defaultState() {
       { id: 'M-103', name: '김은주', org: '인천남부교육지원청', phone: '010-0000-1003', role: '갈등관계회복전문가', spec: '디딤돌 사전모임 전담', active: true }
     ],
     applications: [
-      { id: 'MB-2026-001', school: '인천송도초등학교', district: '동부', applicant: '이수진 교사 (010-2222-3333)', type: '관계·언어 갈등', date: d1, consent: '양측 동의 완료', memo: '5학년 친구 간 오해로 인한 관계 회복 요청', status: '전문가배정', expert: '서병태' },
-      { id: 'MB-2026-002', school: '인천함박초등학교', district: '동부', applicant: '박민수 교사 (010-4444-5555)', type: '학급·공동체 회복', date: d2, consent: '사전모임(디딤돌) 안내 필요', memo: '다문화 학급 소통 및 갈등 예방 서클 요청', status: '접수대기', expert: '미배정' }
+      { id: 'MB-2026-001', school: '인천송도초등학교', district: '동부', applicant: '이수진 교사 (010-2222-3333)', type: '관계·언어 갈등', date: d1, consent: '양측 동의 완료', memo: '5학년 친구 간 오해로 인한 관계 회복 요청', status: '전문가배정', expert: '서병태', subExpert: '김은주' },
+      { id: 'MB-2026-002', school: '인천함박초등학교', district: '동부', applicant: '박민수 교사 (010-4444-5555)', type: '학급·공동체 회복', date: d2, consent: '사전모임(디딤돌) 안내 필요', memo: '다문화 학급 소통 및 갈등 예방 서클 요청', status: '접수대기', expert: '미배정', subExpert: '없음' }
     ],
     schedules: [
       { id: 'S-201', type: '출장', date: d1, time: '10:00', expert: '서병태', place: '인천송도초 2층 위클래스', note: '디딤돌 사전모임 2건 출장', status: '예약확정' },
@@ -854,7 +854,8 @@ document.getElementById('applyForm').addEventListener('submit', e => {
     consent: document.getElementById('apConsent').value,
     memo: document.getElementById('apMemo').value.trim(),
     status: '접수대기',
-    expert: '미배정'
+    expert: '미배정',
+    subExpert: '없음'
   });
   e.target.reset();
   document.getElementById('apDate').value = TODAY;
@@ -869,20 +870,50 @@ function updateAppStatus(id, status) {
   if (item) { item.status = status; save(); toast(`상태가 [${status}](으)로 변경되었습니다.`); }
 }
 
-function assignExpert(id, expert) {
+function syncTripFromApp(item) {
+  if (!item.expert || item.expert === '미배정') return;
+  const team = item.subExpert && item.subExpert !== '없음' ? `${item.expert}, ${item.subExpert}` : item.expert;
+  const linkedId = 'TRIP-' + item.id;
+  const existing = state.schedules.find(s => s.id === linkedId);
+  if (existing) {
+    existing.expert = team;
+    existing.date = item.date || TODAY;
+    existing.place = `${item.school} (갈등조정)`;
+    existing.note = `${item.type} · ${item.id} 자동 출장`;
+    if (existing.status === '취소됨') existing.status = '예약확정';
+  } else {
+    state.schedules.unshift({
+      id: linkedId,
+      type: '출장',
+      date: item.date || TODAY,
+      time: '10:00',
+      expert: team,
+      place: `${item.school} (갈등조정)`,
+      note: `${item.type} · ${item.id} 자동 출장`,
+      status: '예약확정'
+    });
+  }
+}
+
+function assignExpert(id, expert, roleType = 'main') {
   const item = state.applications.find(a => a.id === id);
-  if (item) {
+  if (!item) return;
+  if (roleType === 'main') {
     item.expert = expert;
     if (item.status === '접수대기' && expert !== '미배정') item.status = '전문가배정';
-    save();
-    toast(`${expert} 전문가 배정 완료`);
+  } else {
+    item.subExpert = expert;
   }
+  syncTripFromApp(item);
+  save();
+  toast(expert === '미배정' || expert === '없음' ? '위원 배정이 변경되었습니다.' : `${expert} 위원 배정 및 출장 일정 자동 등록 완료!`);
 }
 
 function renderApplications() {
   const f = document.getElementById('apFilter').value;
   const list = f === 'ALL' ? state.applications : state.applications.filter(a => a.status === f);
   const expOpts = ['미배정', ...state.members.map(m => m.name)];
+  const subOpts = ['없음', ...state.members.map(m => m.name)];
   document.getElementById('applyList').innerHTML = list.length
     ? list.map(a => `
       <div class="item-row">
@@ -896,8 +927,11 @@ function renderApplications() {
         <div class="item-meta">유형: ${a.type} · 희망일: ${a.date} · 동의: ${a.consent}</div>
         <div class="item-meta">신청인: ${a.applicant} ${a.memo ? '<br>내용: ' + a.memo : ''}</div>
         <div class="item-actions">
-          <select style="width:auto;padding:4px 8px;font-size:11.5px;" onchange="assignExpert('${a.id}', this.value)">
-            ${expOpts.map(n => `<option value="${n}" ${a.expert === n ? 'selected' : ''}>담당: ${n}</option>`).join('')}
+          <select style="width:auto;padding:4px 8px;font-size:11.5px;" onchange="assignExpert('${a.id}', this.value, 'main')">
+            ${expOpts.map(n => `<option value="${n}" ${a.expert === n ? 'selected' : ''}>주위원: ${n}</option>`).join('')}
+          </select>
+          <select style="width:auto;padding:4px 8px;font-size:11.5px;" onchange="assignExpert('${a.id}', this.value, 'sub')">
+            ${subOpts.map(n => `<option value="${n}" ${(a.subExpert || '없음') === n ? 'selected' : ''}>부위원: ${n}</option>`).join('')}
           </select>
           <button class="btn btn-sm btn-ghost" onclick="updateAppStatus('${a.id}', '진행중')">진행중</button>
           <button class="btn btn-sm btn-primary" onclick="updateAppStatus('${a.id}', '종결')">종결</button>
