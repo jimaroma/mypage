@@ -154,10 +154,10 @@
     //   - 저장할 때는 항상 시트에서 최신 데이터를 다시 읽어 온 뒤,
     //     내 이름이 들어간 그 날짜 칸만 바꿔서 다시 저장합니다(다른 회원 데이터 보존).
     // =========================================================================
-    const APP_VERSION = 'v1.0.2';
+    const APP_VERSION = 'v1.1.0';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
     const MAX_MEMBERS = 33;
-    const ABSENT_PLAN_MAX_ROWS = 15;
+    const ABSENT_PLAN_MAX_ROWS = 30; // 결석예정 이름 칸 수(15칸 → 30칸)
     const ABSENT_ROUND_MAX = 6;
     const LS_USER_KEY = 'wooilsin_absent_user';
     const LS_FONT_KEY = 'wooilsin_font_scale';
@@ -350,6 +350,17 @@
         .filter(m => m.name)
         .slice(0, MAX_MEMBERS);
       state.planData = (data.absentPlanData && typeof data.absentPlanData === 'object') ? data.absentPlanData : {};
+      // 예전 15칸짜리 데이터도 화면·저장 모두 30칸으로 다루도록, 불러올 때 칸을 미리 늘려 둔다.
+      Object.keys(state.planData).forEach(ymKey => {
+        const month = state.planData[ymKey];
+        if (!month || typeof month !== 'object') return;
+        Object.keys(month).forEach(ds => {
+          const e = month[ds];
+          if (!e || typeof e !== 'object') return;
+          if (!Array.isArray(e.absents)) e.absents = [];
+          while (e.absents.length < ABSENT_PLAN_MAX_ROWS) e.absents.push('');
+        });
+      });
       state.planYm = data.absentPlanYm || '';
       state.groups = Array.isArray(data.groups) ? data.groups : [];
       // 저장해 둔 이름이 명단에 없으면 다시 고르게 함
@@ -465,7 +476,7 @@
         if (merged.error === 'full') {
           hide('saveOverlay');
           state.saving = false;
-          showToast('⚠️ 그날 결석 칸(15칸)이 이미 가득 찼습니다. 당번에게 알려 주세요.');
+          showToast(`⚠️ 그날 결석 칸(${ABSENT_PLAN_MAX_ROWS}칸)이 이미 가득 찼습니다. 당번에게 알려 주세요.`);
           return;
         }
         if (!merged.changed) {
@@ -534,6 +545,11 @@
       }
     }
 
+    // ---------------- 메인 앱으로 돌아가기 ----------------
+    function goMain() {
+      window.location.href = 'index.html';
+    }
+
     // ---------------- 화면: 머리글 ----------------
     function renderHeader() {
       const meBlock = state.me ? `
@@ -566,6 +582,7 @@
                 }">${opt.label}</button>`).join('')}
               </div>
               <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="goMain()" class="h-8 px-2 rounded-xl bg-white/12 border border-white/20 grid place-items-center text-[10px] font-black whitespace-nowrap active:scale-95" title="메인 앱으로 돌아가기">🏠 메인</button>
                 <button type="button" onclick="onRefresh()" class="w-8 h-8 rounded-xl bg-white/12 border border-white/20 grid place-items-center text-sm font-black active:scale-95" title="새로고침">↻</button>
                 <button type="button" onclick="openShortcutModal()" class="h-8 px-2 rounded-xl bg-white/12 border border-white/20 grid place-items-center text-[10px] font-black active:scale-95" title="홈 화면 바로가기">📲</button>
               </div>

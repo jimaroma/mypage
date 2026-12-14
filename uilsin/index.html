@@ -261,9 +261,10 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.4.9-stable';
+    const APP_VERSION = 'v2.5.0-stable';
     const MAX_MEMBERS = 33;
-    const ABSENT_PLAN_MAX_ROWS = 15;
+    // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
+    const ABSENT_PLAN_MAX_ROWS = 30;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
     const RANKS_PASSCODE = '9022';
@@ -835,9 +836,19 @@
     // =========================================================================
     // 구글 시트 실시간 동기화 & 모달/내비게이션/화면 렌더링 핵심 함수 복원
     // =========================================================================
+    // 결석예정 메뉴는 회원이 직접 쓰는 별도 페이지(absent.html)로 연결한다.
+    // 내장 결석예정 화면(renderAbsentPlanScreen, 30행)은 코드·데이터 구조를 그대로 남겨 둔다.
+    function openAbsentPage() {
+      window.location.href = 'absent.html';
+    }
+
     function navigate(screenId) {
       if (screenId === 'ranks') {
         openRanksPinModal();
+        return;
+      }
+      if (screenId === 'absentPlan') {
+        openAbsentPage();
         return;
       }
       // 다른 탭에서 결석예정으로 새로 들어올 때만 당일 열로 자동 이동 (편집 중 재렌더 때는 유지)
@@ -1967,9 +1978,24 @@
     }
 
     // =========================================================================
-    // 4. 결석예정 화면 (12월 형식 헤더 + 당번 월 일괄적용 + 1~15행 + 세로 회원선택 팝업)
+    // 4. 결석예정 화면 (12월 형식 헤더 + 당번 월 일괄적용 + 1~30행 + 세로 회원선택 팝업)
     // =========================================================================
     let __pickerContext = null;
+
+    // 칸 배열(entry.absents)을 항상 ABSENT_PLAN_MAX_ROWS(30)칸으로 맞춘다.
+    // 구글 시트·로컬 저장소에 남아 있는 15칸짜리 옛 데이터도 여기서 30칸으로 늘어나
+    // 16~30번째 칸을 새로 써도 배열이 구멍(null) 없이 유지된다.
+    function padAbsentRows(entry) {
+      if (!entry || typeof entry !== 'object') return entry;
+      if (!Array.isArray(entry.absents)) entry.absents = [];
+      while (entry.absents.length < ABSENT_PLAN_MAX_ROWS) entry.absents.push('');
+      for (let i = 0; i < ABSENT_PLAN_MAX_ROWS; i++) {
+        const v = entry.absents[i];
+        if (v === undefined || v === null) entry.absents[i] = '';
+        else if (typeof v !== 'string') entry.absents[i] = String(v);
+      }
+      return entry;
+    }
 
     function ensureMonthData(ym) {
       if (!state.absentPlanData[ym]) state.absentPlanData[ym] = {};
@@ -1981,9 +2007,8 @@
             duty2: '',
             absents: Array(ABSENT_PLAN_MAX_ROWS).fill('')
           };
-        } else if (!Array.isArray(state.absentPlanData[ym][d.dateStr].absents)) {
-          state.absentPlanData[ym][d.dateStr].absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
         }
+        padAbsentRows(state.absentPlanData[ym][d.dateStr]);
       });
     }
 
@@ -2466,6 +2491,8 @@
       const src = state.absentPlanData[ym]?.[fromDate];
       const dst = state.absentPlanData[ym]?.[toDate];
       if (!src || !dst) return;
+      padAbsentRows(src);
+      padAbsentRows(dst);
       const movedName = src.absents[fromRow] || '';
       if (!movedName) return;
       const targetName = dst.absents[toRow] || '';
@@ -2545,7 +2572,7 @@
               </button>
             </div>
 
-            <!-- 가로 스크롤 월·수·금 결석예정 표 (1~15행) -->
+            <!-- 가로 스크롤 월·수·금 결석예정 표 (1~30행) -->
             <div id="absentPlanScroll" class="bg-white border border-slate-300 rounded-2xl overflow-x-auto shadow-xs">
               <table class="w-full border-collapse text-center text-xs">
                 <thead>
@@ -2564,7 +2591,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <!-- 결석예정 1~15행 -->
+                  <!-- 결석예정 1~30행 (ABSENT_PLAN_MAX_ROWS) -->
                   ${Array.from({ length: ABSENT_PLAN_MAX_ROWS }, (_, rIdx) => `
                     <tr>
                       <td class="sticky left-0 z-10 bg-slate-100 text-slate-600 font-black py-1.5 border border-slate-300">${rIdx + 1}</td>
@@ -2838,7 +2865,7 @@
 
     // 결석체크에서 '전라운드 결석'으로 표시한 회원을 결석예정(기준일) 명단에 자동으로 올린다.
     // - 이미 그 날짜 결석예정에 있는 회원은 건너뛴다(중복 방지).
-    // - 당번 칸은 건드리지 않고 결석 1~15번 빈 칸부터 차례로 채운다(칸이 없으면 넘치지 않고 건너뜀).
+    // - 당번 칸은 건드리지 않고 결석 1~30번 빈 칸부터 차례로 채운다(칸이 없으면 넘치지 않고 건너뜀).
     function syncAttendanceAbsentsToPlan() {
       const dateStr = String(state.absentPlanSelectedDate || '').trim();
       const result = { dateStr, label: '', added: [], addedPartial: [], updated: [], updatedPartial: [], skipped: 0 };
@@ -2847,7 +2874,7 @@
       ensureMonthData(ym);
       const entry = state.absentPlanData?.[ym]?.[dateStr];
       if (!entry) return result;
-      if (!Array.isArray(entry.absents)) entry.absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
+      padAbsentRows(entry);
       const normalize = s => String(s || '').replace(/\s+/g, '');
       const dateObj = getMWFDatesForMonth(ym).find(d => d.dateStr === dateStr);
       result.label = dateObj ? `${parseInt(ym.slice(5), 10)}월 ${dateObj.shortLabel}` : dateStr;
