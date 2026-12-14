@@ -269,7 +269,7 @@
     <button class="tab-btn" data-tab="apply">📝 갈등조정 신청</button>
     <button class="tab-btn" data-tab="schedule">📅 일정·출장 관리</button>
     <button class="tab-btn" data-tab="members">👥 회원 등록·관리</button>
-    <button class="tab-btn" data-tab="settings">⚙️ 백업 · 안내</button>
+    <button class="tab-btn" data-tab="settings">⚙️ 시트연동 · 백업</button>
   </nav>
 
   <main class="main">
@@ -542,8 +542,31 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <!-- ==================== TAB 5: SETTINGS & SHEET SYNC ==================== -->
     <section id="tab-settings" class="panel">
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-t">📊 구글 시트 실시간 연동</span>
+          <span class="pill p-mint" id="syncBadge">연동 대기</span>
+        </div>
+        <p class="card-sub" style="margin-bottom:10px;line-height:1.55;">
+          전용 구글 시트(<b>마음봄 갈등관계회복전문가 통합관리DB</b>)가 이미 생성되어 있습니다.<br />
+          아래 시트 링크에서 <b>확장 프로그램 → Apps Script</b>에 스크립트를 1회 배포한 뒤 웹 앱 URL을 입력하면, 신청·일정·출장·회원명부가 실시간으로 양방향 저장됩니다.
+        </p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <a class="btn btn-sky" href="https://docs.google.com/spreadsheets/d/1CiGVKj0XleROtG9M8AMqHjHHF3zffKLBRajXEa30pwc/edit" target="_blank" rel="noopener">📄 전용 구글 시트 열기</a>
+          <button type="button" class="btn btn-ghost" onclick="copyGasCode()">📋 Apps Script 코드 복사</button>
+        </div>
+        <div class="fg" style="margin-bottom:8px;">
+          <label for="gasUrlInput">Google Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)</label>
+          <input id="gasUrlInput" placeholder="배포한 웹 앱 URL을 붙여넣어 주세요" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="saveGasUrl()">🔗 연동 저장 &amp; 시트 불러오기</button>
+          <button type="button" class="btn btn-ghost" onclick="pushAllToSheet()">⬆️ 현재 데이터 시트로 덮어쓰기</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-hd">
           <span class="card-t">💾 데이터 백업 · 복원</span>
@@ -592,14 +615,63 @@
   <button class="bnav-btn" data-tab="apply"><span class="bnav-ico">📝</span>신청</button>
   <button class="bnav-btn" data-tab="schedule"><span class="bnav-ico">📅</span>일정·출장</button>
   <button class="bnav-btn" data-tab="members"><span class="bnav-ico">👥</span>회원관리</button>
-  <button class="bnav-btn" data-tab="settings"><span class="bnav-ico">⚙️</span>백업</button>
+  <button class="bnav-btn" data-tab="settings"><span class="bnav-ico">⚙️</span>시트·백업</button>
 </nav>
 
 <div id="toast" class="toast"></div>
 
 <script>
 const KEY = 'maeumbom_bmc_portal_v1';
+const GAS_URL_KEY = 'maeumbom_gas_url_v1';
+const DEFAULT_GAS_URL = '';
 const TODAY = new Date().toISOString().slice(0, 10);
+
+const GAS_SCRIPT_SOURCE = `const SS_ID = '1CiGVKj0XleROtG9M8AMqHjHHF3zffKLBRajXEa30pwc';
+
+function doGet(e) {
+  const ss = SpreadsheetApp.openById(SS_ID);
+  return ContentService.createTextOutput(JSON.stringify({
+    ok: true,
+    members: readSheet(ss, '회원명부'),
+    applications: readSheet(ss, '갈등조정신청'),
+    schedules: readSheet(ss, '일정출장')
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.openById(SS_ID);
+  if (body.members) writeSheet(ss, '회원명부', ['id','name','org','phone','role','spec','active'], body.members);
+  if (body.applications) writeSheet(ss, '갈등조정신청', ['id','school','district','applicant','type','date','consent','memo','status','expert'], body.applications);
+  if (body.schedules) writeSheet(ss, '일정출장', ['id','type','date','time','expert','place','note','status'], body.schedules);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function readSheet(ss, name) {
+  const sh = ss.getSheetByName(name);
+  if (!sh) return [];
+  const rows = sh.getDataRange().getValues();
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  return rows.slice(1).filter(r => r[0]).map(r => {
+    const obj = {};
+    headers.forEach((h, i) => {
+      let v = r[i];
+      if (v instanceof Date) v = Utilities.formatDate(v, 'Asia/Seoul', 'yyyy-MM-dd');
+      obj[h] = v;
+    });
+    if ('active' in obj) obj.active = obj.active === true || obj.active === 'TRUE' || obj.active === 'true';
+    return obj;
+  });
+}
+
+function writeSheet(ss, name, headers, items) {
+  const sh = ss.getSheetByName(name);
+  if (!sh) return;
+  const rows = [headers, ...items.map(it => headers.map(h => it[h] ?? ''))];
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, headers.length).setValues(rows);
+}`;
 
 function defaultState() {
   const d1 = TODAY;
@@ -635,9 +707,81 @@ let viewYear = new Date().getFullYear();
 let viewMonth = new Date().getMonth(); // 0-indexed
 let selectedDate = TODAY;
 
+function getGasUrl() {
+  return localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL;
+}
+
+function updateSyncBadge(text, cls) {
+  const b = document.getElementById('syncBadge');
+  if (!b) return;
+  b.textContent = text;
+  b.className = 'pill ' + cls;
+}
+
+async function pullFromSheet(quiet = false) {
+  const url = getGasUrl();
+  if (!url) { updateSyncBadge('로컬 저장 중', 'p-sal'); return; }
+  try {
+    updateSyncBadge('동기화 중...', 'p-sky');
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.ok) {
+      if (Array.isArray(data.members) && data.members.length) state.members = data.members;
+      if (Array.isArray(data.applications)) state.applications = data.applications;
+      if (Array.isArray(data.schedules)) state.schedules = data.schedules;
+      localStorage.setItem(KEY, JSON.stringify(state));
+      renderAll();
+      updateSyncBadge('구글 시트 연동됨', 'p-mint');
+      if (!quiet) toast('구글 시트에서 최신 데이터를 불러왔습니다!');
+    }
+  } catch (err) {
+    updateSyncBadge('연결 오류', 'p-rose');
+    if (!quiet) toast('시트 불러오기 실패: URL과 배포 권한(모든 사용자)을 확인하세요.');
+  }
+}
+
+async function pushAllToSheet(quiet = false) {
+  const url = getGasUrl();
+  if (!url) { if (!quiet) toast('먼저 Apps Script 웹 앱 URL을 저장해 주세요.'); return; }
+  try {
+    updateSyncBadge('저장 중...', 'p-sky');
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(state)
+    });
+    updateSyncBadge('구글 시트 연동됨', 'p-mint');
+    if (!quiet) toast('구글 시트에 전체 데이터를 반영했습니다!');
+  } catch (err) {
+    updateSyncBadge('저장 오류', 'p-rose');
+  }
+}
+
+function saveGasUrl() {
+  const val = document.getElementById('gasUrlInput').value.trim();
+  if (!val) {
+    localStorage.removeItem(GAS_URL_KEY);
+    updateSyncBadge('로컬 저장 중', 'p-sal');
+    toast('시트 연동을 해제했습니다.');
+    return;
+  }
+  localStorage.setItem(GAS_URL_KEY, val);
+  pullFromSheet(false);
+}
+
+function copyGasCode() {
+  navigator.clipboard.writeText(GAS_SCRIPT_SOURCE).then(() => {
+    toast('Apps Script 코드를 복사했습니다!');
+  }).catch(() => {
+    toast('복사 권한이 없어 직접 복사를 이용해 주세요.');
+  });
+}
+
 function save() {
   localStorage.setItem(KEY, JSON.stringify(state));
   renderAll();
+  if (getGasUrl()) pushAllToSheet(true);
 }
 
 function toast(msg) {
@@ -1025,6 +1169,13 @@ function renderAll() {
 }
 
 renderAll();
+const savedUrl = getGasUrl();
+if (savedUrl) {
+  document.getElementById('gasUrlInput').value = savedUrl;
+  pullFromSheet(true);
+} else {
+  updateSyncBadge('로컬 저장 중', 'p-sal');
+}
 </script>
 </body>
 </html>
