@@ -275,7 +275,9 @@ if(!window.THREE){ document.getElementById('stage').innerHTML='<div style="color
 /* ═════════════════ 1. 물리 상수 ═════════════════ */
 const G      = 9.81;        // 중력가속도
 const B_AXIS = 0.200;       // 타원 세로 반지름 b (20cm 깊이)
-const R_BALL = 0.028;       // 베어링 반지름 28mm
+const RB0    = 0.036;       // 베어링 반지름 36mm (시각 배율 1 기준)
+let   RB     = RB0;         // 화면에 그려지는 현재 베어링 반지름
+let   VS     = 1.0;         // 링 폭 배율에 따른 시각 스케일 보정
 const KG     = 5/7;         // 구르는 강체 구의 가속도 계수 (2/5mr² → 5/7)
 const MU_R   = 0.0022;      // 미세 구름마찰 계수
 let   A_AXIS = 0.400;       // 타원 가로 반지름 a (폭 슬라이더로 변함)
@@ -379,8 +381,8 @@ const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(1.1,1.6,
 const rim = new THREE.DirectionalLight(0x9fd4ff, 0.85); rim.position.set(-1.4,0.7,-1.1); scene.add(rim);
 const bot = new THREE.DirectionalLight(0xffd9a0, 0.35); bot.position.set(0.2,-1.2,0.6); scene.add(bot);
 
-const matSteel = new THREE.MeshStandardMaterial({color:0x9dafc0, metalness:0.9, roughness:0.34, envMapIntensity:0.9, vertexColors:true, side:THREE.DoubleSide});
-const matInner = new THREE.MeshStandardMaterial({color:0x93a4b5, metalness:0.62, roughness:0.58, envMapIntensity:0.55, vertexColors:true, side:THREE.DoubleSide});
+const matSteel = new THREE.MeshStandardMaterial({color:0x8a9cae, metalness:0.88, roughness:0.33, envMapIntensity:0.72, vertexColors:true, side:THREE.DoubleSide});
+const matInner = new THREE.MeshStandardMaterial({color:0x41505f, metalness:0.35, roughness:0.80, envMapIntensity:0.22, vertexColors:true, side:THREE.DoubleSide});
 
 const world = new THREE.Group(); scene.add(world);
 const trackGroup = new THREE.Group(); world.add(trackGroup);
@@ -401,9 +403,9 @@ const ballTex = (function(){
   const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4;
   return t;
 })();
-const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(R_BALL, 48, 32),
-  new THREE.MeshStandardMaterial({color:0xf2f7fc, map:ballTex, metalness:0.96, roughness:0.09,
-    envMapIntensity:1.45, emissive:0x0e1a26, emissiveIntensity:0.45}));
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(RB0, 48, 32),
+  new THREE.MeshStandardMaterial({color:0xeaf1f8, map:ballTex, metalness:0.95, roughness:0.13,
+    envMapIntensity:1.3, emissive:0x0e1a26, emissiveIntensity:0.4}));
 ball.add(ballMesh);
 (function addGlow(){
   const c=document.createElement('canvas'); c.width=c.height=128;
@@ -421,39 +423,60 @@ ball.add(ballMesh);
 world.add(ball);
 
 /* ═════════════════ 5. 트랙 형상 ═════════════════ */
-/* 트랙 단면: 가운데가 둥글게 파인 홈 + 홈을 감싸는 양쪽 레일(립) */
-const RC=0.050;                 // 홈(크래들) 반지름
-const CCY=RC-R_BALL;            // 크래들 중심 높이
-const ZC=0.0458;                // 홈 가장자리 z (홈 폭 92mm)
-const FW=0.060;                 // 트랙 반폭 (전체 120mm)
-const UND=0.036;                // 트랙 아래 두께
-const TOP=CCY-Math.sqrt(RC*RC-ZC*ZC);   // 홈 가장자리 높이
-const LIP=TOP+0.010;            // 레일(립) 높이 — 홈보다 10mm 높게
-const ARC_M=16;
-const PROFILE=(function(){
-  const p=[[-FW,-UND],[FW,-UND],[FW,LIP],[ZC,LIP],[ZC,TOP]];
+/* 슬림 단면: 가운데가 둥글게 파인 홈 + 얕은 양쪽 립.
+   모든 치수를 베어링 반지름 R에 대한 비율로 잡아 두어,
+   링 폭을 넓힐 때 구슬과 함께 부드럽게 확대되도록 한다. */
+const SECT = {
+  rc  : 1.085,     // 홈(크래들) 반지름 / R
+  edge: -0.375,    // 홈 가장자리 높이 / R
+  fw  : 1.220,     // 트랙 반폭 / R   (전체 폭 2.44R = 88mm)
+  und : 1.210,     // 트랙 아래 두께 / R
+  lip : -0.333,    // 안쪽 립 꼭대기 / R
+  out : -0.458,    // 바깥 상면 / R
+  ch  : 0.111      // 모따기 / R
+};
+const ARC_M = 14;
+let RC=0, CCY=0, YED=0, ZC=0, FW=0, UND=0, LIP=0, YOUT=0, CH=0;
+let PROFILE=[], SHADE=[], INNER_EDGES=new Set(), NP=0;
+
+function buildSection(vs){
+  RB   = RB0*vs;
+  RC   = RB*SECT.rc;   CCY = RC-RB;
+  YED  = RB*SECT.edge;
+  FW   = RB*SECT.fw;   UND = RB*SECT.und;
+  LIP  = RB*SECT.lip;  YOUT= RB*SECT.out;  CH = RB*SECT.ch;
+  const dy = CCY-YED;
+  ZC   = Math.sqrt(Math.max(1e-9, RC*RC - dy*dy));   // 홈 가장자리 z (홈 폭 2·ZC)
+
+  const pts=[], sh=[];
+  const P=(z,y,s)=>{ pts.push([z,y]); sh.push(s); return pts.length-1; };
+  /* 바닥 (왼쪽 → 오른쪽) */
+  P(-FW, -UND+CH, 0.50);
+  P(-FW+CH, -UND, 0.44);
+  P( FW-CH, -UND, 0.44);
+  P( FW, -UND+CH, 0.50);
+  /* 오른쪽 바깥 벽 → 위 모따기 → 립 → 홈 오른쪽 벽 */
+  P( FW, YOUT, 0.86);
+  P( FW-CH, YOUT+CH*0.7, 0.96);
+  const iLipR  = P( ZC+CH*0.30, LIP, 1.00);
+  const iEdgeR = P( ZC, YED, 0.56);
+  /* 홈 바닥(원호) — 깊을수록 어둡게 */
   for(let i=1;i<ARC_M;i++){
-    const z=ZC-2*ZC*i/ARC_M;
-    p.push([z, CCY-Math.sqrt(Math.max(0,RC*RC-z*z))]);
+    const z = ZC - 2*ZC*i/ARC_M;
+    const t = Math.abs(1-2*i/ARC_M);
+    P(z, CCY - Math.sqrt(Math.max(0, RC*RC - z*z)), 0.24 + 0.48*Math.pow(t,0.62));
   }
-  p.push([-ZC,TOP],[-ZC,LIP],[-FW,LIP]);
-  return p;
-})();
-const NP = PROFILE.length;
-/* 홈 안쪽으로 꺾인 면(어두운 재질) */
-const INNER_EDGES=new Set();
-for(let e=4;e<=ARC_M+3;e++) INNER_EDGES.add(e);
-/* 단면 점마다 밝기(AO 느낌) — 홈이 깊을수록 어둡게 */
-const SHADE=(function(){
-  const a=new Array(NP).fill(1);
-  a[0]=0.55; a[1]=0.55; a[2]=1.0; a[3]=0.34; a[4]=0.86;
-  for(let i=1;i<ARC_M;i++){
-    const t=Math.abs(1-2*i/ARC_M);
-    a[4+i]=0.30+0.56*Math.pow(t,0.7);
-  }
-  a[ARC_M+4]=0.86; a[ARC_M+5]=0.34; a[ARC_M+6]=1.0;
-  return a;
-})();
+  /* 홈 왼쪽 벽 → 립 → 위 모따기 → 왼쪽 바깥 벽 */
+  const iEdgeL = P(-ZC, YED, 0.56);
+  const iLipL  = P(-ZC-CH*0.30, LIP, 1.00);
+  P(-FW+CH, YOUT+CH*0.7, 0.96);
+  P(-FW, YOUT, 0.86);
+
+  PROFILE = pts; SHADE = sh; NP = pts.length;
+  INNER_EDGES = new Set();
+  for(let e=iLipR; e<=iEdgeL; e++) INNER_EDGES.add(e);   // 홈 안쪽 벽 + 홈 바닥
+}
+buildSection(1);
 
 function buildTrackMeshes(){
   while(trackGroup.children.length){
@@ -515,7 +538,7 @@ function buildMarkers(){
   markers.forEach(o=>{ world.remove(o.bar); world.remove(o.lbl); o.bar.geometry.dispose(); o.lbl.material.map.dispose(); o.lbl.material.dispose(); });
   markers.length=0;
   for(let i=0;i<PTS_N;i++){
-    const bar=new THREE.Mesh(new THREE.BoxGeometry(0.080,0.0026,0.013), new THREE.MeshStandardMaterial({color:0x8fa6bb, metalness:0.6, roughness:0.4, emissive:0x000000}));
+    const bar=new THREE.Mesh(new THREE.BoxGeometry(RB0*1.72,0.0024,0.0130), new THREE.MeshStandardMaterial({color:0x8fa6bb, metalness:0.6, roughness:0.4, emissive:0x000000}));
     bar.frustumCulled=false;
     const cv=document.createElement('canvas'); cv.width=192; cv.height=148;
     const tex=new THREE.CanvasTexture(cv); tex.encoding=THREE.sRGBEncoding;
@@ -535,8 +558,8 @@ function placeMarker(i){
   const f=frameAt(PTS_DEG[i]*Math.PI/180);
   const sc=uiScale();
   o.lbl.scale.set(0.112*sc, 0.086*sc, 1);
-  o.bar.scale.set(sc,1,Math.max(0.75,sc));
-  const off=-R_BALL+0.0010;
+  o.bar.scale.setScalar(Math.max(0.8, RB/RB0));
+  const off=-RB+0.0011*(RB/RB0);
   o.bar.position.set(f.cx+off*f.nx, f.cy+off*f.ny, 0);
   const m=new THREE.Matrix4().makeBasis(
     new THREE.Vector3(0,0,1),
@@ -544,7 +567,7 @@ function placeMarker(i){
     new THREE.Vector3(f.tx,f.ty,0));
   o.bar.quaternion.setFromRotationMatrix(m);
 
-  const d=-(UND+0.016);
+  const d=-(UND+RB*0.44);
   o.lbl.position.set(f.cx+d*f.nx, f.cy+d*f.ny, 0.0);
 }
 function drawLabel(i){
@@ -578,6 +601,7 @@ buildMarkers();
 
 /* ═════════════════ 6. 카메라 ═════════════════ */
 const cam = {az:0.36, el:0.63, dist:1.0, tx:0, ty:-0.12, mode:'iso'};
+const FIT = 0.96;           // 화면을 꽉 차게 잡는 프레이밍 목표(NDC)
 const _v = new THREE.Vector3();
 function applyCam(){
   const ce=Math.cos(cam.el), se=Math.sin(cam.el);
@@ -606,7 +630,7 @@ function collectFitPoints(){
   });
   for(let k=0;k<=8;k++){
     const q=sampleAt(path.S*k/8);
-    pts.push(new THREE.Vector3(q.x, q.y+R_BALL, 0), new THREE.Vector3(q.x, q.y-R_BALL, 0));
+    pts.push(new THREE.Vector3(q.x, q.y+RB, 0), new THREE.Vector3(q.x, q.y-RB, 0));
   }
   return pts;
 }
@@ -626,8 +650,8 @@ function fitCamera(keepAngle){
       m=Math.max(m, Math.abs(v.x), Math.abs(v.y));
     }
     if(!isFinite(m)||m<=0) break;
-    d *= m/0.95;
-    if(Math.abs(m-0.95)<0.006) break;
+    d *= m/FIT;
+    if(Math.abs(m-FIT)<0.006) break;
   }
   cam.dist=d; applyCam();
   // 세로 방향 가운데 정렬
@@ -731,7 +755,7 @@ function updateBall(){
   ball.position.set(p.x, p.y, 0);
   const ds=sim.s-lastRollS; lastRollS=sim.s;
   if(Math.abs(ds)>1e-9){
-    const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -ds/R_BALL);
+    const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -ds/RB);
     ball.quaternion.premultiply(q);
   }
 }
@@ -782,6 +806,10 @@ wS.addEventListener('input',()=>{
   W_MUL=parseFloat(wS.value);
   const th= sampleAt(sim.s).th;
   A_AXIS = B_AXIS*W_MUL;
+  /* 링이 넓어져 화면이 멀어지면 구슬·단면도 함께 키워 존재감을 유지 */
+  VS = Math.pow(W_MUL,0.72);      // 1.0×→1.00, 2.0×→1.65, 3.0×→2.20
+  buildSection(VS);
+  ball.scale.setScalar(VS);
   buildPath();
   buildTrackMeshes(); rebuildMarkersGeometry();
   sim.s = sAtTheta(th);
@@ -879,10 +907,16 @@ function schedulePick(){ if(hintTimer) return;
 function rebuildMarkersGeometry(){
   for(let i=0;i<PTS_N;i++) placeMarker(i);
 }
+/* 시작 폭(2.0×)에 맞춘 단면·구슬 스케일 */
+W_MUL = parseFloat(wS.value)||2;
+A_AXIS = B_AXIS*W_MUL;
+VS = Math.pow(W_MUL,0.72);      // 1.0×→1.00, 2.0×→1.65, 3.0×→2.20
+buildSection(VS);
+ball.scale.setScalar(VS);
 buildPath();
 buildTrackMeshes();
-resize();
-resetSim(170,true);
+rebuildMarkersGeometry();
+resize();resetSim(170,true);
 updateStats();
 setPlaying(true);
 schedulePick();
@@ -900,7 +934,8 @@ function loop(now){
 requestAnimationFrame(loop);
 
 /* 디버그용(테스트) */
-window.__bearing = {sim, get path(){return path;}, sampleAt, get A(){return A_AXIS;}, cam, applyCam, fitCamera, markers};
+window.__bearing = {sim, get path(){return path;}, sampleAt, get A(){return A_AXIS;}, cam, applyCam, fitCamera, markers,
+  get RB(){return RB;}, get VS(){return VS;}, ball, camera, section(){return {RB,RC,ZC,FW,UND,LIP,YED,VS};}};
 })();
 </script>
 </body>
