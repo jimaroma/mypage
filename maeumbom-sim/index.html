@@ -191,6 +191,23 @@
       font-family: inherit; color: var(--ink); font-weight: 700;
     }
 
+    /* 사례 선택 드롭다운 */
+    .case-pick { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+    .case-pick .cp-label {
+      flex: none; font-size: 11.5px; font-weight: 900; color: var(--mintD); white-space: nowrap;
+    }
+    .case-pick .cp-label span { color: var(--mut); font-weight: 800; }
+    .case-sel {
+      flex: 1; min-width: 0; width: 100%;
+      appearance: none; -webkit-appearance: none;
+      padding: 10px 34px 10px 11px; font-size: 12.5px; font-weight: 800; color: var(--ink);
+      border: 1.8px solid var(--mint); border-radius: 10px; background-color: #FFFFFF;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1.5 7 7.5 13 1.5' fill='none' stroke='%232D937B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+      background-repeat: no-repeat; background-position: right 12px center;
+      cursor: pointer; font-family: inherit; text-overflow: ellipsis;
+    }
+    .case-sel:focus { outline: none; border-color: var(--mintD); box-shadow: 0 0 0 3px rgba(45,147,123,.16); }
+
     /* AI 자동 시연 */
     .auto-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -255,21 +272,29 @@
       </div>
 
       <div id="simChoiceWrap">
-        <div class="btn-row" style="margin-top:0;margin-bottom:10px;" id="simCaseBtns">
-          <button type="button" class="btn btn-sm btn-primary" onclick="startSim(0)">사례 1 · 계단 접촉(사전모임)</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(1)">사례 2 · 단톡방 갈등(본모임)</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(2)">사례 3 · 격앙된 보호자</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(3)">사례 4 · 별명 놀림·소문(피해 사전모임)</button>
+        <div class="case-pick">
+          <label class="cp-label" for="simCaseSel">사례 선택 <span>(4종)</span></label>
+          <select id="simCaseSel" class="case-sel" onchange="startSim(parseInt(this.value, 10))">
+            <option value="0">사례 1 · 계단 접촉 (초5 민수 · 행위 사전모임)</option>
+            <option value="1">사례 2 · 단톡방 소외 (중1 하연 · 본모임)</option>
+            <option value="2">사례 3 · 격앙된 보호자 (어머니 · 보호자 면담)</option>
+            <option value="3">사례 4 · 별명 놀림·소문 (초6 서연 · 피해 사전모임)</option>
+          </select>
         </div>
         <div id="simStage"></div>
       </div>
 
       <div id="simChatWrap" style="display:none;">
-        <div class="btn-row" style="margin-top:0;margin-bottom:8px;" id="chatCaseBtns">
-          <button type="button" class="btn btn-sm btn-primary" data-role="minsu" onclick="selectChatRole('minsu', this)">사례 1 · 민수</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="hayeon" onclick="selectChatRole('hayeon', this)">사례 2 · 하연</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="mom" onclick="selectChatRole('mom', this)">사례 3 · 어머니</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="seoyeon" onclick="selectChatRole('seoyeon', this)">사례 4 · 서연</button>
+        <div class="case-pick">
+          <label class="cp-label" for="chatRoleSel">사례 선택 <span>(4종)</span></label>
+          <select id="chatRoleSel" class="case-sel" onchange="selectChatRole(this.value)">
+            <option value="minsu">사례 1 · 계단 접촉 (초5 민수 · 행위 사전모임)</option>
+            <option value="hayeon">사례 2 · 단톡방 소외 (중1 하연 · 본모임)</option>
+            <option value="mom">사례 3 · 격앙된 보호자 (어머니 · 보호자 면담)</option>
+            <option value="seoyeon">사례 4 · 별명 놀림·소문 (초6 서연 · 피해 사전모임)</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
           <button type="button" class="btn btn-sm btn-ghost" onclick="resetRoleChat()">🔄 대화 초기화</button>
           <span class="pill p-sky" id="chatAiBadge" style="margin-left:auto;">자동 코칭 모드</span>
         </div>
@@ -284,11 +309,16 @@
       </div>
 
       <div id="simAutoWrap" style="display:none;">
-        <div class="btn-row" style="margin-top:0;margin-bottom:8px;" id="autoCaseBtns">
-          <button type="button" class="btn btn-sm btn-primary" data-role="minsu" onclick="startAutoScenario('minsu', this)">사례 1 · 민수</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="hayeon" onclick="startAutoScenario('hayeon', this)">사례 2 · 하연</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="mom" onclick="startAutoScenario('mom', this)">사례 3 · 어머니</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-role="seoyeon" onclick="startAutoScenario('seoyeon', this)">사례 4 · 서연</button>
+        <div class="case-pick">
+          <label class="cp-label" for="autoRoleSel">사례 선택 <span>(4종)</span></label>
+          <select id="autoRoleSel" class="case-sel" onchange="startAutoScenario(this.value)">
+            <option value="minsu">사례 1 · 계단 접촉 (초5 민수 · 행위 사전모임)</option>
+            <option value="hayeon">사례 2 · 단톡방 소외 (중1 하연 · 본모임)</option>
+            <option value="mom">사례 3 · 격앙된 보호자 (어머니 · 보호자 면담)</option>
+            <option value="seoyeon">사례 4 · 별명 놀림·소문 (초6 서연 · 피해 사전모임)</option>
+          </select>
+        </div>
+        <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
           <button type="button" class="btn btn-sm btn-ghost" onclick="startAutoScenario()">🔄 새 시나리오 시작</button>
           <span class="pill p-sky" id="autoAiBadge" style="margin-left:auto;">자동 코칭 모드</span>
         </div>
@@ -445,9 +475,8 @@ function startSim(idx) {
   simStepIdx = 0;
   simScore = 0;
   simPicked = null;
-  document.querySelectorAll('#simCaseBtns button').forEach((b, i) => {
-    b.className = 'btn btn-sm ' + (i === idx ? 'btn-primary' : 'btn-ghost');
-  });
+  const sel = document.getElementById('simCaseSel');
+  if (sel) sel.value = String(idx);
   renderSim();
 }
 
@@ -548,18 +577,10 @@ let aiEnabled = false;
 let chatBusy = false;
 let chatRoleKey = 'minsu';
 
-function highlightChatCase(btn) {
-  const wrap = document.getElementById('chatCaseBtns');
-  if (!wrap) return;
-  wrap.querySelectorAll('button[data-role]').forEach(b => {
-    b.className = 'btn btn-sm ' + (b === btn ? 'btn-primary' : 'btn-ghost');
-  });
-}
-
-function selectChatRole(key, btn) {
+function selectChatRole(key) {
   if (chatBusy) { toast('답변을 기다리는 중입니다. 잠시만요.'); return; }
+  if (!ROLE_SCENARIOS[key]) return;
   chatRoleKey = key;
-  highlightChatCase(btn);
   resetRoleChat();
 }
 
@@ -869,14 +890,12 @@ let autoBusy = false;
 let fbExpertIdx = 0;
 const fbPartyIdx = { minsu: 0, hayeon: 0, mom: 0, seoyeon: 0 };
 
-function startAutoScenario(key, btn) {
+function startAutoScenario(key) {
   if (autoBusy) { toast('대사 생성 중입니다. 잠시만요.'); return; }
   if (key && ROLE_SCENARIOS[key]) {
     autoRoleKey = key;
-    const wrap = document.getElementById('autoCaseBtns');
-    if (wrap) wrap.querySelectorAll('button[data-role]').forEach(b => {
-      b.className = 'btn btn-sm ' + (b === btn ? 'btn-primary' : 'btn-ghost');
-    });
+    const sel = document.getElementById('autoRoleSel');
+    if (sel) sel.value = key;
   }
   const sc = ROLE_SCENARIOS[autoRoleKey];
   autoSteps = [{
