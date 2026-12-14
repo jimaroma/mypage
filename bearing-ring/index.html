@@ -637,33 +637,47 @@ function collectFitPoints(){
 function fitCamera(keepAngle){
   if(!keepAngle){ cam.az=0.36; cam.el=0.63; }
   const pts=collectFitPoints();
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  for(const p of pts){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
-  cam.tx=(x0+x1)/2; cam.ty=(y0+y1)/2;
-  let d=Math.max(0.5,(x1-x0)*1.05);
-  for(let it=0; it<8; it++){
-    cam.dist=d; applyCam();
+  const TAN=Math.tan(camera.fov*Math.PI/360);
+  function bbox(){
     camera.updateMatrixWorld(true);
-    let m=0;
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
     for(const p of pts){
       const v=p.clone().project(camera);
-      m=Math.max(m, Math.abs(v.x), Math.abs(v.y));
+      x0=Math.min(x0,v.x); x1=Math.max(x1,v.x); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y);
     }
-    if(!isFinite(m)||m<=0) break;
-    d *= m/FIT;
-    if(Math.abs(m-FIT)<0.006) break;
+    return {x0,x1,y0,y1};
+  }
+  let bx=1e9,bX=-1e9,by=1e9,bY=-1e9;
+  for(const p of pts){ bx=Math.min(bx,p.x); bX=Math.max(bX,p.x); by=Math.min(by,p.y); bY=Math.max(bY,p.y); }
+  cam.tx=(bx+bX)/2; cam.ty=(by+bY)/2;
+  let d=Math.max(0.5,(bX-bx)*1.05);
+  /* 화면에 꽉 차게: 크기 맞춤 → 가로·세로 가운데 정렬을 두 번 돌려 수렴시킨다 */
+  for(let pass=0; pass<3; pass++){
+    for(let it=0; it<10; it++){
+      cam.dist=d; applyCam();
+      const b=bbox();
+      const m=Math.max(Math.abs(b.x0),Math.abs(b.x1),Math.abs(b.y0),Math.abs(b.y1));
+      if(!isFinite(m)||m<=0) break;
+      d *= m/FIT;
+      if(Math.abs(m-FIT)<0.004) break;
+    }
+    cam.dist=d; applyCam();
+    for(let it=0; it<5; it++){
+      const b=bbox();
+      const off=(b.x0+b.x1)/2;
+      if(Math.abs(off)<0.004) break;
+      cam.tx += off*(cam.dist*TAN)*camera.aspect/Math.max(0.5,Math.cos(cam.az));
+      applyCam();
+    }
+    for(let it=0; it<5; it++){
+      const b=bbox();
+      const off=(b.y0+b.y1)/2;
+      if(Math.abs(off)<0.004) break;
+      cam.ty += off*(cam.dist*TAN)*2/Math.cos(cam.el);
+      applyCam();
+    }
   }
   cam.dist=d; applyCam();
-  // 세로 방향 가운데 정렬
-  for(let it=0; it<4; it++){
-    camera.updateMatrixWorld(true);
-    let ymin=1e9,ymax=-1e9;
-    for(const p of pts){ const v=p.clone().project(camera); ymin=Math.min(ymin,v.y); ymax=Math.max(ymax,v.y); }
-    const off=(ymin+ymax)/2;
-    if(Math.abs(off)<0.01) break;
-    cam.ty += off*(cam.dist*Math.tan(camera.fov*Math.PI/360))*2/Math.cos(cam.el);
-    applyCam();
-  }
 }
 
 /* ═════════════════ 7. 반응형 ═════════════════ */
