@@ -1520,20 +1520,23 @@ document.getElementById('chatRoleForm').addEventListener('submit', async e => {
   const key = document.getElementById('chatRoleSel').value;
   const gasUrl = getGasUrl();
   if (gasUrl && aiEnabled) {
+    chatHistory.push({ who: ROLE_SCENARIOS[key].name, text: '⏳ 답변을 작성하고 있어요...' });
+    renderRoleChat();
     try {
       const res = await fetch(gasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'chat', roleDesc: ROLE_SCENARIOS[key].desc, history: chatHistory.slice(-6), userText: txt })
+        body: JSON.stringify({ action: 'chat', roleDesc: ROLE_SCENARIOS[key].desc, history: chatHistory.slice(0, -1).slice(-6), userText: txt })
       });
       const data = await res.json();
+      chatHistory.pop();
       if (data && data.ok && data.reply) {
         const [replyText, tipText] = data.reply.split('[코칭]');
         chatHistory.push({ who: ROLE_SCENARIOS[key].name, text: replyText.trim(), tip: tipText ? '💡 ' + tipText.trim() : '' });
         renderRoleChat();
         return;
       }
-    } catch (err) {}
+    } catch (err) { chatHistory.pop(); }
   }
   const local = localAnalyzeReply(key, txt);
   chatHistory.push(local);
