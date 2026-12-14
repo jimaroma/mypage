@@ -9,10 +9,10 @@
   <link rel="apple-touch-icon" href="../jr-apple-touch-icon.png" />
   <link rel="manifest" href="../manifest.json" />
   <meta name="theme-color" content="#216E5C" />
-  <meta name="description" content="브레인앤마인드센터 주관 갈등조정 실전 시뮬레이션. 계단 접촉·단톡방 갈등·격앙된 보호자·별명 놀림과 소문(피해 학생 사전모임) 사례를 보기 선택형·자유 대화 역할극·AI 자동 시연(1인 2역)으로 연습합니다." />
+  <meta name="description" content="브레인앤마인드센터 주관 갈등조정 실전 시뮬레이션. 계단 접촉·단톡방 갈등·격앙된 보호자·별명 놀림과 소문(피해 학생 사전모임) 사례를 자동대화(1인 2역)·선택대화·자유대화로 연습합니다." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="🎭 갈등조정 실전 시뮬레이션" />
-  <meta property="og:description" content="보기 선택형 4개 사례 · 자유 대화 역할극 4역할 · AI 자동 시연(1인 2역) — 브레인앤마인드센터 주관" />
+  <meta property="og:description" content="자동대화(1인 2역) · 선택대화 4개 사례 · 자유대화 4역할 — 브레인앤마인드센터 주관" />
   <meta property="og:url" content="https://jimaroma.github.io/mypage/maeumbom-sim/" />
   <meta property="og:image" content="https://jimaroma.github.io/mypage/maeumbom-sim/og-preview.png" />
   <meta property="og:image:width" content="1200" />
@@ -213,7 +213,7 @@
       .case-sel { font-size: 12px; }
     }
 
-    /* AI 자동 시연 */
+    /* 자동대화 */
     .auto-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: var(--mintL); border: 1.2px solid rgba(45, 147, 123, 0.28); border-radius: 10px;
@@ -270,18 +270,18 @@
     <div class="card">
       <div class="card-hd">
         <span class="card-t">🎭 시뮬레이션 연습</span>
-        <span class="pill p-lav" id="simScorePill">점수: 0점</span>
+        <span class="pill p-lav" id="simScorePill" style="visibility:hidden;">점수: 0점</span>
       </div>
       <p class="card-sub" style="margin-bottom:10px;">
-        실제 학교 현장의 갈등 장면을 <b>보기 선택형</b> · <b>자유 대화 역할극</b> · <b>AI 자동 시연</b>으로 연습합니다.
+        실제 학교 현장의 갈등 장면을 <b>자동대화</b> · <b>선택대화</b> · <b>자유대화</b>로 연습합니다.
       </p>
       <div class="sub-tabs">
-        <button type="button" class="sub-btn active" onclick="switchSimMode('choice', this)">🎯 보기 선택형</button>
-        <button type="button" class="sub-btn" onclick="switchSimMode('chat', this)">💬 자유 대화 역할극</button>
-        <button type="button" class="sub-btn" onclick="switchSimMode('auto', this)">🤖 AI 자동 시연</button>
+        <button type="button" class="sub-btn active" onclick="switchSimMode('auto', this)">🤖 자동대화</button>
+        <button type="button" class="sub-btn" onclick="switchSimMode('choice', this)">🎯 선택대화</button>
+        <button type="button" class="sub-btn" onclick="switchSimMode('chat', this)">💬 자유대화</button>
       </div>
 
-      <div id="simChoiceWrap">
+      <div id="simChoiceWrap" style="display:none;">
         <div class="case-pick">
           <label class="cp-label" for="simCaseSel">사례 선택 <span>(4종)</span></label>
           <select id="simCaseSel" class="case-sel" onchange="startSim(parseInt(this.value, 10))">
@@ -318,7 +318,7 @@
         </form>
       </div>
 
-      <div id="simAutoWrap" style="display:none;">
+      <div id="simAutoWrap">
         <div class="case-pick">
           <label class="cp-label" for="autoRoleSel">사례 선택 <span>(4종)</span></label>
           <select id="autoRoleSel" class="case-sel" onchange="startAutoScenario(this.value)">
@@ -388,7 +388,7 @@ function switchSimMode(mode, btn) {
   if (mode === 'auto' && autoSteps.length === 0) startAutoScenario();
 }
 
-/* ---- SIMULATION (보기 선택형) ---- */
+/* ---- 선택대화 (보기 선택형) ---- */
 const SIM_CASES = [
   {
     title: '사례 1 · 초5 계단 접촉 사안 (디딤돌 사전모임)',
@@ -558,7 +558,7 @@ function renderSim() {
   `;
 }
 
-/* ---- 자유 대화 역할극 ---- */
+/* ---- 자유대화 (역할극) ---- */
 const ROLE_SCENARIOS = {
   minsu: {
     name: '민수 (초5)',
@@ -842,7 +842,7 @@ document.getElementById('chatRoleForm').addEventListener('submit', async e => {
   renderRoleChat();
 });
 
-/* ---- AI 자동 시연 (1인 2역 스텝 생성) ---- */
+/* ---- 자동대화 (1인 2역 스텝 생성) ---- */
 const AUTO_MAX_STEPS = 10;
 const EXPERT = '조정위원';
 const EXPERT_DESC = '상대역이 아니라 학교폭력 갈등조정 전문가(조정위원) 역할입니다. 앞선 대화에 이어 감정 반영·재구성·상대 입장 질문·안전 보장 등 회복적 대화 원칙에 맞게 2문장으로 답하고, 줄바꿈 후 [코칭] 으로 방금 사용한 조정 기법을 1문장 해설하세요.';
@@ -1085,7 +1085,8 @@ async function checkAi() {
 }
 
 /* ---- INIT ---- */
-startSim(0);
+startSim(0);            // 선택대화용 사례·점수 초기화
+startAutoScenario();    // 첫 화면: 🤖 자동대화부터
 renderRoleChat();
 checkAi();
 </script>
