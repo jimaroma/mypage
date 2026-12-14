@@ -714,22 +714,33 @@ function setPlaying(p){
 }
 function stepSim(dt){
   let left=dt;
-  let lastS=sim.s;
   while(left>1e-6){
     const h=Math.min(1/400,left); left-=h;
-    const p=sampleAt(sim.s);
-    let a = -KG*G*p.nd;                            // 접선 가속도 (구름)
-    if(sim.friction){
-      const cosA=Math.sqrt(Math.max(0,1-p.nd*p.nd));
-      const sgn=sim.v>0?1:(sim.v<0?-1:Math.sign(-p.nd)||1);
-      a -= MU_R*G*cosA*sgn;
-    }
     const s0=sim.s, v0=sim.v;
-    sim.v += a*h;
-    let ns = sim.s + sim.v*h;
-    if(ns<=0){ ns=0; sim.v=Math.abs(sim.v); }        // 왼쪽 끝 벽
-    if(ns>=path.S){ ns=path.S; sim.v=-Math.abs(sim.v); }
+    /* 접선 가속도 (구르는 강체 구) a = -(5/7)g·(dy/ds) */
+    const p0=sampleAt(s0);
+    let a1 = -KG*G*p0.nd;
+    if(sim.friction){
+      const cosA=Math.sqrt(Math.max(0,1-p0.nd*p0.nd));
+      const sgn=v0>0?1:(v0<0?-1:(Math.sign(-p0.nd)||1));
+      a1 -= MU_R*G*cosA*sgn;
+    }
+    /* leapfrog(속도 베를레): 절반 스텝 속도로 위치를 옮기고 새 위치의 가속도로 나머지 절반을 채운다.
+       이전(명시적 오일러) 방식은 왕복할 때마다 에너지가 조금씩 늘어 구슬이 점점 빨라졌기 때문에,
+       오래 굴려도 속력·왕복 주기가 그대로 유지되도록 바꿨다. */
+    let vHalf = v0 + a1*h*0.5;
+    let ns = s0 + vHalf*h;
+    if(ns<0){ ns=-ns; vHalf=-vHalf; }                       // 왼쪽 끝 벽에서 반사
+    else if(ns>path.S){ ns=2*path.S-ns; vHalf=-vHalf; }     // 오른쪽 끝 벽에서 반사
+    const p1=sampleAt(ns);
+    let a2 = -KG*G*p1.nd;
+    if(sim.friction){
+      const cosA=Math.sqrt(Math.max(0,1-p1.nd*p1.nd));
+      const sgn=vHalf>0?1:(vHalf<0?-1:(Math.sign(-p1.nd)||1));
+      a2 -= MU_R*G*cosA*sgn;
+    }
     sim.s=ns;
+    sim.v=vHalf + a2*h*0.5;
     if(Math.abs(sim.v)>sim.maxV) sim.maxV=Math.abs(sim.v);
     // 포인트 통과 판정 (통과 순간의 속력을 보간)
     for(let i=0;i<PTS_N;i++){
@@ -739,7 +750,6 @@ function stepSim(dt){
         recordPoint(i, Math.abs(v0+(sim.v-v0)*Math.max(0,Math.min(1,f))));
       }
     }
-    lastS=ns;
   }
   sim.t += dt;
 }
