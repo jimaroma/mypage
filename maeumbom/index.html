@@ -555,14 +555,36 @@
           <span class="pill p-lav" id="simScorePill">점수: 0점</span>
         </div>
         <p class="card-sub" style="margin-bottom:10px;">
-          실제 학교 현장에서 자주 마주치는 3가지 갈등 장면을 연습합니다. 전문가의 대답을 고르면 학생·학부모의 반응과 뇌과학·회복적 대화 해설이 바로 나옵니다.
+          실제 학교 현장에서 자주 마주치는 갈등 장면을 <b>보기 선택형</b> 또는 <b>자유 대화 역할극</b>으로 연습합니다.
         </p>
-        <div class="btn-row" style="margin-top:0;margin-bottom:10px;" id="simCaseBtns">
-          <button type="button" class="btn btn-sm btn-primary" onclick="startSim(0)">사례 1 · 계단 접촉(사전모임)</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(1)">사례 2 · 단톡방 갈등(본모임)</button>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(2)">사례 3 · 격앙된 보호자</button>
+        <div class="sub-tabs">
+          <button type="button" class="sub-btn active" onclick="switchSimMode('choice', this)">🎯 보기 선택형</button>
+          <button type="button" class="sub-btn" onclick="switchSimMode('chat', this)">💬 자유 대화 역할극</button>
         </div>
-        <div id="simStage"></div>
+        <div id="simChoiceWrap">
+          <div class="btn-row" style="margin-top:0;margin-bottom:10px;" id="simCaseBtns">
+            <button type="button" class="btn btn-sm btn-primary" onclick="startSim(0)">사례 1 · 계단 접촉(사전모임)</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(1)">사례 2 · 단톡방 갈등(본모임)</button>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="startSim(2)">사례 3 · 격앙된 보호자</button>
+          </div>
+          <div id="simStage"></div>
+        </div>
+        <div id="simChatWrap" style="display:none;">
+          <div class="btn-row" style="margin-top:0;margin-bottom:8px;">
+            <select id="chatRoleSel" style="width:auto;padding:6px 10px;font-size:12.5px;" onchange="resetRoleChat()">
+              <option value="minsu">사례 1 · 민수 (초5, 계단 접촉)</option>
+              <option value="hayeon">사례 2 · 하연 (중1, 단톡방 소외)</option>
+              <option value="mom">사례 3 · 어머니 (격앙된 보호자)</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-ghost" onclick="resetRoleChat()">🔄 대화 초기화</button>
+            <span class="pill p-sky" id="chatAiBadge" style="margin-left:auto;">자동 코칭 모드</span>
+          </div>
+          <div id="chatLog" style="background:#F4F8F6;border:1.3px solid var(--line);border-radius:12px;padding:10px;height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;"></div>
+          <form id="chatRoleForm" style="display:flex;gap:6px;">
+            <input id="chatRoleInput" placeholder="전문가로서 건넬 말을 직접 입력해 보세요..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary" style="flex-shrink:0;">전송</button>
+          </form>
+        </div>
       </div>
     </section>
 
@@ -652,11 +674,13 @@ const DEFAULT_GAS_URL = '';
 const TODAY = new Date().toISOString().slice(0, 10);
 
 const GAS_SCRIPT_SOURCE = `const SS_ID = '1CiGVKj0XleROtG9M8AMqHjHHF3zffKLBRajXEa30pwc';
+const GEMINI_API_KEY = ''; // Google AI Studio 무료 키 입력 시 홈페이지에서 바로 AI 자유 역할극 작동
 
 function doGet(e) {
   const ss = SpreadsheetApp.openById(SS_ID);
   return ContentService.createTextOutput(JSON.stringify({
     ok: true,
+    aiEnabled: !!GEMINI_API_KEY,
     members: readSheet(ss, '회원명부'),
     applications: readSheet(ss, '갈등조정신청'),
     schedules: readSheet(ss, '일정출장')
@@ -665,11 +689,29 @@ function doGet(e) {
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents);
+  if (body.action === 'chat') {
+    return ContentService.createTextOutput(JSON.stringify(handleAiChat(body)))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   const ss = SpreadsheetApp.openById(SS_ID);
   if (body.members) writeSheet(ss, '회원명부', ['id','name','org','phone','role','spec','active'], body.members);
   if (body.applications) writeSheet(ss, '갈등조정신청', ['id','school','district','applicant','type','date','consent','memo','status','expert','subExpert'], body.applications);
   if (body.schedules) writeSheet(ss, '일정출장', ['id','type','date','time','expert','place','note','status'], body.schedules);
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function handleAiChat(body) {
+  if (!GEMINI_API_KEY) return { ok: false, reason: 'no_key' };
+  const prompt = '당신은 학교폭력 갈등조정 역할극의 상대역입니다. 역할: ' + body.roleDesc +
+    '\\n사용자(갈등조정 전문가)의 말에 역할에 맞게 자연스럽게 2~3문장으로 답하고, 줄바꿈 후 [코칭] 으로 1문장 피드백을 덧붙이세요.\\n대화 기록:\\n' +
+    (body.history || []).map(m => m.who + ': ' + m.text).join('\\n') + '\\n전문가: ' + body.userText;
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + GEMINI_API_KEY, {
+    method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  const json = JSON.parse(res.getContentText());
+  const reply = json.candidates?.[0]?.content?.parts?.[0]?.text || '음... 잠깐만요.';
+  return { ok: true, reply };
 }
 
 function readSheet(ss, name) {
@@ -751,6 +793,11 @@ async function pullFromSheet(quiet = false) {
     const res = await fetch(url);
     const data = await res.json();
     if (data && data.ok) {
+      if (data.aiEnabled) {
+        aiEnabled = true;
+        const cb = document.getElementById('chatAiBadge');
+        if (cb) { cb.textContent = 'Gemini AI 연결됨'; cb.className = 'pill p-mint'; }
+      }
       if (Array.isArray(data.members) && data.members.length) state.members = data.members;
       if (Array.isArray(data.applications)) state.applications = data.applications;
       if (Array.isArray(data.schedules)) state.schedules = data.schedules;
@@ -1366,6 +1413,132 @@ function renderSim() {
     ` : ''}
   `;
 }
+
+const ROLE_SCENARIOS = {
+  minsu: {
+    name: '민수 (초5)',
+    desc: '초5 남학생. 계단에서 장난으로 친구 어깨를 쳤는데 친구가 넘어져 억울해하고 있음.',
+    open: '“선생님, 저 진짜 억울해요. 계단에서 장난으로 어깨 살짝 쳤는데 지호가 막 넘어지면서 소리 지르고, 담임쌤한테 내가 밀었다고 일렀단 말이에요!”'
+  },
+  hayeon: {
+    name: '하연 (중1)',
+    desc: '중1 여학생. 단톡방에서 수진이 말을 무시하고 웃는 이모티콘을 올려 갈등이 생겼으나 장난이었다고 생각함.',
+    open: '“아니, 다들 장난으로 그런 건데 수진이가 혼자 예민하게 받아들인 거예요. 저희가 일부러 왕따시키려던 게 아니라니까요.”'
+  },
+  mom: {
+    name: '피해학생 어머니',
+    desc: '아이가 배가 아프다며 보건실에 가서 몹시 화가 나고 불안한 어머니.',
+    open: '“선생님, 우리 애가 배까지 아파서 보건실에 갔는데 무슨 대화예요! 당장 가해 학생 분리하고 학폭위 열어야 하는 거 아니에요?”'
+  }
+};
+
+let chatHistory = [];
+let aiEnabled = false;
+
+function switchSimMode(mode, btn) {
+  btn.parentElement.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('simChoiceWrap').style.display = mode === 'choice' ? 'block' : 'none';
+  document.getElementById('simChatWrap').style.display = mode === 'chat' ? 'block' : 'none';
+  if (mode === 'chat' && chatHistory.length === 0) resetRoleChat();
+}
+
+function resetRoleChat() {
+  const key = document.getElementById('chatRoleSel').value;
+  const sc = ROLE_SCENARIOS[key];
+  chatHistory = [{ who: sc.name, text: sc.open, tip: '상대의 감정을 먼저 거울처럼 비춰 주며 대화를 시작해 보세요.' }];
+  renderRoleChat();
+}
+
+function localAnalyzeReply(key, userText) {
+  const sc = ROLE_SCENARIOS[key];
+  const hasEmpathy = /(억울|속상|답답|놀랐|민망|힘들|걱정|불안|마음|이해|그랬구나|했겠구나)/.test(userText);
+  const hasPerspective = /(입장|지호|수진|상대|어땠을|기분|영향)/.test(userText);
+  const hasSafety = /(안전|지켜|함께|도와|비난|끝까지|약속)/.test(userText);
+  const hasBlame = /(잘못|네가|참았어야|왜 그랬|혼나|사과해|진정해|법적)/.test(userText);
+
+  if (hasBlame) {
+    return {
+      who: sc.name,
+      text: key === 'mom' ? '“지금 제 말 안 들으시는 거예요? 아이가 아픈데 왜 절차 얘기만 하세요!”' : '“...아, 저만 나쁜 애 취급하시네요. 말 안 할래요.”',
+      tip: '💡 비난·훈계·성급한 결론으로 들리면 편도체 경보가 켜져 마음이 닫힙니다. 먼저 감정을 반영해 보세요.'
+    };
+  }
+  if (hasSafety) {
+    return {
+      who: sc.name,
+      text: key === 'mom' ? '“선생님이 끝까지 아이 편에서 안전하게 지켜주신다니... 한 번 믿고 이야기 들어볼게요.”' : '“선생님이 옆에서 지켜주신다니 덜 떨려요. 저도 용기 내서 솔직하게 말해 볼게요!”',
+      tip: '👍 안전 보장 + 신뢰 형성! 상대가 마음을 열고 본모임으로 나아갈 준비가 되었습니다.'
+    };
+  }
+  if (hasPerspective) {
+    return {
+      who: sc.name,
+      text: key === 'mom' ? '“우리 애도 많이 놀랐겠지만, 어쩌다 그런 일이 생겼는지 제대로 사과부터 듣고 싶어요.”' : '“음... 생각해 보니 저 때문에 많이 놀라고 상처받았을 것 같아요. 제가 미안하다고 못 했어요.”',
+      tip: '👍 상대 입장 헤아리기! 강요 없이 스스로 영향력을 인식하도록 잘 이끌었습니다.'
+    };
+  }
+  if (hasEmpathy) {
+    return {
+      who: sc.name,
+      text: key === 'mom' ? '“(한숨을 쉬며) 그렇죠... 애가 밤에 잠도 못 자니까 제가 너무 놀라서 그랬어요.”' : '“(팔짱을 풀며) 네, 맞아요... 사실 저도 그때 엄청 놀라고 당황해서 그냥 가 버렸어요.”',
+      tip: '👍 감정 반영 성공! 방어벽이 내려갔으니 이제 상대 입장이나 원하는 바를 물어보세요.'
+    };
+  }
+  return {
+    who: sc.name,
+    text: '“음... 그게 무슨 말씀이세요? 제 마음도 좀 들어주셨으면 좋겠어요.”',
+    tip: '💡 상대가 방금 표현한 감정(억울함·불안 등)을 콕 짚어 되비춰 주면 대화가 훨씬 부드럽게 풀립니다.'
+  };
+}
+
+function renderRoleChat() {
+  const log = document.getElementById('chatLog');
+  if (!log) return;
+  log.innerHTML = chatHistory.map(m => {
+    const isMe = m.who === '나(전문가)';
+    return `
+      <div style="align-self:${isMe ? 'flex-end' : 'flex-start'};max-width:86%;background:${isMe ? '#2D937B' : '#FFFFFF'};color:${isMe ? '#FFFFFF' : '#1F3A34'};border:${isMe ? 'none' : '1px solid var(--line)'};border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:700;line-height:1.45;">
+        <div style="font-size:10.5px;opacity:.8;margin-bottom:2px;">${m.who}</div>
+        <div>${m.text}</div>
+        ${m.tip ? `<div style="margin-top:5px;padding-top:5px;border-top:1px dashed rgba(0,0,0,.12);font-size:11px;color:#8A4B18;">${m.tip}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+document.getElementById('chatRoleForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = document.getElementById('chatRoleInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  chatHistory.push({ who: '나(전문가)', text: txt });
+  renderRoleChat();
+
+  const key = document.getElementById('chatRoleSel').value;
+  const gasUrl = getGasUrl();
+  if (gasUrl && aiEnabled) {
+    try {
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'chat', roleDesc: ROLE_SCENARIOS[key].desc, history: chatHistory.slice(-6), userText: txt })
+      });
+      const data = await res.json();
+      if (data && data.ok && data.reply) {
+        const [replyText, tipText] = data.reply.split('[코칭]');
+        chatHistory.push({ who: ROLE_SCENARIOS[key].name, text: replyText.trim(), tip: tipText ? '💡 ' + tipText.trim() : '' });
+        renderRoleChat();
+        return;
+      }
+    } catch (err) {}
+  }
+  const local = localAnalyzeReply(key, txt);
+  chatHistory.push(local);
+  renderRoleChat();
+});
 
 function renderAll() {
   renderHome();
