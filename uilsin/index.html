@@ -164,8 +164,6 @@
         <button onclick="downloadShareImage()" class="py-2.5 rounded-xl bg-slate-800 text-white text-xs font-black">💾 이미지 저장</button>
         <button onclick="nativeShareImage()" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">💬 카톡 공유하기</button>
       </div>
-      <button onclick="saveShareImageToChosenLocation()" class="mt-2 w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow active:scale-[0.98] transition">📂 위치 골라 저장</button>
-      <p class="mt-1.5 text-[10px] font-bold text-slate-500 text-center leading-snug">크롬에서 USB·폴더를 직접 골라 저장</p>
     </div>
   </div>
 
@@ -375,7 +373,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.8-stable';
+    const APP_VERSION = 'v2.6.9-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -1958,36 +1956,6 @@
       link.click();
       document.body.removeChild(link);
       showToast('💾 대진표 이미지가 저장되었습니다!');
-    }
-
-    // 📂 위치 골라 저장: 크롬 계열에서 USB·원하는 폴더를 직접 골라 PNG를 바로 기록한다.
-    // 지원하지 않는 브라우저(카톡 인앱 등)에서는 안내 후 기본 다운로드로 대신 저장한다.
-    async function saveShareImageToChosenLocation() {
-      if (!state.shareImageDataUrl) {
-        showToast('이미지가 아직 준비되지 않았습니다.');
-        return;
-      }
-      if (typeof window.showSaveFilePicker !== 'function') {
-        downloadShareImage();
-        showToast('이 브라우저는 위치 선택 저장을 지원하지 않아 기본 다운로드로 저장합니다. 크롬에서 열면 USB 위치를 바로 고를 수 있어요.');
-        return;
-      }
-      try {
-        const blob = await (await fetch(state.shareImageDataUrl)).blob();
-        const handle = await window.showSaveFilePicker({
-          suggestedName: shareImageFileName(),
-          types: [{ description: 'PNG 이미지', accept: { 'image/png': ['.png'] } }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(blob);
-        await writable.close();
-        showToast('📂 선택한 위치에 저장되었습니다.');
-      } catch (err) {
-        if (err && err.name === 'AbortError') return; // 사용자가 저장 위치 선택을 취소한 경우
-        console.warn('saveShareImageToChosenLocation error:', err);
-        downloadShareImage();
-        showToast('위치 선택 저장을 마치지 못해 기본 다운로드로 저장했습니다.');
-      }
     }
 
     async function nativeShareImage() {
