@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#1E3A8A">
+<title>📸 사진 일정 추출 · EventSnap | JIMAROMA</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="../jr-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/event-snap/">
+<meta name="description" content="가정통신문·안내문·포스터·카톡 공지 사진 한 장을 올리면 AI가 날짜·시간·장소·제목을 뽑아 여러 일정을 한 번에 정리합니다. 로그인 없이 구글 캘린더에 바로 추가하거나 아이폰·삼성 캘린더·아웃룩에서 쓰는 .ics 파일로 저장하세요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JIMAROMA">
+<meta property="og:title" content="📸 사진 일정 추출 | 사진 한 장으로 구글 캘린더 등록">
+<meta name="twitter:title" content="📸 사진 일정 추출 | 사진 한 장으로 구글 캘린더 등록">
+<meta property="og:description" content="안내문 사진 → AI가 일정 여러 개 추출 → 구글 캘린더 바로 추가 · .ics 저장. 로그인도 설치도 없이 누구나.">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/event-snap/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/event-snap/og-preview.jpg">
+<meta property="og:image:secure_url" content="https://jimaroma.github.io/mypage/event-snap/og-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="사진 일정 추출 웹앱 화면 — 안내문 사진과 추출된 일정 카드, 구글 캘린더·.ics 저장 버튼">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="안내문 사진 → AI가 일정 여러 개 추출 → 구글 캘린더 바로 추가 · .ics 저장">
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/event-snap/og-preview.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"사진 일정 추출","alternateName":"EventSnap","url":"https://jimaroma.github.io/mypage/event-snap/","applicationCategory":"ProductivityApplication","inLanguage":"ko","operatingSystem":"Web","author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"publisher":{"@type":"Organization","name":"JIMAROMA"},"description":"안내문·포스터·카톡 공지 사진에서 AI가 날짜·시간·장소·제목을 읽어 여러 일정을 한 번에 추출하고, 로그인 없이 구글 캘린더에 바로 추가하거나 .ics 파일로 저장하는 웹앱입니다.","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light only;
+    --bg:#EEF2FA; --card:#FFFFFF; --ink:#12203A; --sub:#4C5F85; --line:#D6E1F2; --line2:#B9C7E2;
+    --navy:#1E3A8A; --blue:#1D4ED8; --teal:#0E7490; --amber:#B45309; --amber-soft:#FEF3C7;
+    --rose:#BE123C; --green:#047857; --green-soft:#D1FAE5; --indigo-soft:#E0E7FF;
+    --r:18px; --max:820px;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ color-scheme:light only; scroll-behavior:smooth; }
+  body{
+    margin:0; color:var(--ink); font-size:15px; line-height:1.55;
+    font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:#EEF2FA;
+    background-image:
+      radial-gradient(circle at 2% 0%, #DCE9FF 0, rgba(220,233,255,0) 42%),
+      radial-gradient(circle at 100% 5%, #FEF3C7 0, rgba(254,243,199,0) 32%),
+      radial-gradient(circle at 50% 100%, #E0F2F1 0, rgba(224,242,241,0) 45%);
+    background-attachment:fixed; background-repeat:no-repeat;
+    overflow-x:hidden; word-break:keep-all; overflow-wrap:break-word; -webkit-text-size-adjust:100%;
+  }
+  button{ font-family:inherit; cursor:pointer; border:0; background:none; color:inherit; }
+  h1,h2,h3,h4,p,ul,li,figure{ margin:0; padding:0; }
+  ul{ list-style:none; }
+  a{ color:inherit; text-decoration:none; }
+  img{ display:block; }
+  [hidden]{ display:none !important; }
+
+  /* ================= 헤더 ================= */
+  .hdr{
+    background:linear-gradient(135deg,#1E3A8A 0%,#4338CA 46%,#0E7490 100%);
+    color:#fff; border-radius:0 0 26px 26px;
+    box-shadow:0 10px 26px rgba(30,58,138,.24); padding:13px 14px 15px;
+  }
+  .hwrap{ max-width:var(--max); margin:0 auto; }
+  .brandrow{ display:flex; align-items:center; gap:13px; }
+  .jlogo{ width:46px; height:46px; border-radius:50%; background:#fff; padding:2px; box-shadow:0 3px 10px rgba(0,0,0,.18); flex:0 0 auto; }
+  .bt{ min-width:0; }
+  .bt h1{ font-family:'Jua',sans-serif; font-size:22px; line-height:1.15; letter-spacing:-.3px; }
+  .bt p{ font-size:12px; color:#DBEAFE; margin-top:3px; font-weight:500; }
+  .snapbadge{
+    display:inline-block; margin-left:6px; font-size:10px; font-weight:900; letter-spacing:.5px;
+    background:#FEF9C3; color:#713F12; border-radius:6px; padding:2px 6px; vertical-align:2px;
+    font-family:'Noto Sans KR',sans-serif;
+  }
+  .hdrbtns{ display:flex; gap:7px; margin-top:11px; flex-wrap:wrap; }
+  .hbtn{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.4); color:#fff;
+    border-radius:11px; padding:7px 12px; font-size:13px; font-weight:700;
+  }
+  .hbtn:hover{ background:rgba(255,255,255,.27); }
+
+  /* ================= 진행 단계 ================= */
+  .main{ max-width:var(--max); margin:0 auto; padding:14px 12px 30px; }
+  .steps{ display:flex; align-items:flex-start; justify-content:space-between; gap:2px; margin:4px 2px 14px; }
+  .step{ flex:1; text-align:center; position:relative; }
+  .step .num{
+    width:28px; height:28px; margin:0 auto 5px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900;
+    background:#FFFFFF; border:2px solid var(--line2); color:var(--sub);
+  }
+  .step .lbl{ font-size:11px; font-weight:700; color:var(--sub); letter-spacing:-.2px; }
+  .step.on .num{ background:#1D4ED8; border-color:#1D4ED8; color:#fff; box-shadow:0 4px 12px rgba(29,78,216,.35); }
+  .step.on .lbl{ color:#1D4ED8; }
+  .step.done .num{ background:#047857; border-color:#047857; color:#fff; }
+  .step.done .lbl{ color:#047857; }
+  .step:not(:last-child)::after{
+    content:""; position:absolute; top:14px; left:calc(50% + 20px); right:calc(-50% + 20px); height:2px;
+    background:var(--line2); border-radius:2px;
+  }
+  .step.done:not(:last-child)::after{ background:#047857; }
+
+  /* ================= 카드 ================= */
+  .panel{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--r);
+    box-shadow:0 6px 20px rgba(30,58,138,.07); padding:15px; margin-bottom:13px;
+  }
+  .panel h2{ font-family:'Jua',sans-serif; font-size:19px; letter-spacing:-.2px; }
+  .lead{ font-size:13px; color:var(--sub); margin-top:5px; line-height:1.6; }
+  .headline{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+
+  /* ================= 사진 올리기 ================= */
+  .drop{
+    margin-top:12px; border:2.5px dashed #A9BCE0; border-radius:15px; background:#F7FAFF;
+    padding:22px 14px; text-align:center; transition:.15s;
+  }
+  .drop.over{ border-color:#1D4ED8; background:#E8F0FF; transform:scale(.995); }
+  .dropicon{ font-size:34px; line-height:1; }
+  .droptx{ font-size:14px; font-weight:700; margin-top:9px; color:var(--navy); }
+  .dropsub{ font-size:12px; color:var(--sub); margin-top:4px; }
+  .btns{ display:flex; gap:8px; flex-wrap:wrap; margin-top:13px; }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    border-radius:13px; padding:11px 14px; font-size:14px; font-weight:800; line-height:1.25;
+    border:1px solid var(--line2); background:#FFFFFF; color:var(--navy);
+    box-shadow:0 2px 0 #DCE5F6; transition:.12s;
+  }
+  .btn:active{ transform:translateY(1px); box-shadow:none; }
+  .btn.primary{ background:linear-gradient(135deg,#1D4ED8,#4338CA); color:#fff; border-color:#1D4ED8; box-shadow:0 4px 14px rgba(29,78,216,.32); }
+  .btn.green{ background:linear-gradient(135deg,#047857,#0E7490); color:#fff; border-color:#047857; box-shadow:0 4px 14px rgba(4,120,87,.28); }
+  .btn.amber{ background:#FEF3C7; color:#7C2D12; border-color:#FCD34D; box-shadow:0 2px 0 #FDE68A; }
+  .btn.wide{ width:100%; }
+  .btn.sm{ padding:8px 11px; font-size:13px; border-radius:11px; }
+  .btn[disabled]{ opacity:.55; box-shadow:none; cursor:default; }
+  .btnrow2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+
+  .thumbs{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .thumb{ position:relative; width:74px; height:74px; border-radius:11px; overflow:hidden; border:1px solid var(--line2); background:#EEF2FA; }
+  .thumb img{ width:100%; height:100%; object-fit:cover; }
+  .thumb .badge-mini{
+    position:absolute; left:0; right:0; bottom:0; background:rgba(18,32,58,.72); color:#fff;
+    font-size:9px; font-weight:700; text-align:center; padding:1px 0;
+  }
+
+  /* ================= 진행 표시 ================= */
+  .processing{ text-align:center; padding:8px 4px 4px; }
+  .spinner{
+    width:46px; height:46px; margin:6px auto 12px; border-radius:50%;
+    border:4px solid #DCE5F6; border-top-color:#1D4ED8; animation:spin .9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .ptitle{ font-family:'Jua',sans-serif; font-size:18px; }
+  .psub{ font-size:12.5px; color:var(--sub); margin-top:4px; }
+  .bar{ height:9px; background:#E4EBF8; border-radius:99px; overflow:hidden; margin:14px auto 6px; max-width:340px; }
+  .bar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#1D4ED8,#0E7490); border-radius:99px; transition:width .35s; }
+
+  .warn{
+    background:#FEF3C7; border:1px solid #FCD34D; color:#7C2D12; border-radius:13px;
+    padding:10px 12px; font-size:12.5px; font-weight:700; line-height:1.55; margin-bottom:11px;
+  }
+  .warn b{ color:#9A3412; }
+  .okline{
+    background:var(--green-soft); border:1px solid #6EE7B7; color:#065F46; border-radius:13px;
+    padding:9px 12px; font-size:12.5px; font-weight:700; margin-bottom:11px;
+  }
+  .note{ font-size:12px; color:var(--sub); line-height:1.6; }
+  .note b{ color:var(--navy); }
+
+  /* ================= 일정 카드 ================= */
+  .evcard{
+    border:1px solid var(--line); border-radius:15px; background:#FBFDFF;
+    padding:12px; margin-top:10px; box-shadow:0 3px 10px rgba(30,58,138,.05);
+  }
+  .evhead{ display:flex; align-items:center; gap:8px; }
+  .evidx{
+    flex:0 0 auto; width:26px; height:26px; border-radius:8px; background:linear-gradient(135deg,#1D4ED8,#0E7490);
+    color:#fff; font-size:12.5px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .evtitle{
+    flex:1 1 auto; min-width:0; font-size:15.5px; font-weight:800; color:var(--ink);
+    border:1px solid var(--line2); border-radius:10px; padding:8px 10px; background:#fff;
+  }
+  .evtitle:focus, .field input:focus, .field textarea:focus, .field select:focus{ outline:2px solid #93B4F5; outline-offset:1px; }
+  .evdel{
+    flex:0 0 auto; width:32px; height:32px; border-radius:9px; background:#FEE2E2; color:#B91C1C;
+    font-size:15px; font-weight:900; display:flex; align-items:center; justify-content:center;
+  }
+  .evtag{ display:inline-block; font-size:10px; font-weight:900; border-radius:6px; padding:2px 6px; margin-left:2px; }
+  .evtag.demo{ background:#FEF3C7; color:#92400E; border:1px solid #FCD34D; }
+  .switchrow{ display:flex; align-items:center; gap:7px; margin-top:9px; font-size:12.5px; font-weight:700; color:var(--sub); }
+  .switchrow input{ width:17px; height:17px; accent-color:#1D4ED8; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .field label{ display:block; font-size:11.5px; font-weight:800; color:var(--sub); margin-bottom:3px; }
+  .field input, .field textarea, .field select{
+    width:100%; font-family:inherit; font-size:14px; color:var(--ink); background:#fff;
+    border:1px solid var(--line2); border-radius:10px; padding:8px 9px; -webkit-appearance:none; appearance:none;
+  }
+  .field textarea{ resize:vertical; line-height:1.5; }
+  .field.full{ margin-top:8px; }
+  .evacts{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .evacts .btn{ font-size:12.5px; padding:10px 6px; text-align:center; }
+  .evacts .btn.gcal{ background:linear-gradient(135deg,#1D4ED8,#4338CA); color:#fff; border-color:#1D4ED8; box-shadow:0 3px 10px rgba(29,78,216,.28); }
+  .evacts .btn.ics{ background:#FEF9C3; color:#713F12; border-color:#FDE68A; box-shadow:0 2px 0 #FDE68A; }
+  .errmark{ color:#B91C1C; font-size:11.5px; font-weight:800; margin-top:6px; }
+
+  /* ================= 하단 ================= */
+  .foot{
+    max-width:var(--max); margin:0 auto; padding:6px 14px 26px; text-align:center; color:var(--sub); font-size:11.5px; line-height:1.8;
+  }
+  .foot img{ width:38px; height:38px; border-radius:50%; margin:0 auto 7px; background:#fff; padding:1px; box-shadow:0 2px 8px rgba(30,58,138,.18); }
+  .foot a{ color:#1D4ED8; font-weight:800; }
+  .cfg{ max-width:var(--max); margin:0 auto 16px; padding:0 12px; }
+  .cfg details{ background:#F7FAFF; border:1px solid var(--line); border-radius:13px; padding:10px 12px; }
+  .cfg summary{ font-size:12px; font-weight:800; color:var(--sub); cursor:pointer; }
+  .cfg p{ font-size:11.5px; color:var(--sub); margin-top:7px; line-height:1.6; }
+  .cfg input{ width:100%; font-family:inherit; font-size:12.5px; border:1px solid var(--line2); border-radius:9px; padding:8px; margin-top:6px; background:#fff; color:var(--ink); }
+
+  .toast{
+    position:fixed; left:50%; bottom:18px; transform:translate(-50%,120%);
+    background:#12203A; color:#fff; border-radius:99px; padding:10px 16px; font-size:13px; font-weight:700;
+    box-shadow:0 8px 24px rgba(0,0,0,.28); z-index:90; display:flex; align-items:center; gap:10px; max-width:92vw;
+    transition:transform .25s; pointer-events:none;
+  }
+  .toast.show{ transform:translate(-50%,0); pointer-events:auto; }
+  .toast button{ background:#FEF9C3; color:#713F12; border-radius:99px; padding:4px 10px; font-size:12px; font-weight:900; }
+
+  @media (max-width:360px){
+    .bt h1{ font-size:19px; }
+    .grid2{ grid-template-columns:1fr; }
+    .evacts{ grid-template-columns:1fr; }
+    .step .lbl{ font-size:10px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hwrap">
+    <div class="brandrow">
+      <img class="jlogo" src="../jr-logo-circle.png" alt="JIMAROMA 로고">
+      <div class="bt">
+        <h1>사진 일정 추출<span class="snapbadge">EventSnap</span></h1>
+        <p>안내문 사진 한 장 → 구글 캘린더 · .ics 일정으로</p>
+      </div>
+    </div>
+    <div class="hdrbtns">
+      <a class="hbtn" href="../apps.html">🧩 다른 웹앱</a>
+      <a class="hbtn" href="../index.html">👤 개발자 프로필</a>
+      <button class="hbtn" id="aiBadge" type="button" title="AI 연결 상태">🧪 데모 모드</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="steps" id="steps">
+    <div class="step on" data-step="1"><div class="num">1</div><div class="lbl">사진 올리기</div></div>
+    <div class="step" data-step="2"><div class="num">2</div><div class="lbl">AI가 읽기</div></div>
+    <div class="step" data-step="3"><div class="num">3</div><div class="lbl">확인·수정</div></div>
+    <div class="step" data-step="4"><div class="num">4</div><div class="lbl">캘린더 등록</div></div>
+  </div>
+
+  <!-- ===== 1) 사진 올리기 ===== -->
+  <section class="panel" id="inputPanel">
+    <div class="headline">
+      <h2>일정이 담긴 사진을 올려 주세요</h2>
+    </div>
+    <p class="lead">가정통신문·안내장·포스터·카톡 공지를 찍은 사진이면 돼요. 날짜가 여러 개 적혀 있어도 AI가 <b>일정별로 나눠서</b> 정리해 줍니다.</p>
+
+    <div class="drop" id="drop">
+      <div class="dropicon">📸</div>
+      <div class="droptx">사진을 여기로 끌어다 놓거나</div>
+      <div class="dropsub">아래 버튼으로 찍거나 골라 주세요 · JPG · PNG · 최대 10장</div>
+      <div class="btns">
+        <button class="btn primary" id="btnCamera" type="button">📷 사진 찍기</button>
+        <button class="btn" id="btnPick" type="button">🖼️ 앨범에서 고르기</button>
+      </div>
+      <div class="btnrow2">
+        <button class="btn amber sm" id="btnSample" type="button">🎓 샘플 안내문으로 해보기</button>
+        <button class="btn sm" id="btnTextOpen" type="button">✍️ 글로 붙여넣기</button>
+      </div>
+    </div>
+
+    <div id="textBox" hidden>
+      <div class="field full">
+        <label for="taText">공지 글을 그대로 붙여넣어 주세요</label>
+        <textarea id="taText" rows="5" placeholder="예) 학부모 상담 주간 안내&#10;기간: 2026. 12. 21.(월) ~ 12. 24.(목)&#10;시간: 오후 2시 ~ 오후 4시 30분&#10;장소: 각 학급 교실"></textarea>
+      </div>
+      <button class="btn primary wide" id="btnTextRun" type="button" style="margin-top:8px;">이 글로 일정 찾기</button>
+    </div>
+
+    <div class="thumbs" id="thumbs" hidden></div>
+    <p class="note" style="margin-top:11px;">사진은 <b>이 기기에서 한 번 줄여서</b> 보내고, 서버에 저장하지 않아요. 마음에 안 드는 결과는 그 자리에서 고치면 됩니다.</p>
+  </section>
+
+  <!-- ===== 2) 처리 중 ===== -->
+  <section class="panel" id="busyPanel" hidden>
+    <div class="processing">
+      <div class="spinner"></div>
+      <div class="ptitle" id="busyTitle">사진에서 일정을 읽고 있어요</div>
+      <div class="psub" id="busySub">잠시만 기다려 주세요</div>
+      <div class="bar"><i id="busyBar"></i></div>
+      <div class="note" id="busyHint">보통 5~15초면 끝나요.</div>
+    </div>
+  </section>
+
+  <!-- ===== 3) 결과 ===== -->
+  <section id="resultWrap" hidden>
+    <div class="panel">
+      <div class="headline">
+        <h2 id="resTitle">찾은 일정</h2>
+        <button class="btn sm" id="btnReset" type="button">🔄 처음부터</button>
+      </div>
+      <p class="lead" id="resLead">내용을 확인하고 틀린 곳은 고쳐 주세요. 고친 그대로 캘린더에 들어갑니다.</p>
+      <div id="warnBox"></div>
+      <div id="evList"></div>
+      <div class="btnrow2" style="margin-top:12px;">
+        <button class="btn green" id="btnIcsAll" type="button">📥 전체 .ics 저장</button>
+        <button class="btn" id="btnAddManual" type="button">➕ 일정 직접 추가</button>
+      </div>
+      <p class="note" style="margin-top:11px;">📅 <b>구글 캘린더에 바로 추가</b>를 누르면 로그인 없이 새 창이 열려요. 거기서 <b>저장</b>만 누르면 내 캘린더에 들어갑니다.<br>📥 <b>.ics</b>는 아이폰·삼성 캘린더·아웃룩에서 열어 등록할 수 있는 일정 파일이에요.</p>
+    </div>
+  </section>
+</main>
+
+<div class="cfg">
+  <details>
+    <summary>⚙️ AI 연결 설정 (앱을 만든 사람만)</summary>
+    <p>구글 Apps Script로 만든 중계 서버 주소(<code>.../exec</code>)를 넣으면 사진 속 글자를 실제로 읽습니다. 비워 두면 예시 일정으로 화면만 보여 줍니다.<br>주소 없이 잠깐 쓸 때는 <code>?gas=주소</code>를 붙여 열어도 됩니다.</p>
+    <input id="gasInput" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/..../exec" aria-label="Gemini 중계 서버 주소">
+    <div class="btnrow2">
+      <button class="btn sm" id="btnGasSave" type="button">저장</button>
+      <button class="btn sm" id="btnGasClear" type="button">지우기</button>
+    </div>
+  </details>
+</div>
+
+<footer class="foot">
+  <img src="../jr-logo-circle.png" alt="JIMAROMA">
+  © 2026 JIMAROMA · <a href="../apps.html">다른 웹앱 보기</a> · <a href="../index.html">개발자 프로필</a><br>
+  서병태 · 정암 · 사진 일정 추출(EventSnap)
+</footer>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastAct" type="button" hidden>되돌리기</button></div>
+
+<input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
+<input type="file" id="filePick" accept="image/*" multiple hidden>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var pad2 = function(n){ return (n < 10 ? '0' : '') + n; };
+
+  /* ============ 설정 ============ */
+  /* 구글 Apps Script 배포 후 받은  .../exec  주소를 아래에 넣으면 AI 모드로 바뀝니다.
+     비워 두면 예시(데모) 결과로 화면을 보여 주고, ?gas=주소 로도 잠깐 연결할 수 있어요. */
+  var DEFAULT_GAS_URL = '';
+  var LS_KEY = 'es_gas_url';
+  var MAX_SIDE = 1400, JPG_Q = 0.82, MAX_FILES = 10;
+
+  function readLS(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
+  function writeLS(k, v){ try{ if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); }catch(e){} }
+
+  function resolveGasUrl(){
+    var fromParam = '';
+    try{
+      fromParam = new URLSearchParams(location.search).get('gas') || '';
+      if (fromParam) writeLS(LS_KEY, fromParam);
+    }catch(e){}
+    return fromParam || DEFAULT_GAS_URL || readLS(LS_KEY) || '';
+  }
+
+  /* ============ 상태 ============ */
+  var state = {
+    step: 1,
+    gasUrl: resolveGasUrl(),
+    aiEnabled: null,
+    busy: false,
+    images: [],       // {dataUrl, base64, mime, name, bytes}
+    events: [],       // 일정
+    lastDeleted: null,
+    demo: false
+  };
+
+  var uidSeq = 0;
+  function newUid(){ uidSeq++; return 'es' + Date.now().toString(36) + '-' + uidSeq + Math.random().toString(36).slice(2, 6); }
+
+  /* ============ 날짜·시간 도우미 (Asia/Seoul 고정) ============ */
+  function todayKST(){
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  function dateParts(s){
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s || '').trim());
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    return { y: y, mo: mo, d: d };
+  }
+  function isoDate(y, mo, d){
+    var t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+  }
+  function addDays(s, n){
+    var p = dateParts(s);
+    if (!p) return s;
+    var t = new Date(Date.UTC(p.y, p.mo - 1, p.d + n));
+    return t.getUTCFullYear() + '-' + pad2(t.getUTCMonth() + 1) + '-' + pad2(t.getUTCDate());
+  }
+  function dayNumber(s){
+    var p = dateParts(s);
+    if (!p) return NaN;
+    return Math.floor(Date.UTC(p.y, p.mo - 1, p.d) / 86400000);
+  }
+  function hhmm(v){
+    var m = /^(\d{1,2}):(\d{2})/.exec(String(v || '').trim());
+    if (!m) return null;
+    var h = +m[1], mi = +m[2];
+    if (h > 23 || mi > 59) return null;
+    return pad2(h) + ':' + pad2(mi);
+  }
+  /* 입력된 날짜·시간을 '한국 시간'으로 보고 절대 시각(ms)으로 바꿉니다. (UTC+9, 서머타임 없음) */
+  function seoulMs(dateStr, timeStr){
+    var p = dateParts(dateStr);
+    if (!p) return NaN;
+    var hm = hhmm(timeStr) || '00:00';
+    var h = +hm.slice(0, 2), mi = +hm.slice(3, 5);
+    return Date.UTC(p.y, p.mo - 1, p.d, h - 9, mi, 0, 0);
+  }
+  function utcStamp(ms){
+    var d = new Date(ms);
+    return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' +
+           pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + 'Z';
+  }
+  function compactDay(s){ return String(s || '').replace(/-/g, ''); }
+
+  /* 일정 하나의 실제 기간을 계산합니다. */
+  function rangeOf(ev){
+    var sd = dateParts(ev.startDate) ? ev.startDate : todayKST();
+    var timed = !ev.allDay && hhmm(ev.startTime);
+    if (!timed){
+      var ed = dateParts(ev.endDate) && dayNumber(ev.endDate) >= dayNumber(sd) ? ev.endDate : sd;
+      return {
+        allDay: true, startDate: sd, endDate: ed,
+        startMs: seoulMs(sd, '00:00'),
+        endMs: seoulMs(addDays(ed, 1), '00:00')
+      };
+    }
+    var s = seoulMs(sd, ev.startTime);
+    var edate = dateParts(ev.endDate) && dayNumber(ev.endDate) >= dayNumber(sd) ? ev.endDate : sd;
+    var e = hhmm(ev.endTime) ? seoulMs(edate, ev.endTime) : s + 3600000;
+    if (!(e > s)) e = s + 3600000;
+    return { allDay: false, startMs: s, endMs: e };
+  }
+
+  /* ============ 구글 캘린더 링크 ============ */
+  function calUrl(ev){
+    var r = rangeOf(ev);
+    var p = new URLSearchParams();
+    p.set('action', 'TEMPLATE');
+    p.set('text', (ev.title || '일정').slice(0, 200));
+    if (r.allDay) p.set('dates', compactDay(r.startDate) + '/' + compactDay(addDays(r.endDate, 1)));
+    else p.set('dates', utcStamp(r.startMs) + '/' + utcStamp(r.endMs));
+    p.set('ctz', 'Asia/Seoul');
+    if (ev.location) p.set('location', String(ev.location).slice(0, 300));
+    if (ev.description) p.set('details', String(ev.description).slice(0, 1500));
+    return 'https://calendar.google.com/calendar/render?' + p.toString();
+  }
+
+  /* ============ .ics 파일 ============ */
+  function icsEscape(s){
+    return String(s == null ? '' : s)
+      .replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,')
+      .replace(/\r\n|\r|\n/g, '\\n');
+  }
+  function foldLine(line){
+    var out = '', cur = '', bytes = 0;
+    for (var i = 0; i < line.length; i++){
+      var ch = line.charAt(i);
+      var code = line.charCodeAt(i);
+      var len = code < 0x80 ? 1 : (code < 0x800 ? 2 : 3);
+      if (code >= 0xD800 && code <= 0xDBFF) len = 4;
+      if (bytes + len > 72){ out += cur + '\r\n '; cur = ''; bytes = 1; }
+      cur += ch; bytes += len;
+    }
+    return out + cur;
+  }
+  function buildIcs(events){
+    var now = utcStamp(Date.now());
+    var L = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//JIMAROMA//EventSnap//KO',
+      'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + icsEscape('사진 일정 추출'), 'X-WR-TIMEZONE:Asia/Seoul'
+    ];
+    events.forEach(function(ev){
+      var r = rangeOf(ev);
+      L.push('BEGIN:VEVENT');
+      L.push('UID:' + (ev.uid || newUid()) + '@event-snap.jimaroma.github.io');
+      L.push('DTSTAMP:' + now);
+      if (r.allDay){
+        L.push('DTSTART;VALUE=DATE:' + compactDay(r.startDate));
+        L.push('DTEND;VALUE=DATE:' + compactDay(addDays(r.endDate, 1)));
+      } else {
+        L.push('DTSTART:' + utcStamp(r.startMs));
+        L.push('DTEND:' + utcStamp(r.endMs));
+      }
+      L.push('SUMMARY:' + icsEscape(ev.title || '일정'));
+      if (ev.location) L.push('LOCATION:' + icsEscape(ev.location));
+      if (ev.description) L.push('DESCRIPTION:' + icsEscape(ev.description));
+      L.push('STATUS:CONFIRMED');
+      L.push('TRANSP:OPAQUE');
+      L.push('END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.map(foldLine).join('\r\n') + '\r\n';
+  }
+  function safeName(s){
+    return String(s || '').replace(/[\\/:*?"<>|\r\n\t]/g, '').replace(/\s+/g, '_').slice(0, 40) || '일정';
+  }
+  function download(filename, text){
+    var blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename; a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){
+      URL.revokeObjectURL(url);
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 2000);
+  }
+  function saveOneIcs(ev){
+    if (!dateParts(ev.startDate)){ toast('시작 날짜를 먼저 넣어 주세요'); return; }
+    download('일정_' + safeName(ev.startDate) + '_' + safeName(ev.title) + '.ics', buildIcs([ev]));
+    setStep(4);
+    toast('📥 .ics 파일을 저장했어요');
+  }
+  function saveAllIcs(){
+    var list = state.events.filter(function(e){ return dateParts(e.startDate); });
+    if (!list.length){ toast('저장할 일정이 없어요'); return; }
+    download('사진일정_' + list.length + '건_' + todayKST() + '.ics', buildIcs(list));
+    setStep(4);
+    toast('📥 일정 ' + list.length + '개를 한 파일로 저장했어요');
+  }
+
+  /* ============ 사진 줄이기 ============ */
+  function compressFile(file){
+    return new Promise(function(resolve, reject){
+      if (!file || !/^image\//.test(file.type || '')){
+        reject(new Error('사진 파일만 올릴 수 있어요.'));
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error('사진 크기를 읽을 수 없어요.');
+          var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var c = document.createElement('canvas');
+          c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var dataUrl = c.toDataURL('image/jpeg', JPG_Q);
+          URL.revokeObjectURL(url);
+          resolve({ dataUrl: dataUrl, base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', name: file.name || 'photo.jpg', bytes: Math.round(dataUrl.length * 0.75) });
+        }catch(err){ URL.revokeObjectURL(url); reject(err); }
+      };
+      img.onerror = function(){
+        URL.revokeObjectURL(url);
+        reject(new Error('이 사진은 브라우저에서 열 수 없어요. JPG나 PNG로 저장해서 다시 올려 주세요.'));
+      };
+      img.src = url;
+    });
+  }
+
+  /* ============ 샘플 안내문 (그림) ============ */
+  var SAMPLE_LINES = [
+    '[가정통신문] 2026학년도 2학기 학부모 상담 주간 안내',
+    '1. 기간 : 2026. 12. 21.(월) ~ 12. 24.(목)',
+    '2. 시간 : 오후 2시 ~ 오후 4시 30분',
+    '3. 장소 : 각 학급 교실 (담임 선생님)',
+    '4. 신청 : 12월 18일(금)까지 담임 선생님께 문자로 신청',
+    '',
+    '※ 12월 22일(화) 오후 3시, 강당에서',
+    '   학부모 진로·진학 설명회가 있습니다.',
+    '',
+    '※ 12월 30일(수) 겨울방학식은 오전 9시에',
+    '   강당에서 열립니다.'
+  ];
+
+  function drawSampleNotice(){
+    var W = 900, H = 1180;
+    var c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+    /* 종이 테두리 */
+    ctx.strokeStyle = '#C7D2E5'; ctx.lineWidth = 4; ctx.strokeRect(24, 24, W - 48, H - 48);
+    /* 머리띠 */
+    ctx.fillStyle = '#1E3A8A'; ctx.fillRect(24, 24, W - 48, 92);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 40px "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('한결초등학교', W / 2, 86);
+    /* 제목 */
+    ctx.fillStyle = '#12203A';
+    ctx.font = '900 38px "Noto Sans KR", sans-serif';
+    ctx.fillText('2학기 학부모 상담 주간 안내', W / 2, 208);
+    ctx.strokeStyle = '#1D4ED8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(120, 232); ctx.lineTo(W - 120, 232); ctx.stroke();
+    /* 본문 */
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#12203A';
+    var y = 300;
+    SAMPLE_LINES.forEach(function(line, i){
+      if (i === 0){ y += 26; return; }               /* 첫 줄(제목)은 위에서 그렸음 */
+      var f = 31;
+      ctx.font = (line.indexOf('※') === 0 ? '700 ' : '500 ') + f + 'px "Noto Sans KR", sans-serif';
+      ctx.fillStyle = (line.indexOf('※') === 0) ? '#B45309' : '#12203A';
+      ctx.fillText(line, 96, y);
+      y += line ? 62 : 26;
+    });
+    /* 도장 느낌의 안내 */
+    ctx.fillStyle = '#EEF2FA'; ctx.fillRect(96, H - 200, W - 192, 96);
+    ctx.fillStyle = '#4C5F85';
+    ctx.font = '500 26px "Noto Sans KR", sans-serif';
+    ctx.fillText('문의 : 교무실 032-000-0000  ·  담임 선생님께 문자', 120, H - 143);
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+
+  function loadSampleImage(){
+    var dataUrl = drawSampleNotice();
+    return { dataUrl: dataUrl, base64: dataUrl.split(',')[1] || '', mime: 'image/jpeg', name: '샘플_안내문.jpg',
+             bytes: Math.round(dataUrl.length * 0.75), sample: true };
+  }
+
+  /* ============ 예시(데모) 일정 ============ */
+  function demoEvents(){
+    var base = [
+      { title: '학부모 상담 주간', startDate: '2026-12-21', endDate: '2026-12-24', startTime: '', endTime: '',
+        allDay: true, location: '각 학급 교실', description: '매일 오후 2시 ~ 오후 4시 30분 · 12월 18일(금)까지 담임 선생님께 문자로 신청' },
+      { title: '학부모 진로·진학 설명회', startDate: '2026-12-22', endDate: '', startTime: '15:00', endTime: '16:00',
+        allDay: false, location: '강당', description: '학부모 대상 진로·진학 안내' },
+      { title: '겨울방학식', startDate: '2026-12-30', endDate: '', startTime: '09:00', endTime: '10:00',
+        allDay: false, location: '강당', description: '오전 9시, 강당에서' }
+    ];
+    return base.map(function(e){ return makeEvent(e, 'demo'); });
+  }
+
+  /* ============ 일정 정리 ============ */
+  function makeEvent(src, origin){
+    src = src || {};
+    var start = dateParts(src.startDate) ? src.startDate : todayKST();
+    var allDay = (src.allDay === true) || (src.allDay !== false && !hhmm(src.startTime));
+    var st = allDay ? '' : hhmm(src.startTime);
+    var et = allDay ? '' : hhmm(src.endTime);
+    var endDate = dateParts(src.endDate) && dayNumber(src.endDate) >= dayNumber(start) ? src.endDate : '';
+    return {
+      uid: newUid(),
+      title: String(src.title == null ? '' : src.title).trim().slice(0, 80) || '새 일정',
+      startDate: start,
+      endDate: endDate,
+      startTime: st || '',
+      endTime: et || '',
+      allDay: allDay || !st,
+      location: String(src.location == null ? '' : src.location).trim().slice(0, 120),
+      description: String(src.description == null ? '' : src.description).trim().slice(0, 600),
+      origin: origin || 'manual'
+    };
+  }
+
+  function normalizeFromAI(raw){
+    return makeEvent({
+      title: raw && (raw.title || raw.summary),
+      startDate: raw && raw.startDate,
+      endDate: raw && raw.endDate,
+      startTime: raw && raw.startTime,
+      endTime: raw && raw.endTime,
+      allDay: raw && raw.allDay,
+      location: raw && raw.location,
+      description: raw && raw.description
+    }, 'ai');
+  }
+
+  /* ============ 중계 서버 호출 ============ */
+  function postGas(payload, timeoutMs){
+    var url = state.gasUrl;
+    if (!url) return Promise.resolve({ ok: false, reason: 'no_gas' });
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) { try{ ctrl.abort(); }catch(e){} } }, timeoutMs || 45000);
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow',
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){ return r.json(); })
+      .then(function(d){ clearTimeout(timer); return d || { ok: false, reason: 'empty' }; })
+      .catch(function(err){ clearTimeout(timer); return { ok: false, reason: 'fetch_failed', error: String((err && err.message) || err) }; });
+  }
+
+  var AI_BADGE = { ai: '🔗 AI 연결됨', demo: '🧪 데모 모드', wait: '⏳ 연결 확인 중' };
+  function paintAiBadge(mode){
+    var b = $('#aiBadge'); if (!b) return;
+    b.textContent = AI_BADGE[mode] || AI_BADGE.demo;
+    b.title = (mode === 'ai') ? '사진 속 글자를 AI가 실제로 읽습니다.' : 'AI 연결 전이라 예시 일정으로 화면을 보여 줍니다.';
+  }
+  function probeAi(){
+    if (!state.gasUrl){ state.aiEnabled = false; paintAiBadge('demo'); return; }
+    paintAiBadge('wait');
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) { try{ ctrl.abort(); }catch(e){} } }, 9000);
+    fetch(state.gasUrl, { method: 'GET', redirect: 'follow', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        clearTimeout(timer);
+        state.aiEnabled = !!(d && d.ok && d.aiEnabled);
+        paintAiBadge(state.aiEnabled ? 'ai' : 'demo');
+      })
+      .catch(function(){
+        clearTimeout(timer);
+        state.aiEnabled = false;
+        paintAiBadge('demo');
+      });
+  }
+
+  /* ============ 단계·토스트 ============ */
+  function setStep(n){
+    state.step = n;
+    $$('.step').forEach(function(el){
+      var k = +el.getAttribute('data-step');
+      el.classList.toggle('on', k === n);
+      el.classList.toggle('done', k < n);
+    });
+  }
+  var toastTimer = null, toastAction = null;
+  function toast(msg, actionLabel, action){
+    var t = $('#toast'), tx = $('#toastText'), btn = $('#toastAct');
+    tx.textContent = msg;
+    toastAction = action || null;
+    if (actionLabel && action){ btn.hidden = false; btn.textContent = actionLabel; }
+    else btn.hidden = true;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, action ? 6000 : 2600);
+  }
+  $('#toastAct').addEventListener('click', function(){
+    if (toastAction) { try{ toastAction(); }catch(e){} }
+    toastAction = null;
+    $('#toast').classList.remove('show');
+  });
+
+  function showBusy(title, sub, pct){
+    $('#inputPanel').hidden = true;
+    $('#resultWrap').hidden = true;
+    $('#busyPanel').hidden = false;
+    if (title) $('#busyTitle').textContent = title;
+    if (sub) $('#busySub').textContent = sub;
+    $('#busyBar').style.width = Math.max(4, Math.min(100, pct || 8)) + '%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function hideBusy(){
+    $('#busyPanel').hidden = true;
+  }
+
+  /* ============ 썸네일 ============ */
+  function renderThumbs(){
+    var box = $('#thumbs');
+    if (!state.images.length){ box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = state.images.map(function(im, i){
+      return '<figure class="thumb"><img src="' + im.dataUrl + '" alt="올린 사진 ' + (i + 1) + '">' +
+             '<span class="badge-mini">' + (im.sample ? '샘플' : '사진 ' + (i + 1)) + '</span></figure>';
+    }).join('');
+  }
+
+  /* ============ 결과 그리기 ============ */
+  function evCardHtml(ev, idx){
+    var tag = ev.origin === 'demo' ? '<span class="evtag demo">예시</span>' : '';
+    var timesHidden = ev.allDay ? ' hidden' : '';
+    return '' +
+      '<div class="evcard" data-eid="' + ev.uid + '">' +
+        '<div class="evhead">' +
+          '<span class="evidx">' + (idx + 1) + '</span>' +
+          '<input class="evtitle" data-field="title" type="text" value="' + escAttr(ev.title) + '" placeholder="일정 제목" aria-label="일정 제목">' +
+          '<button class="evdel" data-del="' + ev.uid + '" type="button" aria-label="이 일정 지우기">✕</button>' +
+        '</div>' +
+        (tag ? '<div style="margin-top:6px;">' + tag + '</div>' : '') +
+        '<div class="switchrow"><input type="checkbox" data-field="allDay" id="ad_' + ev.uid + '"' + (ev.allDay ? ' checked' : '') + '>' +
+          '<label for="ad_' + ev.uid + '">종일 일정 (시간 없이 하루 종일)</label></div>' +
+        '<div class="grid2">' +
+          '<div class="field"><label>시작 날짜</label><input type="date" data-field="startDate" value="' + escAttr(ev.startDate) + '"></div>' +
+          '<div class="field"><label>끝 날짜</label><input type="date" data-field="endDate" value="' + escAttr(ev.endDate || '') + '"></div>' +
+        '</div>' +
+        '<div class="grid2 times"' + timesHidden + '>' +
+          '<div class="field"><label>시작 시간</label><input type="time" data-field="startTime" value="' + escAttr(ev.startTime || '') + '"></div>' +
+          '<div class="field"><label>끝 시간</label><input type="time" data-field="endTime" value="' + escAttr(ev.endTime || '') + '"></div>' +
+        '</div>' +
+        '<div class="field full"><label>장소</label><input type="text" data-field="location" value="' + escAttr(ev.location) + '" placeholder="예) 각 학급 교실"></div>' +
+        '<div class="field full"><label>설명 (준비물·신청 기한 등)</label><textarea data-field="description" rows="2" placeholder="메모">' + escText(ev.description) + '</textarea></div>' +
+        '<div class="evacts">' +
+          '<a class="btn gcal" data-cal="' + ev.uid + '" href="' + escAttr(calUrl(ev)) + '" target="_blank" rel="noopener">📅 구글 캘린더에 바로 추가</a>' +
+          '<button class="btn ics" data-ics="' + ev.uid + '" type="button">📥 .ics 일정 파일 저장</button>' +
+        '</div>' +
+      '</div>';
+  }
+  function escAttr(s){
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function escText(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function renderResult(){
+    var n = state.events.length;
+    $('#resultWrap').hidden = false;
+    $('#resTitle').textContent = '찾은 일정 ' + n + '개';
+    $('#resLead').textContent = n ? '내용을 확인하고 틀린 곳은 고쳐 주세요. 고친 그대로 캘린더에 들어갑니다.' : '일정을 찾지 못했어요. 사진을 다시 올리거나 직접 추가해 주세요.';
+    $('#evList').innerHTML = state.events.map(evCardHtml).join('');
+    $('#btnIcsAll').disabled = !n;
+    $('#btnIcsAll').textContent = n ? '📥 전체 .ics 저장 (' + n + '개)' : '📥 전체 .ics 저장';
+    $('#thumbs').hidden = !state.images.length;
+    if (!n) $('#evList').innerHTML = '<p class="note" style="padding:10px 2px;">사진에서 날짜를 찾지 못했어요. 더 밝고 또렷한 사진으로 다시 시도하거나, 아래 <b>일정 직접 추가</b>로 넣어 주세요.</p>';
+  }
+
+  function byId(uid){
+    for (var i = 0; i < state.events.length; i++){ if (state.events[i].uid === uid) return state.events[i]; }
+    return null;
+  }
+  function refreshCard(card, ev){
+    var a = $('[data-cal]', card);
+    if (a) a.href = calUrl(ev);
+  }
+
+  /* ============ 결과 카드 조작 ============ */
+  var wrap = $('#evList');
+  function onField(e){
+    var t = e.target;
+    var f = t.getAttribute && t.getAttribute('data-field');
+    if (!f) return;
+    var card = t.closest ? t.closest('.evcard') : null;
+    if (!card) return;
+    var ev = byId(card.getAttribute('data-eid'));
+    if (!ev) return;
+    if (f === 'allDay'){
+      ev.allDay = !!t.checked;
+      var times = $('.times', card);
+      if (times) times.hidden = ev.allDay;
+      if (!ev.allDay){
+        if (!ev.startTime) ev.startTime = '09:00';
+        if (!ev.endTime) ev.endTime = addHour(ev.startTime);
+        var stEl = $('[data-field="startTime"]', card), enEl = $('[data-field="endTime"]', card);
+        if (stEl) stEl.value = ev.startTime;
+        if (enEl) enEl.value = ev.endTime;
+      }
+    } else if (f === 'startTime' || f === 'endTime' || f === 'startDate' || f === 'endDate'){
+      ev[f] = t.value;
+    } else {
+      ev[f] = t.value;
+    }
+    refreshCard(card, ev);
+  }
+  function addHour(h){
+    var hm = hhmm(h);
+    if (!hm) return '10:00';
+    var n = (+hm.slice(0, 2) + 1) % 24;
+    return pad2(n) + ':' + hm.slice(3, 5);
+  }
+  wrap.addEventListener('input', onField);
+  wrap.addEventListener('change', onField);
+  wrap.addEventListener('click', function(e){
+    var del = e.target.closest('[data-del]');
+    if (del){
+      var uid = del.getAttribute('data-del');
+      var i = state.events.findIndex(function(x){ return x.uid === uid; });
+      if (i >= 0){
+        var removed = state.events.splice(i, 1)[0];
+        renderResult();
+        toast('일정을 지웠어요', '되돌리기', function(){
+          state.events.splice(Math.min(i, state.events.length), 0, removed);
+          renderResult();
+        });
+      }
+      return;
+    }
+    var ics = e.target.closest('[data-ics]');
+    if (ics){
+      var ev = byId(ics.getAttribute('data-ics'));
+      if (ev) saveOneIcs(ev);
+      return;
+    }
+    var cal = e.target.closest('[data-cal]');
+    if (cal){ setStep(4); }
+  });
+
+  /* ============ 분석 ============ */
+  function analyzeImages(images, label){
+    if (state.busy) return;
+    state.busy = true;
+    state.events = [];
+    state.demo = false;
+    setStep(2);
+    showBusy('사진에서 일정을 읽고 있어요', (label || '사진') + '을 살펴보는 중…', 8);
+    $('#busyHint').textContent = state.gasUrl ? '보통 5~15초면 끝나요.' : '예시 화면으로 보여 드릴게요.';
+
+    var total = images.length > 0 ? images.length : 1;
+    var aiCount = 0, failReason = '';
+    var stepDone = 0;
+
+    var chain = Promise.resolve();
+    images.forEach(function(im, idx){
+      chain = chain.then(function(){
+        $('#busySub').textContent = '사진 ' + (idx + 1) + ' / ' + total + ' 살펴보는 중…';
+        $('#busyBar').style.width = (10 + Math.round(70 * idx / total)) + '%';
+        return postGas({ action: 'extract', mimeType: im.mime, data: im.base64 }, 60000).then(function(d){
+          if (d && d.ok && Array.isArray(d.events)){
+            d.events.slice(0, 20).forEach(function(raw){ state.events.push(normalizeFromAI(raw)); });
+            aiCount++;
+          } else if (d && d.ok === false){
+            failReason = d.reason || d.error || 'error';
+          }
+          stepDone++;
+        });
+      });
+    });
+
+    chain.then(function(){
+      $('#busyBar').style.width = '92%';
+      $('#busySub').textContent = '정리하고 있어요…';
+      return new Promise(function(r){ setTimeout(r, 350); });
+    }).then(function(){
+      $('#busyBar').style.width = '100%';
+      state.busy = false;
+      hideBusy();
+      if (aiCount > 0){
+        state.demo = false;
+        state.aiEnabled = true;
+        paintAiBadge('ai');
+        showWarn('ai');
+        renderResult();
+        setStep(3);
+        toast(state.events.length ? ('일정 ' + state.events.length + '개를 찾았어요') : '일정을 찾지 못했어요');
+      } else {
+        /* ==== 로컬 데모 폴백 ==== */
+        state.demo = true;
+        if (failReason === 'no_gas' || !state.gasUrl) state.aiEnabled = false;
+        paintAiBadge(state.aiEnabled ? 'ai' : 'demo');
+        state.events = demoEvents();
+        showWarn('demo', failReason, label);
+        renderResult();
+        setStep(3);
+        toast('예시 일정으로 화면을 보여 드려요');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function(err){
+      state.busy = false;
+      hideBusy();
+      renderResult();
+      setStep(3);
+      toast('처리 중 문제가 생겼어요: ' + ((err && err.message) || err));
+    });
+  }
+
+  function showWarn(mode, reason, label){
+    var box = $('#warnBox');
+    if (mode === 'ai'){ box.innerHTML = '<div class="okline">✅ AI가 사진에서 일정을 읽었어요. 날짜·시간이 맞는지 한 번만 봐 주세요.</div>'; return; }
+    var msg = '지금은 <b>AI 연결 전(데모 모드)</b>이라 아래는 <b>사진에서 읽은 내용이 아니라 예시 일정</b>이에요. 앱이 어떻게 동작하는지 보여 드리는 화면이니, 실제로 쓰시려면 AI 연결이 필요합니다.';
+    if (reason === 'no_key') msg = '중계 서버에 AI 키가 아직 없어서 <b>예시 일정</b>을 보여 드려요. (관리자: Apps Script 속성 GEMINI_API_KEY)';
+    else if (reason === 'fetch_failed' || reason === 'empty') msg = 'AI 응답을 받지 못해 <b>예시 일정</b>으로 화면을 보여 드려요. 잠시 뒤 다시 시도해 보세요.';
+    else if (reason === 'bad_image') msg = '사진을 읽지 못해 <b>예시 일정</b>으로 화면을 보여 드려요.';
+    box.innerHTML = '<div class="warn">🧪 ' + msg + '</div>';
+  }
+
+  /* ============ 입력 처리 ============ */
+  function addFiles(fileList){
+    var files = Array.prototype.slice.call(fileList || []).slice(0, MAX_FILES);
+    if (!files.length) return;
+    var picked = [];
+    var chain = Promise.resolve();
+    files.forEach(function(f){
+      chain = chain.then(function(){
+        return compressFile(f).then(function(im){ picked.push(im); })
+          .catch(function(err){ toast(err.message || '사진을 읽지 못했어요'); });
+      });
+    });
+    chain.then(function(){
+      if (!picked.length) return;
+      state.images = picked;
+      renderThumbs();
+      analyzeImages(picked, '사진');
+    });
+  }
+
+  $('#btnCamera').addEventListener('click', function(){ $('#fileCamera').click(); });
+  $('#btnPick').addEventListener('click', function(){ $('#filePick').click(); });
+  $('#fileCamera').addEventListener('change', function(e){ addFiles(e.target.files); e.target.value = ''; });
+  $('#filePick').addEventListener('change', function(e){ addFiles(e.target.files); e.target.value = ''; });
+
+  $('#btnSample').addEventListener('click', function(){
+    if (state.busy) return;
+    toast('샘플 안내문을 만들고 있어요…');
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){
+      var im = loadSampleImage();
+      state.images = [im];
+      renderThumbs();
+      analyzeImages([im], '샘플 안내문');
+    });
+  });
+
+  $('#btnTextOpen').addEventListener('click', function(){
+    var box = $('#textBox');
+    box.hidden = !box.hidden;
+    if (!box.hidden) $('#taText').focus();
+  });
+  $('#btnTextRun').addEventListener('click', function(){
+    var text = ($('#taText').value || '').trim();
+    if (!text){ toast('공지 글을 먼저 붙여넣어 주세요'); return; }
+    if (state.busy) return;
+    state.busy = true;
+    state.events = [];
+    setStep(2);
+    showBusy('붙여넣은 글에서 일정을 찾고 있어요', '글을 읽는 중…', 15);
+    postGas({ action: 'extractText', text: text.slice(0, 6000) }, 60000).then(function(d){
+      state.busy = false;
+      hideBusy();
+      if (d && d.ok && Array.isArray(d.events) && d.events.length){
+        state.events = d.events.slice(0, 20).map(function(raw){ return normalizeFromAI(raw); });
+        state.demo = false;
+        state.aiEnabled = true;
+        paintAiBadge('ai');
+        showWarn('ai');
+        renderResult(); setStep(3);
+        toast('일정 ' + state.events.length + '개를 찾았어요');
+      } else {
+        state.demo = true;
+        state.events = demoEvents();
+        showWarn('demo', (d && (d.reason || d.error)) || 'no_gas', '글');
+        renderResult(); setStep(3);
+        toast('예시 일정으로 화면을 보여 드려요');
+      }
+    });
+  });
+
+  /* 끌어다 놓기 */
+  var drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(function(t){
+    drop.addEventListener(t, function(e){ e.preventDefault(); e.stopPropagation(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function(t){
+    drop.addEventListener(t, function(e){ e.preventDefault(); e.stopPropagation(); drop.classList.remove('over'); });
+  });
+  drop.addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+  window.addEventListener('dragover', function(e){ e.preventDefault(); });
+  window.addEventListener('drop', function(e){ e.preventDefault(); });
+
+  /* 처음부터 */
+  $('#btnReset').addEventListener('click', function(){
+    state.events = [];
+    state.images = [];
+    state.demo = false;
+    state.busy = false;
+    renderThumbs();
+    $('#thumbs').hidden = true;
+    $('#resultWrap').hidden = true;
+    $('#warnBox').innerHTML = '';
+    renderResult();
+    $('#resultWrap').hidden = true;
+    $('#inputPanel').hidden = false;
+    setStep(1);
+    $('#taText').value = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $('#btnIcsAll').addEventListener('click', saveAllIcs);
+  $('#btnAddManual').addEventListener('click', function(){
+    var seed = state.events.length ? state.events[state.events.length - 1].startDate : todayKST();
+    var ev = makeEvent({ title: '', startDate: seed, allDay: false, startTime: '09:00', endTime: '10:00' }, 'manual');
+    ev.title = '새 일정';
+    state.events.push(ev);
+    renderResult();
+    setStep(3);
+    var card = $('[data-eid="' + ev.uid + '"]');
+    if (card){
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      var inp = $('.evtitle', card);
+      if (inp){ inp.focus(); inp.select(); }
+    }
+  });
+
+  /* AI 연결 설정 */
+  $('#gasInput').value = state.gasUrl || '';
+  $('#btnGasSave').addEventListener('click', function(){
+    var v = ($('#gasInput').value || '').trim();
+    if (v && !/^https:\/\/script\.google\.com\//.test(v)){ toast('Apps Script 주소(.../exec)를 넣어 주세요'); return; }
+    writeLS(LS_KEY, v);
+    state.gasUrl = v || DEFAULT_GAS_URL;
+    toast(v ? '연결 주소를 저장했어요' : '연결 주소를 지웠어요');
+    probeAi();
+  });
+  $('#btnGasClear').addEventListener('click', function(){
+    writeLS(LS_KEY, '');
+    state.gasUrl = DEFAULT_GAS_URL;
+    $('#gasInput').value = '';
+    paintAiBadge('demo');
+    toast('연결 주소를 지웠어요');
+  });
+  $('#aiBadge').addEventListener('click', function(){
+    var d = $('.cfg details');
+    if (d){ d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  });
+
+  /* 시작 */
+  renderResult();
+  renderThumbs();
+  setStep(1);
+  paintAiBadge(state.gasUrl ? 'wait' : 'demo');
+  probeAi();
+
+  /* 테스트용 핸들 */
+  window.__es = {
+    state: state,
+    calUrl: calUrl,
+    buildIcs: buildIcs,
+    makeEvent: makeEvent,
+    setStep: setStep,
+    analyzeSample: function(){
+      return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){
+        var im = loadSampleImage();
+        state.images = [im];
+        analyzeImages([im], '샘플 안내문');
+      });
+    },
+    addManual: function(){ $('#btnAddManual').click(); }
+  };
+})();
+</script>
+</body>
+</html>
