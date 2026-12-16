@@ -304,7 +304,7 @@
   <section class="wrap hero">
     <span class="eyebrow">ORBITSPHERE · 시각 착시 실험</span>
     <h1>구슬 <em>착시</em> 효과</h1>
-    <p class="lead">6개의 컬러 공은 <b>직선 레일 끝까지</b> 왕복할 뿐인데, 왜 <b>바퀴처럼 빙글빙글 돌아 보일까?</b> 처음 화면은 <b>직선 경로 OFF</b> — 구슬이 타고 도는 <b>큰 금빛 원</b>이 보여요. 구슬은 그 원의 테두리에 닿았다가 되돌아올 뿐, 원은 <b>이동 거리</b>만큼 커지고 작아져요. 토글을 <b>ON</b>으로 켜면 숨어 있던 직선 레일이 드러납니다.</p>
+    <p class="lead">6개의 컬러 공은 <b>직선 레일 끝까지</b> 왕복할 뿐인데, 왜 <b>바퀴처럼 빙글빙글 돌아 보일까?</b> 처음 화면은 <b>직선 경로 OFF</b> — 구슬이 타고 도는 <b>큰 금빛 원</b>이 보여요. 구슬은 늘 그 원의 <b>안쪽</b>에서만 돌고, 왕복 끝에서 <b>바깥 테두리가 원 안쪽 테두리에</b> 살짝 닿았다가 되돌아올 뿐이에요. 원은 <b>이동 거리</b>만큼 커지고 작아져요. 토글을 <b>ON</b>으로 켜면 숨어 있던 직선 레일이 드러납니다.</p>
   </section>
 
   <section class="wrap stage" aria-label="착시 실험 무대">
@@ -424,7 +424,7 @@
       <article class="p-card">
         <span class="p-n">3</span>
         <h3>합치면 회전하는 원</h3>
-        <p>어느 순간에 보아도 N개의 공은 <b>지름이 A인 원</b>의 둘레에 나란히 놓이고, 그 원의 중심은 다시 <b>반지름 A/2인 원</b> 위를 돕니다. 직선 운동만으로 바퀴가 굴러가는 착시가 완성됩니다. 화면의 <b>노란 큰 원</b>은 공이 왕복의 양 끝에서 닿는 바깥 한계 — 반지름이 <b>이동 거리 A</b>이고, 그 안쪽에서만 공이 움직입니다. 수학·천문학에서 말하는 <b>'투시 커플(Tusi couple)'</b>과 같은 원리예요.</p>
+        <p>어느 순간에 보아도 N개의 공은 <b>지름이 A인 원</b>의 둘레에 나란히 놓이고, 그 원의 중심은 다시 <b>반지름 A/2인 원</b> 위를 돕니다. 직선 운동만으로 바퀴가 굴러가는 착시가 완성됩니다. 화면의 <b>노란 큰 원</b>은 공이 왕복의 양 끝에서 바깥 테두리가 닿는 바깥 한계 — 반지름이 <b>이동 거리 A + 구슬 반지름 + 안쪽 여유</b>이고, 그 안쪽에서만 공이 움직입니다. 수학·천문학에서 말하는 <b>'투시 커플(Tusi couple)'</b>과 같은 원리예요.</p>
       </article>
     </div>
 
@@ -467,6 +467,7 @@
   var RAIL = 250;        // 안내 레일 반길이 (원본 RADIUS 200 + 50)
   var BALL_R = 15;       // 공 반지름 (원본 그대로)
   var AMP_FULL = RAIL - BALL_R;   // 235px — 이동 거리 100%일 때 공 테두리가 레일 끝에 딱 닿는 최대 진폭
+  var RING_GAP = 2.5;    // 금빛 원 안쪽 테두리와 구슬 바깥 테두리 사이의 여유(px)
   var AMP_MIN_PCT = 30, AMP_MAX_PCT = 100, AMP_DEFAULT_PCT = 100;
   var MINI_RAIL = 88, MINI_BALL_R = 8;
   var MINI_AMP_FULL = MINI_RAIL - MINI_BALL_R;   // 원리 그림도 같은 비율로 연동
@@ -507,6 +508,8 @@
 
   // ── 기하: k번째 공은 각도 π·k/N인 레일 위에서 d = A·sin(φ + θ)로 왕복 ──
   function ampPx() { return AMP_FULL * state.amp / 100; }
+  // 금빛 원의 반지름 = 이동 거리 A + 구슬 반지름 + 안쪽 여유 → 왕복 끝에서 구슬 바깥 테두리가 원 안쪽 테두리에 딱 닿는다
+  function ringPx() { return ampPx() + BALL_R + RING_GAP; }
 
   function ballPos(k, n, phi) {
     var a = (k * Math.PI) / n;
@@ -535,20 +538,20 @@
   }
 
   // ── 직선 경로 OFF(=기본값)일 때: 구슬이 타고 도는 큰 원 ──
-  //    · 중심은 캔버스 정중앙(CX, CY) 하나, 반지름 = 이동 거리 A (ampPx())
-  //    · 슬라이더(30~100%)에 따라 실시간으로 커지고 작아진다 (100% = 235px / 30% = 70.5px)
-  //    · 구슬의 중심은 이 원의 안쪽에서만 움직이고, 왕복의 양 끝에서 정확히 테두리에 닿았다가 되돌아온다
+  //    · 중심은 캔버스 정중앙(CX, CY) 하나, 반지름 = 이동 거리 A + 구슬 반지름 + 안쪽 여유(ringPx())
+  //    · 슬라이더(30~100%)에 따라 실시간으로 커지고 작아진다 (100% = 252.5px / 30% = 88px)
+  //    · 구슬 바깥 테두리는 항상 원의 안쪽 테두리에 닿거나 안쪽에 머문다 — 원 선에 물리거나 겹치지 않는다
   var TAU = Math.PI * 2;
-  function drawOrbitRing(amp) {
+  function drawOrbitRing(ringR) {
     ctx.save();
 
     // 1) 원 안쪽을 매우 옅게 채워 '도는 판'처럼 보이게
-    var fill = ctx.createRadialGradient(CX, CY, amp * 0.16, CX, CY, amp);
+    var fill = ctx.createRadialGradient(CX, CY, ringR * 0.16, CX, CY, ringR);
     fill.addColorStop(0, 'rgba(255,209,102,0.015)');
     fill.addColorStop(0.68, 'rgba(255,209,102,0.05)');
     fill.addColorStop(1, 'rgba(255,209,102,0.115)');
     ctx.beginPath();
-    ctx.arc(CX, CY, amp, 0, TAU);
+    ctx.arc(CX, CY, ringR, 0, TAU);
     ctx.fillStyle = fill;
     ctx.fill();
 
@@ -556,12 +559,12 @@
     ctx.shadowColor = 'rgba(255,192,56,0.92)';
     ctx.shadowBlur = 26;
     ctx.beginPath();
-    ctx.arc(CX, CY, amp, 0, TAU);
+    ctx.arc(CX, CY, ringR, 0, TAU);
     ctx.lineWidth = 5;
     ctx.strokeStyle = 'rgba(255,204,84,0.96)';
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(CX, CY, amp, 0, TAU);
+    ctx.arc(CX, CY, ringR, 0, TAU);
     ctx.lineWidth = 8;
     ctx.strokeStyle = 'rgba(255,204,84,0.22)';
     ctx.stroke();
@@ -569,7 +572,7 @@
     // 3) 글로우 없이 또렷한 밝은 금빛 심
     ctx.shadowBlur = 0;
     ctx.beginPath();
-    ctx.arc(CX, CY, amp, 0, TAU);
+    ctx.arc(CX, CY, ringR, 0, TAU);
     ctx.lineWidth = 2;
     ctx.strokeStyle = 'rgba(255,247,214,0.94)';
     ctx.stroke();
@@ -603,6 +606,7 @@
     var AMP = ampPx();
     var k, a, dx, dy, p;
 
+    var RING_R = ringPx();
     if (state.showRails) {
       // ── 직선 경로 ON: 구슬이 왕복하는 방사형 직선 레일 ──
       ctx.save();
@@ -625,7 +629,7 @@
       ctx.restore();
     } else {
       // ── 직선 경로 OFF(기본값): 직선을 숨기고 구슬이 타고 도는 큰 금빛 원을 그린다 ──
-      drawOrbitRing(AMP);
+      drawOrbitRing(RING_R);
     }
 
     for (k = 0; k < n; k++) {
@@ -931,6 +935,8 @@
       for (var k = 0; k < n; k++) {
         dists.push(Math.abs(Math.sin(phi + (k * Math.PI) / n)) * amp);
       }
+      var ringR = ringPx();
+      var ballMax = Math.max.apply(null, dists);
       return {
         playing: state.playing,
         speed: state.speed,
@@ -939,10 +945,13 @@
         balls: state.balls,
         showRails: state.showRails,
         mode: state.showRails ? 'rail' : 'ring',
-        ringRadius: amp,                   // 구슬이 타고 도는 바깥 큰 원의 반지름 = 이동 거리 A
+        ringRadius: ringR,                 // 금빛 원의 반지름 = 이동 거리 A + 구슬 반지름 + 안쪽 여유(2.5px)
+        ringGapPx: RING_GAP,
         ringCenter: { x: CX, y: CY },      // 그 원의 중심 = 캔버스 정중앙(고정)
-        ballRadii: dists,                  // 구슬 중심의 원점 거리 (≤ ringRadius)
-        ballMaxRadius: Math.max.apply(null, dists),
+        ballRadii: dists,                  // 구슬 중심의 원점 거리 (≤ A)
+        ballMaxRadius: ballMax,
+        ballOuterMax: ballMax + BALL_R,    // 구슬 바깥 테두리가 원점에서 가장 멀어질 때의 거리
+        ballInsideRing: ballMax + BALL_R + RING_GAP <= ringR + 1e-6,
         ballRadiusPx: 15,                  // 구슬 반지름(BALL_R)
         t: state.t,
         phi: phi,
