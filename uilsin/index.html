@@ -221,10 +221,10 @@
   <div id="ranksPinModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-start justify-center pt-12 p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-black text-slate-900">🔒 순위조정 비밀번호</h3>
+        <h3 id="pinModalTitle" class="text-sm font-black text-slate-900">🔒 순위조정 비밀번호</h3>
         <button type="button" onclick="closeRanksPinModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
       </div>
-      <p class="text-xs font-bold text-slate-600 leading-relaxed">
+      <p id="pinModalDesc" class="text-xs font-bold text-slate-600 leading-relaxed">
         순위조정 메뉴는 관리자 전용입니다.<br/>비밀번호 4자리를 입력해 주세요.
       </p>
       <input id="ranksPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"
@@ -373,13 +373,13 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.10-stable';
+    const APP_VERSION = 'v2.6.11-stable';
     const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
-    const RANKS_PASSCODE = '9022';          // 순위조정 전용 비밀번호
+    const RANKS_PASSCODE = '9022';          // 순위조정·회원등록 전용 비밀번호
     const PLAN_ADMIN_PASSCODE = '0000';     // 결석예정 운영자 모드 전용 비밀번호 (요청: 0000)
     // 운영자가 마지막으로 확정한 날짜별 '최종 복식배정'을 absentPlanData 안에 함께 저장하는 키.
     // absentPlanData는 구글 시트가 통째로 주고받으므로 다른 기기·재접속에도 최종 대진이 그대로 남는다.
@@ -1186,8 +1186,8 @@
     // 결석예정은 별도 페이지(absent.html)로 보내지 않고, 메인 앱 안의 화면(state.screen='absentPlan')으로 연다.
     // (absent.html은 기존 바로가기·카톡 링크 호환을 위해 index.html?screen=absentPlan 으로 넘겨 주는 역할만 남겼다.)
     function navigate(screenId) {
-      if (screenId === 'ranks') {
-        openRanksPinModal();
+      if (PIN_LOCKED_SCREENS[screenId]) {
+        openPinModal(screenId);
         return;
       }
       const enteringAbsentPlan = screenId === 'absentPlan' && state.screen !== 'absentPlan';
@@ -1211,14 +1211,29 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function openRanksPinModal() {
+    // 비밀번호(9022)로 잠그는 관리자 메뉴 — 순위조정·회원등록 (v2.6.11)
+    const PIN_LOCKED_SCREENS = { ranks: '순위조정', members: '회원등록' };
+    let __pinPendingScreen = null;
+
+    function openPinModal(screenId) {
+      __pinPendingScreen = PIN_LOCKED_SCREENS[screenId] ? screenId : 'ranks';
+      const label = PIN_LOCKED_SCREENS[__pinPendingScreen];
       const modal = document.getElementById('ranksPinModal');
       const input = document.getElementById('ranksPinInput');
       const err = document.getElementById('ranksPinError');
+      const title = document.getElementById('pinModalTitle');
+      const desc = document.getElementById('pinModalDesc');
+      if (title) title.textContent = `🔒 ${label} 비밀번호`;
+      if (desc) desc.innerHTML = `${label} 메뉴는 관리자 전용입니다.<br/>비밀번호 4자리를 입력해 주세요.`;
       if (err) err.classList.add('hidden');
       if (input) input.value = '';
       if (modal) modal.classList.remove('hidden');
       setTimeout(() => input?.focus(), 50);
+    }
+
+    // 순위조정에서 쓰던 이름은 그대로 남겨 둔다
+    function openRanksPinModal() {
+      openPinModal('ranks');
     }
 
     function closeRanksPinModal() {
@@ -1229,12 +1244,15 @@
       const input = document.getElementById('ranksPinInput');
       const err = document.getElementById('ranksPinError');
       const val = (input?.value || '').trim();
+      const target = PIN_LOCKED_SCREENS[__pinPendingScreen] ? __pinPendingScreen : 'ranks';
+      const label = PIN_LOCKED_SCREENS[target];
       if (val === RANKS_PASSCODE) {
         closeRanksPinModal();
-        state.screen = 'ranks';
+        __pinPendingScreen = null;
+        state.screen = target;
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('🔓 순위조정 메뉴 잠금이 해제되었습니다.');
+        showToast(`🔓 ${label} 메뉴 잠금이 해제되었습니다.`);
       } else {
         if (err) err.classList.remove('hidden');
         if (input) {
@@ -2324,36 +2342,22 @@
             </div>
           </div>
 
-          <!-- 중앙 핵심 액션 카드 2개 & 하단 4개 카드 -->
+          <!-- 중앙 메뉴 2×2 : 1행 전체배정·결석예정 / 2행 회원등록·순위조정 (v2.6.11) -->
           <div class="p-4 flex flex-col gap-3 flex-1">
-            <div class="grid grid-cols-2 gap-3">
-              <button type="button" onclick="navigate('match')" class="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-3xl p-5 shadow-lg flex flex-col items-center justify-center text-center active:scale-95 transition">
-                <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mb-2.5 text-xl font-black">▶</div>
-                <div class="text-lg font-black leading-tight">게임배정</div>
-                <div class="text-[11px] font-bold text-orange-100 mt-1">라운드별 탁구대 대진</div>
-              </button>
-
-              <button type="button" onclick="navigate('all')" class="bg-gradient-to-br from-blue-600 to-slate-900 text-white rounded-3xl p-5 shadow-lg flex flex-col items-center justify-center text-center active:scale-95 transition">
-                <div class="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center mb-2.5 text-xl font-black">⊞</div>
-                <div class="text-lg font-black leading-tight">전체배정</div>
-                <div class="text-[11px] font-bold text-blue-200 mt-1">1~6라운드 전체표</div>
-              </button>
-            </div>
-
             <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="navigate('all')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg font-black shrink-0">⊞</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-slate-900">전체배정</div>
+                  <div class="text-[11px] font-bold text-slate-500 truncate">1~6라운드 전체표</div>
+                </div>
+              </button>
+
               <button type="button" onclick="navigate('absentPlan')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">📅</div>
                 <div class="min-w-0">
                   <div class="text-sm font-black text-slate-900">결석예정</div>
                   <div class="text-[11px] font-bold text-slate-500 truncate">${ymMonthNum}월 월·수·금 등록</div>
-                </div>
-              </button>
-
-              <button type="button" onclick="navigate('attendance')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">✅</div>
-                <div class="min-w-0">
-                  <div class="text-sm font-black text-slate-900">출결확인</div>
-                  <div class="text-[11px] font-bold text-slate-500 truncate">출석·결석 확인 전용</div>
                 </div>
               </button>
 
@@ -2370,6 +2374,25 @@
                 <div class="min-w-0">
                   <div class="text-sm font-black text-slate-900">순위조정</div>
                   <div class="text-[11px] font-bold text-slate-500 truncate">시드·조 편성</div>
+                </div>
+              </button>
+            </div>
+
+            <!-- v2.6.11: 게임배정·출결확인은 홈 메뉴와 하단 바에서 숨김.
+                 화면·기능은 그대로 남아 있고(navigate('match') · navigate('attendance')), 결석예정 확정·출석 뱃지 등
+                 기존 동선도 살아 있다. 다시 메뉴에 보이려면 아래 래퍼의 hidden 클래스만 지우면 된다. -->
+            <div class="hidden" aria-hidden="true">
+              <button type="button" onclick="navigate('match')" class="bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-3xl p-5 shadow-lg flex flex-col items-center justify-center text-center active:scale-95 transition">
+                <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mb-2.5 text-xl font-black">⊞</div>
+                <div class="text-lg font-black leading-tight">게임배정</div>
+                <div class="text-[11px] font-bold text-orange-100 mt-1">라운드별 탁구대 대진</div>
+              </button>
+
+              <button type="button" onclick="navigate('attendance')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">✅</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-black text-slate-900">출결확인</div>
+                  <div class="text-[11px] font-bold text-slate-500 truncate">출석·결석 확인 전용</div>
                 </div>
               </button>
             </div>
@@ -5000,21 +5023,21 @@
     }
 
     // =========================================================================
-    // 하단 고정 내비게이션 바 (6개 메뉴)
+    // 하단 고정 내비게이션 바 (4개 메뉴)
+    //   · v2.6.11: 상단 홈 메뉴와 같은 4개(전체배정·결석예정·회원등록·순위조정)만 노출.
+    //     게임배정·출결확인은 화면·기능은 그대로이고 메뉴에서만 숨김(navigate('match') · navigate('attendance')).
     // =========================================================================
     function renderBottomNav() {
       const items = [
-        { id: 'match', icon: '🏓', label: '게임배정' },
         { id: 'all', icon: '📋', label: '전체배정' },
         { id: 'absentPlan', icon: '📅', label: '결석예정' },
-        { id: 'attendance', icon: '✅', label: '출결확인' },
         { id: 'members', icon: '👥', label: '회원등록' },
         { id: 'ranks', icon: '🏆', label: '순위조정' }
       ];
 
       return `
         <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-xs border-t border-slate-200 px-1.5 py-1.5 z-40 shadow-lg">
-          <div class="grid grid-cols-6 gap-1">
+          <div class="grid grid-cols-4 gap-1">
             ${items.map(it => {
               const active = state.screen === it.id;
               return `
@@ -5083,6 +5106,12 @@
       try { q = new URLSearchParams(window.location.search).get('screen') || ''; } catch (e) { q = ''; }
       const allowed = ['home', 'match', 'all', 'absentPlan', 'attendance', 'members'];
       if (!allowed.includes(q)) return false;
+      if (PIN_LOCKED_SCREENS[q]) {
+        // 잠근 화면(회원등록·순위조정)은 주소로 열어도 비밀번호 확인 뒤에 연다.
+        state.screen = 'home';
+        requestAnimationFrame(() => openPinModal(q));
+        return true;
+      }
       state.screen = q;
       if (q === 'attendance') applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
       if (q === 'match' || q === 'all') {
