@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark only">
+<meta name="theme-color" content="#070b16">
+<title>🎡 구슬 착시 효과 · OrbitSphere | JIMAROMA</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="../jr-icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/orbit-sphere/">
+<meta name="description" content="6개의 컬러 공이 직선 레일 위를 앞뒤로 왕복할 뿐인데, 왜 바퀴처럼 빙글빙글 돌아 보일까? 재생·일시정지, 속도 조절(0.1~3배), 직선 레일·원형 안내 토글, 공 개수(1~8개)를 바꿔 가며 단진동과 위상차가 만드는 회전 착시(투시 커플)의 원리를 직접 체험하는 과학·수학 웹앱입니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JIMAROMA">
+<meta property="og:title" content="🎡 구슬 착시 효과 — 직선 운동이 만드는 회전 착시">
+<meta property="og:description" content="6개의 공은 직선 위를 왕복할 뿐인데 바퀴처럼 돌아 보인다?! 재생·일시정지 · 속도 0.1~3배 · 레일·원형 안내 토글 · 공 1~8개로 직접 확인하는 회전 착시 (OrbitSphere)">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/orbit-sphere/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/orbit-sphere/og-preview.jpg">
+<meta property="og:image:secure_url" content="https://jimaroma.github.io/mypage/orbit-sphere/og-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="구슬 착시 효과 웹앱 화면 — 직선 레일 위를 왕복하는 6개의 컬러 공과 재생·속도·공 개수 조작 패널">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="🎡 구슬 착시 효과 — 직선 운동이 만드는 회전 착시">
+<meta name="twitter:description" content="6개의 공은 직선 위를 왕복할 뿐인데 바퀴처럼 돌아 보인다?! 재생·일시정지 · 속도 0.1~3배 · 레일·원형 안내 토글 · 공 1~8개">
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/orbit-sphere/og-preview.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"구슬 착시 효과","alternateName":"OrbitSphere","description":"6개의 컬러 공이 직선 레일 위를 단진동할 뿐인데 바퀴처럼 회전하는 착시를 만드는 원리를 체험하는 과학·수학 웹앱입니다. 재생·일시정지, 속도 조절, 레일·원형 안내 토글, 공 개수 조절 기능이 있습니다.","applicationCategory":"EducationalApplication","operatingSystem":"All","inLanguage":"ko","author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/orbit-sphere/"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark only;
+    --bg:#070b16;
+    --card:#0e1629;
+    --card2:#121c33;
+    --line:rgba(148,163,184,.16);
+    --line2:rgba(148,163,184,.32);
+    --ink:#F4F7FE;
+    --soft:#C9D3E8;
+    --muted:#96A3BE;
+    --blue:#3B82F6;
+    --sky:#38BDF8;
+    --gold:#FFD166;
+    --pink:#FF5C8A;
+    --green:#22D3A7;
+    --r:18px;
+    --max:1100px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--ink);
+    font-family:'Noto Sans KR', system-ui, -apple-system, 'Malgun Gothic', sans-serif;
+    -webkit-text-size-adjust:100%;}
+  body{overflow-x:hidden; line-height:1.55;
+    background:
+      radial-gradient(900px 520px at 50% -12%, rgba(56,132,255,.20), transparent 62%),
+      radial-gradient(620px 460px at 100% 18%, rgba(255,92,138,.09), transparent 60%),
+      radial-gradient(620px 460px at 0% 46%, rgba(34,211,167,.07), transparent 60%),
+      var(--bg);}
+  a{color:inherit;}
+  button{font-family:inherit; color:inherit; cursor:pointer;}
+  :focus-visible{outline:2px solid var(--sky); outline-offset:3px; border-radius:10px;}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;}
+  .wrap{width:100%; max-width:var(--max); margin:0 auto; padding-left:16px; padding-right:16px;}
+
+  /* ── 헤더 ── */
+  header.top{position:sticky; top:0; z-index:60;
+    background:rgba(7,11,22,.88); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);}
+  .top-in{display:flex; align-items:center; gap:10px; height:56px; max-width:var(--max); margin:0 auto; padding:0 12px 0 14px; min-width:0;}
+  .brand{display:flex; align-items:center; gap:10px; min-width:0; text-decoration:none;}
+  .brand img{width:36px; height:36px; border-radius:50%; flex:none; background:#fff;}
+  .brand .tt{min-width:0;}
+  .brand h1{margin:0; font-size:16px; font-weight:900; letter-spacing:-.2px; white-space:nowrap;}
+  .brand p{margin:0; font-size:10.5px; color:var(--muted); font-weight:700; letter-spacing:.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .top-nav{display:flex; align-items:center; gap:4px; margin-left:auto; flex:none;}
+  .top-nav a{font-size:12px; font-weight:800; color:#C6E4FF; text-decoration:none;
+    padding:7px 10px; border-radius:9px; white-space:nowrap; border:1px solid rgba(56,189,248,.28); background:rgba(56,189,248,.08);}
+  .top-nav a:hover{color:#fff; background:rgba(56,189,248,.18);}
+  @media (max-width:560px){
+    .brand p{display:none;}
+    .top-in{padding:0 10px;}
+    .brand img{width:34px; height:34px;}
+    .brand h1{font-size:15px;}
+    .top-nav a{font-size:11.5px; padding:6px 8px;}
+  }
+
+  /* ── 히어로 ── */
+  .hero{padding:16px 16px 2px;}
+  .eyebrow{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:900; letter-spacing:1.2px;
+    color:#BFE6FF; background:rgba(56,189,248,.13); border:1px solid rgba(56,189,248,.45);
+    padding:4px 11px; border-radius:999px;}
+  .hero h1{margin:10px 0 0; font-size:clamp(26px,6vw,36px); line-height:1.16; font-weight:900; letter-spacing:-.7px; word-break:keep-all;}
+  .hero h1 em{font-style:normal; color:var(--gold);}
+  .hero .lead{margin:8px 0 0; font-size:14px; color:var(--soft); max-width:900px; word-break:keep-all;}
+  .hero .lead b{color:#fff;}
+
+  /* ── 무대(캔버스 + 조작) ── */
+  .stage{display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:12px 16px 0; align-items:start;}
+  @media (min-width:940px){
+    .stage{grid-template-columns:400px minmax(0,1fr); max-width:940px; margin:0 auto; gap:16px;}
+  }
+  .canvas-card{background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015)), var(--card);
+    border:1px solid var(--line); border-radius:var(--r); padding:10px;
+    box-shadow:0 16px 40px rgba(0,0,0,.42); min-width:0;}
+  .canvas-frame{position:relative; width:100%; border-radius:14px; overflow:hidden; border:1px solid rgba(148,163,184,.22); background:#070c1b;}
+  canvas#orbitCanvas{display:block; width:100%; aspect-ratio:1 / 1; height:auto; cursor:pointer; touch-action:manipulation;}
+  .canvas-meta{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    padding:8px 4px 2px; font-size:11.5px; color:var(--muted); font-weight:700;}
+  #canvasHint{color:#BFE6FF;}
+  .legend{display:inline-flex; align-items:center; gap:5px; white-space:nowrap;}
+  .legend i{display:inline-block; width:14px; height:0; border-top:2px dashed rgba(255,209,102,.85); vertical-align:middle;}
+  .legend b{display:inline-block; width:14px; height:0; border-top:2px dashed rgba(148,163,184,.75); vertical-align:middle;}
+
+  .side{min-width:0;}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012)), var(--card);
+    border:1px solid var(--line); border-radius:var(--r); padding:13px 14px;
+    box-shadow:0 14px 34px rgba(0,0,0,.36);}
+  .btn-row{display:flex; gap:8px;}
+  .btn{display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:46px; padding:0 16px; border-radius:12px; font-size:14.5px; font-weight:900;
+    border:1px solid var(--line2); background:#1a2645; color:var(--ink); white-space:nowrap;
+    transition:transform .12s ease, filter .12s ease, background .15s ease;}
+  .btn:active{transform:scale(.97);}
+  .btn svg{width:16px; height:16px; flex:none; fill:currentColor;}
+  .btn-play{flex:1; color:#fff; border-color:#FF6B8A;
+    background:linear-gradient(180deg,#F43F63,#D81B45); box-shadow:0 8px 20px rgba(216,27,69,.30);}
+  .btn-play.paused{border-color:#7FB2FF;
+    background:linear-gradient(180deg,#3B8BFF,#1D5FE8); box-shadow:0 8px 20px rgba(37,99,235,.32);}
+  .btn-play .ico-play{display:none;}
+  .btn-play.paused .ico-play{display:inline-block;}
+  .btn-play.paused .ico-pause{display:none;}
+  .btn-ghost{background:#18233f; color:var(--ink);}
+
+  .ctl{margin-top:13px;}
+  .ctl + .ctl{border-top:1px dashed rgba(148,163,184,.16); padding-top:12px;}
+  .ctl-head{display:flex; align-items:center; justify-content:space-between; gap:8px;
+    font-size:12.5px; font-weight:800; color:var(--soft);}
+  .ctl-head .mini-note{font-size:11px; color:var(--muted); font-weight:700;}
+  output#speedValue{font-size:16px; font-weight:900; color:var(--gold); font-variant-numeric:tabular-nums;}
+
+  input[type=range]#speedSlider{-webkit-appearance:none; appearance:none; display:block; width:100%;
+    height:34px; margin:4px 0 0; background:transparent; cursor:pointer; touch-action:pan-y;}
+  input[type=range]#speedSlider::-webkit-slider-runnable-track{height:8px; border-radius:99px;
+    background:linear-gradient(90deg,#3B82F6 0%, #38BDF8 var(--pct,31%), #22304f var(--pct,31%));}
+  input[type=range]#speedSlider::-webkit-slider-thumb{-webkit-appearance:none; width:24px; height:24px;
+    margin-top:-8px; border-radius:50%; background:#F4F7FE; border:3px solid #3B82F6;
+    box-shadow:0 2px 8px rgba(0,0,0,.5);}
+  input[type=range]#speedSlider::-moz-range-track{height:8px; border-radius:99px;
+    background:linear-gradient(90deg,#3B82F6 0%, #38BDF8 var(--pct,31%), #22304f var(--pct,31%));}
+  input[type=range]#speedSlider::-moz-range-thumb{width:20px; height:20px; border-radius:50%;
+    background:#F4F7FE; border:3px solid #3B82F6; box-shadow:0 2px 8px rgba(0,0,0,.5);}
+  .range-ends{display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); font-weight:700; margin-top:-2px;}
+
+  .toggle-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:7px;}
+  @media (max-width:440px){ .toggle-grid{grid-template-columns:1fr;} }
+  .toggle{display:flex; align-items:center; justify-content:space-between; gap:6px;
+    min-height:48px; padding:6px 9px 6px 11px; border-radius:12px; text-align:left;
+    border:1px solid var(--line2); background:#111b32;}
+  .toggle .tg-t{font-size:12.5px; font-weight:800; color:var(--ink); line-height:1.25;}
+  .toggle .tg-s{flex:none; font-size:11px; font-weight:900; padding:4px 8px; border-radius:999px;
+    background:#233150; color:#B7C4DE; white-space:nowrap;}
+  #toggleRails[aria-pressed="true"]{border-color:rgba(56,189,248,.7); background:linear-gradient(180deg, rgba(56,189,248,.18), rgba(56,189,248,.04)), #111b32;}
+  #toggleRails[aria-pressed="true"] .tg-s{background:#0E7490; color:#E6FBFF;}
+  #toggleCircle[aria-pressed="true"]{border-color:rgba(255,209,102,.72); background:linear-gradient(180deg, rgba(255,209,102,.18), rgba(255,209,102,.04)), #111b32;}
+  #toggleCircle[aria-pressed="true"] .tg-s{background:#8A6A12; color:#FFF3C4;}
+
+  .count-row{display:flex; align-items:center; gap:10px; margin-top:7px;}
+  .step{width:48px; height:44px; border-radius:12px; border:1px solid var(--line2); background:#1a2645;
+    font-size:22px; font-weight:900; color:#fff; line-height:1; flex:none;}
+  .step:active{transform:scale(.96);}
+  .step:disabled{opacity:.32; cursor:default;}
+  .count-val{flex:1; display:flex; align-items:baseline; justify-content:center; gap:4px;
+    background:#0a1224; border:1px solid var(--line); border-radius:12px; height:44px; padding-top:5px;}
+  .count-val b{font-size:25px; font-weight:900; color:var(--gold); line-height:1.2; font-variant-numeric:tabular-nums;}
+  .count-val span{font-size:12px; font-weight:700; color:var(--muted);}
+  .count-dots{display:flex; gap:7px; justify-content:center; margin-top:8px;}
+  .dot{width:10px; height:10px; border-radius:50%; opacity:.2;}
+  .dot.on{opacity:1; box-shadow:0 0 8px rgba(255,255,255,.18);}
+  .count-hint{margin:6px 0 0; font-size:12px; font-weight:700; color:#FFE7A6; text-align:center; min-height:18px; word-break:keep-all;}
+
+  .tip{margin-top:10px; padding:11px 14px;}
+  .tip b{font-size:12.5px; color:var(--gold);}
+  .tip ul{margin:5px 0 0; padding-left:17px; color:var(--soft); font-size:12.5px; line-height:1.55; word-break:keep-all;}
+  .tip li + li{margin-top:4px;}
+  .tip em{font-style:normal; color:#fff; font-weight:800;}
+
+  /* ── 원리 ── */
+  .principle{padding-top:26px; padding-bottom:8px; scroll-margin-top:66px;}
+  .sec-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
+  .sec-num{font-size:11px; font-weight:900; letter-spacing:1.6px; color:var(--sky);}
+  .sec-head h2{margin:0; font-size:clamp(19px,4.4vw,24px); font-weight:900; letter-spacing:-.4px;}
+  .sec-head p{margin:0; font-size:12.5px; color:var(--muted); font-weight:700;}
+  .diagram-card{padding:12px 12px 8px;}
+  canvas#principleCanvas{display:block; width:100%; max-width:760px; height:auto; margin:0 auto;}
+  .p-labels{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; max-width:760px; margin:4px auto 0; text-align:center;}
+  .p-labels b{display:block; font-size:12.5px; font-weight:900; color:var(--ink); word-break:keep-all;}
+  .p-labels span{display:block; font-size:11px; font-weight:700; color:var(--muted); margin-top:2px; font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace; word-break:keep-all;}
+  .p-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:12px;}
+  @media (max-width:840px){ .p-grid{grid-template-columns:minmax(0,1fr);} }
+  .p-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 15px; min-width:0;}
+  .p-card .p-n{display:inline-flex; width:27px; height:27px; border-radius:9px; align-items:center; justify-content:center;
+    font-weight:900; font-size:14px; background:rgba(56,189,248,.16); color:#9BDFFF; border:1px solid rgba(56,189,248,.45);}
+  .p-card:nth-child(2) .p-n{background:rgba(255,209,102,.14); color:#FFE08A; border-color:rgba(255,209,102,.45);}
+  .p-card:nth-child(3) .p-n{background:rgba(255,92,138,.14); color:#FFA9C1; border-color:rgba(255,92,138,.45);}
+  .p-card h3{margin:8px 0 0; font-size:16px; font-weight:900; letter-spacing:-.2px;}
+  .p-card p{margin:6px 0 0; font-size:13px; color:var(--soft); line-height:1.68; word-break:keep-all;}
+  .p-card p b{color:#fff;}
+  .p-card code{display:inline-block; font-family:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+    font-size:12.5px; font-weight:700; background:#091022; border:1px solid var(--line); border-radius:8px;
+    padding:2px 7px; color:#FFE08A; white-space:nowrap; margin:2px 0;}
+  .try{margin-top:12px; padding:12px 15px; display:flex; gap:8px 16px; flex-wrap:wrap; align-items:center;
+    border-radius:16px; border:1px solid rgba(255,209,102,.35); background:rgba(255,209,102,.07);
+    font-size:12.5px; color:#FFE9B0; font-weight:700; line-height:1.6; word-break:keep-all;}
+  .try b{color:var(--gold);}
+  .try span{white-space:normal;}
+
+  /* ── 푸터 ── */
+  footer.site{margin-top:28px; border-top:1px solid var(--line); background:#060a14; padding:18px 0 28px;}
+  .foot-in{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .foot-in img{width:44px; height:44px; border-radius:50%; background:#fff; flex:none;}
+  .foot-txt{min-width:0; flex:1 1 220px;}
+  .copy{font-size:13px; font-weight:900; color:var(--ink);}
+  .note{font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.55;}
+  .foot-links{display:flex; gap:8px; flex-wrap:wrap;}
+  .foot-links a{font-size:12.5px; font-weight:900; color:#BFE0FF; text-decoration:none;
+    padding:8px 12px; border-radius:10px; border:1px solid var(--line2); background:#0e1629; white-space:nowrap;}
+  .foot-links a:hover{background:#15213c;}
+
+  /* 아주 낮은 데스크톱 창(OG 캡처 1200×630 포함)에서도 핵심 화면이 한눈에 들어오게 */
+  @media (min-width:940px) and (max-height:720px){
+    .hero{padding-top:10px;}
+    .hero .eyebrow{padding:3px 10px; font-size:10.5px;}
+    .hero h1{margin-top:6px; font-size:28px;}
+    .hero .lead{font-size:13px; line-height:1.5; margin-top:5px;}
+    .stage{padding-top:9px;}
+    .canvas-card{padding:9px;}
+    .canvas-meta{padding-top:5px; font-size:11px;}
+    .panel{padding:9px 13px;}
+    .ctl{margin-top:8px;}
+    .ctl + .ctl{padding-top:7px;}
+    .btn{min-height:42px;}
+    .toggle{min-height:40px; padding-top:3px; padding-bottom:3px;}
+    .step{height:38px;}
+    .count-val{height:38px; padding-top:2px;}
+    .count-dots{margin-top:5px;}
+    .count-hint{margin-top:3px;}
+    .tip{margin-top:6px; padding:7px 13px;}
+    .tip ul{font-size:11.5px; line-height:1.48; margin-top:3px;}
+    .tip li + li{margin-top:2px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../apps.html" aria-label="JIMAROMA 웹앱 목록으로">
+      <img src="../jr-logo-circle.png" alt="JIMAROMA JR 자전거 로고" width="36" height="36">
+      <div class="tt">
+        <h1>🎡 구슬 착시 효과</h1>
+        <p>OrbitSphere · 직선 운동이 만드는 회전 착시</p>
+      </div>
+    </a>
+    <nav class="top-nav" aria-label="사이트 메뉴">
+      <a href="../apps.html">웹앱 목록</a>
+      <a href="../index.html">프로필</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <span class="eyebrow">ORBITSPHERE · 시각 착시 실험</span>
+    <h1>구슬 <em>착시</em> 효과</h1>
+    <p class="lead">6개의 컬러 공은 직선 레일 위를 <b>앞뒤로 왕복</b>할 뿐인데, 왜 <b>바퀴처럼 빙글빙글 돌아 보일까?</b> 공 개수와 안내선을 바꿔 가며 직접 확인해 보세요.</p>
+  </section>
+
+  <section class="wrap stage" aria-label="착시 실험 무대">
+    <div class="canvas-card">
+      <div class="canvas-frame">
+        <canvas id="orbitCanvas" width="600" height="600" title="탭하면 일시정지 / 다시 재생" role="img" aria-label="6개의 컬러 공이 직선 레일 위를 왕복하며 회전하는 착시를 만드는 애니메이션"></canvas>
+      </div>
+      <div class="canvas-meta">
+        <span id="canvasHint">▶ 재생 중 — 캔버스를 탭해도 멈춰요</span>
+        <span class="legend"><b></b> 왕복 한계 원 &nbsp; <i></i> 지금 공들이 놓인 원</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel" aria-label="조작 패널">
+        <div class="btn-row">
+          <button id="btnPlay" class="btn btn-play" type="button" aria-label="애니메이션 일시정지">
+            <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1.2"/><rect x="13.5" y="4" width="4.5" height="16" rx="1.2"/></svg>
+            <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 0 0 1.52.85l11.2-7.2a1 1 0 0 0 0-1.7L8.52 3.95A1 1 0 0 0 7 4.8z"/></svg>
+            <span id="playLabel">일시정지</span>
+          </button>
+          <button id="btnReset" class="btn btn-ghost" type="button" aria-label="처음 위치로 초기화">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+            <span>초기화</span>
+          </button>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head">
+            <label for="speedSlider">속도</label>
+            <output id="speedValue" for="speedSlider">1.0x</output>
+          </div>
+          <input id="speedSlider" type="range" min="0.1" max="3" step="0.1" value="1.0" aria-label="애니메이션 속도 (0.1배에서 3배)">
+          <div class="range-ends"><span>0.1x 느리게</span><span>3.0x 빠르게</span></div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head">
+            <span>보기 옵션</span>
+            <span class="mini-note">레일을 숨기면 착시가 더 강해져요</span>
+          </div>
+          <div class="toggle-grid">
+            <button id="toggleRails" class="toggle" type="button" aria-pressed="true">
+              <span class="tg-t">직선 레일</span>
+              <span class="tg-s" id="toggleRailsState">보임</span>
+            </button>
+            <button id="toggleCircle" class="toggle" type="button" aria-pressed="false">
+              <span class="tg-t">원형 테두리·중심점</span>
+              <span class="tg-s" id="toggleCircleState">꺼짐</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ctl">
+          <div class="ctl-head">
+            <span>공 개수</span>
+            <span class="mini-note">1~2개 ↔ 6개로 비교!</span>
+          </div>
+          <div class="count-row">
+            <button id="btnMinus" class="step" type="button" aria-label="공 하나 줄이기">−</button>
+            <div class="count-val"><b id="ballCountValue">6</b><span>개</span></div>
+            <button id="btnPlus" class="step" type="button" aria-label="공 하나 늘리기">+</button>
+          </div>
+          <div class="count-dots" id="countDots" aria-hidden="true"></div>
+          <p class="count-hint" id="countHint">공 6개 — 바퀴가 굴러가는 착시 완성! (원본)</p>
+        </div>
+      </div>
+
+      <div class="panel tip">
+        <b>👀 관찰 포인트</b>
+        <ul>
+          <li>재생을 멈추고 <em>공 하나만</em> 눈으로 따라가 보세요. 그 공은 원이 아니라 <em>직선 위를 왕복</em>합니다.</li>
+          <li><em>공을 1~2개</em>로 줄이면 직선 왕복만 보여요. <em>6개</em>로 늘리면 갑자기 바퀴가 나타납니다!</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap principle" id="principle" aria-label="착시 원리">
+    <div class="sec-head">
+      <span class="sec-num">PRINCIPLE</span>
+      <h2>원리 한눈에 보기</h2>
+      <p>단진동 + 위상차 = 회전하는 원</p>
+    </div>
+
+    <div class="panel diagram-card">
+      <canvas id="principleCanvas" width="720" height="240" role="img" aria-label="원리 그림: ① 한 공의 직선 왕복, ② 위상차 30도로 놓인 여섯 공, ③ 공들이 한 원 위에 놓여 회전하는 모습"></canvas>
+      <div class="p-labels" aria-hidden="true">
+        <div><b>① 직선 왕복</b><span>d(t) = A·sin(ωt)</span></div>
+        <div><b>② 위상차 30°씩</b><span>θ = 180° / N</span></div>
+        <div><b>③ 회전하는 원</b><span>중심도 함께 돈다!</span></div>
+      </div>
+    </div>
+
+    <div class="p-grid">
+      <article class="p-card">
+        <span class="p-n">1</span>
+        <h3>레일 위 단진동</h3>
+        <p>공 하나는 제 레일(중심을 지나는 직선) 위에서 중심으로부터의 거리만 바꾸며 왕복합니다. <code>d(t) = A · sin(ωt + θ)</code> — 사인 곡선을 따라 <b>최대 +A와 −A</b> 사이를 오가는 단순한 직선 운동이지요.</p>
+      </article>
+      <article class="p-card">
+        <span class="p-n">2</span>
+        <h3>위상차 θ = 180° / N</h3>
+        <p>N개의 공은 레일의 각도가 <code>180° / N</code>씩 다르고, 출발 시각도 그만큼 어긋나 있습니다. 공 6개면 <b>30° 간격</b> — 레일 6개(12개의 반직선)에 공이 하나씩 놓입니다.</p>
+      </article>
+      <article class="p-card">
+        <span class="p-n">3</span>
+        <h3>합치면 회전하는 원</h3>
+        <p>어느 순간에 보아도 N개의 공은 <b>지름이 A인 원</b>의 둘레에 나란히 놓이고, 그 원의 중심은 다시 <b>반지름 A/2인 원</b> 위를 돕니다. 직선 운동만으로 바퀴가 굴러가는 착시가 완성됩니다. 수학·천문학에서 말하는 <b>'투시 커플(Tusi couple)'</b>과 같은 원리예요.</p>
+      </article>
+    </div>
+
+    <div class="try">
+      <span><b>🔬 실험 1</b> &nbsp;‘원형 테두리·중심점’을 켜면 공들이 늘 노란 원 위에 있다는 걸 볼 수 있어요.</span>
+      <span><b>🔬 실험 2</b> &nbsp;공을 2개 → 4개 → 6개로 늘려 보세요. 다각형이 점점 매끄러운 바퀴로 바뀝니다.</span>
+      <span><b>🔬 실험 3</b> &nbsp;속도를 0.1x로 느리게 하고 공 하나를 끝까지 따라가 보세요.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap foot-in">
+    <img src="../jr-logo-circle.png" alt="JIMAROMA JR 자전거 로고" width="44" height="44">
+    <div class="foot-txt">
+      <div class="copy">© 2026 JIMAROMA · 구슬 착시 효과 (OrbitSphere)</div>
+      <div class="note">Replit의 OrbitSphere 프로젝트를 백엔드·빌드 없이 단일 웹앱으로 이식했습니다. 원본의 6색 공 · 30° 레일 · 0.1~3배 속도 · 일시정지 · 초기화 기능을 그대로 담았습니다.</div>
+    </div>
+    <div class="foot-links">
+      <a href="../apps.html">다른 웹앱 보기 →</a>
+      <a href="../index.html">개발자 프로필</a>
+    </div>
+  </div>
+</footer>
+
+<p id="srLive" class="sr-only" aria-live="polite"></p>
+
+<script>
+(function () {
+  'use strict';
+
+  var canvas = document.getElementById('orbitCanvas');
+  var ctx = canvas.getContext('2d');
+  var pCanvas = document.getElementById('principleCanvas');
+  var pCtx = pCanvas.getContext('2d');
+
+  // ── 원본(Replit OrbitSphere) 상수 ──
+  var LOGICAL = 600, CX = 300, CY = 300;
+  var RAIL = 250;        // 안내 레일 반길이 (원본 RADIUS 200 + 50)
+  var AMP = 140;         // 단진동 진폭 (원본 RADIUS 200 × 0.7)
+  var BALL_R = 15;       // 공 반지름 (원본 그대로)
+  var PHASE_K = 0.003;   // 1x에서 ms당 위상(rad) — 원본 time * 0.003
+  var COLORS = ['#0066ff', '#ff6600', '#00cc00', '#cc00cc', '#cc0000', '#00cccc', '#ffd400', '#a855f7'];
+  var MIN_BALLS = 1, MAX_BALLS = 8;
+  var PW = 720, PH = 240;
+
+  var state = {
+    playing: true,
+    speed: 1.0,
+    balls: 6,
+    showRails: true,
+    showCircle: false,
+    t: 0                 // 1x 기준 누적 시간(ms)
+  };
+
+  var rafId = null;
+  var lastTs = 0;
+
+  // ── 색 유틸 ──
+  function hexRgb(hex) {
+    var h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function mixColor(hex, target, amt) {
+    var c = hexRgb(hex);
+    var out = c.map(function (v) { return Math.round(v + (target - v) * amt); });
+    return 'rgb(' + out.join(',') + ')';
+  }
+  var LIGHT = {}, DARK = {};
+  COLORS.forEach(function (c) {
+    LIGHT[c] = mixColor(c, 255, 0.62);
+    DARK[c] = mixColor(c, 0, 0.36);
+  });
+
+  // ── 기하: k번째 공은 각도 π·k/N인 레일 위에서 d = A·sin(φ + θ)로 왕복 ──
+  function ballPos(k, n, phi) {
+    var a = (k * Math.PI) / n;
+    var d = Math.sin(phi + a) * AMP;
+    return { x: CX + Math.cos(a) * d, y: CY + Math.sin(a) * d };
+  }
+
+  function drawBallOn(c, x, y, r, color) {
+    var g = c.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r * 1.05);
+    g.addColorStop(0, LIGHT[color] || '#ffffff');
+    g.addColorStop(0.58, color);
+    g.addColorStop(1, DARK[color] || '#000000');
+    c.save();
+    c.shadowColor = color;
+    c.shadowBlur = r * 0.9;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = g;
+    c.fill();
+    c.restore();
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.lineWidth = Math.max(1, r * 0.11);
+    c.strokeStyle = 'rgba(255,255,255,0.42)';
+    c.stroke();
+  }
+
+  // ── 메인 캔버스 ──
+  function renderMain() {
+    var s = canvas.width / LOGICAL;
+    if (!s) return;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.clearRect(0, 0, LOGICAL, LOGICAL);
+
+    var bg = ctx.createRadialGradient(CX, CY - 30, 30, CX, CY, 440);
+    bg.addColorStop(0, '#14213f');
+    bg.addColorStop(0.55, '#0c1429');
+    bg.addColorStop(1, '#070c1b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+
+    var phi = state.t * PHASE_K;
+    var n = state.balls;
+    var k, a, dx, dy, p;
+
+    if (state.showCircle) {
+      ctx.save();
+      ctx.setLineDash([7, 7]);
+      // 공이 방향을 바꾸는 한계 원 (반지름 A)
+      ctx.beginPath();
+      ctx.arc(CX, CY, AMP, 0, Math.PI * 2);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(148,163,184,0.36)';
+      ctx.stroke();
+      // 지금 모든 공이 놓여 있는 원 (반지름 A/2, 중심이 돈다)
+      var wx = CX + (AMP / 2) * Math.sin(phi);
+      var wy = CY + (AMP / 2) * Math.cos(phi);
+      ctx.beginPath();
+      ctx.arc(wx, wy, AMP / 2, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,209,102,0.66)';
+      ctx.stroke();
+      ctx.restore();
+
+      // 중심점 + 십자선, 착시 원의 중심
+      ctx.save();
+      ctx.strokeStyle = 'rgba(226,232,240,0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(CX - 11, CY); ctx.lineTo(CX + 11, CY);
+      ctx.moveTo(CX, CY - 11); ctx.lineTo(CX, CY + 11);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(CX, CY, 3, 0, Math.PI * 2); ctx.fillStyle = '#E2E8F0'; ctx.fill();
+      ctx.beginPath(); ctx.arc(wx, wy, 3.2, 0, Math.PI * 2); ctx.fillStyle = '#FFD166'; ctx.fill();
+      ctx.restore();
+    }
+
+    if (state.showRails) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,0.44)';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      for (k = 0; k < n; k++) {
+        a = (k * Math.PI) / n;
+        dx = Math.cos(a) * RAIL;
+        dy = Math.sin(a) * RAIL;
+        ctx.beginPath();
+        ctx.moveTo(CX - dx, CY - dy);
+        ctx.lineTo(CX + dx, CY + dy);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(CX, CY, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(148,163,184,0.62)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (k = 0; k < n; k++) {
+      p = ballPos(k, n, phi);
+      drawBallOn(ctx, p.x, p.y, BALL_R, COLORS[k]);
+    }
+  }
+
+  // ── 원리 그림 캔버스 (① 직선 왕복 ② 위상차 ③ 회전하는 원) ──
+  function miniSystem(c, cx, cy, n, phi, amp, rail, br, withWheel) {
+    var k, j, a, aa, d;
+    c.save();
+    c.strokeStyle = 'rgba(148,163,184,0.38)';
+    c.lineWidth = 1.4;
+    c.lineCap = 'round';
+    for (k = 0; k < n; k++) {
+      a = (k * Math.PI) / n;
+      c.beginPath();
+      c.moveTo(cx - Math.cos(a) * rail, cy - Math.sin(a) * rail);
+      c.lineTo(cx + Math.cos(a) * rail, cy + Math.sin(a) * rail);
+      c.stroke();
+    }
+    if (withWheel) {
+      c.save();
+      c.setLineDash([4, 4]);
+      c.beginPath(); c.arc(cx, cy, amp, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(148,163,184,0.28)'; c.lineWidth = 1; c.stroke();
+      c.beginPath();
+      c.arc(cx + (amp / 2) * Math.sin(phi), cy + (amp / 2) * Math.cos(phi), amp / 2, 0, Math.PI * 2);
+      c.strokeStyle = 'rgba(255,209,102,0.7)'; c.lineWidth = 1.8; c.stroke();
+      c.restore();
+    }
+    c.restore();
+    for (j = 0; j < n; j++) {
+      aa = (j * Math.PI) / n;
+      d = Math.sin(phi + aa) * amp;
+      drawBallOn(c, cx + Math.cos(aa) * d, cy + Math.sin(aa) * d, br, COLORS[j]);
+    }
+  }
+
+  function renderPrinciple() {
+    var sx = pCanvas.width / PW, sy = pCanvas.height / PH;
+    if (!sx) return;
+    pCtx.setTransform(sx, 0, 0, sy, 0, 0);
+    pCtx.clearRect(0, 0, PW, PH);
+    var phi = state.t * PHASE_K;
+    var cy = 112, k, dx;
+
+    // 구분선
+    pCtx.save();
+    pCtx.strokeStyle = 'rgba(148,163,184,0.15)';
+    pCtx.lineWidth = 1;
+    [240, 480].forEach(function (x) {
+      pCtx.beginPath(); pCtx.moveTo(x, 28); pCtx.lineTo(x, PH - 28); pCtx.stroke();
+    });
+    pCtx.restore();
+
+    // ① 한 공이 직선 레일 위를 왕복
+    var c1 = 120;
+    pCtx.save();
+    pCtx.strokeStyle = 'rgba(148,163,184,0.5)';
+    pCtx.lineWidth = 2;
+    pCtx.lineCap = 'round';
+    pCtx.beginPath(); pCtx.moveTo(c1 - 90, cy); pCtx.lineTo(c1 + 90, cy); pCtx.stroke();
+    pCtx.strokeStyle = 'rgba(148,163,184,0.35)';
+    pCtx.lineWidth = 1.5;
+    for (k = -1; k <= 1; k += 2) {
+      dx = 60 * k;
+      pCtx.beginPath(); pCtx.moveTo(c1 + dx, cy - 8); pCtx.lineTo(c1 + dx, cy + 8); pCtx.stroke();
+    }
+    pCtx.restore();
+    drawBallOn(pCtx, c1 + 60 * Math.sin(phi), cy, 11, COLORS[0]);
+
+    // ② 여섯 공, 30° 위상차
+    miniSystem(pCtx, 360, cy, 6, phi, 60, 88, 8, false);
+    // ③ + 공들이 놓인 원(바퀴)
+    miniSystem(pCtx, 600, cy, 6, phi, 60, 88, 8, true);
+  }
+
+  function renderAll() {
+    renderMain();
+    renderPrinciple();
+  }
+
+  // ── DOM ──
+  var els = {
+    play: document.getElementById('btnPlay'),
+    playLabel: document.getElementById('playLabel'),
+    reset: document.getElementById('btnReset'),
+    speed: document.getElementById('speedSlider'),
+    speedVal: document.getElementById('speedValue'),
+    rails: document.getElementById('toggleRails'),
+    railsState: document.getElementById('toggleRailsState'),
+    circle: document.getElementById('toggleCircle'),
+    circleState: document.getElementById('toggleCircleState'),
+    minus: document.getElementById('btnMinus'),
+    plus: document.getElementById('btnPlus'),
+    countVal: document.getElementById('ballCountValue'),
+    countHint: document.getElementById('countHint'),
+    dots: document.getElementById('countDots'),
+    canvasHint: document.getElementById('canvasHint'),
+    canvas: canvas,
+    live: document.getElementById('srLive')
+  };
+
+  var HINTS = {
+    1: '공 1개 — 한 줄 직선 위를 왕복할 뿐!',
+    2: '공 2개 — 아직은 직선 왕복만 보여요',
+    3: '공 3개 — 슬슬 삼각형이 돌기 시작?',
+    4: '공 4개 — 네 점이 원처럼 돌아요',
+    5: '공 5개 — 오각형 바퀴 느낌!',
+    6: '공 6개 — 바퀴가 굴러가는 착시 완성! (원본)',
+    7: '공 7개 — 일곱 점의 매끄러운 회전',
+    8: '공 8개 — 팔각형 바퀴의 착시!'
+  };
+
+  (function buildDots() {
+    var html = '';
+    for (var i = 0; i < MAX_BALLS; i++) html += '<i class="dot" style="background:' + COLORS[i] + '"></i>';
+    els.dots.innerHTML = html;
+  })();
+
+  function announce(msg) {
+    if (els.live) els.live.textContent = msg;
+  }
+
+  function applyPlayUI() {
+    var playing = state.playing;
+    els.play.classList.toggle('paused', !playing);
+    els.playLabel.textContent = playing ? '일시정지' : '재생';
+    els.play.setAttribute('aria-label', playing ? '애니메이션 일시정지' : '애니메이션 다시 재생');
+    els.canvasHint.textContent = playing ? '▶ 재생 중 — 캔버스를 탭해도 멈춰요' : '⏸ 멈춤 — 캔버스를 탭하면 다시 재생돼요';
+  }
+  function applySpeedUI() {
+    els.speedVal.textContent = state.speed.toFixed(1) + 'x';
+    var pct = ((state.speed - 0.1) / (3 - 0.1)) * 100;
+    els.speed.style.setProperty('--pct', pct.toFixed(1) + '%');
+  }
+  function applyToggleUI() {
+    els.rails.setAttribute('aria-pressed', String(state.showRails));
+    els.railsState.textContent = state.showRails ? '보임' : '숨김';
+    els.circle.setAttribute('aria-pressed', String(state.showCircle));
+    els.circleState.textContent = state.showCircle ? '켜짐' : '꺼짐';
+  }
+  function applyCountUI() {
+    els.countVal.textContent = String(state.balls);
+    els.minus.disabled = state.balls <= MIN_BALLS;
+    els.plus.disabled = state.balls >= MAX_BALLS;
+    els.countHint.textContent = HINTS[state.balls];
+    var dots = els.dots.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i < state.balls);
+    els.canvas.setAttribute('aria-label',
+      state.balls + '개의 컬러 공이 ' + state.balls + '개의 직선 레일 위를 왕복하며 회전하는 착시를 만드는 애니메이션');
+  }
+
+  // ── 애니메이션 루프 ──
+  function frame(ts) {
+    rafId = null;
+    if (!state.playing) return;
+    if (lastTs) {
+      var dt = ts - lastTs;
+      if (dt > 60) dt = 60;      // 탭 전환 후 복귀 시 점프 방지
+      state.t += dt * state.speed;
+    }
+    lastTs = ts;
+    renderAll();
+    rafId = requestAnimationFrame(frame);
+  }
+  function startLoop() {
+    if (rafId !== null) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+  function stopLoop() {
+    if (rafId !== null) cancelAnimationFrame(rafId);
+    rafId = null;
+    lastTs = 0;
+  }
+  function setPlaying(p, quiet) {
+    state.playing = p;
+    applyPlayUI();
+    if (p) {
+      startLoop();
+    } else {
+      stopLoop();
+      renderAll();
+    }
+    if (!quiet) announce(p ? '재생 시작' : '일시정지');
+  }
+
+  // ── 이벤트 ──
+  els.play.addEventListener('click', function () { setPlaying(!state.playing); });
+  canvas.addEventListener('click', function () { setPlaying(!state.playing); });
+
+  els.reset.addEventListener('click', function () {
+    state.t = 0;
+    setPlaying(true, true);
+    renderAll();
+    announce('처음 위치로 초기화');
+  });
+
+  els.speed.addEventListener('input', function () {
+    var v = parseFloat(els.speed.value);
+    if (!isFinite(v)) return;
+    state.speed = Math.round(v * 10) / 10;
+    applySpeedUI();
+    if (!state.playing) renderAll();
+  });
+
+  els.rails.addEventListener('click', function () {
+    state.showRails = !state.showRails;
+    applyToggleUI();
+    renderAll();
+    announce(state.showRails ? '직선 레일 보임' : '직선 레일 숨김');
+  });
+
+  els.circle.addEventListener('click', function () {
+    state.showCircle = !state.showCircle;
+    applyToggleUI();
+    renderAll();
+    announce(state.showCircle ? '원형 테두리와 중심점 켜짐' : '원형 테두리와 중심점 꺼짐');
+  });
+
+  function setBalls(n) {
+    n = Math.max(MIN_BALLS, Math.min(MAX_BALLS, n));
+    if (n === state.balls) return;
+    state.balls = n;
+    applyCountUI();
+    renderAll();
+    announce('공 ' + n + '개');
+  }
+  els.minus.addEventListener('click', function () { setBalls(state.balls - 1); });
+  els.plus.addEventListener('click', function () { setBalls(state.balls + 1); });
+
+  // ── 캔버스 크기 (고해상도 DPR 대응) ──
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width > 0) {
+      var w = Math.round(rect.width * dpr);
+      if (canvas.width !== w) { canvas.width = w; canvas.height = w; }
+    }
+    var prect = pCanvas.getBoundingClientRect();
+    if (prect.width > 0) {
+      var pw = Math.round(prect.width * dpr);
+      var ph = Math.round(pw * PH / PW);
+      if (pCanvas.width !== pw || pCanvas.height !== ph) { pCanvas.width = pw; pCanvas.height = ph; }
+    }
+    renderAll();
+  }
+
+  // ── 초기화 ──
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    state.playing = false;
+  }
+  applyPlayUI();
+  applySpeedUI();
+  applyToggleUI();
+  applyCountUI();
+  resize();
+  if (state.playing) startLoop();
+
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { resize(); });
+    ro.observe(canvas);
+    ro.observe(pCanvas);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 250); });
+
+  // 검증용 읽기 전용 상태 노출
+  window.__orbitSphere = {
+    state: function () {
+      return {
+        playing: state.playing,
+        speed: state.speed,
+        balls: state.balls,
+        showRails: state.showRails,
+        showCircle: state.showCircle,
+        t: state.t,
+        phi: state.t * PHASE_K,
+        canvasW: canvas.width
+      };
+    }
+  };
+})();
+</script>
+</body>
+</html>
