@@ -1551,21 +1551,28 @@
     if (!url) { paintAI('sim'); return; }
     state.ai.url = url;
     paintAI('checking');
-    var ctrl = null, timer = null;
-    try { ctrl = new AbortController(); } catch (e) {}
-    if (ctrl) timer = setTimeout(function(){ ctrl.abort(); }, 7000);
-    var ping = url + (url.indexOf('?') === -1 ? '?' : '&') + 'ping=' + Date.now();
-    fetch(ping, { method:'GET', signal: ctrl ? ctrl.signal : undefined, redirect:'follow' })
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if (timer) clearTimeout(timer);
-        if (d && d.ok && d.aiEnabled) { state.ai.enabled = true; paintAI('ai'); }
-        else { state.ai.enabled = false; paintAI('sim'); }
-      })
-      .catch(function(){
-        if (timer) clearTimeout(timer);
-        state.ai.enabled = false; paintAI('sim');
-      });
+    var tries = 0;
+    function pingNow(){
+      tries++;
+      var ctrl = null, timer = null;
+      try { ctrl = new AbortController(); } catch (e) {}
+      if (ctrl) timer = setTimeout(function(){ ctrl.abort(); }, 15000);
+      var ping = url + (url.indexOf('?') === -1 ? '?' : '&') + 'ping=' + Date.now();
+      fetch(ping, { method:'GET', signal: ctrl ? ctrl.signal : undefined, redirect:'follow', cache:'no-store' })
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if (timer) clearTimeout(timer);
+          if (d && d.ok && d.aiEnabled) { state.ai.enabled = true; paintAI('ai'); return; }
+          if (tries < 2) { setTimeout(pingNow, 1500); return; }
+          state.ai.enabled = false; paintAI('sim');
+        })
+        .catch(function(){
+          if (timer) clearTimeout(timer);
+          if (tries < 2) { setTimeout(pingNow, 2000); return; }
+          state.ai.enabled = false; paintAI('sim');
+        });
+    }
+    pingNow();
   }
 
   function typingHold(){
