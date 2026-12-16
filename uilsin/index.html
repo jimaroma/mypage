@@ -373,7 +373,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.3-stable';
+    const APP_VERSION = 'v2.6.4-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -1146,7 +1146,7 @@
       const TITLE_H = 64;
       const HEAD_H = 41;
       const BOTTOM_ROW_H = 35;
-      const BOTTOM_H = BOTTOM_ROW_H * 3;
+      const BOTTOM_H = BOTTOM_ROW_H * 3; // 합계는 105로 고정 — 표 행 높이(57)는 그대로
       const ROUND_COUNT = 6;
       const ROWS_PER_ROUND = 5;
       const ROW_H = (H - TITLE_H - HEAD_H - BOTTOM_H) / (ROUND_COUNT * ROWS_PER_ROUND); // 57
@@ -1172,7 +1172,7 @@
       const C_T = '#1d4ed8';
       const C_VS = '#dc2626';
       const C_REF = '#1e3a8a';
-      const ROUND_BG = ['#1d4ed8', '#16336b'];
+      const ROUND_BG = ['#dbeafe', '#e8f1ff']; // 라운드 병합 셀 — 은은한 파스텔 블루 2톤
 
       const roundsList = Array.from({ length: ROUND_COUNT }, (_, i) => {
         const r = (roundsToDraw || [])[i];
@@ -1324,7 +1324,7 @@
 
         // 병합 셀에는 라운드 표시(1R~6R)만 깔끔하게 가운데 정렬 (대기 정보는 넣지 않는다)
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#1e3a8a'; // 파스텔 배경 위에서 읽히도록 진한 남색
         ctx.font = `900 50px ${FONT}`;
         ctx.fillText(`${roundNo}R`, X_RND + COL_RND / 2, roundTop + ROUND_BODY_H / 2);
 
@@ -1343,18 +1343,28 @@
       const partialAbsent = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
       const presentCount = activeMembers.length - fullAbsent.length;
 
+      // 결석·제외 줄은 두 줄로 나뉘어도 위아래 테두리에 붙지 않도록 높게 잡고,
+      // 굵은 가로선(행 0 위)·바갈 테두리(마지막 행 아래)가 먹는 4px을 빼고 가운데 정렬한다 (합계 105 유지)
+      const BOTTOM_ROW_HS = [43, 30, 32];
+      const BOTTOM_BORDER_INSET = 4;
+      const bottomRowY = (rowIdx) => bottomY + BOTTOM_ROW_HS.slice(0, rowIdx).reduce((a, b) => a + b, 0);
+
       const drawSumRow = (rowIdx, opt) => {
-        const y0 = bottomY + rowIdx * BOTTOM_ROW_H;
+        const rowH = BOTTOM_ROW_HS[rowIdx];
+        const y0 = bottomRowY(rowIdx);
+        const topInset = rowIdx === 0 ? BOTTOM_BORDER_INSET : 0;
+        const botInset = rowIdx === BOTTOM_ROW_HS.length - 1 ? BOTTOM_BORDER_INSET : 0;
+        const cy = y0 + topInset + (rowH - topInset - botInset) / 2;
         ctx.fillStyle = opt.bg;
-        ctx.fillRect(0, y0, W, BOTTOM_ROW_H);
+        ctx.fillRect(0, y0, W, rowH);
         ctx.fillStyle = opt.labelBg;
-        ctx.fillRect(0, y0, COL_RND, BOTTOM_ROW_H);
+        ctx.fillRect(0, y0, COL_RND, rowH);
 
         ctx.textAlign = 'center';
         ctx.fillStyle = opt.labelColor;
         const labPx = fitPx(opt.label, 900, 19, 12, COL_RND - 10);
         ctx.font = `900 ${labPx}px ${FONT}`;
-        ctx.fillText(opt.label, COL_RND / 2, y0 + BOTTOM_ROW_H / 2 + 1);
+        ctx.fillText(opt.label, COL_RND / 2, cy + 1);
 
         const valMaxW = W - COL_RND - 24;
         const valCx = COL_RND + (W - COL_RND) / 2;
@@ -1363,18 +1373,19 @@
         if (vals.length <= 1) {
           const valPx = fitPx(vals[0] || '', 900, 21, 12, valMaxW);
           ctx.font = `900 ${valPx}px ${FONT}`;
-          ctx.fillText(truncateToWidth(vals[0] || '', 900, valPx, valMaxW), valCx, y0 + BOTTOM_ROW_H / 2 + 1);
+          ctx.fillText(truncateToWidth(vals[0] || '', 900, valPx, valMaxW), valCx, cy + 1);
         } else {
-          // 두 줄(결석 / 구간제외)로 나눠 글자를 크게 유지한다
-          const valPx = Math.min(...vals.map(v => fitPx(v, 900, 16, 11, valMaxW)));
+          // 두 줄(결석 / 구간제외) — 줄간격과 글자 크기를 함께 줄여 위아래 여백을 확보한다
+          const valPx = Math.min(...vals.map(v => fitPx(v, 900, 15, 11, valMaxW)));
+          const lineGap = Math.max(14, Math.round(valPx * 1.06));
           ctx.font = `900 ${valPx}px ${FONT}`;
-          vals.forEach((v, i) => ctx.fillText(truncateToWidth(v, 900, valPx, valMaxW), valCx, y0 + BOTTOM_ROW_H / 2 + (i === 0 ? -9 : 9)));
+          vals.forEach((v, i) => ctx.fillText(truncateToWidth(v, 900, valPx, valMaxW), valCx, cy + (i === 0 ? -lineGap / 2 : lineGap / 2)));
         }
 
         ctx.fillStyle = opt.lineColor;
-        ctx.fillRect(0, y0 + BOTTOM_ROW_H - 1, W, 1);
+        ctx.fillRect(0, y0 + rowH - 1, W, 1);
         ctx.fillStyle = C_DARK;
-        ctx.fillRect(X_T - 3, y0, 3, BOTTOM_ROW_H);
+        ctx.fillRect(X_T - 3, y0, 3, rowH);
       };
 
       // 4-1. 결석 / 구간제외 (한 줄로 시원하게 안 들어가면 두 줄로 나눈다)
