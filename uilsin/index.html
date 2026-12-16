@@ -373,7 +373,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.1-stable';
+    const APP_VERSION = 'v2.6.2-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -1113,6 +1113,354 @@
 
     let __shareTitleText = '우일신 탁구클럽 대진표';
 
+
+    // 9:16 세로 TV 피벗(1080×1920)용 전체배정표 — 여백 없는 엑셀 시트 표 스타일 공유 이미지
+    function drawAllScheduleShareCanvas(roundsToDraw, titleText) {
+      const W = 1080;
+      const H = 1920;
+      const FONT = '"Noto Sans KR", sans-serif';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      ctx.textBaseline = 'middle';
+
+      const measure = (txt, weight, px) => {
+        ctx.font = `${weight} ${px}px ${FONT}`;
+        return ctx.measureText(String(txt == null ? '' : txt)).width;
+      };
+      const fitPx = (txt, weight, maxPx, minPx, maxW) => {
+        let px = maxPx;
+        while (px > minPx && measure(txt, weight, px) > maxW) px -= 1;
+        return px;
+      };
+      const truncateToWidth = (txt, weight, px, maxW) => {
+        let s = String(txt == null ? '' : txt);
+        if (measure(s, weight, px) <= maxW) return s;
+        while (s.length > 1 && measure(s + '…', weight, px) > maxW) s = s.slice(0, -1);
+        return s.trimEnd() + '…';
+      };
+
+      // 세로 1920px를 여백 없이 꽉 채우는 고정 격자 (6라운드 × 5탁구대 + 헤더 + 하단 요약 2줄)
+      const TITLE_H = 58;
+      const HEAD_H = 34;
+      const RH = 38;                 // 라운드 구분 헤더 줄
+      const ROW_H = 50;              // 탁구대 행
+      const ROUND_COUNT = 6;
+      const ROWS_PER_ROUND = 5;
+      const BOTTOM_H = H - TITLE_H - HEAD_H - ROUND_COUNT * (RH + ROWS_PER_ROUND * ROW_H); // 100
+      const BOTTOM_ROW_H = BOTTOM_H / 2; // 50
+
+      // 열 폭 (좌우 끝까지 꽉 차게)
+      const COL_T = 104;
+      const COL_VS = 54;
+      const COL_REF = 104;
+      const COL_TEAM = (W - COL_T - COL_VS - COL_REF) / 2; // 409
+      const X_T = 0;
+      const X_A = COL_T;
+      const X_VS = X_A + COL_TEAM;
+      const X_B = X_VS + COL_VS;
+      const X_REF = X_B + COL_TEAM;
+
+      const C_DARK = '#0f172a';
+      const C_GRID = '#94a3b8';
+      const C_NAVY = '#0f294a';
+      const C_T = '#1d4ed8';
+      const C_VS = '#dc2626';
+      const ROUND_BG = ['#1d4ed8', '#1e3a8a'];
+
+      const roundsList = Array.from({ length: ROUND_COUNT }, (_, i) => {
+        const r = (roundsToDraw || [])[i];
+        return r || { round: i + 1, tables: [], waiting: [] };
+      });
+
+      const teamText = (team) => (team || []).map(p => p.alias || p.name || '').filter(Boolean).join('·');
+      const teamMaxW = COL_TEAM - 14 - 10;
+
+      // 배정 이름은 모든 칸이 같은 글자 크기가 되도록, 전부 들어가는 최대 크기를 먼저 찾는다 (기준 38px)
+      let namePx = 38;
+      while (namePx > 20 && !roundsList.every(r => (r.tables || []).every(t =>
+        measure(teamText(t.teamA), 900, namePx) <= teamMaxW &&
+        measure(teamText(t.teamB), 900, namePx) <= teamMaxW
+      ))) namePx -= 1;
+
+      // 배경
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      // ---- 1) 상단 제목 줄 (표의 첫 줄) ----
+      ctx.fillStyle = C_NAVY;
+      ctx.fillRect(0, 0, W, TITLE_H);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(0, 0, 12, TITLE_H);
+
+      const rightStr = `${getAppliedDateLabel()} 기준 · ${state.matchType === 'doubles' ? '복식 2:2' : '단식 1:1'} · ${state.tableCount}탁구대`;
+      const rightPx = fitPx(rightStr, 700, 21, 15, 440);
+      const rightW = measure(rightStr, 700, rightPx);
+
+      const titleStr = String(titleText || '우일신 탁구클럽 1~6라운드 전체 대진표');
+      const titleMaxW = W - 30 - rightW - 30 - 16;
+      const titlePx = fitPx(titleStr, 900, 31, 18, titleMaxW);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${titlePx}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(truncateToWidth(titleStr, 900, titlePx, titleMaxW), 30, TITLE_H / 2 + 1);
+
+      ctx.fillStyle = '#bfdbfe';
+      ctx.font = `700 ${rightPx}px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(rightStr, W - 16, TITLE_H / 2 + 1);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = C_DARK;
+      ctx.fillRect(0, TITLE_H - 2, W, 2);
+
+      // ---- 2) 열 이름 줄 ----
+      const yHead = TITLE_H;
+      ctx.fillStyle = '#dbe3ee';
+      ctx.fillRect(0, yHead, W, HEAD_H);
+      ctx.fillStyle = '#1e293b';
+      ctx.font = `900 21px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('탁구대', X_T + COL_T / 2, yHead + HEAD_H / 2 + 1);
+      ctx.fillText('심판', X_REF + COL_REF / 2, yHead + HEAD_H / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.fillText('A팀', X_A + 14, yHead + HEAD_H / 2 + 1);
+      ctx.fillText('B팀', X_B + 14, yHead + HEAD_H / 2 + 1);
+      ctx.fillStyle = C_VS;
+      ctx.font = `900 18px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('VS', X_VS + COL_VS / 2, yHead + HEAD_H / 2 + 1);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#64748b';
+      [X_A, X_VS, X_B, X_REF].forEach(x => ctx.fillRect(x - 1, yHead, 2, HEAD_H));
+      ctx.fillStyle = C_DARK;
+      ctx.fillRect(0, yHead + HEAD_H - 2, W, 2);
+
+      // ---- 3) 1~6라운드 표 본체 (라운드 헤더 줄 + 탁구대 5행이 빈틈없이 붙는다) ----
+      const refCellRadius = 19;
+      const bottomY = yHead + HEAD_H + ROUND_COUNT * (RH + ROWS_PER_ROUND * ROW_H); // 1820
+      let y = yHead + HEAD_H;
+
+      roundsList.forEach((rObj, rIdx) => {
+        const roundNo = rObj.round || (rIdx + 1);
+        // 라운드 구분 헤더 줄
+        ctx.fillStyle = ROUND_BG[rIdx % 2];
+        ctx.fillRect(0, y, W, RH);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(0, y, 10, RH);
+        ctx.fillStyle = C_DARK;
+        ctx.fillRect(0, y, W, 2);
+
+        const roundLabel = `${roundNo}라운드`;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 26px ${FONT}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(roundLabel, 24, y + RH / 2 + 1);
+        const roundLabelW = measure(roundLabel, 900, 26);
+
+        const waitAliases = (rObj.waiting || []).map(w => w.alias || w.name || '').filter(Boolean);
+        if (waitAliases.length) {
+          const waitStr = `대기: ${waitAliases.join('·')}`;
+          const waitMaxW = W - (24 + roundLabelW + 26) - 16;
+          const waitPx = fitPx(waitStr, 700, 23, 13, waitMaxW);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = `700 ${waitPx}px ${FONT}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(truncateToWidth(waitStr, 700, waitPx, waitMaxW), W - 16, y + RH / 2 + 1);
+          ctx.textAlign = 'left';
+        }
+        ctx.fillStyle = C_DARK;
+        ctx.fillRect(0, y + RH - 2, W, 2);
+        y += RH;
+
+        const refsAll = refereePlan(rObj);
+        const tables = rObj.tables || [];
+        const rowsTop = y;
+
+        for (let rowIdx = 0; rowIdx < ROWS_PER_ROUND; rowIdx++) {
+          const t = tables[rowIdx] || null;
+          if (rowIdx % 2 === 1) {
+            ctx.fillStyle = '#eef4ff';
+            ctx.fillRect(0, y, W, ROW_H);
+          }
+          // 탁구대 번호 칸은 옅은 노랑으로 강조
+          ctx.fillStyle = t ? '#fef3c7' : '#f8fafc';
+          ctx.fillRect(0, y, COL_T, ROW_H);
+
+          if (t) {
+            ctx.fillStyle = C_T;
+            ctx.font = `900 34px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`T${t.tableNo}`, X_T + COL_T / 2, y + ROW_H / 2 + 1);
+
+            const txtA = truncateToWidth(teamText(t.teamA), 900, namePx, teamMaxW);
+            const txtB = truncateToWidth(teamText(t.teamB), 900, namePx, teamMaxW);
+            ctx.fillStyle = C_DARK;
+            ctx.font = `900 ${namePx}px ${FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(txtA, X_A + 14, y + ROW_H / 2 + 1);
+
+            ctx.fillStyle = C_VS;
+            ctx.font = `900 25px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.fillText('VS', X_VS + COL_VS / 2, y + ROW_H / 2 + 1);
+
+            ctx.fillStyle = C_DARK;
+            ctx.font = `900 ${namePx}px ${FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(txtB, X_B + 14, y + ROW_H / 2 + 1);
+
+            // 심판 (동그라미 안 약칭)
+            const refT = refsAll.find(r => r.table === t.tableNo);
+            if (refT) {
+              const alias = String(refT.alias || refT.name || '');
+              if (alias) {
+                const cx = X_REF + COL_REF / 2;
+                const cy = y + ROW_H / 2;
+                ctx.textAlign = 'center';
+                if (alias.length <= 1) {
+                  ctx.fillStyle = '#ffffff';
+                  ctx.beginPath();
+                  ctx.arc(cx, cy, refCellRadius, 0, Math.PI * 2);
+                  ctx.fill();
+                  ctx.strokeStyle = C_T;
+                  ctx.lineWidth = 3.5;
+                  ctx.beginPath();
+                  ctx.arc(cx, cy, refCellRadius, 0, Math.PI * 2);
+                  ctx.stroke();
+                  ctx.fillStyle = C_T;
+                  ctx.font = `900 27px ${FONT}`;
+                  ctx.fillText(alias, cx, cy + 1);
+                } else {
+                  const pw = 86, ph = 38;
+                  ctx.fillStyle = '#eff6ff';
+                  ctx.beginPath();
+                  ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 19);
+                  ctx.fill();
+                  ctx.strokeStyle = C_T;
+                  ctx.lineWidth = 3;
+                  ctx.beginPath();
+                  ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 19);
+                  ctx.stroke();
+                  const apx = fitPx(alias, 900, 24, 11, pw - 12);
+                  ctx.fillStyle = C_T;
+                  ctx.font = `900 ${apx}px ${FONT}`;
+                  ctx.fillText(truncateToWidth(alias, 900, apx, pw - 12), cx, cy + 1);
+                }
+              }
+            }
+          } else {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `900 28px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.fillText('–', X_T + COL_T / 2, y + ROW_H / 2 + 1);
+          }
+
+          // 행 구분선
+          ctx.fillStyle = C_GRID;
+          ctx.fillRect(0, y + ROW_H - 2, W, 2);
+          y += ROW_H;
+        }
+
+        // 열 구분선 (이 라운드의 탁구대 행들에만)
+        ctx.fillStyle = C_GRID;
+        [X_A, X_VS, X_B, X_REF].forEach(px => ctx.fillRect(px - 1, rowsTop, 2, y - rowsTop));
+      });
+
+      // ---- 4) 하단 요약 줄 (결석·구간제외 / 당번) — 표의 마지막 줄들 ----
+      const activeMembers = state.members.filter(m => m.name);
+      const fullAbsent = activeMembers.filter(m => !m.present);
+      const partialAbsent = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
+      const presentCount = activeMembers.length - fullAbsent.length;
+
+      // 4-1. 결석·구간제외 줄
+      ctx.fillStyle = '#fff5f5';
+      ctx.fillRect(0, bottomY, W, BOTTOM_ROW_H);
+      ctx.fillStyle = '#fee2e2';
+      ctx.fillRect(0, bottomY, COL_T, BOTTOM_ROW_H);
+      ctx.fillStyle = '#b91c1c';
+      ctx.font = `900 20px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('결석·제외', COL_T / 2, bottomY + BOTTOM_ROW_H / 2 + 1);
+
+      const absMaxW = W - COL_T - 16 - 14;
+      const fullNames = fullAbsent.map(m => m.name);
+      const partNames = partialAbsent.map(m => `${m.name} ${formatAbsentRange(m)}`);
+      let absStr = '';
+      if (fullNames.length) absStr += `결석: ${fullNames.join(' · ')}`;
+      if (partNames.length) absStr += `${absStr ? '   |   ' : ''}구간제외: ${partNames.join(' · ')}`;
+      if (!absStr) absStr = '없음 (전원 출석)';
+      let absPx = fitPx(absStr, 900, 24, 15, absMaxW);
+      if (measure(absStr, 900, absPx) > absMaxW) {
+        // 너무 길면 들어가는 만큼만 이름을 줄이고 '외 N명'으로 표시
+        const buildAbs = (limit) => {
+          const f = fullNames.slice(0, limit);
+          const p = partNames.slice(0, limit);
+          let s = '';
+          if (fullNames.length) s += `결석: ${f.join(' · ')}${fullNames.length > limit ? ` 외 ${fullNames.length - limit}명` : ''}`;
+          if (partNames.length) s += `${s ? '   |   ' : ''}구간제외: ${p.join(' · ')}${partNames.length > limit ? ` 외 ${partNames.length - limit}명` : ''}`;
+          return s;
+        };
+        for (let lim = 5; lim >= 0; lim--) {
+          const cand = buildAbs(lim);
+          if (measure(cand, 900, 16) <= absMaxW) { absStr = cand; absPx = 16; break; }
+          if (lim === 0) { absStr = `결석 ${fullAbsent.length}명 · 구간제외 ${partialAbsent.length}명`; absPx = 22; }
+        }
+      }
+      ctx.fillStyle = '#7f1d1d';
+      ctx.font = `900 ${absPx}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(truncateToWidth(absStr, 900, absPx, absMaxW), COL_T + 16, bottomY + BOTTOM_ROW_H / 2 + 1);
+
+      // 4-2. 당번 줄
+      const y2 = bottomY + BOTTOM_ROW_H;
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(0, y2, W, BOTTOM_ROW_H);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(0, y2, COL_T, BOTTOM_ROW_H);
+      ctx.fillStyle = '#92400e';
+      ctx.font = `900 24px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('당번', COL_T / 2, y2 + BOTTOM_ROW_H / 2 + 1);
+
+      const dayEntry = state.absentPlanData?.[state.absentPlanYm]?.[state.absentPlanSelectedDate] || {};
+      let dutyNames = [dayEntry.duty1, dayEntry.duty2].filter(Boolean);
+      if (!dutyNames.length) {
+        try { dutyNames = planMonthDutyNames(state.absentPlanYm) || []; } catch (e) { dutyNames = []; }
+      }
+      const dutyStr = dutyNames.length ? dutyNames.join(' · ') : '미정';
+      const rightInfo = `총 ${activeMembers.length}명 · 출석 ${presentCount}명 · 결석 ${fullAbsent.length}명` + (partialAbsent.length ? ` · 구간제외 ${partialAbsent.length}명` : '');
+      const infoPx = fitPx(rightInfo, 700, 20, 14, 430);
+      const infoW = measure(rightInfo, 700, infoPx);
+      const dutyMaxW = W - COL_T - 16 - 16 - infoW - 24;
+      const dutyPx = fitPx(dutyStr, 900, 28, 15, dutyMaxW);
+      ctx.fillStyle = C_DARK;
+      ctx.font = `900 ${dutyPx}px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText(truncateToWidth(dutyStr, 900, dutyPx, dutyMaxW), COL_T + 16, y2 + BOTTOM_ROW_H / 2 + 1);
+
+      ctx.fillStyle = '#92400e';
+      ctx.font = `700 ${infoPx}px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(rightInfo, W - 16, y2 + BOTTOM_ROW_H / 2 + 1);
+      ctx.textAlign = 'left';
+
+      // 하단 요약 줄 테두리/구분선
+      ctx.fillStyle = C_DARK;
+      ctx.fillRect(0, bottomY, W, 3);
+      ctx.fillRect(0, y2, W, 2);
+      ctx.fillRect(COL_T - 1, bottomY, 2, BOTTOM_H);
+
+      // ---- 5) 바깥 테두리 ----
+      ctx.strokeStyle = C_DARK;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+
+      return canvas.toDataURL('image/png');
+    }
+
     function drawFallbackScheduleCanvas(targetElementId, titleText) {
       const isAll = targetElementId === 'allScheduleCaptureArea';
       const roundsToDraw = isAll
@@ -1366,156 +1714,8 @@
         return canvas.toDataURL('image/png');
       }
 
-      // 전체배정(1~6라운드) 공유 이미지 렌더링
-      const width = 760;
-      const pad = 28;
-      let totalHeight = 135;
-
-      roundsToDraw.forEach(rObj => {
-        totalHeight += 54;
-        totalHeight += Math.ceil((rObj.tables?.length || 0) / 2) * 52;
-        totalHeight += 58;
-        totalHeight += 20;
-      });
-      totalHeight += 36;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width * 2;
-      canvas.height = Math.max(420, totalHeight) * 2;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(2, 2);
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(0, 0, width, totalHeight);
-
-      ctx.fillStyle = '#0f294a';
-      ctx.beginPath();
-      ctx.roundRect(pad, 20, width - pad * 2, 86, 18);
-      ctx.fill();
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 15px "Noto Sans KR", sans-serif';
-      ctx.fillText('WOOILSIN TABLE TENNIS CLUB', pad + 22, 46);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 24px "Noto Sans KR", sans-serif';
-      ctx.fillText(titleText, pad + 22, 78);
-
-      const todayStr = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = '700 15px "Noto Sans KR", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(`${todayStr} · ${state.tableCount}탁구대`, width - pad - 22, 78);
-      ctx.textAlign = 'left';
-
-      let y = 124;
-
-      roundsToDraw.forEach(rObj => {
-        ctx.fillStyle = '#1d4ed8';
-        ctx.beginPath();
-        ctx.roundRect(pad, y, 118, 34, 10);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 16px "Noto Sans KR", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${rObj.round}라운드`, pad + 59, y + 23);
-        ctx.textAlign = 'left';
-
-        y += 44;
-
-        const refsAll = refereePlan(rObj);
-        const colGap = 10;
-        const colW = (width - pad * 2 - colGap) / 2;
-        const rowH = 44;
-        const tableList = rObj.tables || [];
-        const tableRows = Math.ceil(tableList.length / 2);
-
-        for(let row = 0; row < tableRows; row++){
-          for(let col = 0; col < 2; col++){
-            const t = tableList[row * 2 + col];
-            if(!t) continue;
-            const x = pad + col * (colW + colGap);
-
-            ctx.fillStyle = '#ffffff';
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(x, y, colW, rowH, 14);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#fbbf24';
-            ctx.beginPath();
-            ctx.roundRect(x + 10, y + (rowH - 26) / 2, 44, 26, 8);
-            ctx.fill();
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '900 14px "Noto Sans KR", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(`T${t.tableNo}`, x + 19, y + (rowH + 9) / 2);
-
-            const teamAText = (t.teamA || []).map(p => `${p.alias}`).join('·');
-            const teamBText = (t.teamB || []).map(p => `${p.alias}`).join('·');
-
-            let tx = x + 64;
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '900 15px "Noto Sans KR", sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(teamAText, tx, y + (rowH + 11) / 2);
-            tx += ctx.measureText(teamAText).width + 6;
-
-            ctx.fillStyle = '#ea580c';
-            ctx.font = '900 12px "Noto Sans KR", sans-serif';
-            ctx.fillText('VS', tx, y + (rowH + 10) / 2);
-            tx += ctx.measureText('VS').width + 6;
-
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '900 15px "Noto Sans KR", sans-serif';
-            ctx.fillText(teamBText, tx, y + (rowH + 11) / 2);
-
-            const refT = refsAll.find(r => r.table === t.tableNo);
-            if (refT) {
-              const rcx = x + colW - 26, rcy = y + rowH / 2;
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath();
-              ctx.arc(rcx, rcy, 15, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.strokeStyle = '#2563eb';
-              ctx.lineWidth = 3;
-              ctx.beginPath();
-              ctx.arc(rcx, rcy, 15, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.fillStyle = '#2563eb';
-              ctx.font = '900 18px "Noto Sans KR", sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText(refT.alias, rcx, rcy + 7);
-              ctx.textAlign = 'left';
-            }
-          }
-          y += rowH + 8;
-        }
-
-        const waitText = refereePlan(rObj).filter(r => r.table === null).map(r => r.alias).join(' · ');
-        if (waitText) {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.beginPath();
-          ctx.roundRect(pad, y, width - pad * 2, 40, 10);
-          ctx.fill();
-          ctx.fillStyle = '#1e293b';
-          ctx.font = '900 17px "Noto Sans KR", sans-serif';
-          ctx.fillText(`🪑 대기: ${waitText}`, pad + 14, y + 26);
-          y += 54;
-        }
-        y += 16;
-      });
-
-      // 내용이 끝난 지점까지만 잘라내 여백을 없앤다
-      const usedH = Math.min(canvas.height / 2, Math.ceil(y + 14));
-      const out = document.createElement('canvas');
-      out.width = canvas.width;
-      out.height = Math.max(320, usedH) * 2;
-      out.getContext('2d').drawImage(canvas, 0, 0);
-
-      return out.toDataURL('image/png');
+      // 전체배정(1~6라운드): 9:16 세로 TV 피벗용 엑셀 표 스타일 공유 이미지
+      return drawAllScheduleShareCanvas(roundsToDraw, titleText);
     }
 
     async function openShareCapture(targetElementId, titleText) {
@@ -1529,6 +1729,20 @@
       if (modal) modal.classList.remove('hidden');
 
       let dataUrl = '';
+
+      // 캔버스용 한글 폰트(Noto Sans KR)가 준비된 뒤에 그려 글자 크기·배치가 일관되게 나오도록 한다
+      try {
+        if (document.fonts && document.fonts.load) {
+          await Promise.race([
+            Promise.all([
+              document.fonts.load('900 36px "Noto Sans KR"', '가나다'),
+              document.fonts.load('700 24px "Noto Sans KR"', '가나다'),
+              document.fonts.ready
+            ]),
+            new Promise(res => setTimeout(res, 1500))
+          ]);
+        }
+      } catch (fontErr) {}
 
       // 한글 받침 잘림·일그러짐 없는 자체 고해상도 캔버스 렌더러로 선명한 대진표 이미지 즉시 생성
       try {
