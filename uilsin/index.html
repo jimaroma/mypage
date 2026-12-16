@@ -180,6 +180,13 @@
       </div>
       <div id="memberPickerHint" class="hidden text-[10.5px] font-black text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-2 py-1 mb-1.5 text-center"></div>
       <div id="memberPickerGrid" class="grid grid-cols-3 grid-flow-col gap-1.5 overflow-y-auto p-1"></div>
+      <!-- v2.6.13: 전체배정 이름 칸 '✏️ 직접 입력' (명단에 없는 게스트 등) -->
+      <div id="memberPickerManualRow" class="hidden flex-col gap-1.5 mt-1.5">
+        <div class="flex items-center gap-1.5">
+          <input id="memberPickerManualInput" type="text" autocomplete="off" placeholder="이름 직접 입력 (게스트 등)" class="flex-1 min-w-0 border border-slate-300 rounded-xl px-2.5 py-2 text-sm font-black text-slate-900" onkeydown="if(event.key==='Enter'){event.preventDefault();applyScheduleSlotManualInput();}" />
+          <button type="button" onclick="applyScheduleSlotManualInput()" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-black shrink-0 active:scale-95">적용</button>
+        </div>
+      </div>
       <div id="memberPickerFooter" class="grid grid-cols-2 gap-2 mt-3 pt-2 border-t border-slate-100">
         <button onclick="selectMemberFromPicker('')" class="py-2.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-black">🗑️ 칸 비우기(삭제)</button>
         <button onclick="closeMemberPicker()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
@@ -373,7 +380,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.12-stable';
+    const APP_VERSION = 'v2.6.13-stable';
     const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -565,6 +572,9 @@
       absentPlanData: {},
       finalAssignment: null,          // 운영자가 마지막으로 확정한 최종 복식배정 스냅샷 (dateStr·rounds·absent)
       showingFinalAssignment: false,  // 지금 게임배정·전체배정에 보이는 대진이 확정 최종본인지
+      scheduleTempEdited: false,      // 전체배정에서 이름·심판을 이 기기에서만 임시로 고쳤는지 (v2.6.13)
+      scheduleTempEditedAt: 0,        // 마지막 임시 수정 시각
+      scheduleEditBackup: null,       // 임시 수정 직전의 대진표 (↩️ 원본 복구용)
       // 결석예정 화면(날짜별 카드) 상태
       planMe: '',            // 내 이름(회원용 결석예정 페이지와 같은 localStorage 키를 쓴다)
       planIsAdmin: false,    // 🔒 운영자 모드(결석예정 0000)
@@ -619,6 +629,11 @@
           absentPlanSelectedDate: state.absentPlanSelectedDate,
           absentPlanData: state.absentPlanData,
           finalAssignment: state.finalAssignment ? packFinalAssignment(state.finalAssignment) : null,
+          // v2.6.13: 전체배정 이름·심판 임시 수정분과 원본 복구용 백업
+          rounds: state.scheduleTempEdited ? state.rounds : [],
+          scheduleTempEdited: !!state.scheduleTempEdited,
+          scheduleTempEditedAt: Number(state.scheduleTempEditedAt) || 0,
+          scheduleEditBackup: state.scheduleEditBackup || null,
           updatedAt: Date.now()
         };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
@@ -716,6 +731,15 @@
           state.finalAssignment = savedFinal;
           if (!parsed.absentPlanSelectedDate) state.absentPlanSelectedDate = savedFinal.dateStr;
         }
+        // v2.6.13: 전체배정에서 임시로 고친 대진표·복구용 원본 백업도 같이 되살린다
+        if (parsed.scheduleEditBackup && Array.isArray(parsed.scheduleEditBackup.rounds) && parsed.scheduleEditBackup.rounds.length > 0) {
+          state.scheduleEditBackup = parsed.scheduleEditBackup;
+        }
+        if (parsed.scheduleTempEdited && Array.isArray(parsed.rounds) && parsed.rounds.length > 0) {
+          state.scheduleTempEdited = true;
+          state.scheduleTempEditedAt = Number(parsed.scheduleTempEditedAt) || 0;
+          state.rounds = parsed.rounds;
+        }
       } catch (e) {
         console.error('Local load failed', e);
       }
@@ -730,9 +754,42 @@
     function packFinalAssignment(assign) {
       if (!assign || !Array.isArray(assign.rounds) || assign.rounds.length === 0) return null;
       const players = {};
-      const addPlayer = (p) => {
+      // v2.6.13: 회원 id가 없는 '직접 입력' 게스트도 이름표가 살아남도록 이름별 음수 키를 붙인다
+      const guestKeys = new Map();
+      const usedKeys = new Set();
+      const collectKey = (p) => {
         const id = Number(p && p.id) || 0;
-        if (!id) return 0;
+        if (id) usedKeys.add(id);
+      };
+      (assign.rounds || []).forEach(r => {
+        (r.tables || []).forEach(t => {
+          (t.teamA || []).forEach(collectKey);
+          (t.teamB || []).forEach(collectKey);
+        });
+        (r.waiting || []).forEach(collectKey);
+      });
+      let guestSeq = 0;
+      const nextGuestKey = () => {
+        let k;
+        do { k = -(++guestSeq); } while (usedKeys.has(k));
+        usedKeys.add(k);
+        return k;
+      };
+      const addPlayer = (p) => {
+        const rawId = Number(p && p.id) || 0;
+        if (!rawId) {
+          const guestName = String((p && p.name) || '').trim();
+          if (!guestName) return 0;
+          if (!guestKeys.has(guestName)) guestKeys.set(guestName, nextGuestKey());
+          const gid = guestKeys.get(guestName);
+          if (!players[gid]) players[gid] = {
+            n: guestName,
+            a: String((p && p.alias) || ''),
+            g: String((p && p.grade) || '')
+          };
+          return gid;
+        }
+        const id = rawId;
         if (!players[id]) players[id] = {
           n: String((p && p.name) || ''),
           a: String((p && p.alias) || ''),
@@ -1417,7 +1474,12 @@
 
       // 배정 이름은 약칭이 아니라 본명으로 (A팀 · B팀 · 심판 모두)
       const personName = (p) => String((p && (p.name || p.alias)) || '').trim();
-      const teamText = (team) => (team || []).map(personName).filter(Boolean).join(' · ');
+      // 빈 칸(비우기)·게스트 이름도 이미지가 깨지지 않게 한 칸씩 표시한다 (v2.6.13)
+      const teamText = (team) => {
+        const list = Array.isArray(team) ? team : [];
+        if (list.length === 0) return '-';
+        return list.map(p => personName(p) || '-').join(' · ');
+      };
 
       const teamPadX = 12;
       const teamMaxW = COL_TEAM - teamPadX * 2;
@@ -2117,7 +2179,15 @@
           saveLocalState();
           if (chosenFinal) {
             // 최종 확정본이 있으면 임의 재배정으로 덮어쓰지 않고 그 날짜·대진표를 그대로 보여 준다.
+            const localWasTempEdited = state.scheduleTempEdited;
+            const localConfirmedAt = Number(state.finalAssignment && state.finalAssignment.confirmedAt) || 0;
             applyFinalAssignmentToView(chosenFinal, { syncDate: true });
+            // 시트에 이 기기의 수정보다 새로운 확정본이 올라와 있으면 임시 수정은 끝난 것으로 본다
+            if (localWasTempEdited && Number(chosenFinal.confirmedAt || 0) > localConfirmedAt) {
+              state.scheduleTempEdited = false;
+              state.scheduleTempEditedAt = 0;
+              state.scheduleEditBackup = null;
+            }
           } else {
             generateSchedule(false);
           }
@@ -2587,6 +2657,26 @@
       if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
       const appliedDateLabel = getAppliedDateLabel();
 
+      // v2.6.13: 배정된 이름·심판을 눌러 그 자리 선수를 바꾼다(이 기기에만 임시 저장).
+      const slotBtnClass = 'min-w-0 font-black text-slate-900 text-[11px] rounded px-[1px] py-[1px] truncate underline decoration-dotted decoration-slate-400 underline-offset-[3px] active:bg-blue-100 active:text-blue-700';
+      const slotSep = '<span class="px-[1px] text-[9px] font-black text-slate-400 shrink-0">·</span>';
+      const teamSlotHtml = (team, rIdx, tableNo, teamKey) => {
+        const list = Array.isArray(team) ? team : [];
+        if (list.length === 0) {
+          return `<button type="button" onclick="openScheduleSlotEditor(${rIdx}, ${tableNo}, '${teamKey}', 0)" class="${slotBtnClass} text-slate-400">-</button>`;
+        }
+        return list.map((p, i) => {
+          const label = String(p.alias || p.name || '').trim() || '-';
+          return `<button type="button" onclick="openScheduleSlotEditor(${rIdx}, ${tableNo}, '${teamKey}', ${i})" title="${escapeHtml(String(p.name || '').trim())}" class="${slotBtnClass}">${escapeHtml(label)}</button>`;
+        }).join(slotSep);
+      };
+      const refSlotBtnHtml = (rIdx, tableNo, refList) => {
+        const i = refList.findIndex(x => x.table === tableNo);
+        if (i < 0) return '';
+        const label = String(refList[i].alias || refList[i].name || '').trim();
+        return `<button type="button" onclick="openScheduleSlotEditor(${rIdx}, ${tableNo}, 'ref', 0, ${i})" title="${escapeHtml(String(refList[i].name || '').trim())}" class="w-[23px] h-[23px] rounded-full border-2 border-blue-600 bg-white text-blue-700 text-[12px] font-black flex items-center justify-center shrink-0 active:scale-95">${escapeHtml(label)}</button>`;
+      };
+
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
           ${renderSubHeader(
@@ -2596,36 +2686,56 @@
           )}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
+            ${renderAllScheduleTempEditBarHtml()}
             <div id="allScheduleCaptureArea" class="flex flex-col gap-2.5 bg-slate-50 p-1 rounded-2xl">
               <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px] font-black text-emerald-900">
                 <span>📅 결석예정 반영일</span>
                 <span>${escapeHtml(appliedDateLabel)}</span>
               </div>
-              ${state.rounds.map(rObj => `
+              ${state.rounds.map((rObj, rIdx) => {
+                const refList = refereePlan(rObj);
+                return `
                 <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
                   <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
                     <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-xs font-black">${rObj.round}라운드</span>
-                    ${(() => { const left = refereePlan(rObj).filter(r => r.table === null).map(r => r.alias).join(' · '); return left ? `<span class="text-[11px] font-black text-slate-500">대기: ${left}</span>` : ''; })()}
+                    ${(() => { const left = refList.filter(r => r.table === null).map(r => r.alias).join(' · '); return left ? `<span class="text-[11px] font-black text-slate-500">대기: ${left}</span>` : ''; })()}
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
                     ${rObj.tables.map(t => `
                       <div class="flex items-center justify-between bg-slate-50 rounded-lg px-1.5 py-1 text-[11px] gap-1">
-                        <div class="flex items-center min-w-0 flex-1">
+                        <div class="flex items-center min-w-0 flex-1 gap-0.5">
                           <span class="font-black text-blue-700 w-5 shrink-0">T${t.tableNo}</span>
-                          <span class="font-black text-slate-900 shrink-0">${t.teamA.map(p => `${p.alias}`).join('·')}</span>
-                          <span class="px-1 text-[9px] font-black text-orange-600 shrink-0">VS</span>
-                          <span class="font-black text-slate-900 truncate">${t.teamB.map(p => `${p.alias}`).join('·')}</span>
+                          <span class="flex items-center min-w-0">${teamSlotHtml(t.teamA, rIdx, t.tableNo, 'teamA')}</span>
+                          <span class="px-0.5 text-[9px] font-black text-orange-600 shrink-0">VS</span>
+                          <span class="flex items-center min-w-0">${teamSlotHtml(t.teamB, rIdx, t.tableNo, 'teamB')}</span>
                         </div>
-                        ${(() => { const r = refereePlan(rObj).find(x => x.table === t.tableNo); return r ? `<span class="w-[23px] h-[23px] rounded-full border-2 border-blue-600 bg-white text-blue-700 text-[12px] font-black flex items-center justify-center shrink-0">${escapeHtml(r.alias)}</span>` : ''; })()}
+                        ${refSlotBtnHtml(rIdx, t.tableNo, refList)}
                       </div>
                     `).join('')}
                   </div>
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </div>
         </div>
       `;
+    }
+
+    // 전체배정 상단 — 임시 수정 상태 배지 + 원본 복구 버튼 (v2.6.13)
+    function renderAllScheduleTempEditBarHtml() {
+      if (state.scheduleTempEdited) {
+        let stamp = '';
+        try {
+          if (state.scheduleTempEditedAt) stamp = new Date(state.scheduleTempEditedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        } catch (e) { stamp = ''; }
+        return `
+          <div class="bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-1.5 text-[11px] font-black text-amber-900">
+            <span class="min-w-0 truncate">✏️ 임시 수정됨${stamp ? ` (${stamp})` : ''} · 이 기기에만 저장</span>
+            <button type="button" onclick="restoreScheduleOriginal()" class="shrink-0 px-2 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 active:scale-95">↩️ 원본 복구</button>
+          </div>`;
+      }
+      return `<div class="text-[10.5px] font-bold text-slate-400 px-1">✏️ 이름·심판을 누르면 그 자리를 바꿀 수 있어요 (이 기기에 임시 저장)</div>`;
     }
 
     // =========================================================================
@@ -2665,6 +2775,7 @@
 
     function openMemberPicker(ym, dateStr, fieldType, rowIndex = -1) {
       __pickerContext = { ym, dateStr, fieldType, rowIndex, selectedDutyPair: [], absentMode: 'full', hasValue: false };
+      resetScheduleSlotManualInput();
       const titleEl = document.getElementById('memberPickerTitle');
       const gridEl = document.getElementById('memberPickerGrid');
       const footerEl = document.getElementById('memberPickerFooter');
@@ -2753,20 +2864,30 @@
       const activeMembers = state.members.filter(m => m.name);
       const rowsPerCol = Math.max(1, Math.ceil(activeMembers.length / 3));
       gridEl.style.gridTemplateRows = `repeat(${rowsPerCol}, minmax(0, 1fr))`;
+      // 전체배정 이름 칸을 고칠 때는 지금 그 자리에 있는 회원을 파랗게 표시한다
+      const curSlotName = fieldType === 'scheduleSlot'
+        ? String((getScheduleSlotPlayer(__pickerContext.slot) || {}).name || '').trim()
+        : '';
       gridEl.innerHTML = activeMembers.map((m, idx) => {
         const pairIdx = fieldType === 'dutyPair' ? selectedDutyPair.indexOf(m.name) : -1;
         const isPicked = pairIdx !== -1;
+        const isCurrent = !!curSlotName && String(m.name || '').trim() === curSlotName;
+        const stateClass = isCurrent
+          ? 'bg-blue-100 border-blue-500 ring-1 ring-blue-500'
+          : isPicked
+            ? 'bg-amber-200 border-amber-500 ring-1 ring-amber-500'
+            : 'bg-slate-50 hover:bg-blue-50 active:bg-blue-100 border-slate-200';
         return `
           <button type="button" onclick="selectMemberFromPicker('${escapeHtml(m.name)}')" class="${
-            isPicked
-              ? 'bg-amber-200 border-amber-500 ring-1 ring-amber-500'
-              : 'bg-slate-50 hover:bg-blue-50 active:bg-blue-100 border-slate-200'
+            stateClass
           } border rounded-xl px-2 py-2 flex items-center justify-between gap-1 text-left">
             <div class="flex items-center gap-1 min-w-0">
               <span class="text-[10px] font-black text-blue-700 w-4 shrink-0">${idx + 1}</span>
               <span class="text-xs font-black text-slate-900 truncate">${escapeHtml(m.name)}</span>
             </div>
-            ${isPicked ? `<span class="text-[9px] font-black px-1 rounded bg-amber-500 text-white shrink-0">당번${pairIdx + 1}</span>` : ''}
+            ${isCurrent
+              ? `<span class="text-[9px] font-black px-1 rounded bg-blue-600 text-white shrink-0">지금</span>`
+              : (isPicked ? `<span class="text-[9px] font-black px-1 rounded bg-amber-500 text-white shrink-0">당번${pairIdx + 1}</span>` : '')}
           </button>
         `;
       }).join('');
@@ -2774,7 +2895,295 @@
 
     function closeMemberPicker() {
       document.getElementById('memberPickerModal')?.classList.add('hidden');
+      resetScheduleSlotManualInput();
       __pickerContext = null;
+    }
+
+    // =========================================================================
+    // 3-1. 전체배정 이름·심판 클릭 수정 (v2.6.13)
+    //   · 이름을 바꾸면 state.rounds의 그 칸만 갱신하고 localStorage에만 임시 저장한다.
+    //   · 구글 시트(saveToCloud)는 건드리지 않는다 — 공유는 기존 저장 흐름에서만 된다.
+    //   · 확정 최종본(finalAssignment)이 있으면 확정본의 rounds·confirmedAt도 같이 갱신해
+    //     새로고침·시트 재조회가 옛 스냅샷으로 덮어쓰지 않게 한다.
+    // =========================================================================
+    function deepCloneJson(obj) {
+      try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return null; }
+    }
+
+    function scheduleSlotKey(slot) {
+      if (!slot) return '';
+      return slot.kind === 'waiting'
+        ? `w:${slot.waitingIndex}`
+        : `t:${slot.tableNo}:${slot.team === 'teamB' ? 'B' : 'A'}:${slot.playerIndex}`;
+    }
+
+    function makeScheduleSlot(roundIdx, tableNo, team, playerIndex, waitingIndex) {
+      if (typeof waitingIndex === 'number' && waitingIndex >= 0) {
+        return { roundIdx: Number(roundIdx) || 0, kind: 'waiting', waitingIndex: Number(waitingIndex) };
+      }
+      return {
+        roundIdx: Number(roundIdx) || 0,
+        kind: 'team',
+        team: team === 'teamB' ? 'teamB' : 'teamA',
+        tableNo: Number(tableNo) || 0,
+        playerIndex: Number(playerIndex) || 0
+      };
+    }
+
+    function scheduleSlotLabel(slot) {
+      const rObj = state.rounds?.[slot?.roundIdx];
+      const roundNo = (rObj && rObj.round) ? rObj.round : (Number(slot?.roundIdx) || 0) + 1;
+      if (!slot) return `${roundNo}라운드`;
+      if (slot.kind === 'waiting') return `${roundNo}라운드 심판`;
+      return `${roundNo}라운드 T${slot.tableNo} ${slot.team === 'teamB' ? 'B팀' : 'A팀'}`;
+    }
+
+    function getScheduleSlotPlayer(slot) {
+      const rObj = state.rounds?.[slot?.roundIdx];
+      if (!rObj) return null;
+      if (slot.kind === 'waiting') return (rObj.waiting || [])[slot.waitingIndex] || null;
+      const t = (rObj.tables || []).find(x => Number(x.tableNo) === Number(slot.tableNo));
+      if (!t) return null;
+      const arr = slot.team === 'teamB' ? t.teamB : t.teamA;
+      return (arr || [])[slot.playerIndex] || null;
+    }
+
+    // player가 null이면 그 칸을 비운다(심판 대기칸은 목록에서 빼고, 팀 칸은 빈 자리로 둔다)
+    function setScheduleSlotPlayer(slot, player) {
+      const rObj = state.rounds?.[slot?.roundIdx];
+      if (!rObj) return false;
+      const emptyPlayer = () => ({ id: 0, name: '', alias: '', grade: '' });
+      if (slot.kind === 'waiting') {
+        if (!Array.isArray(rObj.waiting)) rObj.waiting = [];
+        if (!player) { rObj.waiting.splice(slot.waitingIndex, 1); return true; }
+        while (rObj.waiting.length <= slot.waitingIndex) rObj.waiting.push(emptyPlayer());
+        rObj.waiting[slot.waitingIndex] = player;
+        return true;
+      }
+      const t = (rObj.tables || []).find(x => Number(x.tableNo) === Number(slot.tableNo));
+      if (!t) return false;
+      if (!Array.isArray(t.teamA)) t.teamA = [];
+      if (!Array.isArray(t.teamB)) t.teamB = [];
+      const arr = slot.team === 'teamB' ? t.teamB : t.teamA;
+      while (arr.length <= slot.playerIndex) arr.push(emptyPlayer());
+      arr[slot.playerIndex] = player || emptyPlayer();
+      return true;
+    }
+
+    // 같은 라운드 안에서 그 회원이 지금 있는 자리를 찾는다(중복 방지·자리 교환용)
+    function findMemberScheduleSlot(roundIdx, member) {
+      const rObj = state.rounds?.[roundIdx];
+      if (!rObj) return null;
+      const id = Number(member && member.id) || 0;
+      const nm = String((member && member.name) || '').replace(/\s+/g, '');
+      const same = (p) => {
+        if (!p) return false;
+        if (id > 0 && Number(p.id) === id) return true;
+        return !!nm && String(p.name || '').replace(/\s+/g, '') === nm;
+      };
+      for (const t of (rObj.tables || [])) {
+        const a = t.teamA || [];
+        const b = t.teamB || [];
+        for (let i = 0; i < a.length; i++) if (same(a[i])) return { roundIdx, kind: 'team', team: 'teamA', tableNo: Number(t.tableNo) || 0, playerIndex: i };
+        for (let i = 0; i < b.length; i++) if (same(b[i])) return { roundIdx, kind: 'team', team: 'teamB', tableNo: Number(t.tableNo) || 0, playerIndex: i };
+      }
+      const w = rObj.waiting || [];
+      for (let i = 0; i < w.length; i++) if (same(w[i])) return { roundIdx, kind: 'waiting', waitingIndex: i };
+      return null;
+    }
+
+    function resetScheduleSlotManualInput() {
+      const row = document.getElementById('memberPickerManualRow');
+      const input = document.getElementById('memberPickerManualInput');
+      if (row) { row.classList.add('hidden'); row.classList.remove('flex'); }
+      if (input) input.value = '';
+    }
+
+    function toggleScheduleSlotManualInput() {
+      const row = document.getElementById('memberPickerManualRow');
+      const input = document.getElementById('memberPickerManualInput');
+      if (!row) return;
+      const willShow = row.classList.contains('hidden');
+      row.classList.toggle('hidden', !willShow);
+      row.classList.toggle('flex', willShow);
+      if (willShow && input) {
+        input.value = '';
+        setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
+      }
+    }
+
+    // 전체배정의 이름·심판 칸을 눌렀을 때 — 기존 회원 선택 팝업을 재사용한다
+    function openScheduleSlotEditor(roundIdx, tableNo, team, playerIndex, waitingIndex) {
+      const slot = makeScheduleSlot(roundIdx, tableNo, team, playerIndex, waitingIndex);
+      if (!state.rounds?.[slot.roundIdx]) return;
+      __pickerContext = { fieldType: 'scheduleSlot', slot, selectedDutyPair: [], absentMode: 'full', hasValue: true };
+      const titleEl = document.getElementById('memberPickerTitle');
+      const gridEl = document.getElementById('memberPickerGrid');
+      const footerEl = document.getElementById('memberPickerFooter');
+      if (!gridEl) return;
+      const cur = getScheduleSlotPlayer(slot) || {};
+      const curName = String(cur.name || '').trim();
+      if (titleEl) {
+        titleEl.textContent = `${slot.kind === 'waiting' ? '🧑‍⚖️' : '🏓'} ${scheduleSlotLabel(slot)}${curName ? ` · ${curName}` : ''}`;
+      }
+      if (footerEl) {
+        footerEl.className = 'grid grid-cols-3 gap-2 mt-3 pt-2 border-t border-slate-100';
+        footerEl.innerHTML = `
+          <button type="button" onclick="toggleScheduleSlotManualInput()" class="py-2.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 text-xs font-black active:scale-95">✏️ 직접 입력</button>
+          <button type="button" onclick="clearScheduleSlotFromPicker()" class="py-2.5 rounded-xl bg-rose-100 text-rose-700 border border-rose-200 text-xs font-black active:scale-95">🗑️ 비우기</button>
+          <button type="button" onclick="closeMemberPicker()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
+        `;
+      }
+      resetScheduleSlotManualInput();
+      renderPickerModeRow();
+      renderMemberPickerGrid();
+      document.getElementById('memberPickerModal')?.classList.remove('hidden');
+    }
+
+    function clearScheduleSlotFromPicker() {
+      if (!__pickerContext || __pickerContext.fieldType !== 'scheduleSlot') return;
+      applyScheduleSlotEdit(null);
+    }
+
+    // ✏️ 직접 입력 — 명단에 없는 게스트 등 (이름이 같으면 그 회원으로 본다)
+    function applyScheduleSlotManualInput() {
+      if (!__pickerContext || __pickerContext.fieldType !== 'scheduleSlot') return;
+      const input = document.getElementById('memberPickerManualInput');
+      const name = String((input && input.value) || '').trim();
+      if (!name) { showToast('바꿀 이름을 입력해 주세요.'); return; }
+      const key = name.replace(/\s+/g, '');
+      const existing = state.members.find(m => m.name && String(m.name).replace(/\s+/g, '') === key);
+      const member = existing
+        ? { id: existing.id, name: String(existing.name || '').trim(), alias: normalizeMemberAlias(existing.name, existing.alias), grade: existing.grade }
+        : { id: 0, name, alias: normalizeMemberAlias(name, ''), grade: '게스트' };
+      applyScheduleSlotEdit(member);
+    }
+
+    // 이름·심판 칸을 다른 회원으로 바꾼다 (같은 라운드에 이미 있으면 두 자리를 맞바꿔 인원을 유지)
+    function applyScheduleSlotEdit(member) {
+      const ctx = __pickerContext;
+      if (!ctx || ctx.fieldType !== 'scheduleSlot' || !ctx.slot) return false;
+      const slot = ctx.slot;
+      ensureScheduleEditBackup();
+      const prev = deepCloneJson(getScheduleSlotPlayer(slot)) || { id: 0, name: '', alias: '', grade: '' };
+      const prevName = String(prev.name || '').trim();
+
+      if (!member || !String(member.name || '').trim()) {
+        // 🗑️ 비우기 — 대타 없이 뺀다
+        setScheduleSlotPlayer(slot, null);
+        finishScheduleSlotEdit(slot, prevName, '', true, false);
+        return true;
+      }
+
+      const newPlayer = {
+        id: Number(member.id) || 0,
+        name: String(member.name || '').trim(),
+        alias: String(member.alias || normalizeMemberAlias(member.name, '')).trim(),
+        grade: String(member.grade || '5부')
+      };
+      if (newPlayer.name === prevName) {
+        closeMemberPicker();
+        showToast('이미 그 자리에 있는 회원입니다.');
+        return false;
+      }
+
+      const otherSlot = findMemberScheduleSlot(slot.roundIdx, newPlayer);
+      let swapped = false;
+      if (otherSlot && scheduleSlotKey(otherSlot) !== scheduleSlotKey(slot)) {
+        setScheduleSlotPlayer(otherSlot, prevName ? prev : null);
+        swapped = true;
+      }
+      setScheduleSlotPlayer(slot, newPlayer);
+      finishScheduleSlotEdit(slot, prevName, newPlayer.name, false, swapped);
+      return true;
+    }
+
+    function finishScheduleSlotEdit(slot, prevName, newName, cleared, swapped) {
+      persistScheduleTempEdit();
+      const where = scheduleSlotLabel(slot);
+      closeMemberPicker();
+      render();
+      if (cleared) {
+        showToast(slot.kind === 'waiting'
+          ? `🗑️ ${where}: ${prevName || '심판'} 대기·심판 명단에서 뺌 (임시 저장됨)`
+          : `🗑️ ${where} 비움 (임시 저장됨)`);
+      } else {
+        showToast(`${where}: ${prevName || '빈칸'} → ${newName}${swapped ? ' (자리 교환)' : ''} (임시 저장됨)`);
+      }
+    }
+
+    // 임시 저장 — 처음 고칠 때 원본 스냅샷을 남기고, 확정본이 있으면 그 확정본도 같이 갱신한다
+    function ensureScheduleEditBackup() {
+      if (state.scheduleTempEdited) return;
+      if (state.scheduleEditBackup) return;
+      // 이름을 바꾸기 *전* 상태를 남긴다 (applyScheduleSlotEdit가 반드시 수정 전에 부른다)
+      state.scheduleEditBackup = {
+        rounds: deepCloneJson(state.rounds) || [],
+        finalAssignment: state.finalAssignment ? deepCloneJson(packFinalAssignment(state.finalAssignment)) : null,
+        metaPacked: deepCloneJson((state.absentPlanData && state.absentPlanData[FINAL_ASSIGN_META_KEY]) || null),
+        showingFinalAssignment: !!state.showingFinalAssignment,
+        dateStr: (state.finalAssignment && state.finalAssignment.dateStr) || state.absentPlanSelectedDate || '',
+        savedAt: Date.now()
+      };
+    }
+
+    function persistScheduleTempEdit() {
+      if (!state.scheduleTempEdited) ensureScheduleEditBackup();
+      state.scheduleTempEdited = true;
+      state.scheduleTempEditedAt = Date.now();
+
+      const dateStr = (state.finalAssignment && /^\d{4}-\d{2}-\d{2}$/.test(String(state.finalAssignment.dateStr || '')))
+        ? String(state.finalAssignment.dateStr)
+        : (/^\d{4}-\d{2}-\d{2}$/.test(String(state.absentPlanSelectedDate || '')) ? String(state.absentPlanSelectedDate) : getTodayStrKST());
+
+      if (state.finalAssignment) {
+        // 확정본을 보고 있었다면 그 확정본의 대진표를 지금 수정본으로 바꾸고 확정시각을 올린다
+        const editedRounds = deepCloneJson(state.rounds);
+        if (Array.isArray(editedRounds) && editedRounds.length > 0) state.finalAssignment.rounds = editedRounds;
+        state.finalAssignment.confirmedAt = Date.now();
+        state.finalAssignment.dateStr = dateStr;
+        const packed = packFinalAssignment(state.finalAssignment);
+        if (packed) {
+          if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+          state.absentPlanData[FINAL_ASSIGN_META_KEY] = packed;
+        }
+        state.showingFinalAssignment = true;
+      } else {
+        // 확정본이 없으면 지금 대진표를 임시 확정본으로 잡아, 새로고침·시트 재조회가 랜덤 재배정으로 덮지 않게 한다
+        confirmFinalAssignmentSnapshot(dateStr);
+      }
+      saveLocalState();
+    }
+
+    // ↩️ 원본 복구 — 임시 수정 직전의 대진표(기기 백업)로 되돌린다
+    function restoreScheduleOriginal() {
+      const backup = state.scheduleEditBackup;
+      if (!backup || !Array.isArray(backup.rounds) || backup.rounds.length === 0) {
+        showToast('⚠️ 되돌릴 원본 배정이 없습니다.');
+        return;
+      }
+      let ok = true;
+      try {
+        ok = window.confirm('이 기기에서 임시로 고친 배정을 원래대로 되돌릴까요?\n(구글 시트는 그대로 있습니다)');
+      } catch (e) { ok = true; }
+      if (!ok) return;
+
+      const rounds = deepCloneJson(backup.rounds) || [];
+      state.rounds = rounds;
+      const restoredFinal = unpackFinalAssignment(backup.finalAssignment);
+      state.finalAssignment = restoredFinal;
+      state.showingFinalAssignment = !!backup.showingFinalAssignment && !!restoredFinal;
+      if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+      if (backup.metaPacked) state.absentPlanData[FINAL_ASSIGN_META_KEY] = deepCloneJson(backup.metaPacked);
+      else delete state.absentPlanData[FINAL_ASSIGN_META_KEY];
+      state.scheduleTempEdited = false;
+      state.scheduleTempEditedAt = 0;
+      state.scheduleEditBackup = null;
+      saveLocalState();
+      render();
+      showToast(restoredFinal
+        ? '↩️ 원본 배정으로 되돌렸습니다.'
+        : '↩️ 원본 배정으로 되돌렸습니다. (확정 전 배정이라 새로고침하면 새로 짜입니다)');
     }
 
     function applySelectedDutyPair() {
@@ -2800,6 +3209,15 @@
     function selectMemberFromPicker(memberName) {
       if (!__pickerContext) return;
       const { ym, dateStr, fieldType, rowIndex } = __pickerContext;
+
+      // 전체배정 이름·심판 칸: 고른 회원으로 그 자리를 바꾸고 임시 저장한다
+      if (fieldType === 'scheduleSlot') {
+        const pickedName = String(memberName || '').trim();
+        if (!pickedName) return;
+        const found = state.members.find(m => m.name && String(m.name).trim() === pickedName);
+        applyScheduleSlotEdit(found || { id: 0, name: pickedName, alias: '', grade: '5부' });
+        return;
+      }
 
       if (fieldType === 'dutyPair') {
         const list = __pickerContext.selectedDutyPair;
