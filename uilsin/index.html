@@ -591,7 +591,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.15-stable';
+    const APP_VERSION = 'v2.6.16-stable';
     const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -2966,7 +2966,8 @@
           )}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
-            ${renderAllScheduleTempEditBarHtml()}
+            ${renderAllScheduleHintRowHtml()}
+            ${state.scheduleTempEdited ? renderAllScheduleTempEditBarHtml() : ''}
             <div id="allScheduleCaptureArea" class="flex flex-col gap-2.5 bg-slate-50 p-1 rounded-2xl">
               <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1.5 flex items-center justify-between text-[11px] font-black text-emerald-900">
                 <span>📅 결석예정 반영일</span>
@@ -3015,6 +3016,20 @@
       `;
     }
 
+    // 전체배정 상단 — 안내 줄 + ❓ 사용법 링크 (v2.6.16)
+    //   360px/390px 모바일에서 안내 문장이 들쭉날쭉 줄바꿈되지 않도록 두 줄로 나눠 두고,
+    //   오른쪽에 눈에 띄는 ❓ 사용법 버튼을 둔다(버튼은 절대 줄바꿈·잘림 없음).
+    function renderAllScheduleHintRowHtml() {
+      return `
+        <div class="px-1 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1 leading-tight">
+            <div class="text-[10.5px] font-bold text-slate-600">✏️ 이름·심판을 누르면 자리를 바꿀 수 있어요</div>
+            <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">이 기기에만 임시 저장돼요</div>
+          </div>
+          <a href="./all-guide.html" aria-label="전체배정표 사용법 보기" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-[10px] py-[9px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-black shadow-sm border border-blue-700">❓ 사용법</a>
+        </div>`;
+    }
+
     // 전체배정 상단 — 임시 수정 상태 배지 + 원본 복구 버튼 (v2.6.13)
     function renderAllScheduleTempEditBarHtml() {
       if (state.scheduleTempEdited) {
@@ -3028,7 +3043,7 @@
             <button type="button" onclick="restoreScheduleOriginal()" class="shrink-0 px-2 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 active:scale-95">↩️ 원본 복구</button>
           </div>`;
       }
-      return `<div class="text-[10.5px] font-bold text-slate-400 px-1">✏️ 이름·심판을 누르면 그 자리를 바꿀 수 있어요 (이 기기에 임시 저장)</div>`;
+      return '';
     }
 
     // =========================================================================
