@@ -261,7 +261,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.5.0-stable';
+    const APP_VERSION = 'v2.5.1-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -855,7 +855,14 @@
       if (screenId === 'absentPlan' && state.screen !== 'absentPlan') {
         __absentPlanAutoScrollPending = true;
       }
+      const enteringAttendance = screenId === 'attendance' && state.screen !== 'attendance';
       state.screen = screenId;
+      if (enteringAttendance) {
+        // 당일 결석체크 화면으로 들어오면 ↻ 재반영을 따로 누르지 않아도
+        // 현재 기준일의 결석예정을 즉시 자동 반영하고, 구글 시트 최신 내역도 백그라운드로 다시 불러온다.
+        applyAbsentPlanForDate(state.absentPlanSelectedDate, true);
+        syncFromCloud(false);
+      }
       if (screenId === 'match' || screenId === 'all') {
         if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
       }
@@ -1532,6 +1539,10 @@
             state.absentPlanData = data.absentPlanData;
           }
           ensureMonthData(state.absentPlanYm);
+          // 당일 결석체크 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
+          if (state.screen === 'attendance') {
+            applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
+          }
           saveLocalState();
           generateSchedule(false);
           state.cloudStatus = 'connected';
