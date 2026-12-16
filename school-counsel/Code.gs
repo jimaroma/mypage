@@ -40,6 +40,7 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (body.action === 'counsel') return jsonOut(handleCounsel(body));
+    if (body.action === 'roleplay') return jsonOut(handleRoleplay(body));
     return jsonOut({ ok: false, error: 'unknown_action' });
   } catch (err) {
     return jsonOut({ ok: false, error: String(err) });
@@ -171,4 +172,63 @@ function buildPrompt(role, message, history, trackTitle) {
     '  },\n' +
     '  "quickReplies": ["사용자가 이어서 누를 짧은 말 1", "짧은 말 2", "짧은 말 3"]\n' +
     '}';
+}
+
+/* ---------------- POST : 갈등조정 역할극 (상대역 + 코칭) ---------------- */
+const ROLEPLAY_RULES =
+  '너는 학교폭력 갈등조정 역할극의 상대역입니다. 아래 [역할]의 학생·보호자로서만 말합니다.\n' +
+  '- 사용자는 조정위원(교사)입니다. 사용자의 말에 상대역으로 2~3문장 답하세요.\n' +
+  '- 회복적 대화 원칙(감정 반영 · 재구성 · 상대 입장 · 안전 보장)이 잘 쓰이면 마음이 풀리고, 비난·훈계·성급한 결론이면 방어합니다.\n' +
+  '- 학생은 학생 말투로, 보호자는 보호자 말투로 말하고, 이름·학교명·연락처는 묻지도 말하지도 않습니다.\n' +
+  '- 답변 뒤에 줄바꿈 후 [코칭] 으로, 조정위원이 방금 쓴 말에서 좋았던 점이나 아쉬운 점을 1문장으로 해설하세요.\n' +
+  '- 전체 250자 이내, 따옴표로 시작해 상대역 대사를 먼저 쓰세요.';
+
+function handleRoleplay(body) {
+  const key = getApiKey();
+  if (!key) return { ok: false, reason: 'no_key' };
+
+  const roleDesc = String(body.roleDesc || '').slice(0, 400);
+  const message = String(body.message || '').slice(0, 1200);
+  if (!message) return { ok: false, reason: 'empty_message' };
+
+  const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+  const lines = history.map(function (h) {
+    const who = h.role === 'ai' ? '상대역' : '조정위원';
+    return who + ': ' + String(h.text || '').slice(0, 300);
+  }).join('\n');
+
+  const prompt = ROLEPLAY_RULES +
+    '\n\n[역할] ' + (roleDesc || '갈등 사안의 학생') +
+    '\n\n[대화 기록]\n' + (lines || '(없음)') +
+    '\n\n[조정위원의 방금 말]\n' + message;
+
+  let res;
+  try {
+    res = UrlFetchApp.fetch(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + key,
+      {
+        method: 'post',
+        contentType: 'application/json',
+        muteHttpExceptions: true,
+        payload: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.85, topP: 0.95, maxOutputTokens: 512 }
+        })
+      }
+    );
+  } catch (err) {
+    return { ok: false, error: 'fetch_failed: ' + String(err) };
+  }
+
+  const raw = res.getContentText();
+  let data;
+  try { data = JSON.parse(raw); } catch (err) { return { ok: false, error: 'bad_response' }; }
+  if (data.error) return { ok: false, error: data.error.message || 'api_error' };
+
+  let text = '';
+  try {
+    text = (data.candidates[0].content.parts || []).map(function (p) { return p.text || ''; }).join('');
+  } catch (err) { text = ''; }
+  if (!text) return { ok: false, error: 'empty_answer' };
+  return { ok: true, reply: String(text).slice(0, 900) };
 }
