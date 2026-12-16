@@ -373,8 +373,8 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.9-stable';
-    const MAX_MEMBERS = 33;
+    const APP_VERSION = 'v2.6.10-stable';
+    const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
@@ -467,8 +467,30 @@
       { id: 2, start: 8, end: 14 },
       { id: 3, start: 15, end: 21 },
       { id: 4, start: 22, end: 27 },
+      { id: 5, start: 28, end: 34 }
+    ];
+
+    // v2.6.10: 정원 33→34 확장 전의 기본 구간값.
+    //   예전 기기(localStorage)·시트에 '아직 손대지 않은 기본값'(1~7 / 8~14 / 15~21 / 22~27 / 28~33)이
+    //   남아 있으면 5구간 끝을 34로 넓혀, 새로 등록한 34번 회원도 '구간 랜덤'에 들어가게 한다.
+    //   구간을 직접 고친 값은 건드리지 않는다.
+    const LEGACY_DEFAULT_GROUPS = [
+      { id: 1, start: 1, end: 7 },
+      { id: 2, start: 8, end: 14 },
+      { id: 3, start: 15, end: 21 },
+      { id: 4, start: 22, end: 27 },
       { id: 5, start: 28, end: 33 }
     ];
+
+    function upgradeLegacyGroups(groups) {
+      if (!Array.isArray(groups) || groups.length !== 5) return groups;
+      const isUntouchedLegacyDefault = groups.every((g, i) =>
+        Number(g && g.start) === LEGACY_DEFAULT_GROUPS[i].start &&
+        Number(g && g.end) === LEGACY_DEFAULT_GROUPS[i].end
+      );
+      if (!isUntouchedLegacyDefault) return groups;
+      return JSON.parse(JSON.stringify(DEFAULT_GROUPS));
+    }
 
     function getCurrentYearMonth() {
       const now = new Date();
@@ -678,7 +700,7 @@
         }
         if (parsed.tableCount) state.tableCount = Number(parsed.tableCount) || 5;
         if (parsed.matchType) state.matchType = parsed.matchType === 'singles' ? 'singles' : 'doubles';
-        if (Array.isArray(parsed.groups) && parsed.groups.length === 5) state.groups = parsed.groups;
+        if (Array.isArray(parsed.groups) && parsed.groups.length === 5) state.groups = upgradeLegacyGroups(parsed.groups);
         if (parsed.absentPlanData && typeof parsed.absentPlanData === 'object') {
           state.absentPlanData = parsed.absentPlanData;
         }
@@ -1651,7 +1673,36 @@
 
         const tableH = state.matchType === 'doubles' ? 124 : 90;
         const tablesTotalH = (rObj.tables?.length || 0) * (tableH + cardGap);
-        const waitH = 74;
+
+        // 대기/심판 칩은 상자 폭 안에서 줄바꿈한다.
+        //   회원이 34명이면 5탁구대(20명)를 빼고 14명이 대기가 되는데, 예전처럼 한 줄로만 그리면
+        //   오른쪽 칩들이 캔버스 밖으로 잘려 나가 누가 대기·심판인지 보이지 않았다.
+        const waitChipFont = '900 12px "Noto Sans KR", sans-serif';
+        const waitChipGap = 6;
+        const waitChipH = 26;
+        const waitChipMaxW = width - pad * 2 - 28;
+        const waitChipLabels = refereePlan(rObj).map(w =>
+          `${w.name}(${w.alias}) ${w.table ? 'T' + w.table : '대기'}`);
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+        measureCtx.font = waitChipFont;
+        const waitChipRows = (() => {
+          if (waitChipLabels.length === 0) return 1;
+          let rows = 1;
+          let runX = 0;
+          waitChipLabels.forEach(label => {
+            const cw = measureCtx.measureText(label).width + 20;
+            if (runX > 0 && runX + cw > waitChipMaxW) {
+              rows += 1;
+              runX = cw + waitChipGap;
+            } else {
+              runX += cw + waitChipGap;
+            }
+          });
+          return rows;
+        })();
+        // 한 줄일 때는 예전과 같은 높이(74)가 되도록 맞춘다.
+        const waitH = 42 + waitChipRows * (waitChipH + waitChipGap);
         const absentH = 74;
         const headerH = 66;
         const totalHeight = headerH + 14 + tablesTotalH + waitH + cardGap + absentH + 20;
@@ -1821,20 +1872,24 @@
         ctx.fillText(`🪑 대기 / 심판 (${(rObj.waiting || []).length}명)`, pad + 14, y + 24);
 
         let chipX = pad + 14;
-        const chipY = y + 34;
+        let chipY = y + 34;
         const gameRefs = refereePlan(rObj);
         if (gameRefs.length > 0) {
           gameRefs.forEach(w => {
             const label = `${w.name}(${w.alias}) ${w.table ? 'T' + w.table : '대기'}`;
             ctx.font = '900 12px "Noto Sans KR", sans-serif';
             const cw = ctx.measureText(label).width + 20;
+            if (chipX > pad + 14 && chipX + cw > pad + 14 + waitChipMaxW) {
+              chipX = pad + 14;
+              chipY += waitChipH + waitChipGap;
+            }
             ctx.fillStyle = '#f1f5f9';
             ctx.beginPath();
-            ctx.roundRect(chipX, chipY, cw, 26, 10);
+            ctx.roundRect(chipX, chipY, cw, waitChipH, 10);
             ctx.fill();
             ctx.fillStyle = '#1e293b';
             ctx.fillText(label, chipX + 10, chipY + 17);
-            chipX += cw + 6;
+            chipX += cw + waitChipGap;
           });
         } else {
           ctx.fillStyle = '#94a3b8';
@@ -2014,7 +2069,7 @@
             : [];
           if (rawMembers.length > 0) applyMembersFromSheet(rawMembers);
           if (Array.isArray(data.groups) && data.groups.length === 5) {
-            state.groups = data.groups;
+            state.groups = upgradeLegacyGroups(data.groups);
           }
           if (data.absentPlanData && typeof data.absentPlanData === 'object') {
             state.absentPlanData = data.absentPlanData;
@@ -2059,7 +2114,7 @@
       render();
     }
 
-    // 시트에서 읽은 회원 명단을 1~33번(MAX_MEMBERS) 고정 슬롯에 매핑한다.
+    // 시트에서 읽은 회원 명단을 1~34번(MAX_MEMBERS) 고정 슬롯에 매핑한다.
     // (중간 빈칸 뒤의 29번·30번 유실 방지 — syncFromCloud·결석예정 저장 양쪽에서 함께 쓴다)
     function applyMembersFromSheet(rawMembers) {
       const list = Array.isArray(rawMembers) ? rawMembers : [];
@@ -2101,7 +2156,7 @@
     }
 
     async function syncToCloud(manual = false, successMsg = '') {
-      // 전송 전 항상 33칸 고정 슬롯 정규화
+      // 전송 전 항상 34칸 고정 슬롯 정규화
       const fullMembers = Array.from({ length: MAX_MEMBERS }, (_, i) => {
         const m = state.members[i] || {};
         const cleanName = String(m.name || '').trim();
@@ -3265,7 +3320,7 @@
       const payload = {
         action: 'save',
         members: Array.isArray(fresh?.members) ? fresh.members : [],
-        groups: Array.isArray(fresh?.groups) ? fresh.groups : state.groups,
+        groups: Array.isArray(fresh?.groups) ? upgradeLegacyGroups(fresh.groups) : state.groups,
         absentPlanYm: fresh?.absentPlanYm || state.absentPlanYm,
         absentPlanData: plan,
         absentPlanSelectedDate: state.absentPlanSelectedDate,
@@ -4605,7 +4660,7 @@
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('회원등록 (최대 33명)', '2열×17행 슬림 입력 · 이름 입력 시 약칭 자동완성')}
+          ${renderSubHeader('회원등록 (최대 34명)', '2열×17행 슬림 입력 · 이름 입력 시 약칭 자동완성')}
 
           <div class="p-2.5 flex flex-col gap-2 flex-1">
             <!-- 2열 x 17행 세로 방향 회원 입력 그리드 -->
@@ -4840,8 +4895,8 @@
           ${renderSubHeader('순위조정 & 조 편성', '드래그&드롭 끼워넣기 · 구간 랜덤 설정')}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
-            <!-- 3열 x 11행 세로 방향 드래그&드롭 순위 카드 -->
-            <div class="grid grid-cols-3 grid-flow-col gap-1.5" style="grid-template-rows: repeat(11, minmax(0, 1fr));">
+            <!-- 3열 x 12행 세로 방향 드래그&드롭 순위 카드 (34명 수용) -->
+            <div class="grid grid-cols-3 grid-flow-col gap-1.5" style="grid-template-rows: repeat(12, minmax(0, 1fr));">
               ${slots.map((m, idx) => {
                 if (!m.name) {
                   return `
@@ -4904,9 +4959,9 @@
                   <div class="bg-slate-50 border border-slate-200 rounded-xl p-1.5 flex flex-col items-center">
                     <div class="text-[10px] font-black text-blue-700 mb-1">${gIdx + 1}구간</div>
                     <div class="flex flex-col items-center gap-0.5 w-full">
-                      <input type="number" min="1" max="33" value="${g.start}" onchange="updateGroupRange(${gIdx}, 'start', this.value)" class="w-full text-center text-[11px] font-black border border-slate-300 rounded-lg bg-white py-1" />
+                      <input type="number" min="1" max="34" value="${g.start}" onchange="updateGroupRange(${gIdx}, 'start', this.value)" class="w-full text-center text-[11px] font-black border border-slate-300 rounded-lg bg-white py-1" />
                       <span class="text-[9px] font-black text-slate-400 leading-none">~</span>
-                      <input type="number" min="1" max="33" value="${g.end}" onchange="updateGroupRange(${gIdx}, 'end', this.value)" class="w-full text-center text-[11px] font-black border border-slate-300 rounded-lg bg-white py-1" />
+                      <input type="number" min="1" max="34" value="${g.end}" onchange="updateGroupRange(${gIdx}, 'end', this.value)" class="w-full text-center text-[11px] font-black border border-slate-300 rounded-lg bg-white py-1" />
                     </div>
                   </div>
                 `).join('')}
