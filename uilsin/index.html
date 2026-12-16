@@ -373,13 +373,17 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.4-stable';
+    const APP_VERSION = 'v2.6.5-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
-    const RANKS_PASSCODE = '9022';
+    const RANKS_PASSCODE = '9022';          // 순위조정 전용 비밀번호
+    const PLAN_ADMIN_PASSCODE = '0000';     // 결석예정 운영자 모드 전용 비밀번호 (요청: 0000)
+    // 운영자가 마지막으로 확정한 날짜별 '최종 복식배정'을 absentPlanData 안에 함께 저장하는 키.
+    // absentPlanData는 구글 시트가 통째로 주고받으므로 다른 기기·재접속에도 최종 대진이 그대로 남는다.
+    const FINAL_ASSIGN_META_KEY = '_finalAssignment';
     // 결석예정(메인 앱 통합) — 내 이름 / 운영자 모드 / 저장 상태
     const PLAN_ME_STORAGE_KEY = 'wooilsin_absent_user';
     const SS_ADMIN_KEY = 'uilsin_admin_unlocked';
@@ -537,9 +541,11 @@
       absentPlanYm: initialYm,
       absentPlanSelectedDate: initialDateStr,
       absentPlanData: {},
+      finalAssignment: null,          // 운영자가 마지막으로 확정한 최종 복식배정 스냅샷 (dateStr·rounds·absent)
+      showingFinalAssignment: false,  // 지금 게임배정·전체배정에 보이는 대진이 확정 최종본인지
       // 결석예정 화면(날짜별 카드) 상태
       planMe: '',            // 내 이름(회원용 결석예정 페이지와 같은 localStorage 키를 쓴다)
-      planIsAdmin: false,    // 🔒 운영자 모드(9022)
+      planIsAdmin: false,    // 🔒 운영자 모드(결석예정 0000)
       planShowPast: false,   // 지난 날짜 보기
       planSaving: false,     // 시트 저장 중
       planMembersSynced: false, // 회원 명단을 시트에서 한 번이라도 불러왔는지
@@ -588,7 +594,9 @@
           matchType: state.matchType,
           groups: state.groups,
           absentPlanYm: state.absentPlanYm,
+          absentPlanSelectedDate: state.absentPlanSelectedDate,
           absentPlanData: state.absentPlanData,
+          finalAssignment: state.finalAssignment ? packFinalAssignment(state.finalAssignment) : null,
           updatedAt: Date.now()
         };
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
@@ -674,9 +682,194 @@
         if (parsed.absentPlanData && typeof parsed.absentPlanData === 'object') {
           state.absentPlanData = parsed.absentPlanData;
         }
+        if (typeof parsed.absentPlanSelectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.absentPlanSelectedDate)) {
+          state.absentPlanSelectedDate = parsed.absentPlanSelectedDate;
+        }
+        // 운영자가 확정한 최종 복식배정 복원 (localStorage의 finalAssignment 또는 absentPlanData 메타)
+        const savedFinal = pickNewerFinalAssignment(
+          unpackFinalAssignment(parsed.finalAssignment),
+          extractFinalAssignmentFromPlanData(state.absentPlanData)
+        );
+        if (savedFinal) {
+          state.finalAssignment = savedFinal;
+          if (!parsed.absentPlanSelectedDate) state.absentPlanSelectedDate = savedFinal.dateStr;
+        }
       } catch (e) {
         console.error('Local load failed', e);
       }
+    }
+
+    // =========================================================================
+    // 운영자가 마지막으로 확정한 '최종 복식배정' 스냅샷
+    //   · 결석예정 화면의 날짜별 🏓 복식배정을 확정하면 그 날짜·대진표·결석자 명단을 통째로 저장한다.
+    //   · absentPlanData[FINAL_ASSIGN_META_KEY] 에 압축 저장되어 시트 동기화·재접속·다른 회원 화면에도 유지된다.
+    //   · syncFromCloud·새로고침이 와도 이 확정본을 랜덤 재배정으로 덮어쓰지 않는다.
+    // =========================================================================
+    function packFinalAssignment(assign) {
+      if (!assign || !Array.isArray(assign.rounds) || assign.rounds.length === 0) return null;
+      const players = {};
+      const addPlayer = (p) => {
+        const id = Number(p && p.id) || 0;
+        if (!id) return 0;
+        if (!players[id]) players[id] = {
+          n: String((p && p.name) || ''),
+          a: String((p && p.alias) || ''),
+          g: String((p && p.grade) || '')
+        };
+        return id;
+      };
+      return {
+        v: 1,
+        dateStr: String(assign.dateStr || ''),
+        matchType: assign.matchType === 'singles' ? 'singles' : 'doubles',
+        tableCount: Number(assign.tableCount) || 5,
+        confirmedAt: Number(assign.confirmedAt) || 0,
+        players,
+        rounds: assign.rounds.map(r => ({
+          r: Number(r.round) || 0,
+          t: (r.tables || []).map(t => ({
+            no: Number(t.tableNo) || 0,
+            a: (t.teamA || []).map(addPlayer),
+            b: (t.teamB || []).map(addPlayer)
+          })),
+          w: (r.waiting || []).map(addPlayer)
+        })),
+        absent: (Array.isArray(assign.absent) ? assign.absent : []).map(a => ({
+          n: String(a.name || ''),
+          p: a.partial ? 1 : 0,
+          f: Number(a.fromRound) || 0,
+          t: Number(a.toRound) || 0
+        }))
+      };
+    }
+
+    // 압축본(또는 이미 펼쳐진 최종본)을 화면에서 바로 쓰는 펼친 형태로 되살린다.
+    function unpackFinalAssignment(raw) {
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.rounds) || raw.rounds.length === 0) return null;
+      // 이미 펼쳐진(itables) 형태
+      if (raw.rounds[0] && Array.isArray(raw.rounds[0].tables)) {
+        const dateStr = String(raw.dateStr || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+        return {
+          dateStr,
+          matchType: raw.matchType === 'singles' ? 'singles' : 'doubles',
+          tableCount: Number(raw.tableCount) || 5,
+          confirmedAt: Number(raw.confirmedAt) || 0,
+          rounds: raw.rounds,
+          absent: Array.isArray(raw.absent) ? raw.absent : []
+        };
+      }
+      const dateStr = String(raw.dateStr || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return null;
+      const players = (raw.players && typeof raw.players === 'object') ? raw.players : {};
+      const mk = (id) => {
+        const p = players[id] || {};
+        return { id: Number(id) || 0, name: String(p.n || ''), alias: String(p.a || ''), grade: String(p.g || '5부') };
+      };
+      const rounds = raw.rounds.map(r => ({
+        round: Number(r.r) || 0,
+        tables: (r.t || []).map(t => ({
+          tableNo: Number(t.no) || 0,
+          teamA: (t.a || []).map(mk),
+          teamB: (t.b || []).map(mk)
+        })),
+        waiting: (r.w || []).map(mk)
+      }));
+      const absent = (raw.absent || []).map(a => ({
+        name: String(a.n || ''),
+        partial: !!a.p,
+        fromRound: Number(a.f) || 0,
+        toRound: Number(a.t) || 0
+      })).filter(a => a.name);
+      return {
+        dateStr,
+        matchType: raw.matchType === 'singles' ? 'singles' : 'doubles',
+        tableCount: Number(raw.tableCount) || 5,
+        confirmedAt: Number(raw.confirmedAt) || 0,
+        rounds,
+        absent
+      };
+    }
+
+    function extractFinalAssignmentFromPlanData(planData) {
+      if (!planData || typeof planData !== 'object') return null;
+      const meta = planData[FINAL_ASSIGN_META_KEY];
+      if (!meta) return null;
+      return unpackFinalAssignment(meta);
+    }
+
+    function pickNewerFinalAssignment(a, b) {
+      if (!a) return b || null;
+      if (!b) return a;
+      return (Number(b.confirmedAt) || 0) > (Number(a.confirmedAt) || 0) ? b : a;
+    }
+
+    // 지금 멤버 상태(결석예정 반영 후)에서 최종 배정 시점의 결석·구간제외 명단을 스냅샷으로 뜨다.
+    function collectFinalAbsentSummary() {
+      const out = [];
+      state.members.filter(m => m.name).forEach(m => {
+        if (!m.present) {
+          out.push({ name: m.name, partial: false, fromRound: 0, toRound: 0 });
+        } else {
+          const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+          if (rng.from >= 1) out.push({ name: m.name, partial: true, fromRound: rng.from, toRound: rng.to });
+        }
+      });
+      return out;
+    }
+
+    // 지금 state.rounds를 운영자의 최종 확정본으로 고정하고 absentPlanData 메타에 저장한다.
+    function confirmFinalAssignmentSnapshot(dateStr) {
+      const packed = packFinalAssignment({
+        dateStr,
+        matchType: state.matchType,
+        tableCount: state.tableCount,
+        confirmedAt: Date.now(),
+        rounds: state.rounds,
+        absent: collectFinalAbsentSummary()
+      });
+      const unpacked = unpackFinalAssignment(packed);
+      if (!unpacked) return null;
+      if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+      state.absentPlanData[FINAL_ASSIGN_META_KEY] = packed;
+      state.finalAssignment = unpacked;
+      state.showingFinalAssignment = true;
+      state.absentPlanSelectedDate = dateStr;
+      return unpacked;
+    }
+
+    // 최종 확정본을 게임배정·전체배정 화면 상태에 그대로 적용한다.
+    function applyFinalAssignmentToView(assign, opts = {}) {
+      const unpacked = unpackFinalAssignment(assign);
+      if (!unpacked) return false;
+      state.finalAssignment = unpacked;
+      state.rounds = JSON.parse(JSON.stringify(unpacked.rounds));
+      state.matchType = unpacked.matchType;
+      state.tableCount = unpacked.tableCount;
+      state.showingFinalAssignment = true;
+      if (opts.syncDate !== false) state.absentPlanSelectedDate = unpacked.dateStr;
+      if (!state.rounds[state.currentRound - 1]) state.currentRound = 1;
+      return true;
+    }
+
+    // 화면에 보여 줄 결석·구간제외 명단. 최종 확정본을 보는 중이면 확정 당시 스냅샷을 쓴다.
+    function getAbsentListsForDisplay() {
+      const activeMembers = state.members.filter(m => m.name);
+      if (state.showingFinalAssignment && state.finalAssignment && Array.isArray(state.finalAssignment.absent)) {
+        const byName = new Map(activeMembers.map(m => [String(m.name).replace(/\s+/g, ''), m]));
+        const fullAbsentList = [];
+        const partialAbsentList = [];
+        state.finalAssignment.absent.forEach(a => {
+          const base = byName.get(String(a.name).replace(/\s+/g, '')) || { id: 0, name: a.name, alias: '', grade: '' };
+          const m = { ...base, name: a.name, present: !a.partial, absentFromRound: a.partial ? a.fromRound : 0, absentToRound: a.partial ? a.toRound : 0 };
+          if (a.partial) partialAbsentList.push(m);
+          else fullAbsentList.push(m);
+        });
+        return { activeMembers, fullAbsentList, partialAbsentList };
+      }
+      const fullAbsentList = activeMembers.filter(m => !m.present);
+      const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
+      return { activeMembers, fullAbsentList, partialAbsentList };
     }
 
     // =========================================================================
@@ -961,6 +1154,7 @@
       }
 
       state.rounds = rounds;
+      state.showingFinalAssignment = false;
       if (notify) showToast('🔀 1~3R(2/5·3/5 분할) 및 4~6R(전체 밸런스 랜덤) 대진표가 배정되었습니다!');
     }
 
@@ -1338,9 +1532,10 @@
       });
 
       // ---- 4) 하단 요약 3줄 (결석·제외 / 당번 / 인원) — 표의 마지막 줄들 ----
-      const activeMembers = state.members.filter(m => m.name);
-      const fullAbsent = activeMembers.filter(m => !m.present);
-      const partialAbsent = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
+      const displayAbsents = getAbsentListsForDisplay();
+      const activeMembers = displayAbsents.activeMembers;
+      const fullAbsent = displayAbsents.fullAbsentList;
+      const partialAbsent = displayAbsents.partialAbsentList;
       const presentCount = activeMembers.length - fullAbsent.length;
 
       // 결석·제외 줄은 두 줄로 나뉘어도 위아래 테두리에 붙지 않도록 높게 잡고,
@@ -1405,10 +1600,15 @@
       drawSumRow(0, { label: '결석·제외', value: absValue, bg: '#fff5f5', labelBg: '#fee2e2', labelColor: '#b91c1c', valueColor: '#7f1d1d', lineColor: '#fecaca' });
 
       // 4-2. 당번
-      const dayEntry = state.absentPlanData?.[state.absentPlanYm]?.[state.absentPlanSelectedDate] || {};
+      // 최종 확정본을 보고 있으면 그 확정 날짜의 당번을 보여 준다.
+      const summaryDateStr = (state.showingFinalAssignment && state.finalAssignment && state.finalAssignment.dateStr)
+        ? state.finalAssignment.dateStr
+        : state.absentPlanSelectedDate;
+      const summaryYm = String(summaryDateStr || '').slice(0, 7);
+      const dayEntry = state.absentPlanData?.[summaryYm]?.[summaryDateStr] || {};
       let dutyNames = [dayEntry.duty1, dayEntry.duty2].filter(Boolean);
       if (!dutyNames.length) {
-        try { dutyNames = planMonthDutyNames(state.absentPlanYm) || []; } catch (e) { dutyNames = []; }
+        try { dutyNames = planMonthDutyNames(summaryYm) || []; } catch (e) { dutyNames = []; }
       }
       const dutyStr = dutyNames.length ? dutyNames.join(' · ') : '미정';
       drawSumRow(1, { label: '당번', value: dutyStr, bg: '#fffbeb', labelBg: '#fde68a', labelColor: '#92400e', valueColor: '#78350f', lineColor: '#fde68a' });
@@ -1440,9 +1640,10 @@
         const pad = 18;
         const cardGap = 12;
 
-        const activeMembers = state.members.filter(m => m.name);
-        const fullAbsentList = activeMembers.filter(m => !m.present);
-        const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
+        const fallbackAbsents = getAbsentListsForDisplay();
+        const activeMembers = fallbackAbsents.activeMembers;
+        const fullAbsentList = fallbackAbsents.fullAbsentList;
+        const partialAbsentList = fallbackAbsents.partialAbsentList;
         const absentItems = [
           ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
           ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
@@ -1807,14 +2008,31 @@
           if (data.absentPlanData && typeof data.absentPlanData === 'object') {
             state.absentPlanData = data.absentPlanData;
           }
+          // 운영자가 마지막으로 확정한 최종 복식배정 (시트의 absentPlanData 메타 또는 최상위 finalAssignment)
+          const cloudFinal = extractFinalAssignmentFromPlanData(state.absentPlanData) || unpackFinalAssignment(data.finalAssignment);
+          const chosenFinal = pickNewerFinalAssignment(cloudFinal, state.finalAssignment);
+          if (chosenFinal) {
+            if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+            const packedChosen = packFinalAssignment(chosenFinal);
+            if (packedChosen) state.absentPlanData[FINAL_ASSIGN_META_KEY] = packedChosen;
+          } else {
+            state.finalAssignment = null;
+            state.showingFinalAssignment = false;
+          }
           ensureMonthData(state.absentPlanYm);
           state.planMembersSynced = true;
+          saveLocalState();
+          if (chosenFinal) {
+            // 최종 확정본이 있으면 임의 재배정으로 덮어쓰지 않고 그 날짜·대진표를 그대로 보여 준다.
+            applyFinalAssignmentToView(chosenFinal, { syncDate: true });
+          } else {
+            generateSchedule(false);
+          }
           // 당일 출결확인 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
           if (state.screen === 'attendance') {
             applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
           }
           saveLocalState();
-          generateSchedule(false);
           state.cloudStatus = 'connected';
           state.lastSyncedAt = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
           if (manual) showToast('☁️ 구글 시트 최신 데이터를 불러왔습니다.');
@@ -1894,12 +2112,22 @@
       state.cloudStatus = 'connecting';
       render();
       try {
+        // 최종 확정 복식배정 메타를 absentPlanData 안에 항상 최신으로 넣어 함께 저장한다.
+        if (state.finalAssignment) {
+          const packedFinal = packFinalAssignment(state.finalAssignment);
+          if (packedFinal) {
+            if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+            state.absentPlanData[FINAL_ASSIGN_META_KEY] = packedFinal;
+          }
+        }
         const payload = {
           action: 'save',
           members: fullMembers,
           groups: state.groups,
           absentPlanYm: state.absentPlanYm,
-          absentPlanData: state.absentPlanData
+          absentPlanData: state.absentPlanData,
+          absentPlanSelectedDate: state.absentPlanSelectedDate,
+          finalAssignment: state.absentPlanData[FINAL_ASSIGN_META_KEY] || null
         };
         const jsonStr = JSON.stringify(payload);
         // 1) 표준 POST 전송 (redirect: 'follow' 포함)
@@ -2099,13 +2327,16 @@
     // 2. 라운드별 게임배정 화면 (T1~T5 탁구대 + 네트 + 대기/심판)
     // =========================================================================
     function getAppliedDateLabel() {
-      const ym = state.absentPlanYm;
-      ensureMonthData(ym);
+      const dateStr = (state.showingFinalAssignment && state.finalAssignment && state.finalAssignment.dateStr)
+        ? state.finalAssignment.dateStr
+        : state.absentPlanSelectedDate;
+      const ym = String(dateStr || '').slice(0, 7);
+      ensureMonthData(state.absentPlanYm);
       const dates = getMWFDatesForMonth(ym);
-      const selectedDateObj = dates.find(d => d.dateStr === state.absentPlanSelectedDate);
+      const selectedDateObj = dates.find(d => d.dateStr === dateStr);
       return selectedDateObj
         ? `${parseInt(ym.slice(5), 10)}월 ${selectedDateObj.shortLabel}`
-        : state.absentPlanSelectedDate;
+        : dateStr;
     }
 
     // 심판 배정 원칙: 인원수에 따라 탁구대에 고르게 분산
@@ -2134,9 +2365,9 @@
       const appliedDateLabel = getAppliedDateLabel();
       const rObj = state.rounds[state.currentRound - 1] || { round: state.currentRound, tables: [], waiting: [] };
       const refs = refereePlan(rObj);
-      const activeMembers = state.members.filter(m => m.name);
-      const fullAbsentList = activeMembers.filter(m => !m.present);
-      const partialAbsentList = activeMembers.filter(m => m.present && normalizeAbsentRange(m.absentFromRound, m.absentToRound).from >= 1);
+      const displayAbsents = getAbsentListsForDisplay();
+      const fullAbsentList = displayAbsents.fullAbsentList;
+      const partialAbsentList = displayAbsents.partialAbsentList;
       const absentSummaryItems = [
         ...fullAbsentList.map(m => `${m.name}(${m.alias})`),
         ...partialAbsentList.map(m => `${m.name}(${m.alias}·${formatAbsentRange(m)})`)
@@ -2580,7 +2811,13 @@
         }
       });
       saveLocalState();
-      generateSchedule(false);
+      if (state.finalAssignment) {
+        // 운영자가 확정한 최종 배정이 있으면 임의 재배정으로 덮어쓰지 않는다.
+        // (같은 날짜면 그 날짜의 확정본을 그대로 보여 주고, 다른 날짜 출결을 볼 때도 최종 대진은 유지)
+        applyFinalAssignmentToView(state.finalAssignment, { syncDate: state.finalAssignment.dateStr === dateStr });
+      } else {
+        generateSchedule(false);
+      }
       if (notify) {
         showToast(partialCount > 0
           ? `✅ ${dateStr} 결석예정(결석 ${fullCount}명 · 지각/조퇴 ${partialCount}명)이 반영되었습니다.`
@@ -2872,7 +3109,7 @@
     // 4-3. 결석예정 (메인 앱 통합 · 날짜별 카드)  v2.6.0
     //   · 회원: 내 이름으로 그 날짜만 전일 결석 / 지각·조퇴 / 취소
     //           → 시트에서 최신 데이터를 다시 읽어 '내 칸'만 병합 저장 (다른 회원 수정 덮어쓰기 방지)
-    //   · 운영자(9022): 임의 회원 등록·수정·취소 + 월 당번 + 날짜별 🏓 복식배정
+    //   · 운영자(0000): 임의 회원 등록·수정·취소 + 월 당번 + 날짜별 🏓 복식배정
     // =========================================================================
     function planShow(id) { document.getElementById(id)?.classList.remove('hidden'); }
     function planHide(id) { document.getElementById(id)?.classList.add('hidden'); }
@@ -3009,12 +3246,19 @@
     }
 
     async function planPostSave(fresh, plan) {
+      // 회원이 자기 결석만 저장해도 운영자의 최종 확정 복식배정 메타가 사라지지 않게 다시 넣는다.
+      if (plan && typeof plan === 'object' && !plan[FINAL_ASSIGN_META_KEY] && state.finalAssignment) {
+        const packedFinal = packFinalAssignment(state.finalAssignment);
+        if (packedFinal) plan[FINAL_ASSIGN_META_KEY] = packedFinal;
+      }
       const payload = {
         action: 'save',
         members: Array.isArray(fresh?.members) ? fresh.members : [],
         groups: Array.isArray(fresh?.groups) ? fresh.groups : state.groups,
         absentPlanYm: fresh?.absentPlanYm || state.absentPlanYm,
-        absentPlanData: plan
+        absentPlanData: plan,
+        absentPlanSelectedDate: state.absentPlanSelectedDate,
+        finalAssignment: (plan && plan[FINAL_ASSIGN_META_KEY]) || null
       };
       await fetch(getConfiguredSheetUrl(), {
         method: 'POST',
@@ -3032,6 +3276,8 @@
       if (data.absentPlanData && typeof data.absentPlanData === 'object') {
         state.absentPlanData = data.absentPlanData;
         Object.keys(state.absentPlanData).forEach(ymKey => {
+          // _finalAssignment 같은 메타 키는 월 데이터가 아니므로 건너뛴다.
+          if (!/^\d{4}-\d{2}$/.test(ymKey)) return;
           const month = state.absentPlanData[ymKey];
           if (!month || typeof month !== 'object') return;
           Object.keys(month).forEach(ds => {
@@ -3041,6 +3287,20 @@
             padAbsentRows(e);
           });
         });
+      }
+      // 시트 스냅샷에 최종 확정 복식배정이 있으면 반영하고, 빠져 있으면 로컬 확정본을 유지한다.
+      const snapFinal = extractFinalAssignmentFromPlanData(state.absentPlanData);
+      const prevFinal = state.finalAssignment;
+      const keepFinal = pickNewerFinalAssignment(snapFinal, prevFinal);
+      if (keepFinal) {
+        const packedKeep = packFinalAssignment(keepFinal);
+        if (packedKeep) {
+          if (!state.absentPlanData || typeof state.absentPlanData !== 'object') state.absentPlanData = {};
+          state.absentPlanData[FINAL_ASSIGN_META_KEY] = packedKeep;
+        }
+        state.finalAssignment = unpackFinalAssignment(packedKeep) || keepFinal;
+        const snapIsNewer = snapFinal && (!prevFinal || (Number(snapFinal.confirmedAt) || 0) > (Number(prevFinal.confirmedAt) || 0));
+        if (snapIsNewer) applyFinalAssignmentToView(snapFinal, { syncDate: state.screen !== 'attendance' });
       }
       ensureMonthData(state.absentPlanYm);
       if (state.planMe && !state.members.some(m => m.name && planSameName(m.name, state.planMe))) {
@@ -3186,17 +3446,24 @@
       }
     }
 
-    // ---------------- 날짜별 🏓 복식배정 (운영자 9022 모드에서만 보인다) ----------------
+    // ---------------- 날짜별 🏓 복식배정 (운영자 0000 모드에서만 보인다) ----------------
     function planConfirmDoublesAssign(dateStr) {
       if (!state.planIsAdmin) return;
       const label = planDateLabel(dateStr);
       if (!window.confirm(`${label} 결석예정 명단으로 복식배정을 확정할까요?`)) return;
       state.absentPlanSelectedDate = dateStr;
       state.matchType = 'doubles';
+      // 새로 확정하는 배정이므로 이전 확정본은 해제하고 이 날짜 기준으로 새 최종 대진을 만든다.
+      state.finalAssignment = null;
+      state.showingFinalAssignment = false;
+      if (state.absentPlanData && typeof state.absentPlanData === 'object') delete state.absentPlanData[FINAL_ASSIGN_META_KEY];
       applyAbsentPlanForDate(dateStr, false);
-      generateSchedule(false);
-      syncToCloud(true, `✅ ${label} 결석예정 복식배정이 확정·저장되었습니다!`);
+      // 이 시점의 대진표(state.rounds)와 결석 명단을 '최종 확정본'으로 고정·저장한다.
+      confirmFinalAssignmentSnapshot(dateStr);
+      state.currentRound = 1;
+      saveLocalState();
       navigate('match');
+      syncToCloud(true, `✅ ${label} 결석예정 복식배정이 확정·저장되었습니다!`);
     }
 
     // ---------------- 화면: 결석예정 (날짜별 카드) ----------------
@@ -3652,7 +3919,7 @@
       planSaveMember(dateStr, '', state.planMe);
     }
 
-    // ---------------- 운영자 모드 (비밀번호 9022) ----------------
+    // ---------------- 운영자 모드 (결석예정 비밀번호 0000) ----------------
     function onPlanAdminButton() {
       if (state.planIsAdmin) {
         if (window.confirm('운영자 모드를 해제할까요?')) planExitAdminMode(true);
@@ -3688,7 +3955,7 @@
       const input = document.getElementById('planAdminPinInput');
       const err = document.getElementById('planAdminPinError');
       const val = (input?.value || '').replace(/\D/g, '');
-      if (val === RANKS_PASSCODE) {
+      if (val === PLAN_ADMIN_PASSCODE) {
         state.planIsAdmin = true;
         try { sessionStorage.setItem(SS_ADMIN_KEY, '1'); } catch (e) {}
         planCloseAdminPin();
@@ -4751,7 +5018,10 @@
       if (!allowed.includes(q)) return false;
       state.screen = q;
       if (q === 'attendance') applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
-      if (q === 'match' || q === 'all') generateSchedule(false);
+      if (q === 'match' || q === 'all') {
+        if (state.finalAssignment) applyFinalAssignmentToView(state.finalAssignment, { syncDate: true });
+        else if (!state.rounds || state.rounds.length === 0) generateSchedule(false);
+      }
       return true;
     }
 
@@ -4761,7 +5031,12 @@
       initPlanIdentity();
       ensureMonthData(state.absentPlanYm);
       applyScreenFromQuery();
-      generateSchedule(false);
+      if (state.finalAssignment) {
+        // 운영자가 마지막으로 확정한 최종 복식배정을 새로고침·재접속 뒤에도 그대로 보여 준다.
+        applyFinalAssignmentToView(state.finalAssignment, { syncDate: true });
+      } else if (!state.rounds || state.rounds.length === 0) {
+        generateSchedule(false);
+      }
       render();
       syncFromCloud(false);
     });
