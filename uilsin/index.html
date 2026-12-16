@@ -373,7 +373,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.11-stable';
+    const APP_VERSION = 'v2.6.12-stable';
     const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -1386,26 +1386,28 @@
       const ROW_H = (H - TITLE_H - HEAD_H - BOTTOM_H) / (ROUND_COUNT * ROWS_PER_ROUND); // 57
       const ROUND_BODY_H = ROW_H * ROWS_PER_ROUND; // 285
 
-      // 열 폭 — 맨 왼쪽은 라운드 병합 열(1R~6R), A/B팀 칸은 본명 두 명이 크게 들어가는 폭
+      // 열 폭 — 맨 왼쪽은 라운드 병합 열(1R~6R), 가운데는 심판 열, A/B팀 칸은 본명 두 명이 크게 들어가는 폭
+      // v2.6.12: 오른쪽 끝 심판 열을 없애고 가운데(VS 자리)로 옮겨 5열 구조로 만든다.
+      //          심판 열이 빠져 생긴 폭은 A팀·B팀에 나눠 주어 선수 본명을 더 크게 그린다.
       const COL_RND = 120;
       const COL_T = 78;
-      const COL_VS = 46;
-      const COL_REF = 132;
-      const COL_TEAM = (W - COL_RND - COL_T - COL_VS - COL_REF) / 2; // 352
+      const COL_MID = 132; // 가운데 심판 열 (본명 4글자까지 들어가는 폭)
+      const COL_TEAM = (W - COL_RND - COL_T - COL_MID) / 2; // 375
       const X_RND = 0;
       const X_T = COL_RND;
       const X_A = X_T + COL_T;
-      const X_VS = X_A + COL_TEAM;
-      const X_B = X_VS + COL_VS;
-      const X_REF = X_B + COL_TEAM;
+      const X_MID = X_A + COL_TEAM;
+      const X_B = X_MID + COL_MID; // 555
 
       const C_DARK = '#0f172a';
       const C_GRID = '#94a3b8';
       const C_ROW_GRID = '#dbe3ee';
       const C_NAVY = '#0f294a';
       const C_T = '#1d4ed8';
-      const C_VS = '#dc2626';
+      const C_VS = '#64748b';      // 심판이 없을 때 가운데 칸에 넣는 'vs' (선수 이름과 섞이지 않게 회색)
       const C_REF = '#1e3a8a';
+      const C_MID_BG = 'rgba(191, 219, 254, 0.26)'; // 가운데 심판 열의 옅은 파란 틴트 (줄무늬가 비치게 반투명)
+      const C_REF_TINT = '#dbeafe';// 심판이 배정된 칸의 연한 파란 칸
       const ROUND_BG = ['#dbeafe', '#e8f1ff']; // 라운드 병합 셀 — 은은한 파스텔 블루 2톤
 
       const roundsList = Array.from({ length: ROUND_COUNT }, (_, i) => {
@@ -1419,18 +1421,20 @@
 
       const teamPadX = 12;
       const teamMaxW = COL_TEAM - teamPadX * 2;
-      const refMaxW = COL_REF - 26;
+      const refMaxW = COL_MID - 30;
 
-      // 모든 칸이 같은 글자 크기가 되도록 본명이 전부 들어가는 최대 크기를 먼저 찾는다 (목표 34px, 최소 20px)
-      let namePx = 34;
-      while (namePx > 20 && !roundsList.every(r => (r.tables || []).every(t =>
+      // 모든 칸이 같은 글자 크기가 되도록 본명이 전부 들어가는 최대 크기를 먼저 찾는다
+      // (v2.6.12: 심판 열이 빠져 넓어진 A/B팀 폭만큼 목표 40px·최소 24px로 키웠고, 행 높이(57px)도 넘지 않게 묶는다)
+      const nameCeil = Math.min(40, ROW_H - 16);
+      let namePx = nameCeil;
+      while (namePx > 24 && !roundsList.every(r => (r.tables || []).every(t =>
         measure(teamText(t.teamA), 900, namePx) <= teamMaxW &&
         measure(teamText(t.teamB), 900, namePx) <= teamMaxW
       ))) namePx -= 1;
 
-      // 심판 이름도 본명이 심판 칸(132px)에 들어가는 크기를 전체 기준으로 한 번에 정한다
+      // 심판 이름도 본명이 가운데 심판 칸(132px)에 들어가는 크기를 전체 기준으로 한 번에 정한다
       const refPlans = roundsList.map(r => refereePlan(r));
-      let refPx = 28;
+      let refPx = 30;
       while (refPx > 14 && !refPlans.every(list => list.every(r =>
         !r.table || measure(personName(r), 900, refPx) <= refMaxW
       ))) refPx -= 1;
@@ -1471,14 +1475,14 @@
       ctx.fillText('탁구대', X_T + COL_T / 2, yHead + HEAD_H / 2 + 1);
       ctx.fillText('A팀', X_A + COL_TEAM / 2, yHead + HEAD_H / 2 + 1);
       ctx.fillText('B팀', X_B + COL_TEAM / 2, yHead + HEAD_H / 2 + 1);
-      ctx.fillText('심판', X_REF + COL_REF / 2, yHead + HEAD_H / 2 + 1);
-
-      ctx.fillStyle = C_VS;
-      ctx.font = `900 19px ${FONT}`;
-      ctx.fillText('VS', X_VS + COL_VS / 2, yHead + HEAD_H / 2 + 1);
+      // 가운데 열 이름도 '심판' (오른쪽 끝 심판 열은 없앴다)
+      ctx.fillStyle = '#dbeafe';
+      ctx.fillRect(X_MID, yHead, COL_MID, HEAD_H);
+      ctx.fillStyle = C_REF;
+      ctx.fillText('심판', X_MID + COL_MID / 2, yHead + HEAD_H / 2 + 1);
 
       ctx.fillStyle = '#64748b';
-      [X_T, X_A, X_VS, X_B, X_REF].forEach(px => ctx.fillRect(px - 1, yHead, 2, HEAD_H));
+      [X_T, X_A, X_MID, X_B].forEach(px => ctx.fillRect(px - 1, yHead, 2, HEAD_H));
       ctx.fillStyle = C_DARK;
       ctx.fillRect(X_T - 2, yHead, 3, HEAD_H);
       ctx.fillRect(0, yHead + HEAD_H - 3, W, 3);
@@ -1504,6 +1508,10 @@
           ctx.fillStyle = t ? '#fef3c7' : '#f8fafc';
           ctx.fillRect(X_T, y, COL_T, ROW_H);
 
+          // 가운데 심판 열은 표 전체에 옅은 남색 틴트를 깔아 A/B팀 칸과 구분한다
+          ctx.fillStyle = C_MID_BG;
+          ctx.fillRect(X_MID, y, COL_MID, ROW_H);
+
           ctx.textAlign = 'center';
           if (t) {
             ctx.fillStyle = C_T;
@@ -1514,25 +1522,26 @@
             ctx.font = `900 ${namePx}px ${FONT}`;
             ctx.fillText(truncateToWidth(teamText(t.teamA), 900, namePx, teamMaxW), X_A + COL_TEAM / 2, y + ROW_H / 2 + 1);
 
-            ctx.fillStyle = C_VS;
-            ctx.font = `900 22px ${FONT}`;
-            ctx.fillText('VS', X_VS + COL_VS / 2, y + ROW_H / 2 + 1);
-
             ctx.fillStyle = C_DARK;
             ctx.font = `900 ${namePx}px ${FONT}`;
             ctx.fillText(truncateToWidth(teamText(t.teamB), 900, namePx, teamMaxW), X_B + COL_TEAM / 2, y + ROW_H / 2 + 1);
 
-            // 심판 — 약칭 동그라미 대신 본명을 그대로
+            // 가운데 심판 — 배정된 심판은 연한 파란 칸에 본명(진한 남색),
+            // 배정이 없으면 선수 이름과 헷갈리지 않게 회색 'vs'
             const refT = refsAll.find(r => r.table === t.tableNo);
             const refName = refT ? personName(refT) : '';
             if (refName) {
+              ctx.fillStyle = C_REF_TINT;
+              ctx.beginPath();
+              ctx.roundRect(X_MID + 5, y + 6, COL_MID - 10, ROW_H - 12, 9);
+              ctx.fill();
               ctx.fillStyle = C_REF;
               ctx.font = `900 ${refPx}px ${FONT}`;
-              ctx.fillText(truncateToWidth(refName, 900, refPx, refMaxW), X_REF + COL_REF / 2, y + ROW_H / 2 + 1);
+              ctx.fillText(truncateToWidth(refName, 900, refPx, refMaxW), X_MID + COL_MID / 2, y + ROW_H / 2 + 1);
             } else {
-              ctx.fillStyle = '#94a3b8';
-              ctx.font = `900 22px ${FONT}`;
-              ctx.fillText('–', X_REF + COL_REF / 2, y + ROW_H / 2 + 1);
+              ctx.fillStyle = C_VS;
+              ctx.font = `900 24px ${FONT}`;
+              ctx.fillText('vs', X_MID + COL_MID / 2, y + ROW_H / 2 + 1);
             }
           } else {
             ctx.fillStyle = '#94a3b8';
@@ -1550,7 +1559,7 @@
 
         // 열 구분선 (이 라운드의 탁구대 행들에만)
         ctx.fillStyle = C_GRID;
-        [X_A, X_VS, X_B, X_REF].forEach(px => ctx.fillRect(px - 1, roundTop, 2, ROUND_BODY_H));
+        [X_A, X_MID, X_B].forEach(px => ctx.fillRect(px - 1, roundTop, 2, ROUND_BODY_H));
 
         // 맨 왼쪽 라운드 병합 셀 — 1~5번 탁구대 행을 세로로 병합한 한 칸
         ctx.fillStyle = ROUND_BG[rIdx % 2];
