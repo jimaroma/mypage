@@ -238,6 +238,118 @@
     </div>
   </div>
 
+  <!-- ===== 결석예정(메인 통합) 모달 ===== -->
+  <!-- 저장 중 화면 -->
+  <div id="planSaveOverlay" class="fixed inset-0 z-[130] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-6">
+    <div class="bg-white rounded-3xl px-6 py-5 text-center shadow-2xl border border-slate-200 min-w-[210px]">
+      <div class="text-3xl inline-block">💾</div>
+      <div id="planSaveOverlayText" class="mt-2.5 text-sm font-black text-slate-900">저장하는 중...</div>
+      <div class="mt-1 text-[11px] font-bold text-slate-500">잠시만 기다려 주세요</div>
+    </div>
+  </div>
+
+  <!-- 결석 등록 종류 선택 -->
+  <div id="planActionSheet" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this){ planCloseActionSheet(); }">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col gap-2.5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="planActionSheetTitle" class="text-sm font-black text-slate-900">결석 등록</h3>
+        <button type="button" onclick="planCloseActionSheet()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <p id="planActionSheetSub" class="text-[11px] font-bold text-slate-500 leading-relaxed">어떤 결석인지 골라 주세요.</p>
+      <button type="button" onclick="planChooseFull()" class="w-full py-3.5 rounded-2xl bg-rose-600 text-white text-base font-black shadow active:scale-98 transition">
+        전일 결석 (하루 종일 못 옴)
+      </button>
+      <button type="button" onclick="planChoosePartial()" class="w-full py-3.5 rounded-2xl bg-amber-400 text-slate-950 text-base font-black shadow active:scale-98 transition">
+        ⏰ 지각·조퇴 (1R~6R 중 일부만)
+      </button>
+      <button type="button" onclick="planCloseActionSheet()" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
+    </div>
+  </div>
+
+  <!-- 전일 결석 최종 확인 -->
+  <div id="planConfirmModal" class="fixed inset-0 z-[121] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <h3 class="text-sm font-black text-slate-900">전일 결석으로 등록할까요?</h3>
+      <div class="bg-rose-50 border border-rose-200 rounded-2xl px-3 py-3 text-center">
+        <div id="planConfirmWho" class="text-base font-black text-rose-800"></div>
+        <div id="planConfirmWhen" class="text-[11px] font-bold text-rose-500 mt-0.5"></div>
+      </div>
+      <p class="text-[11px] font-bold text-slate-500 leading-relaxed text-center">등록하면 당번과 다른 회원 화면에도 바로 보입니다.</p>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="planCloseConfirm()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">취소</button>
+        <button type="button" onclick="planConfirmFull()" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow">전일 결석 등록</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 지각·조퇴 라운드 선택 -->
+  <div id="planRoundModal" class="fixed inset-0 z-[122] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="planRoundTitle" class="text-sm font-black text-slate-900 min-w-0 truncate pr-1">⏰ 지각·조퇴</h3>
+        <button type="button" onclick="planCloseRoundModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <div id="planRoundWho" class="text-[11px] font-black text-slate-500 -mt-1.5"></div>
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2.5 text-center">
+        <div id="planRoundPreview" class="text-lg font-black text-amber-900 tracking-wide">전일 결석</div>
+        <div id="planRoundHint" class="text-[11px] font-bold text-amber-700 mt-0.5">라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)</div>
+      </div>
+      <div id="planRoundButtons" class="grid grid-cols-3 gap-2"></div>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="planRoundSetFull()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">전일 결석으로</button>
+        <button type="button" onclick="planRoundConfirm()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow">완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 운영자 모드 비밀번호 -->
+  <div id="planAdminPinModal" class="fixed inset-0 z-[126] hidden bg-slate-900/65 backdrop-blur-xs flex items-start justify-center pt-12 p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-slate-900">👑 운영자 모드</h3>
+        <button type="button" onclick="planCloseAdminPin()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <p class="text-xs font-bold text-slate-600 leading-relaxed">운영자 비밀번호 4자리를 입력해 주세요.</p>
+      <input id="planAdminPinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"
+        oninput="planOnAdminPinInput()"
+        onkeydown="if(event.key==='Enter'){ event.preventDefault(); planSubmitAdminPin(); }"
+        class="w-full text-center text-xl font-black tracking-[0.5em] py-2.5 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white" />
+      <div id="planAdminPinError" class="hidden text-xs font-black text-rose-600 text-center">비밀번호가 일치하지 않습니다. 다시 입력해 주세요.</div>
+      <div class="grid grid-cols-2 gap-2 mt-1">
+        <button type="button" onclick="planCloseAdminPin()" class="py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">취소</button>
+        <button type="button" onclick="planSubmitAdminPin()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 운영자: 결석 등록할 회원 선택 -->
+  <div id="planAdminPickerModal" class="fixed inset-0 z-[123] hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this){ planCloseAdminPicker(); }">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col gap-2.5 animate-fade-in max-h-[86vh]">
+      <div class="flex items-start justify-between gap-2">
+        <h3 id="planAdminPickerTitle" class="text-sm font-black text-slate-900 leading-snug">결석 등록할 회원 선택</h3>
+        <button type="button" onclick="planCloseAdminPicker()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black shrink-0">✕</button>
+      </div>
+      <p class="text-[11px] font-bold text-slate-500 leading-relaxed">이름을 누르면 등록 창이 열립니다. 이미 결석이 있는 회원은 <b class="text-amber-700">수정 화면</b>으로 넘어갑니다.</p>
+      <div id="planAdminPickerList" class="grid grid-cols-2 gap-1.5 overflow-y-auto no-scrollbar" style="max-height:56vh"></div>
+      <button type="button" onclick="planCloseAdminPicker()" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">닫기</button>
+    </div>
+  </div>
+
+  <!-- 운영자: 기존 결석 회원 관리 -->
+  <div id="planAdminChipModal" class="fixed inset-0 z-[124] hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this){ planCloseAdminChip(); }">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col gap-2.5 animate-fade-in">
+      <div class="flex items-start justify-between gap-2">
+        <h3 id="planAdminChipTitle" class="text-sm font-black text-slate-900 leading-snug">회원 결석 관리</h3>
+        <button type="button" onclick="planCloseAdminChip()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black shrink-0">✕</button>
+      </div>
+      <div id="planAdminChipState" class="bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 text-center"></div>
+      <button type="button" onclick="planAdminChipChangeRounds()" class="w-full py-3 rounded-2xl bg-amber-400 text-slate-950 text-sm font-black shadow active:scale-98 transition">⏰ 지각·조퇴 라운드 변경</button>
+      <button type="button" id="planAdminChipFullBtn" onclick="planAdminChipSetFull()" class="hidden w-full py-3 rounded-2xl bg-rose-100 border border-rose-300 text-rose-800 text-sm font-black active:scale-98 transition">🔴 전일 결석으로 변경</button>
+      <button type="button" onclick="planAdminChipCancel()" class="w-full py-3 rounded-2xl bg-slate-200 text-slate-800 text-sm font-black active:scale-98 transition">✕ 결석 취소 (삭제)</button>
+      <button type="button" onclick="planCloseAdminChip()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-black">닫기</button>
+    </div>
+  </div>
+
   <!-- 라운드 제외 구간 선택 모달 -->
   <div id="roundRangeModal" class="fixed inset-0 z-[120] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl border border-slate-200 flex flex-col gap-3 animate-fade-in">
@@ -261,13 +373,16 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.5.1-stable';
+    const APP_VERSION = 'v2.6.0-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
     const LOCAL_STORAGE_KEY = 'wooilsin_tt_state_v2';
     const DEFAULT_SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbxkXG6wSG_1T2xaBBiJwF_-i7oz1TAv4PgR19pAf88cThKq3FjRvL7YL7i6yy-DBh9W/exec';
     const RANKS_PASSCODE = '9022';
+    // 결석예정(메인 앱 통합) — 내 이름 / 운영자 모드 / 저장 상태
+    const PLAN_ME_STORAGE_KEY = 'wooilsin_absent_user';
+    const SS_ADMIN_KEY = 'uilsin_admin_unlocked';
     const FONT_SCALE_STORAGE_KEY = 'wooilsin_font_scale';
     function getSavedFontScale() {
       try {
@@ -422,6 +537,22 @@
       absentPlanYm: initialYm,
       absentPlanSelectedDate: initialDateStr,
       absentPlanData: {},
+      // 결석예정 화면(날짜별 카드) 상태
+      planMe: '',            // 내 이름(회원용 결석예정 페이지와 같은 localStorage 키를 쓴다)
+      planIsAdmin: false,    // 🔒 운영자 모드(9022)
+      planShowPast: false,   // 지난 날짜 보기
+      planSaving: false,     // 시트 저장 중
+      planMembersSynced: false, // 회원 명단을 시트에서 한 번이라도 불러왔는지
+      planActionDate: '',    // 결석 종류 선택 중인 날짜
+      planEntryTarget: '',   // 결석 등록·변경 대상 회원
+      planConfirmDate: '',   // 전일 결석 확인 중인 날짜
+      planConfirmTarget: '',
+      planRoundDate: '',     // 지각·조퇴 라운드 선택 중인 날짜
+      planRoundPicks: [],
+      planRoundTarget: '',
+      planAdminPickerDate: '', // 운영자: 회원 선택 중인 날짜
+      planAdminChipDate: '',   // 운영자: 결석 관리 중인 날짜
+      planAdminChipName: '',
       cloudStatus: 'connecting',
       lastSyncedAt: '',
       shareImageDataUrl: ''
@@ -836,29 +967,23 @@
     // =========================================================================
     // 구글 시트 실시간 동기화 & 모달/내비게이션/화면 렌더링 핵심 함수 복원
     // =========================================================================
-    // 결석예정 메뉴는 회원이 직접 쓰는 별도 페이지(absent.html)로 연결한다.
-    // 내장 결석예정 화면(renderAbsentPlanScreen, 30행)은 코드·데이터 구조를 그대로 남겨 둔다.
-    function openAbsentPage() {
-      window.location.href = 'absent.html';
-    }
-
+    // 결석예정은 별도 페이지(absent.html)로 보내지 않고, 메인 앱 안의 화면(state.screen='absentPlan')으로 연다.
+    // (absent.html은 기존 바로가기·카톡 링크 호환을 위해 index.html?screen=absentPlan 으로 넘겨 주는 역할만 남겼다.)
     function navigate(screenId) {
       if (screenId === 'ranks') {
         openRanksPinModal();
         return;
       }
-      if (screenId === 'absentPlan') {
-        openAbsentPage();
-        return;
-      }
-      // 다른 탭에서 결석예정으로 새로 들어올 때만 당일 열로 자동 이동 (편집 중 재렌더 때는 유지)
-      if (screenId === 'absentPlan' && state.screen !== 'absentPlan') {
-        __absentPlanAutoScrollPending = true;
-      }
+      const enteringAbsentPlan = screenId === 'absentPlan' && state.screen !== 'absentPlan';
       const enteringAttendance = screenId === 'attendance' && state.screen !== 'attendance';
       state.screen = screenId;
+      if (enteringAbsentPlan) {
+        // 결석예정은 회원이 자기 이름만 넣고 빼는 화면이라, 들어올 때마다 시트의 최신 명단·결석예정을 확인한다.
+        syncFromCloud(false);
+      }
+      state.screen = screenId;
       if (enteringAttendance) {
-        // 당일 결석체크 화면으로 들어오면 ↻ 재반영을 따로 누르지 않아도
+        // 당일 출석확인 화면으로 들어오면 ↻ 재반영을 따로 누르지 않아도
         // 현재 기준일의 결석예정을 즉시 자동 반영하고, 구글 시트 최신 내역도 백그라운드로 다시 불러온다.
         applyAbsentPlanForDate(state.absentPlanSelectedDate, true);
         syncFromCloud(false);
@@ -1495,43 +1620,7 @@
             : Array.isArray(data)
             ? data
             : [];
-          if (rawMembers.length > 0) {
-            // 항상 1~33번(MAX_MEMBERS) 고정 슬롯으로 매핑하여 중간 빈칸 뒤의 29번·30번도 유실 방지
-            const loadedMap = new Map();
-            rawMembers.forEach((m, idx) => {
-              if (Array.isArray(m)) {
-                const slotId = Number(m[0]) >= 1 && Number(m[0]) <= MAX_MEMBERS ? Number(m[0]) : idx + 1;
-                const rng = normalizeAbsentRange(m[5], m[6]);
-                loadedMap.set(slotId, {
-                  id: slotId,
-                  name: m[1],
-                  alias: m[2],
-                  grade: m[3],
-                  present: m[4] !== false && m[4] !== 'FALSE',
-                  absentFromRound: rng.from,
-                  absentToRound: rng.to
-                });
-              } else if (m && typeof m === 'object') {
-                const slotId = Number(m.id) >= 1 && Number(m.id) <= MAX_MEMBERS ? Number(m.id) : idx + 1;
-                loadedMap.set(slotId, m);
-              }
-            });
-            state.members = Array.from({ length: MAX_MEMBERS }, (_, i) => {
-              const slotId = i + 1;
-              const m = loadedMap.get(slotId) || {};
-              const cleanName = String(m.name || '').trim();
-              const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
-              return {
-                id: slotId,
-                name: cleanName,
-                alias: cleanName ? normalizeMemberAlias(cleanName, m.alias) : '',
-                grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
-                present: m.present !== false,
-                absentFromRound: rng.from,
-                absentToRound: rng.to
-              };
-            });
-          }
+          if (rawMembers.length > 0) applyMembersFromSheet(rawMembers);
           if (Array.isArray(data.groups) && data.groups.length === 5) {
             state.groups = data.groups;
           }
@@ -1539,7 +1628,8 @@
             state.absentPlanData = data.absentPlanData;
           }
           ensureMonthData(state.absentPlanYm);
-          // 당일 결석체크 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
+          state.planMembersSynced = true;
+          // 당일 출석확인 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
           if (state.screen === 'attendance') {
             applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
           }
@@ -1558,6 +1648,47 @@
         if (manual) showToast('⚠️ 구글 시트 연결에 실패했습니다. 새로고침(↻)을 눌러주세요.');
       }
       render();
+    }
+
+    // 시트에서 읽은 회원 명단을 1~33번(MAX_MEMBERS) 고정 슬롯에 매핑한다.
+    // (중간 빈칸 뒤의 29번·30번 유실 방지 — syncFromCloud·결석예정 저장 양쪽에서 함께 쓴다)
+    function applyMembersFromSheet(rawMembers) {
+      const list = Array.isArray(rawMembers) ? rawMembers : [];
+      if (list.length === 0) return;
+      const loadedMap = new Map();
+      list.forEach((m, idx) => {
+        if (Array.isArray(m)) {
+          const slotId = Number(m[0]) >= 1 && Number(m[0]) <= MAX_MEMBERS ? Number(m[0]) : idx + 1;
+          const rng = normalizeAbsentRange(m[5], m[6]);
+          loadedMap.set(slotId, {
+            id: slotId,
+            name: m[1],
+            alias: m[2],
+            grade: m[3],
+            present: m[4] !== false && m[4] !== 'FALSE',
+            absentFromRound: rng.from,
+            absentToRound: rng.to
+          });
+        } else if (m && typeof m === 'object') {
+          const slotId = Number(m.id) >= 1 && Number(m.id) <= MAX_MEMBERS ? Number(m.id) : idx + 1;
+          loadedMap.set(slotId, m);
+        }
+      });
+      state.members = Array.from({ length: MAX_MEMBERS }, (_, i) => {
+        const slotId = i + 1;
+        const m = loadedMap.get(slotId) || {};
+        const cleanName = String(m.name || '').trim();
+        const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
+        return {
+          id: slotId,
+          name: cleanName,
+          alias: cleanName ? normalizeMemberAlias(cleanName, m.alias) : '',
+          grade: GRADE_OPTIONS.includes(m.grade) ? m.grade : '5부',
+          present: m.present !== false,
+          absentFromRound: rng.from,
+          absentToRound: rng.to
+        };
+      });
     }
 
     async function syncToCloud(manual = false, successMsg = '') {
@@ -1745,10 +1876,10 @@
               </button>
 
               <button type="button" onclick="navigate('attendance')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">⊗</div>
+                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">✅</div>
                 <div class="min-w-0">
-                  <div class="text-sm font-black text-slate-900">결석체크</div>
-                  <div class="text-[11px] font-bold text-slate-500 truncate">결석자 자동제외</div>
+                  <div class="text-sm font-black text-slate-900">출석확인</div>
+                  <div class="text-[11px] font-bold text-slate-500 truncate">출석·결석 확인 전용</div>
                 </div>
               </button>
 
@@ -2153,7 +2284,8 @@
       saveLocalState();
       closeMemberPicker();
       render();
-      showToast(`🟡 ${parseInt(ym.slice(5), 10)}월 전체 당번(${selectedDutyPair[0]}, ${selectedDutyPair[1]}) 적용 완료!`);
+      // 당번은 한 달 전체에 걸치므로, 시트 최신본에 병합해 바로 저장한다.
+      planSaveMonthDuty(ym, selectedDutyPair[0], selectedDutyPair[1]);
     }
 
     function selectMemberFromPicker(memberName) {
@@ -2556,103 +2688,959 @@
       wrap.scrollLeft = Math.max(0, Math.min(Math.round(targetLeft), maxScroll));
     }
 
-    function renderAbsentPlanScreen() {
-      const ym = state.absentPlanYm;
-      ensureMonthData(ym);
-      const dates = getMWFDatesForMonth(ym);
-      const monthLabel = `${parseInt(ym.slice(5), 10)}월`;
+    // =========================================================================
+    // 4-3. 결석예정 (메인 앱 통합 · 날짜별 카드)  v2.6.0
+    //   · 회원: 내 이름으로 그 날짜만 전일 결석 / 지각·조퇴 / 취소
+    //           → 시트에서 최신 데이터를 다시 읽어 '내 칸'만 병합 저장 (다른 회원 수정 덮어쓰기 방지)
+    //   · 운영자(9022): 임의 회원 등록·수정·취소 + 월 당번 + 날짜별 🏓 복식배정
+    // =========================================================================
+    function planShow(id) { document.getElementById(id)?.classList.remove('hidden'); }
+    function planHide(id) { document.getElementById(id)?.classList.add('hidden'); }
 
-      const firstDayDuty = dates.length > 0 ? (state.absentPlanData[ym][dates[0].dateStr] || {}) : {};
-      const monthDutyNames = [firstDayDuty.duty1, firstDayDuty.duty2].filter(Boolean);
-      const dutyButtonText = monthDutyNames.length > 0
-        ? `🟡 당번: ${monthDutyNames.join(' · ')}`
-        : '🟡 당번배정';
+    function planSameName(a, b) {
+      return String(a || '').replace(/\s+/g, '') === String(b || '').replace(/\s+/g, '');
+    }
 
+    function planDateLabel(dateStr) {
+      const p = String(dateStr || '').split('-');
+      if (p.length < 3) return dateStr || '';
+      const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      const dow = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+      return `${Number(p[1])}월 ${Number(p[2])}일(${dow})`;
+    }
+
+    function planMonthLabel(ym) {
+      return `${String(ym).slice(0, 4)}년 ${parseInt(String(ym).slice(5), 10)}월`;
+    }
+
+    function initPlanIdentity() {
+      try { state.planMe = String(localStorage.getItem(PLAN_ME_STORAGE_KEY) || '').trim(); } catch (e) { state.planMe = ''; }
+      try { state.planIsAdmin = sessionStorage.getItem(SS_ADMIN_KEY) === '1'; } catch (e) { state.planIsAdmin = false; }
+    }
+
+    function setPlanMe(name) {
+      state.planMe = String(name || '').trim();
+      try {
+        if (state.planMe) localStorage.setItem(PLAN_ME_STORAGE_KEY, state.planMe);
+        else localStorage.removeItem(PLAN_ME_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function planFindEntryIn(plan, dateStr, name) {
+      const ym = String(dateStr || '').slice(0, 7);
+      const entry = plan && plan[ym] && plan[ym][dateStr];
+      const target = String(name || '').trim();
+      if (!entry || !target || !Array.isArray(entry.absents)) return null;
+      for (const v of entry.absents) {
+        const p = parseAbsentPlanCell(v);
+        if (p.name && planSameName(p.name, target)) return p;
+      }
+      return null;
+    }
+
+    function planMyEntry(dateStr) {
+      return planFindEntryIn(state.absentPlanData, dateStr, state.planMe);
+    }
+
+    function planMyMonthEntries() {
+      const out = [];
+      getMWFDatesForMonth(state.absentPlanYm).forEach(d => {
+        const p = planMyEntry(d.dateStr);
+        if (p) out.push({ dateStr: d.dateStr, p });
+      });
+      return out;
+    }
+
+    function planMonthDutyNames(ym) {
+      const targetYm = ym || state.absentPlanYm;
+      const dates = getMWFDatesForMonth(targetYm);
+      for (const d of dates) {
+        const e = state.absentPlanData?.[targetYm]?.[d.dateStr] || {};
+        const names = [e.duty1, e.duty2].filter(Boolean);
+        if (names.length) return names;
+      }
+      return [];
+    }
+
+    function planChipLabel(p, compact) {
+      if (!p) return '';
+      if (p.partial) return compact ? `${p.fromRound}-${p.toRound}R` : `지각·조퇴 ${p.fromRound}R-${p.toRound}R`;
+      return compact ? '전일' : '전일 결석';
+    }
+
+    // ---------------- 시트 읽기/쓰기 (내 칸만 병합) ----------------
+    async function planFetchFresh() {
+      const url = getConfiguredSheetUrl();
+      const res = await fetch(`${url}?action=load&t=${Date.now()}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) { data = null; }
+      if (!data || (!Array.isArray(data.members) && !data.absentPlanData)) {
+        throw new Error('시트 응답 형식을 확인할 수 없습니다.');
+      }
+      return data;
+    }
+
+    // 시트에서 막 읽어 온 최신 결석예정에 '대상 회원 + 그 날짜' 한 칸만 반영한다.
+    function planBuildMergedPlan(freshPlan, dateStr, targetValue, targetMemberName) {
+      const plan = JSON.parse(JSON.stringify(freshPlan || {}));
+      const targetName = String(targetMemberName || state.planMe || '').trim();
+      const ym = dateStr.slice(0, 7);
+      if (!plan[ym] || typeof plan[ym] !== 'object') plan[ym] = {};
+      getMWFDatesForMonth(ym).forEach(d => {
+        const e = plan[ym][d.dateStr];
+        if (!e || typeof e !== 'object') {
+          plan[ym][d.dateStr] = { duty1: '', duty2: '', absents: Array(ABSENT_PLAN_MAX_ROWS).fill('') };
+        } else {
+          if (!Array.isArray(e.absents)) e.absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
+          while (e.absents.length < ABSENT_PLAN_MAX_ROWS) e.absents.push('');
+          if (e.duty1 === undefined) e.duty1 = '';
+          if (e.duty2 === undefined) e.duty2 = '';
+        }
+      });
+
+      const entry = plan[ym][dateStr];
+      const before = JSON.stringify(entry);
+
+      // 이미 원하는 값이 그대로면 칸 순서만 바뀌는 저장을 하지 않는다.
+      let existing = null;
+      for (const v of entry.absents) {
+        const p = parseAbsentPlanCell(v);
+        if (p.name && planSameName(p.name, targetName)) { existing = p; break; }
+      }
+      const want = parseAbsentPlanCell(targetValue);
+      const sameAsWant = want.name
+        ? !!(existing && existing.partial === want.partial && existing.fromRound === want.fromRound && existing.toRound === want.toRound)
+        : !existing;
+      if (sameAsWant) return { plan, changed: false };
+
+      // 그 회원 이름이 들어 있던 칸은 모두 비우고(중복 방지), 원하는 값을 첫 빈 칸에 넣는다.
+      for (let i = 0; i < entry.absents.length; i++) {
+        if (planSameName(parseAbsentPlanCell(entry.absents[i]).name, targetName)) entry.absents[i] = '';
+      }
+      if (targetValue) {
+        let placed = false;
+        for (let i = 0; i < entry.absents.length; i++) {
+          if (!String(entry.absents[i] || '').trim()) { entry.absents[i] = targetValue; placed = true; break; }
+        }
+        if (!placed) return { error: 'full' };
+      }
+      return { plan, changed: before !== JSON.stringify(entry) };
+    }
+
+    async function planPostSave(fresh, plan) {
+      const payload = {
+        action: 'save',
+        members: Array.isArray(fresh?.members) ? fresh.members : [],
+        groups: Array.isArray(fresh?.groups) ? fresh.groups : state.groups,
+        absentPlanYm: fresh?.absentPlanYm || state.absentPlanYm,
+        absentPlanData: plan
+      };
+      await fetch(getConfiguredSheetUrl(), {
+        method: 'POST',
+        mode: 'no-cors',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    // 시트에서 읽은 최신 스냅샷을 앱 상태에 반영한다(명단 + 결석예정).
+    function applyPlanSheetSnapshot(data) {
+      if (!data) return;
+      if (Array.isArray(data.members) && data.members.length > 0) applyMembersFromSheet(data.members);
+      if (data.absentPlanData && typeof data.absentPlanData === 'object') {
+        state.absentPlanData = data.absentPlanData;
+        Object.keys(state.absentPlanData).forEach(ymKey => {
+          const month = state.absentPlanData[ymKey];
+          if (!month || typeof month !== 'object') return;
+          Object.keys(month).forEach(ds => {
+            const e = month[ds];
+            if (!e || typeof e !== 'object') return;
+            if (!Array.isArray(e.absents)) e.absents = [];
+            padAbsentRows(e);
+          });
+        });
+      }
+      ensureMonthData(state.absentPlanYm);
+      if (state.planMe && !state.members.some(m => m.name && planSameName(m.name, state.planMe))) {
+        const lost = state.planMe;
+        setPlanMe('');
+        showToast(`명단에 '${lost}' 님이 없어 내 이름을 다시 골라 주세요.`);
+      }
+      saveLocalState();
+    }
+
+    function planTargetPrefix(targetName) {
+      return (targetName && !planSameName(targetName, state.planMe)) ? `${targetName} 님 · ` : '';
+    }
+
+    // 회원 결석 등록·변경·취소 저장 (최신 시트 재확인 → 대상 회원 칸만 병합 → 저장 → 확인)
+    async function planSaveMember(dateStr, targetValue, targetMemberName) {
+      if (state.planSaving) return;
+      const targetName = String(targetMemberName || state.planMe || '').trim();
+      if (!targetName) { showToast('먼저 내 이름을 골라 주세요.'); return; }
+      state.planSaving = true;
+      planCloseActionSheet();
+      planCloseConfirm();
+      planCloseRoundModal();
+      planCloseAdminChip();
+      planCloseAdminPicker();
+      planShow('planSaveOverlay');
+      const overlayText = document.getElementById('planSaveOverlayText');
+      if (overlayText) overlayText.textContent = '저장하는 중...';
+      try {
+        const fresh = await planFetchFresh();
+        const merged = planBuildMergedPlan(fresh.absentPlanData, dateStr, targetValue, targetName);
+        if (merged.error === 'full') {
+          applyPlanSheetSnapshot(fresh);
+          planHide('planSaveOverlay');
+          state.planSaving = false;
+          render();
+          showToast(`⚠️ 그날 결석 칸(${ABSENT_PLAN_MAX_ROWS}칸)이 이미 가득 찼습니다. 당번에게 알려 주세요.`);
+          return;
+        }
+        if (!merged.changed) {
+          applyPlanSheetSnapshot(fresh);
+          planHide('planSaveOverlay');
+          state.planSaving = false;
+          render();
+          showToast(targetValue ? '이미 그렇게 등록되어 있습니다.' : `${planTargetPrefix(targetName)}이미 등록된 결석이 없습니다.`);
+          return;
+        }
+        await planPostSave(fresh, merged.plan);
+        if (overlayText) overlayText.textContent = '저장 확인 중...';
+        await new Promise(r => setTimeout(r, 1800));
+
+        let latest = null;
+        let verified = false;
+        try {
+          latest = await planFetchFresh();
+          const mine = planFindEntryIn(latest.absentPlanData, dateStr, targetName);
+          const expected = parseAbsentPlanCell(targetValue);
+          verified = targetValue
+            ? !!(mine && mine.name && mine.partial === expected.partial && mine.fromRound === expected.fromRound && mine.toRound === expected.toRound)
+            : !mine;
+        } catch (e) { verified = false; }
+
+        if (!verified) {
+          // 같은 목표값으로 한 번 더 시도 (중복 저장 위험 없음)
+          if (overlayText) overlayText.textContent = '한 번 더 저장하는 중...';
+          try {
+            const fresh2 = await planFetchFresh();
+            const merged2 = planBuildMergedPlan(fresh2.absentPlanData, dateStr, targetValue, targetName);
+            if (!merged2.error) {
+              await planPostSave(fresh2, merged2.plan);
+              await new Promise(r => setTimeout(r, 1800));
+              const latest2 = await planFetchFresh();
+              const mine2 = planFindEntryIn(latest2.absentPlanData, dateStr, targetName);
+              const expected2 = parseAbsentPlanCell(targetValue);
+              verified = targetValue
+                ? !!(mine2 && mine2.partial === expected2.partial && mine2.fromRound === expected2.fromRound && mine2.toRound === expected2.toRound)
+                : !mine2;
+              latest = latest2;
+            }
+          } catch (e) {}
+        }
+
+        if (latest) applyPlanSheetSnapshot(latest);
+        planHide('planSaveOverlay');
+        state.planSaving = false;
+        render();
+
+        if (verified) {
+          const pp = parseAbsentPlanCell(targetValue);
+          const who = planTargetPrefix(targetName);
+          showToast(targetValue
+            ? (pp.partial
+                ? `✅ ${who}${planDateLabel(dateStr)} ${pp.fromRound}R-${pp.toRound}R 지각·조퇴로 등록했습니다.`
+                : `✅ ${who}${planDateLabel(dateStr)} 전일 결석으로 등록했습니다.`)
+            : `✅ ${who}${planDateLabel(dateStr)} 결석을 취소했습니다.`);
+        } else {
+          showToast('⚠️ 저장이 확인되지 않았습니다. 잠시 뒤 ↻ 새로고침으로 확인해 주세요.');
+        }
+      } catch (e) {
+        planHide('planSaveOverlay');
+        state.planSaving = false;
+        render();
+        showToast('⚠️ 저장하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.');
+      }
+    }
+
+    // 월 당번 2명을 시트 최신본에 병합해 저장한다.
+    async function planSaveMonthDuty(ym, duty1, duty2) {
+      if (state.planSaving) return;
+      state.planSaving = true;
+      planShow('planSaveOverlay');
+      const overlayText = document.getElementById('planSaveOverlayText');
+      if (overlayText) overlayText.textContent = '당번을 저장하는 중...';
+      try {
+        const fresh = await planFetchFresh();
+        const plan = JSON.parse(JSON.stringify(fresh.absentPlanData || {}));
+        if (!plan[ym] || typeof plan[ym] !== 'object') plan[ym] = {};
+        getMWFDatesForMonth(ym).forEach(d => {
+          const e = plan[ym][d.dateStr];
+          if (!e || typeof e !== 'object') {
+            plan[ym][d.dateStr] = { duty1: '', duty2: '', absents: Array(ABSENT_PLAN_MAX_ROWS).fill('') };
+          } else {
+            if (!Array.isArray(e.absents)) e.absents = Array(ABSENT_PLAN_MAX_ROWS).fill('');
+            while (e.absents.length < ABSENT_PLAN_MAX_ROWS) e.absents.push('');
+          }
+          plan[ym][d.dateStr].duty1 = duty1 || '';
+          plan[ym][d.dateStr].duty2 = duty2 || '';
+        });
+        await planPostSave(fresh, plan);
+        await new Promise(r => setTimeout(r, 1500));
+        let latest = null;
+        try { latest = await planFetchFresh(); } catch (e) {}
+        if (latest) applyPlanSheetSnapshot(latest);
+        planHide('planSaveOverlay');
+        state.planSaving = false;
+        render();
+        showToast(`🟡 ${planMonthLabel(ym)} 당번(${duty1}, ${duty2}) 저장 완료!`);
+      } catch (e) {
+        planHide('planSaveOverlay');
+        state.planSaving = false;
+        render();
+        showToast('⚠️ 당번을 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      }
+    }
+
+    // ---------------- 날짜별 🏓 복식배정 (운영자 9022 모드에서만 보인다) ----------------
+    function planConfirmDoublesAssign(dateStr) {
+      if (!state.planIsAdmin) return;
+      const label = planDateLabel(dateStr);
+      if (!window.confirm(`${label} 결석예정 명단으로 복식배정을 확정할까요?`)) return;
+      state.absentPlanSelectedDate = dateStr;
+      state.matchType = 'doubles';
+      applyAbsentPlanForDate(dateStr, false);
+      generateSchedule(false);
+      syncToCloud(true, `✅ ${label} 결석예정 복식배정이 확정·저장되었습니다!`);
+      navigate('match');
+    }
+
+    // ---------------- 화면: 결석예정 (날짜별 카드) ----------------
+    function renderPlanHeaderControls() {
+      const meInList = !!state.planMe && state.members.some(m => m.name && planSameName(m.name, state.planMe));
       return `
-        <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('결석예정 등록 (월·수·금)', '칸 터치: 결석 · ⏰ 지각/조퇴(라운드 제외)')}
-
-          <div class="p-2.5 flex flex-col gap-2 flex-1">
-            <!-- 상단 월 선택 & 당번배정 버튼 -->
-            <div class="bg-white border border-slate-200 rounded-2xl p-2 flex items-center justify-between gap-2 shadow-xs">
-              <div class="flex items-center gap-1.5">
-                <input type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" class="border border-slate-300 rounded-xl px-2 py-1 text-xs font-black text-slate-800 bg-slate-50" />
-              </div>
-              <button type="button" onclick="openDutyAssignPicker('${ym}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow-xs active:scale-95 truncate max-w-[60%]">
-                ${escapeHtml(dutyButtonText)}
-              </button>
-            </div>
-
-            <!-- 가로 스크롤 월·수·금 결석예정 표 (1~30행) -->
-            <div id="absentPlanScroll" class="bg-white border border-slate-300 rounded-2xl overflow-x-auto shadow-xs">
-              <table class="w-full border-collapse text-center text-xs">
-                <thead>
-                  <tr>
-                    <th class="sticky left-0 z-20 bg-slate-900 text-white font-black px-2.5 py-2 border border-slate-300 min-w-[54px]">${monthLabel}</th>
-                    ${dates.map(d => {
-                      const isSel = d.dateStr === state.absentPlanSelectedDate;
-                      return `
-                        <th data-abs-th-date="${d.dateStr}" onclick="state.absentPlanSelectedDate='${d.dateStr}'; render();" class="cursor-pointer px-2 py-2 border border-slate-300 min-w-[66px] font-black transition ${
-                          isSel ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-950'
-                        }">
-                          ${d.shortLabel}
-                        </th>
-                      `;
-                    }).join('')}
-                  </tr>
-                </thead>
-                <tbody>
-                  <!-- 결석예정 1~30행 (ABSENT_PLAN_MAX_ROWS) -->
-                  ${Array.from({ length: ABSENT_PLAN_MAX_ROWS }, (_, rIdx) => `
-                    <tr>
-                      <td class="sticky left-0 z-10 bg-slate-100 text-slate-600 font-black py-1.5 border border-slate-300">${rIdx + 1}</td>
-                      ${dates.map(d => {
-                        const val = state.absentPlanData[ym][d.dateStr]?.absents?.[rIdx] || '';
-                        const pv = parseAbsentPlanCell(val);
-                        return `
-                          <td data-abs-cell="1" data-abs-date="${d.dateStr}" data-abs-row="${rIdx}"
-                            onclick="handleAbsentCellClick('${d.dateStr}', ${rIdx})"
-                            onpointerdown="handleAbsentPointerDown(event, '${d.dateStr}', ${rIdx})"
-                            onpointermove="handleAbsentPointerMove(event)"
-                            onpointerup="handleAbsentPointerUp(event)"
-                            onpointercancel="handleAbsentPointerCancel(event)"
-                            oncontextmenu="event.preventDefault()"
-                            class="cursor-pointer py-1 px-0.5 border border-slate-300 font-black transition select-none leading-tight ${
-                            val ? (pv.partial ? 'bg-amber-100 text-amber-900 touch-none' : 'bg-rose-100 text-rose-800 touch-none') : 'bg-white hover:bg-slate-50'
-                          }">
-                            ${val
-                              ? (pv.partial
-                                  ? `<span class="block truncate">${escapeHtml(pv.name)}</span><span class="block text-[9px] font-black text-amber-700">${pv.fromRound}-${pv.toRound}R</span>`
-                                  : escapeHtml(pv.name))
-                              : ''}
-                          </td>
-                        `;
-                      }).join('')}
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-
-            <!-- 하단 일괄 반영 및 저장 버튼 -->
-            <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-xs flex items-center justify-between gap-2 mt-auto">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-black text-slate-600">적용일:</span>
-                <select onchange="state.absentPlanSelectedDate=this.value; render();" class="border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-black text-slate-800 bg-slate-50">
-                  ${dates.map(d => `<option value="${d.dateStr}" ${d.dateStr === state.absentPlanSelectedDate ? 'selected' : ''}>${monthLabel} ${d.shortLabel}</option>`).join('')}
-                </select>
-              </div>
-              <button type="button" onclick="saveAbsentPlanAndApply()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black shadow active:scale-95">
-                💾 결석예정 저장 &amp; 반영
-              </button>
-            </div>
+        <div class="bg-white border border-slate-200 rounded-2xl px-3 py-2 shadow-xs flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[10px] font-black text-slate-500 shrink-0">내 이름</div>
+            <div class="text-sm font-black text-slate-900 truncate text-right">${meInList ? `${escapeHtml(state.planMe)} 님` : '이름을 골라 주세요'}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="onPlanChangeName()" class="py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-black active:scale-95">${meInList ? '이름 변경' : '내 이름 고르기'}</button>
+            <button type="button" onclick="onPlanAdminButton()" class="py-2 rounded-xl text-[11px] font-black border active:scale-95 ${
+              state.planIsAdmin ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs' : 'bg-white text-slate-700 border-slate-300'
+            }">${state.planIsAdmin ? '👑 운영자 ON' : '🔒 운영자'}</button>
           </div>
         </div>
       `;
     }
 
+    function renderPlanNamePicker() {
+      const list = state.members.filter(m => m.name);
+      if (!state.planMembersSynced && state.cloudStatus === 'connecting') {
+        return `
+          <div class="py-14 text-center">
+            <div class="text-3xl inline-block">🏓</div>
+            <p class="mt-3 text-sm font-black text-slate-700">회원 명단을 불러오는 중...</p>
+            <p class="mt-1 text-[11px] font-bold text-slate-500">잠시만 기다려 주세요</p>
+          </div>
+        `;
+      }
+      if (!state.planMembersSynced && state.cloudStatus === 'error') {
+        return `
+          <div class="py-12 text-center px-4">
+            <div class="text-3xl">📡</div>
+            <p class="mt-3 text-sm font-black text-slate-800">회원 명단을 불러오지 못했습니다.</p>
+            <p class="mt-1 text-[11px] font-bold text-slate-500 leading-relaxed">인터넷 연결을 확인한 뒤 다시 눌러 주세요.</p>
+            <button type="button" onclick="syncFromCloud(true)" class="mt-4 px-5 py-2.5 rounded-2xl bg-blue-600 text-white text-sm font-black shadow active:scale-95">↻ 다시 불러오기</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="px-0.5 pt-1">
+          <div class="text-center mb-3">
+            <h2 class="text-xl font-black text-slate-900">어느 분이신가요?</h2>
+            <p class="mt-1 text-[11px] font-bold text-slate-500 leading-relaxed">본인 이름을 한 번만 누르면<br/>다음부터는 바로 들어옵니다.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${list.map((m, idx) => `
+              <button type="button" onclick="onPlanChooseMe('${escapeHtml(m.name)}')" class="bg-white border-2 border-slate-200 active:bg-blue-50 rounded-2xl px-2 py-3.5 flex items-center gap-2 shadow-xs active:scale-98 transition">
+                <span class="text-[10px] font-black text-blue-600 w-5 shrink-0 text-right">${idx + 1}</span>
+                <span class="text-base font-black text-slate-900 truncate">${escapeHtml(m.name)}</span>
+              </button>
+            `).join('')}
+          </div>
+          <p class="mt-4 text-[10px] font-bold text-slate-400 text-center leading-relaxed">여기서는 <b class="text-slate-600">내 결석만</b> 넣고 뺄 수 있어요.<br/>게임배정은 운영자가 확정합니다.</p>
+        </div>
+      `;
+    }
+
+    function renderPlanMonthBar() {
+      const ym = state.absentPlanYm;
+      const names = planMonthDutyNames(ym);
+      const dutyText = names.length ? names.map(n => escapeHtml(n)).join(' · ') : '미정';
+      return `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" class="flex-1 min-w-[120px] border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-black text-slate-800 bg-white" />
+          <button type="button" onclick="onPlanTogglePast()" class="px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-[10px] font-black text-slate-600 active:scale-95 whitespace-nowrap">${state.planShowPast ? '지난 날짜 숨기기' : '지난 날짜 보기'}</button>
+          ${state.planIsAdmin
+            ? `<button type="button" onclick="openDutyAssignPicker('${ym}')" class="w-full truncate px-2 py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">${names.length ? `🟡 당번: ${dutyText}` : '🟡 당번배정'}</button>`
+            : ''}
+        </div>
+        ${!state.planIsAdmin ? `
+          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-1.5">
+            <span class="text-[11px] font-black text-amber-800 shrink-0">🟡 ${planMonthLabel(ym)} 당번</span>
+            <span class="text-xs font-black text-amber-900 truncate">${dutyText}</span>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function planDowBadgeClass(dowLabel) {
+      if (dowLabel === '월') return 'bg-blue-100 text-blue-800';
+      if (dowLabel === '수') return 'bg-emerald-100 text-emerald-800';
+      return 'bg-amber-100 text-amber-800';
+    }
+
+    // 결석 회원 칩 — 운영자 모드에서는 모든 회원 칩을 눌러 관리할 수 있다.
+    function renderPlanChips(dateStr, chips) {
+      return chips.map(p => {
+        const isMe = planSameName(p.name, state.planMe);
+        const base = p.partial ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-200 text-rose-800';
+        const mineStyle = isMe ? (p.partial ? 'ring-2 ring-amber-400' : 'ring-2 ring-rose-400') : '';
+        const inner = `
+          <span class="truncate max-w-[7.5em]">${escapeHtml(p.name)}</span>
+          ${p.partial ? `<span class="text-[9px] font-black">${p.fromRound}-${p.toRound}R</span>` : ''}
+          ${isMe ? `<span class="text-[9px] font-black px-1 rounded ${p.partial ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'}">나</span>` : ''}`;
+        if (state.planIsAdmin) {
+          return `<button type="button" data-date="${dateStr}" data-name="${escapeHtml(p.name)}" onclick="onPlanChipClick(this)" class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border ${base} ${mineStyle} text-[11px] font-black active:scale-95" title="${escapeHtml(p.name)} 님 결석 관리">${inner}
+            <span class="px-1 rounded bg-slate-900 text-amber-300 leading-none" style="font-size:10px">👑</span>
+          </button>`;
+        }
+        return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border ${base} ${mineStyle} text-[11px] font-black">${inner}</span>`;
+      }).join('');
+    }
+
+    // 날짜 카드 하단 버튼 — 일반 회원은 내 결석만, 운영자 모드는 회원 결석 등록까지.
+    function renderPlanCardActions(d, mine, freeSlots) {
+      const dateStr = d.dateStr;
+      const parts = [];
+      if (mine) {
+        if (mine.partial) {
+          parts.push(`
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="planOpenRoundModal('${dateStr}', true, '')" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 구간 변경</button>
+              <button type="button" onclick="planSetFullAbsent('${dateStr}')" class="py-2.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-[11px] font-black active:scale-95">전일로 변경</button>
+              <button type="button" onclick="planCancelMine('${dateStr}')" class="py-2.5 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-black active:scale-95">✕ 결석 취소</button>
+            </div>`);
+        } else {
+          parts.push(`
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="planOpenRoundModal('${dateStr}', true, '')" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">⏰ 지각·조퇴로 변경</button>
+              <button type="button" onclick="planCancelMine('${dateStr}')" class="py-2.5 rounded-xl bg-slate-200 text-slate-700 text-[11px] font-black active:scale-95">✕ 결석 취소</button>
+            </div>`);
+        }
+      } else if (freeSlots > 0) {
+        if (state.planIsAdmin && state.planMe) {
+          parts.push(`
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="planOpenActionSheet('${dateStr}', '')" class="py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[11px] font-black active:scale-98">＋ 내 결석 등록</button>
+              <button type="button" onclick="planOpenAdminPicker('${dateStr}')" class="py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black active:scale-98">＋ 회원 결석 등록</button>
+            </div>`);
+        } else if (state.planIsAdmin) {
+          parts.push(`
+            <button type="button" onclick="planOpenAdminPicker('${dateStr}')" class="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[12px] font-black active:scale-98">＋ 회원 결석 등록 (운영자)</button>`);
+        } else if (state.planMe) {
+          parts.push(`
+            <button type="button" onclick="planOpenActionSheet('${dateStr}', '')" class="w-full py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-[12px] font-black active:scale-98">＋ 이 날 내 결석 등록</button>`);
+        }
+      } else {
+        parts.push(`
+          <div class="w-full py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-[11px] font-black text-center leading-relaxed">결석 칸이 가득 찼습니다 · 당번에게 알려 주세요</div>`);
+      }
+      if (state.planIsAdmin && mine) {
+        parts.push(`
+          <button type="button" onclick="planOpenAdminPicker('${dateStr}')" class="w-full py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-black active:scale-98">＋ 회원 결석 등록 (운영자)</button>`);
+      }
+      return parts.join('');
+    }
+
+    function renderPlanDateCard(d, todayStr) {
+      const dateStr = d.dateStr;
+      const entry = state.absentPlanData?.[state.absentPlanYm]?.[dateStr] || {};
+      const absents = Array.isArray(entry.absents) ? entry.absents : [];
+      const isPast = dateStr < todayStr;
+      const isToday = dateStr === todayStr;
+
+      // 같은 이름이 여러 칸에 있어도 한 번만 보여 준다 (전일 결석 우선)
+      const seen = new Map();
+      absents.forEach(v => {
+        const p = parseAbsentPlanCell(v);
+        if (!p.name) return;
+        const key = p.name.replace(/\s+/g, '');
+        const prev = seen.get(key);
+        if (!prev) seen.set(key, p);
+        else if (prev.partial && !p.partial) seen.set(key, p);
+      });
+      const chips = Array.from(seen.values()).sort((a, b) => {
+        const am = planSameName(a.name, state.planMe) ? -1 : 0;
+        const bm = planSameName(b.name, state.planMe) ? -1 : 0;
+        return am - bm;
+      });
+      const mine = planMyEntry(dateStr);
+      const freeSlots = absents.filter(v => !String(v || '').trim()).length;
+
+      return `
+        <section id="plan-d-${dateStr}" class="bg-white border ${isToday ? 'border-emerald-400 ring-1 ring-emerald-200' : (isPast ? 'border-slate-200' : 'border-slate-300')} rounded-2xl p-3 shadow-xs ${isPast && !isToday ? 'opacity-75' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-base font-black text-slate-900">${d.dayNum}일</span>
+              <span class="w-6 h-6 rounded-lg grid place-items-center text-[11px] font-black ${planDowBadgeClass(d.dowLabel)}">${d.dowLabel}</span>
+              ${isToday ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-black">오늘</span>` : ''}
+              ${isPast && !isToday ? `<span class="px-1.5 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[9px] font-black">지난 날</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[11px] font-black ${chips.length ? 'text-rose-700' : 'text-slate-400'}">${chips.length ? `결석 ${chips.length}명` : '결석 없음'}</span>
+              ${state.planIsAdmin && !isPast ? `
+                <button type="button" onclick="planConfirmDoublesAssign('${dateStr}')" class="px-2 py-1 rounded-xl bg-blue-600 text-white text-[10.5px] font-black shadow active:scale-95 whitespace-nowrap">🏓 복식배정</button>
+              ` : ''}
+            </div>
+          </div>
+
+          ${chips.length
+            ? `<div class="mt-2 flex flex-wrap gap-1.5">${renderPlanChips(dateStr, chips)}</div>`
+            : `<p class="mt-2 text-[11px] font-bold text-slate-400">아직 등록된 결석이 없습니다.</p>`}
+
+          ${!isPast ? `
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
+              ${renderPlanCardActions(d, mine, freeSlots)}
+            </div>
+          ` : ''}
+        </section>
+      `;
+    }
+
+    function renderAbsentPlanScreen() {
+      const ym = state.absentPlanYm;
+      ensureMonthData(ym);
+      const todayStr = getTodayStrKST();
+      const allDates = getMWFDatesForMonth(ym);
+      const meInList = !!state.planMe && state.members.some(m => m.name && planSameName(m.name, state.planMe));
+      // 일반 회원은 내 이름을 골라야 카드가 보인다. 운영자 모드는 이름 없이도 회원 결석을 등록할 수 있다.
+      const needName = !meInList && !state.planIsAdmin;
+      let dates = allDates;
+      if (!state.planShowPast) {
+        const upcoming = allDates.filter(d => d.dateStr >= todayStr);
+        dates = upcoming.length ? upcoming : allDates.slice(-2);
+      }
+      const entries = meInList ? planMyMonthEntries() : [];
+
+      return `
+        <div class="flex-1 flex flex-col animate-fade-in">
+          ${renderSubHeader('결석예정', `내 결석 등록·취소${state.planIsAdmin ? ' · 👑 운영자 모드' : ''}`)}
+
+          <div class="p-3 flex flex-col gap-2.5">
+            ${renderPlanHeaderControls()}
+
+            ${state.planIsAdmin ? `
+              <div class="bg-amber-400 text-slate-950 rounded-2xl px-3 py-2 flex items-center gap-2 shadow-xs">
+                <div class="min-w-0 flex-1 text-[11px] font-black leading-snug">👑 운영자 모드 · 모든 회원의 결석/지각·조퇴를 등록·수정하고, 날짜별 🏓 복식배정을 확정할 수 있습니다.</div>
+                <button type="button" onclick="planExitAdminMode(true)" class="shrink-0 px-2 py-1 rounded-lg bg-slate-950/85 text-amber-300 text-[10px] font-black active:scale-95">해제</button>
+              </div>
+            ` : ''}
+
+            ${needName ? renderPlanNamePicker() : `
+              ${meInList ? `
+                <section class="bg-white border border-slate-200 rounded-2xl p-3 shadow-xs">
+                  <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-black text-slate-900">🙋 내 결석예정</h2>
+                    <span class="text-[10px] font-black text-slate-500">${planMonthLabel(ym)}</span>
+                  </div>
+                  ${entries.length
+                    ? `<div class="mt-2 flex flex-wrap gap-1.5">
+                         ${entries.map(({ dateStr, p }) => `
+                           <button type="button" onclick="planJumpToDate('${dateStr}')" class="px-2.5 py-1.5 rounded-xl border text-[11px] font-black active:scale-95 ${
+                             p.partial ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-300 text-rose-800'
+                           }">${escapeHtml(planDateLabel(dateStr))} · ${escapeHtml(planChipLabel(p, true))}</button>
+                         `).join('')}
+                       </div>`
+                    : `<p class="mt-2 text-[11px] font-bold text-slate-500">아직 등록한 결석이 없습니다.</p>`}
+                </section>
+              ` : ''}
+
+              ${renderPlanMonthBar()}
+
+              <div class="flex flex-col gap-2.5">
+                ${dates.length
+                  ? dates.map(d => renderPlanDateCard(d, todayStr)).join('')
+                  : `<div class="bg-white border border-slate-200 rounded-2xl p-5 text-center text-xs font-bold text-slate-500">이번 달 수업일이 없습니다.</div>`}
+              </div>
+
+              <p class="text-[10px] font-bold ${state.planIsAdmin ? 'text-amber-700' : 'text-slate-400'} text-center leading-relaxed mt-1">
+                ${state.planIsAdmin
+                  ? '👑 결석 칩(이름)을 누르면 그 회원 결석을 변경·취소할 수 있습니다.<br/>🏓 복식배정은 그 날짜 결석자를 빼고 대진을 확정·저장합니다.'
+                  : '다른 회원의 결석은 보기만 됩니다.<br/>내 결석은 등록·변경·취소할 수 있어요.'}
+              </p>
+
+              <div class="text-center text-[10px] font-bold text-slate-400 pb-2 leading-relaxed">
+                우일신 탁구클럽 결석예정 · ${APP_VERSION}<br/>© 2026 JIMAROMA
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------------- 동작: 이름 · 월 · 날짜 이동 ----------------
+    function onPlanChooseMe(name) {
+      const nm = String(name || '').trim();
+      if (!nm) return;
+      setPlanMe(nm);
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(`${nm} 님, 반갑습니다.`);
+    }
+
+    function onPlanChangeName() {
+      setPlanMe('');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function onPlanTogglePast() {
+      state.planShowPast = !state.planShowPast;
+      render();
+    }
+
+    function planJumpToDate(dateStr) {
+      const el = document.getElementById(`plan-d-${dateStr}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('ring-2', 'ring-blue-400');
+        setTimeout(() => el.classList.remove('ring-2', 'ring-blue-400'), 1600);
+        return;
+      }
+      state.planShowPast = true;
+      render();
+      setTimeout(() => {
+        const el2 = document.getElementById(`plan-d-${dateStr}`);
+        if (el2) el2.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    // ---------------- 동작: 결석 등록(전일 / 지각·조퇴) ----------------
+    function planOpenActionSheet(dateStr, targetName) {
+      state.planActionDate = dateStr;
+      const target = String(targetName || state.planMe || '').trim();
+      state.planEntryTarget = target;
+      const forOther = !!(target && !planSameName(target, state.planMe));
+      const t = document.getElementById('planActionSheetTitle');
+      const sub = document.getElementById('planActionSheetSub');
+      if (t) t.textContent = forOther ? `${target} 님 결석 등록` : `${planDateLabel(dateStr)} · 결석 등록`;
+      if (sub) sub.textContent = forOther ? `${planDateLabel(dateStr)} · 어떤 결석인지 골라 주세요.` : '어떤 결석인지 골라 주세요.';
+      planShow('planActionSheet');
+    }
+
+    function planCloseActionSheet() {
+      planHide('planActionSheet');
+      state.planActionDate = '';
+      state.planEntryTarget = '';
+    }
+
+    function planChooseFull() {
+      const dateStr = state.planActionDate;
+      if (!dateStr) return;
+      const target = state.planEntryTarget || state.planMe;
+      state.planConfirmDate = dateStr;
+      state.planConfirmTarget = target;
+      planHide('planActionSheet');
+      const who = document.getElementById('planConfirmWho');
+      const when = document.getElementById('planConfirmWhen');
+      if (who) who.textContent = `${target} 님`;
+      if (when) when.textContent = planDateLabel(dateStr);
+      planShow('planConfirmModal');
+    }
+
+    function planCloseConfirm() {
+      planHide('planConfirmModal');
+      state.planConfirmDate = '';
+      state.planConfirmTarget = '';
+    }
+
+    function planConfirmFull() {
+      const dateStr = state.planConfirmDate || state.planActionDate;
+      const target = state.planConfirmTarget || state.planEntryTarget || state.planMe;
+      if (!dateStr || !target) return;
+      planSaveMember(dateStr, target, target);
+    }
+
+    function planChoosePartial() {
+      const dateStr = state.planActionDate;
+      if (!dateStr) return;
+      const target = state.planEntryTarget || state.planMe;
+      planHide('planActionSheet');
+      planOpenRoundModal(dateStr, false, target);
+    }
+
+    // 지각·조퇴 구간 선택 (1R~6R)
+    function planOpenRoundModal(dateStr, isChange, targetName) {
+      const target = String(targetName || state.planMe || '').trim();
+      state.planEntryTarget = target;
+      state.planRoundTarget = target;
+      const cur = planFindEntryIn(state.absentPlanData, dateStr, target);
+      const picks = (cur && cur.partial) ? (cur.fromRound === cur.toRound ? [cur.fromRound] : [cur.fromRound, cur.toRound]) : [];
+      state.planRoundDate = dateStr;
+      state.planRoundPicks = picks;
+      const titleEl = document.getElementById('planRoundTitle');
+      if (titleEl) titleEl.textContent = `⏰ ${planDateLabel(dateStr)}`;
+      const whoEl = document.getElementById('planRoundWho');
+      if (whoEl) whoEl.textContent = target ? `${target} 님 ` + (isChange ? '결석 구간 바꾸기' : '지각·조퇴 등록') : '';
+      planRenderRoundBody();
+      planShow('planRoundModal');
+    }
+
+    function planCloseRoundModal() {
+      planHide('planRoundModal');
+      state.planRoundDate = '';
+      state.planRoundPicks = [];
+      state.planRoundTarget = '';
+    }
+
+    function planPickRound(r) {
+      const cur = state.planRoundPicks || [];
+      if (cur.length === 0 || cur.length >= 2) state.planRoundPicks = [r];
+      else state.planRoundPicks = [cur[0], r];
+      planRenderRoundBody();
+    }
+
+    function planRoundRange() {
+      const picks = state.planRoundPicks || [];
+      if (picks.length === 1) return { from: picks[0], to: picks[0] };
+      if (picks.length >= 2) return { from: Math.min(picks[0], picks[1]), to: Math.max(picks[0], picks[1]) };
+      return { from: 0, to: 0 };
+    }
+
+    function planRenderRoundBody() {
+      const preview = document.getElementById('planRoundPreview');
+      const hint = document.getElementById('planRoundHint');
+      const btns = document.getElementById('planRoundButtons');
+      const { from, to } = planRoundRange();
+      const picks = state.planRoundPicks || [];
+      if (preview) preview.textContent = from >= 1 ? `${from}R - ${to}R` : '전일 결석';
+      if (hint) {
+        if (from === 0) hint.textContent = '라운드를 누르면 지각·조퇴 (안 누르면 전일 결석)';
+        else if (picks.length === 1) hint.textContent = `${from}R만 제외 (한 번 더 누르면 구간)`;
+        else hint.textContent = `${from}R ~ ${to}R 배정 제외`;
+      }
+      if (btns) {
+        btns.innerHTML = [1, 2, 3, 4, 5, 6].map(r => {
+          const isIn = from >= 1 && r >= from && r <= to;
+          const isEdge = from >= 1 && (r === from || r === to);
+          return `<button type="button" onclick="planPickRound(${r})" class="py-3 rounded-xl font-black text-sm border-2 transition active:scale-95 ${
+            isEdge ? 'bg-amber-400 text-slate-950 border-amber-500 shadow-xs'
+            : isIn ? 'bg-amber-100 text-amber-900 border-amber-300'
+            : 'bg-slate-50 text-slate-700 border-slate-200'
+          }">${r}R</button>`;
+        }).join('');
+      }
+    }
+
+    function planRoundSetFull() {
+      const dateStr = state.planRoundDate;
+      const target = state.planRoundTarget || state.planEntryTarget || state.planMe;
+      state.planRoundPicks = [];
+      planRenderRoundBody();
+      if (dateStr && target) planSaveMember(dateStr, target, target);
+    }
+
+    function planRoundConfirm() {
+      const dateStr = state.planRoundDate;
+      const target = state.planRoundTarget || state.planEntryTarget || state.planMe;
+      if (!dateStr || !target) return;
+      const { from, to } = planRoundRange();
+      planSaveMember(dateStr, encodeAbsentPlanCell(target, from, to), target);
+    }
+
+    function planSetFullAbsent(dateStr) {
+      planSaveMember(dateStr, state.planMe, state.planMe);
+    }
+
+    function planCancelMine(dateStr) {
+      planSaveMember(dateStr, '', state.planMe);
+    }
+
+    // ---------------- 운영자 모드 (비밀번호 9022) ----------------
+    function onPlanAdminButton() {
+      if (state.planIsAdmin) {
+        if (window.confirm('운영자 모드를 해제할까요?')) planExitAdminMode(true);
+        return;
+      }
+      planOpenAdminPin();
+    }
+
+    function planOpenAdminPin() {
+      const input = document.getElementById('planAdminPinInput');
+      const err = document.getElementById('planAdminPinError');
+      if (err) err.classList.add('hidden');
+      if (input) input.value = '';
+      planShow('planAdminPinModal');
+      setTimeout(() => input?.focus(), 50);
+    }
+
+    function planCloseAdminPin() {
+      planHide('planAdminPinModal');
+      const input = document.getElementById('planAdminPinInput');
+      if (input) input.value = '';
+    }
+
+    // 어르신들이 편하도록 4자리가 차면 바로 확인한다.
+    function planOnAdminPinInput() {
+      const input = document.getElementById('planAdminPinInput');
+      const err = document.getElementById('planAdminPinError');
+      if (err) err.classList.add('hidden');
+      if ((input?.value || '').length >= 4) planSubmitAdminPin();
+    }
+
+    function planSubmitAdminPin() {
+      const input = document.getElementById('planAdminPinInput');
+      const err = document.getElementById('planAdminPinError');
+      const val = (input?.value || '').replace(/\D/g, '');
+      if (val === RANKS_PASSCODE) {
+        state.planIsAdmin = true;
+        try { sessionStorage.setItem(SS_ADMIN_KEY, '1'); } catch (e) {}
+        planCloseAdminPin();
+        render();
+        showToast('👑 운영자 모드로 전환되었습니다.');
+        return;
+      }
+      if (err) err.classList.remove('hidden');
+      if (input) { input.value = ''; input.focus(); }
+      showToast('❌ 비밀번호가 맞지 않습니다.');
+    }
+
+    function planExitAdminMode(notify) {
+      state.planIsAdmin = false;
+      try { sessionStorage.removeItem(SS_ADMIN_KEY); } catch (e) {}
+      planCloseAdminPicker();
+      planCloseAdminChip();
+      state.planEntryTarget = '';
+      state.planRoundTarget = '';
+      render();
+      if (notify !== false) showToast('운영자 모드가 해제되었습니다.');
+    }
+
+    // --- 운영자: 결석 등록할 회원 고르기 ---
+    function planOpenAdminPicker(dateStr) {
+      if (!state.planIsAdmin) return;
+      state.planAdminPickerDate = dateStr;
+      const title = document.getElementById('planAdminPickerTitle');
+      if (title) title.textContent = `📅 ${planDateLabel(dateStr)} 결석 등록할 회원 선택`;
+      const entry = state.absentPlanData?.[dateStr.slice(0, 7)]?.[dateStr] || {};
+      const registered = new Map();
+      (entry.absents || []).forEach(v => {
+        const p = parseAbsentPlanCell(v);
+        if (p.name) registered.set(p.name.replace(/\s+/g, ''), p);
+      });
+      const list = document.getElementById('planAdminPickerList');
+      if (list) {
+        list.innerHTML = state.members.filter(m => m.name).map((m, idx) => {
+          const p = registered.get(m.name.replace(/\s+/g, ''));
+          const isMe = planSameName(m.name, state.planMe);
+          const tone = p ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-900';
+          return `<button type="button" data-name="${escapeHtml(m.name)}" onclick="planAdminPickMember(this)" class="flex items-center gap-1.5 px-2 py-2 rounded-2xl border-2 ${tone} shadow-xs active:scale-98 transition text-left">
+            <span class="text-[10px] font-black text-slate-400 w-4 shrink-0 text-right">${idx + 1}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-black truncate">${escapeHtml(m.name)}${isMe ? ' <span class="text-[9px] font-black text-blue-600">나</span>' : ''}</span>
+              ${p ? `<span class="block text-[9px] font-black ${p.partial ? 'text-amber-700' : 'text-rose-700'}">${p.partial ? `${p.fromRound}-${p.toRound}R · 수정` : '전일 결석 · 수정'}</span>` : ''}
+            </span>
+          </button>`;
+        }).join('');
+      }
+      planShow('planAdminPickerModal');
+    }
+
+    function planCloseAdminPicker() {
+      planHide('planAdminPickerModal');
+      state.planAdminPickerDate = '';
+    }
+
+    function planAdminPickMember(el) {
+      const name = String(el?.dataset?.name || '').trim();
+      const dateStr = state.planAdminPickerDate;
+      if (!name || !dateStr) return;
+      const entry = state.absentPlanData?.[dateStr.slice(0, 7)]?.[dateStr] || {};
+      const already = (entry.absents || []).some(v => {
+        const p = parseAbsentPlanCell(v);
+        return p.name && planSameName(p.name, name);
+      });
+      planCloseAdminPicker();
+      if (already) { planOpenAdminChip(dateStr, name); return; }
+      planOpenActionSheet(dateStr, name);
+    }
+
+    // --- 운영자: 이미 결석한 회원 칩을 눌렀을 때 ---
+    function onPlanChipClick(el) {
+      if (!state.planIsAdmin) return;
+      const dateStr = String(el?.dataset?.date || '').trim();
+      const name = String(el?.dataset?.name || '').trim();
+      if (!dateStr || !name) return;
+      planOpenAdminChip(dateStr, name);
+    }
+
+    function planOpenAdminChip(dateStr, name) {
+      if (!state.planIsAdmin) return;
+      state.planAdminChipDate = dateStr;
+      state.planAdminChipName = name;
+      const p = planFindEntryIn(state.absentPlanData, dateStr, name);
+      const title = document.getElementById('planAdminChipTitle');
+      if (title) title.textContent = `👑 ${name} 님 결석 관리`;
+      const box = document.getElementById('planAdminChipState');
+      if (box) {
+        box.innerHTML = `
+          <div class="text-[11px] font-black text-slate-500">${escapeHtml(planDateLabel(dateStr))}</div>
+          <div class="mt-0.5 text-base font-black ${p && p.partial ? 'text-amber-800' : 'text-rose-800'}">${
+            p ? (p.partial ? `⏰ ${p.fromRound}R-${p.toRound}R 지각·조퇴` : '🔴 전일 결석') : '등록된 결석 없음'
+          }</div>`;
+      }
+      const fullBtn = document.getElementById('planAdminChipFullBtn');
+      if (fullBtn) fullBtn.classList.toggle('hidden', !(p && p.partial));
+      planShow('planAdminChipModal');
+    }
+
+    function planCloseAdminChip() {
+      planHide('planAdminChipModal');
+      state.planAdminChipDate = '';
+      state.planAdminChipName = '';
+    }
+
+    function planAdminChipChangeRounds() {
+      const dateStr = state.planAdminChipDate;
+      const name = state.planAdminChipName;
+      planCloseAdminChip();
+      if (!dateStr || !name) return;
+      planOpenRoundModal(dateStr, true, name);
+    }
+
+    function planAdminChipSetFull() {
+      const dateStr = state.planAdminChipDate;
+      const name = state.planAdminChipName;
+      if (!dateStr || !name) return;
+      planSaveMember(dateStr, name, name);
+    }
+
+    function planAdminChipCancel() {
+      const dateStr = state.planAdminChipDate;
+      const name = state.planAdminChipName;
+      if (!dateStr || !name) return;
+      if (!window.confirm(`${name} 님의 ${planDateLabel(dateStr)} 결석을 취소할까요?`)) return;
+      planSaveMember(dateStr, '', name);
+    }
+
     // =========================================================================
-    // 5. 결석체크 화면 (당일 출석/결석 터치 + 2R~6R 중도 배정 제외 선택)
+    // 5. 출석확인 화면 (당일 출석/결석을 보기만 하는 읽기 전용 · 수정은 결석예정에서)
     // =========================================================================
     function toggleMemberPresent(idx) {
       const m = state.members[idx];
@@ -2874,7 +3862,8 @@
       showToast('↻ 전원 출석 및 라운드 제외 초기화 완료');
     }
 
-    // 결석체크에서 '전라운드 결석'으로 표시한 회원을 결석예정(기준일) 명단에 자동으로 올린다.
+    // 옛 '결석체크' 화면에서 '전라운드 결석'으로 표시한 회원을 결석예정(기준일) 명단에 자동으로 올린다.
+    // (지금은 출석확인이 읽기 전용이라 화면에서는 쓰지 않고, 함수만 남겨 둔다)
     // - 이미 그 날짜 결석예정에 있는 회원은 건너뛴다(중복 방지).
     // - 당번 칸은 건드리지 않고 결석 1~30번 빈 칸부터 차례로 채운다(칸이 없으면 넘치지 않고 건너뜀).
     function syncAttendanceAbsentsToPlan() {
@@ -2949,6 +3938,7 @@
       navigate('match');
     }
 
+    // 당일 출석·결석을 '보기만' 하는 화면 (읽기 전용 · 수정은 결석예정에서)
     function renderAttendanceScreen() {
       const ym = state.absentPlanYm;
       ensureMonthData(ym);
@@ -2965,22 +3955,28 @@
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('당일 결석체크', `결석예정 반영일: ${appliedDateLabel}`)}
+          ${renderSubHeader('출석확인', `결석예정 반영일: ${appliedDateLabel} · 읽기 전용`)}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
-            <!-- 상단 기준일 재반영 & 전원 출석 초기화 -->
+            <!-- 읽기 전용 안내 + 결석예정 이동 버튼 -->
+            <button type="button" onclick="navigate('absentPlan')" class="w-full py-2.5 rounded-2xl bg-emerald-600 text-white shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <span class="text-base leading-none">📅</span>
+              <span class="text-xs font-black">결석예정에서 수정하기</span>
+              <span class="text-[10px] font-bold text-emerald-100">· 이 화면은 🔒 읽기 전용</span>
+            </button>
+
+            <!-- 기준일 재반영 -->
             <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-2 flex items-center justify-between gap-1.5">
-              <div class="flex items-center gap-1.5">
-                <span class="text-[11px] font-black text-emerald-900">기준일:</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[11px] font-black text-emerald-900 shrink-0">기준일:</span>
                 <select onchange="state.absentPlanSelectedDate=this.value; applyAbsentPlanForDate(this.value, true); render();" class="border border-emerald-300 rounded-xl px-2 py-1 text-xs font-black text-emerald-950 bg-white">
                   ${dates.map(d => `<option value="${d.dateStr}" ${d.dateStr === state.absentPlanSelectedDate ? 'selected' : ''}>${parseInt(ym.slice(5), 10)}월 ${d.shortLabel}</option>`).join('')}
                 </select>
-                <button type="button" onclick="applyAbsentPlanForDate(state.absentPlanSelectedDate, true); render();" class="px-2 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-black">↻ 재반영</button>
               </div>
-              <button type="button" onclick="resetAllPresent()" class="px-2.5 py-1 rounded-xl bg-slate-700 text-white text-[11px] font-black">전원출석</button>
+              <button type="button" onclick="applyAbsentPlanForDate(state.absentPlanSelectedDate, true); render();" class="shrink-0 px-2 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-black">↻ 재반영</button>
             </div>
 
-            <!-- 2열 x 17행 세로 방향 결석체크 그리드 (우측 시작R-끝R 선택 포함) -->
+            <!-- 2열 x 17행 세로 방향 출석확인 그리드 (읽기 전용) -->
             <div class="grid grid-cols-2 grid-flow-col gap-1.5" style="grid-template-rows: repeat(17, minmax(0, 1fr));">
               ${slots.map((m, idx) => {
                 if (!m.name) {
@@ -2995,36 +3991,31 @@
                 const rng = normalizeAbsentRange(m.absentFromRound, m.absentToRound);
                 const hasPartial = rng.from >= 1;
                 return `
-                  <div class="rounded-xl px-2 py-1 border flex items-center justify-between gap-1.5 transition ${
+                  <div class="rounded-xl px-2 py-1 border flex items-center justify-between gap-1.5 ${
                     isAbsent
                       ? 'bg-rose-100 border-rose-400 text-rose-900'
                       : hasPartial
                       ? 'bg-amber-50 border-amber-400 text-slate-900'
                       : 'bg-white border-slate-200 text-slate-900'
                   }">
-                    <button type="button" onclick="toggleMemberPresent(${idx})" class="flex items-center gap-1 min-w-0 flex-1 text-left py-0.5">
+                    <div class="flex items-center gap-1 min-w-0 flex-1">
                       <span class="text-[11px] font-black w-4 shrink-0 text-center ${isAbsent ? 'text-rose-600' : 'text-blue-700'}">${idx + 1}</span>
                       <span class="text-xs font-black truncate ${isAbsent ? 'line-through text-rose-700' : ''}">${escapeHtml(m.name)}</span>
-                    </button>
-                    <button type="button" onclick="openRoundRangeModal(${idx})" ${isAbsent ? 'disabled' : ''} title="${isAbsent ? '결석자는 구간 선택 불가' : '제외 라운드 구간 선택'}" class="shrink-0 text-[10.5px] font-black rounded-lg px-2 py-0.5 border transition ${
+                    </div>
+                    <span class="shrink-0 text-[10.5px] font-black rounded-lg px-2 py-0.5 border ${
                       isAbsent
-                        ? 'bg-rose-200/50 text-rose-400 border-rose-200 opacity-50 cursor-not-allowed'
+                        ? 'bg-rose-200/60 text-rose-700 border-rose-300'
                         : hasPartial
-                        ? 'bg-amber-400 text-slate-950 border-amber-500 active:scale-95'
-                        : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200 active:scale-95'
-                    }">
-                      ${hasPartial && !isAbsent ? formatAbsentRange(m) : '-'}
-                    </button>
+                        ? 'bg-amber-400 text-slate-950 border-amber-500'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }">${isAbsent ? '결석' : hasPartial ? formatAbsentRange(m) : '출석'}</span>
                   </div>
                 `;
               }).join('')}
             </div>
 
-            <!-- 하단 인원 요약 및 확정 버튼 -->
+            <!-- 하단 인원 요약 + 결석예정 이동 -->
             <div class="bg-white rounded-2xl p-2.5 border border-slate-200 shadow-xs flex flex-col gap-2 mt-auto">
-              <div class="text-[11px] font-black text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-2.5 py-1.5 text-center">
-                ※ 이름 터치(전라운드 결석) · 우측 시작R-끝R(제외 구간)
-              </div>
               <div class="text-[11px] font-bold text-slate-700 leading-snug">
                 <div>
                   총원 <span class="font-black text-slate-900">${activeMembers.length}명</span> ·
@@ -3038,9 +4029,10 @@
                   </div>
                 ` : ''}
               </div>
-              <button type="button" onclick="confirmAttendanceAndGenerate()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-black shadow active:scale-95">
-                ✅ 결석·구간제외 반영 &amp; 게임배정 확정
+              <button type="button" onclick="navigate('absentPlan')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black shadow active:scale-95">
+                📅 결석예정으로 가서 수정하기
               </button>
+              <div class="text-[10px] font-bold text-slate-400 text-center">이 화면에서는 아무것도 바뀌지 않습니다.</div>
             </div>
           </div>
         </div>
@@ -3502,7 +4494,7 @@
         { id: 'match', icon: '🏓', label: '게임배정' },
         { id: 'all', icon: '📋', label: '전체배정' },
         { id: 'absentPlan', icon: '📅', label: '결석예정' },
-        { id: 'attendance', icon: '✅', label: '결석체크' },
+        { id: 'attendance', icon: '✅', label: '출석확인' },
         { id: 'members', icon: '👥', label: '회원등록' },
         { id: 'ranks', icon: '🏆', label: '순위조정' }
       ];
@@ -3572,10 +4564,24 @@
       window.scrollTo(0, prevWinScrollY);
     }
 
+    // 주소의 ?screen= 처리 (예: 옛 absent.html 바로가기가 넘겨 주는 ?screen=absentPlan)
+    function applyScreenFromQuery() {
+      let q = '';
+      try { q = new URLSearchParams(window.location.search).get('screen') || ''; } catch (e) { q = ''; }
+      const allowed = ['home', 'match', 'all', 'absentPlan', 'attendance', 'members'];
+      if (!allowed.includes(q)) return false;
+      state.screen = q;
+      if (q === 'attendance') applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
+      if (q === 'match' || q === 'all') generateSchedule(false);
+      return true;
+    }
+
     // 앱 초기화 및 실행
     window.addEventListener('DOMContentLoaded', () => {
       loadLocalState();
+      initPlanIdentity();
       ensureMonthData(state.absentPlanYm);
+      applyScreenFromQuery();
       generateSchedule(false);
       render();
       syncFromCloud(false);
