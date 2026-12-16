@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#1E3A8A">
+<title>스쿨브릿지 AI · 교사·학생·학부모 통합 상담</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/school-counsel/">
+<meta name="description" content="교사·학생·학부모를 한 곳에서 잇는 학교 상담 프로토타입. 교권침해 절차, 학부모 민원 응대, 번아웃 체크, 진로·고교학점제, 교우 갈등 회복적 대화, 마음건강, 양육 갈등, 담임 상담 질문지까지. 위기 키워드는 즉시 안전 경보로 전환합니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JIMAROMA">
+<meta property="og:title" content="🏫 스쿨브릿지 AI | 교사·학생·학부모 통합 상담">
+<meta name="twitter:title" content="🏫 스쿨브릿지 AI | 교사·학생·학부모 통합 상담">
+<meta property="og:description" content="3주체 모드 · 5대 영역 8개 상담 트랙 · 위기 안전 경보 · 실시간 상담 요약 리포트와 3단계 연계">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/school-counsel/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/school-counsel/og-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/school-counsel/og-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light only;
+    --bg:#EEF2FA; --card:#FFFFFF; --ink:#12203A; --sub:#4C5F85; --line:#D6E1F2;
+    --navy:#1E3A8A; --blue:#1D4ED8; --teal:#0E7490; --amber:#B45309; --rose:#BE123C; --green:#047857;
+    --accent:#0F766E; --accent-soft:#CCFBF1; --accent-ink:#0B4F4A;
+    --r:18px;
+  }
+  body[data-role="teacher"]{ --accent:#3730A3; --accent-soft:#E0E7FF; --accent-ink:#2A2478; }
+  body[data-role="parent"]{ --accent:#B45309; --accent-soft:#FEF3C7; --accent-ink:#7C3A06; }
+  body[data-role="student"]{ --accent:#0F766E; --accent-soft:#CCFBF1; --accent-ink:#0B4F4A; }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html{ color-scheme:light only; scroll-behavior:smooth; }
+  body{
+    margin:0; font-family:'Noto Sans KR',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:#EEF2FA;
+    background-image:
+      radial-gradient(circle at 2% 0%, #DCE9FF 0, rgba(220,233,255,0) 40%),
+      radial-gradient(circle at 100% 6%, #FEF3C7 0, rgba(254,243,199,0) 30%),
+      radial-gradient(circle at 50% 100%, #E0F2F1 0, rgba(224,242,241,0) 45%);
+    background-attachment:fixed; background-repeat:no-repeat;
+    color:var(--ink); font-size:15px; line-height:1.55; overflow-x:hidden;
+    word-break:keep-all; overflow-wrap:break-word; -webkit-text-size-adjust:100%;
+  }
+  button{ font-family:inherit; cursor:pointer; border:0; background:none; color:inherit; }
+  h1,h2,h3,h4,p,ul,li{ margin:0; padding:0; }
+  ul{ list-style:none; }
+  a{ color:inherit; text-decoration:none; }
+  img{ display:block; }
+
+  /* ================= 헤더 ================= */
+  .hdr{
+    background:linear-gradient(135deg,#1E3A8A 0%,#1D4ED8 38%,#0E7490 100%);
+    color:#fff; border-radius:0 0 26px 26px;
+    box-shadow:0 10px 26px rgba(30,58,138,.24); padding:13px 14px 15px;
+  }
+  .hwrap{ max-width:1120px; margin:0 auto; }
+  .brandrow{ display:flex; align-items:center; gap:14px; }
+  .jlogo{ width:46px; height:46px; border-radius:50%; background:#fff; padding:2px; box-shadow:0 3px 10px rgba(0,0,0,.18); flex:0 0 auto; }
+  .bt{ min-width:0; }
+  .bt h1{ font-family:'Jua',sans-serif; font-size:23px; line-height:1.15; letter-spacing:-.3px; }
+  .bt p{ font-size:12px; color:#DBEAFE; margin-top:3px; font-weight:500; }
+  .proto{
+    display:inline-block; margin-left:6px; font-size:10px; font-weight:900; letter-spacing:.6px;
+    background:#FEF9C3; color:#713F12; border-radius:6px; padding:2px 6px; vertical-align:2px; font-family:'Noto Sans KR',sans-serif;
+  }
+  .hdrbtns{ display:flex; gap:7px; margin-top:11px; flex-wrap:wrap; }
+  .hbtn{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.4); color:#fff;
+    border-radius:11px; padding:7px 12px; font-size:13px; font-weight:700;
+  }
+  .hbtn:hover{ background:rgba(255,255,255,.27); }
+  .hbtn.solid{ background:#FEF9C3; color:#713F12; border-color:#FDE68A; }
+
+  /* ================= 레이아웃 ================= */
+  .wrap{ max-width:1120px; margin:0 auto; padding:16px 14px 96px; }
+
+  /* 3주체 모드 */
+  .rolebar{ display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-bottom:14px; }
+  .role{
+    background:#fff; border:2px solid var(--line); border-radius:16px; padding:10px 11px 11px;
+    text-align:left; transition:.16s; display:flex; flex-direction:column; gap:3px; box-shadow:0 2px 7px rgba(20,40,80,.05);
+  }
+  .role .ric{ font-size:21px; line-height:1; }
+  .role .rtext{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .role .rchk{ display:none; }
+  .role .rname{ font-weight:900; font-size:15px; color:#1E3A8A; }
+  .role .rsub{ font-size:11.5px; color:var(--sub); font-weight:600; line-height:1.3; }
+  .role[data-on="1"]{ border-color:var(--accent); background:var(--accent-soft); box-shadow:0 5px 16px rgba(15,118,110,.16); }
+  .role[data-on="1"] .rname{ color:var(--accent-ink); }
+  @media (min-width:901px){
+    .role{ flex-direction:row; align-items:center; gap:12px; padding:12px 14px; }
+    .role .ric{ font-size:26px; }
+    .role .rname{ font-size:16px; }
+    .role[data-on="1"] .rchk{ display:block; margin-left:auto; color:var(--accent); font-weight:900; font-size:16px; }
+  }
+
+  .layout{ display:grid; grid-template-columns:322px minmax(0,1fr); gap:15px; align-items:start; }
+
+  /* 사이드 */
+  .side{ position:sticky; top:14px; }
+  .sidehead{ display:flex; align-items:baseline; justify-content:space-between; margin:0 2px 8px; }
+  .sidehead h2{ font-family:'Jua',sans-serif; font-size:16px; color:#1E3A8A; }
+  .sidehead span{ font-size:11px; color:var(--sub); font-weight:700; }
+  .tracklist{ display:flex; flex-direction:column; gap:7px; }
+  .trk{
+    display:flex; gap:9px; align-items:flex-start; text-align:left; width:100%;
+    background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:9px 11px; transition:.14s;
+  }
+  .trk:hover{ border-color:#B9CBEA; transform:translateY(-1px); }
+  .trk .num{ font-weight:900; font-size:13px; color:#fff; background:#64748B; border-radius:8px; padding:2px 6px; flex:0 0 auto; margin-top:1px; }
+  .trk .tt{ min-width:0; display:block; }
+  .trk .t1{ font-weight:800; font-size:13.5px; color:#12203A; line-height:1.32; display:block; }
+  .trk .t2{ font-size:11px; color:var(--sub); font-weight:600; margin-top:2px; display:block; }
+  .trk[data-on="1"]{ border-color:var(--accent); background:var(--accent-soft); }
+  .trk[data-on="1"] .num{ background:var(--accent); }
+  .sidecard{
+    background:#fff; border:1px solid var(--line); border-radius:14px; padding:11px 12px; margin-top:10px;
+    font-size:12px; color:var(--sub); line-height:1.5;
+  }
+  .sidecard b{ color:#12203A; }
+  .sidecard .mini{ display:block; }
+  .sidecard ul{ margin-top:5px; display:flex; flex-direction:column; gap:3px; }
+  .sidecard li{ padding-left:14px; position:relative; }
+  .sidecard li::before{ content:'·'; position:absolute; left:4px; font-weight:900; color:var(--teal); }
+  .codechip{ display:inline-block; font-family:ui-monospace,Menlo,monospace; font-size:11.5px; font-weight:700; color:#0B4F4A; background:#CCFBF1; border:1px solid #5EEAD4; border-radius:7px; padding:1px 6px; }
+
+  /* 상담실 */
+  .chat{
+    background:#F7FAFF; border:1px solid var(--line); border-radius:20px; overflow:hidden;
+    box-shadow:0 5px 18px rgba(20,40,80,.07); display:flex; flex-direction:column; min-height:520px;
+  }
+  .room{
+    background:linear-gradient(120deg,var(--accent),#1E3A8A); color:#fff; padding:11px 14px;
+    display:flex; align-items:center; gap:9px; flex-wrap:wrap;
+  }
+  .room .ric2{ font-size:19px; }
+  .room .rt{ min-width:0; flex:1 1 150px; }
+  .room .rt b{ font-size:14px; font-weight:900; display:block; line-height:1.25; }
+  .room .rt span{ font-size:11px; color:#E0E7FF; font-weight:600; }
+  .room .rt .roomcode{ font-family:ui-monospace,Menlo,monospace; font-weight:700; color:#DBEAFE; }
+  .pills{ display:flex; gap:5px; flex-wrap:wrap; }
+  .pill{ font-size:10.5px; font-weight:800; border-radius:999px; padding:3px 8px; background:rgba(255,255,255,.2); border:1px solid rgba(255,255,255,.42); color:#fff; }
+  .pill.risk-safe{ background:#DCFCE7; color:#14532D; border-color:#86EFAC; }
+  .pill.risk-warn{ background:#FEF3C7; color:#78350F; border-color:#FCD34D; }
+  .pill.risk-danger{ background:#FFE4E6; color:#881337; border-color:#FDA4AF; }
+  .pill.ai-on{ background:#DCFCE7; color:#065F46; border-color:#6EE7B7; font-weight:900; }
+  .pill.ai-off{ background:#E2E8F0; color:#334155; border-color:#CBD5E1; }
+  .aiNote{ font-size:11px; color:#5B6B8C; margin-top:6px; }
+
+  .chatbar{ display:flex; align-items:center; gap:6px; padding:8px 11px; background:#fff; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .cbt{ font-size:11.5px; font-weight:800; color:#1E3A8A; background:#EFF4FD; border:1px solid #D6E1F2; border-radius:9px; padding:5px 9px; }
+  .cbt:hover{ background:#E0E9FA; }
+  .cbt.danger{ color:#9F1239; background:#FFF1F2; border-color:#FECDD3; }
+
+  .msgs{ padding:14px 13px 4px; display:flex; flex-direction:column; gap:11px; flex:1 1 auto; }
+
+  .divider{ text-align:center; font-size:11px; font-weight:800; color:#3F5180; background:#E8EEFA; border-radius:999px; padding:4px 12px; align-self:center; max-width:94%; }
+
+  .msg{ display:flex; gap:8px; max-width:100%; }
+  .msg .avatar{
+    width:31px; height:31px; border-radius:11px; flex:0 0 auto; display:grid; place-items:center;
+    font-size:15px; background:var(--accent-soft); border:1px solid #C7D2FE; align-self:flex-start; margin-top:2px;
+  }
+  .bubble{
+    background:#fff; border:1px solid var(--line); border-left:4px solid var(--accent);
+    border-radius:4px 15px 15px 15px; padding:11px 13px; font-size:14px; line-height:1.62;
+    box-shadow:0 2px 8px rgba(20,40,80,.06); max-width:min(92%,660px);
+  }
+  .bubble .lead{ font-weight:700; color:#12203A; }
+  .bubble .ask{ margin-top:9px; font-weight:800; color:var(--accent-ink); background:var(--accent-soft); border-radius:10px; padding:8px 10px; font-size:13.5px; }
+  .bubble .note{ margin-top:8px; font-size:11.5px; color:#5B6B8C; }
+  .bubble .pts{ margin-top:9px; display:flex; flex-direction:column; gap:6px; }
+  .bubble .pts li{ position:relative; padding-left:16px; font-size:13.5px; }
+  .bubble .pts li::before{ content:'▸'; position:absolute; left:2px; color:var(--accent); font-weight:900; }
+  .bubble b{ color:#0B2559; }
+  .msg.me{ justify-content:flex-end; }
+  .msg.me .bubble{
+    background:linear-gradient(135deg,#1D4ED8,#1E3A8A); color:#fff; border:0; border-radius:15px 4px 15px 15px;
+    font-weight:600; max-width:min(84%,560px);
+  }
+  .msg.me .avatar{ order:2; background:#1E3A8A; border-color:#1E3A8A; color:#fff; }
+  .msg.me .bubble b{ color:#FEF9C3; }
+
+  .typing{ display:inline-flex; gap:3px; align-items:center; padding:3px 1px; }
+  .typing i{ width:6px; height:6px; border-radius:50%; background:#93A6C8; display:block; animation:bl 1s infinite; }
+  .typing i:nth-child(2){ animation-delay:.15s; } .typing i:nth-child(3){ animation-delay:.3s; }
+  @keyframes bl{ 0%,100%{ opacity:.25; transform:translateY(0); } 45%{ opacity:1; transform:translateY(-2px); } }
+
+  .qcard{ margin-top:9px; border:1px solid #C7D2FE; background:#F5F8FF; border-radius:12px; padding:10px 11px; }
+  .qcard h4{ font-size:12.5px; color:#1E3A8A; font-weight:900; margin-bottom:6px; }
+  .qcard ol{ margin:0; padding-left:19px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
+  .qcard ol li{ line-height:1.45; }
+  .qcard .copybtn{ margin-top:8px; font-size:11.5px; font-weight:800; color:#1E3A8A; background:#fff; border:1px solid #C7D2FE; border-radius:8px; padding:4px 9px; }
+  .qcard table{ width:100%; border-collapse:collapse; font-size:12.5px; margin-top:2px; }
+  .qcard th, .qcard td{ border:1px solid #D6E1F2; padding:5px 7px; text-align:left; vertical-align:top; }
+  .qcard th{ background:#E0E7FF; color:#2A2478; font-weight:800; white-space:nowrap; }
+  .qcard td b{ color:#1E3A8A; }
+
+  .ctabtn{
+    margin-top:10px; display:inline-flex; align-items:center; gap:6px; font-weight:900; font-size:13px;
+    background:#1E3A8A; color:#fff; border-radius:11px; padding:9px 14px; box-shadow:0 4px 12px rgba(30,58,138,.25);
+  }
+  .ctabtn:hover{ background:#1D4ED8; }
+
+  /* 위기 카드 */
+  .crisis{
+    border:2px solid #BE123C; background:#FFF1F2; border-radius:16px; padding:13px 14px;
+    box-shadow:0 6px 20px rgba(190,18,60,.16); max-width:680px; animation:pop .28s ease-out;
+  }
+  @keyframes pop{ from{ transform:scale(.97); opacity:0; } to{ transform:scale(1); opacity:1; } }
+  .crisis h3{ font-family:'Jua',sans-serif; font-size:17px; color:#9F1239; display:flex; align-items:center; gap:7px; }
+  .crisis p{ font-size:13.5px; color:#7F1D1D; margin-top:7px; font-weight:600; }
+  .crisis .hl{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:10px; }
+  .crisis .hl a{
+    display:flex; align-items:center; gap:7px; background:#fff; border:1.5px solid #FDA4AF; border-radius:11px;
+    padding:9px 10px; font-size:12.5px; font-weight:900; color:#9F1239;
+  }
+  .crisis .hl a span{ font-size:15px; }
+  .crisis .hl a small{ display:block; font-size:10.5px; font-weight:700; color:#B45309; }
+  .crisis .weebox{ margin-top:9px; background:#FFE4E6; border-radius:11px; padding:9px 11px; font-size:12.5px; font-weight:700; color:#881337; }
+  .crisis .acts{ display:flex; gap:7px; margin-top:11px; flex-wrap:wrap; }
+  .crisis .acts button{ font-size:12.5px; font-weight:800; border-radius:10px; padding:8px 12px; }
+  .crisis .acts .go{ background:#BE123C; color:#fff; }
+  .crisis .acts .neu{ background:#fff; color:#9F1239; border:1.5px solid #FDA4AF; }
+
+  /* 입력 */
+  .chips{ display:flex; gap:6px; flex-wrap:wrap; padding:8px 12px 0; }
+  .chip{
+    font-size:12.5px; font-weight:700; background:#fff; border:1.5px solid var(--accent); color:var(--accent-ink);
+    border-radius:999px; padding:6px 12px; transition:.12s;
+  }
+  .chip:hover{ background:var(--accent); color:#fff; }
+  .composer{ padding:10px 12px 12px; display:flex; gap:7px; align-items:flex-end; background:#F7FAFF; }
+  .composer textarea{
+    flex:1 1 auto; resize:none; border:1.5px solid #C7D2FE; border-radius:14px; padding:10px 12px;
+    font-family:inherit; font-size:14px; line-height:1.45; color:#12203A; background:#fff; max-height:120px; min-height:44px;
+  }
+  .composer textarea:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(15,118,110,.13); }
+  .composer textarea:disabled{ background:#EEF1F7; color:#8B98B3; }
+  .send{
+    flex:0 0 auto; width:46px; height:46px; border-radius:14px; background:#1E3A8A; color:#fff; font-size:19px;
+    display:grid; place-items:center; box-shadow:0 4px 12px rgba(30,58,138,.28);
+  }
+  .send:hover{ background:#1D4ED8; }
+  .send:disabled{ background:#B9C4DA; box-shadow:none; cursor:default; }
+  .lockline{ display:none; background:#FFE4E6; color:#9F1239; font-size:12px; font-weight:800; padding:7px 13px; text-align:center; }
+  body[data-crisis="1"] .lockline{ display:block; }
+  body[data-crisis="1"] .chips{ display:none; }
+
+  /* 푸터 */
+  footer{
+    margin-top:20px; padding:16px 14px 26px; text-align:center; font-size:11.5px; color:#54658A; line-height:1.7;
+    border-top:1px solid #D6E1F2;
+  }
+  footer b{ color:#1E3A8A; }
+  footer .flogo{ width:30px; height:30px; border-radius:50%; margin:0 auto 6px; opacity:.95; }
+
+  /* 모달 */
+  .modal{ position:fixed; inset:0; z-index:60; display:none; }
+  .modal.open{ display:block; }
+  .modal .bd{ position:absolute; inset:0; background:rgba(12,26,54,.55); backdrop-filter:blur(2px); }
+  .modal .panel{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(660px, calc(100vw - 24px)); max-height:88vh; overflow:auto; background:#fff; border-radius:20px;
+    box-shadow:0 24px 60px rgba(10,20,45,.35); padding:0;
+  }
+  .modal .phead{ display:flex; align-items:center; gap:9px; padding:14px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; border-radius:20px 20px 0 0; z-index:2; }
+  .modal .phead h3{ font-family:'Jua',sans-serif; font-size:18px; color:#1E3A8A; flex:1; }
+  .xbtn{ width:32px; height:32px; border-radius:10px; background:#EFF4FD; color:#1E3A8A; font-size:15px; font-weight:900; }
+  .pbody{ padding:14px 16px 18px; }
+  .sumgrid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .cell{ background:#F5F8FF; border:1px solid #D6E1F2; border-radius:12px; padding:9px 11px; }
+  .cell .k{ font-size:10.5px; font-weight:900; color:#5B6B8C; letter-spacing:.3px; }
+  .cell .v{ font-size:13.5px; font-weight:800; color:#12203A; margin-top:2px; line-height:1.35; }
+  .badge-risk{ display:inline-block; font-size:11.5px; font-weight:900; border-radius:8px; padding:2px 8px; }
+  .badge-risk.safe{ background:#DCFCE7; color:#14532D; }
+  .badge-risk.warn{ background:#FEF3C7; color:#78350F; }
+  .badge-risk.danger{ background:#FFE4E6; color:#881337; }
+  .sumbox{ margin-top:13px; }
+  .sumbox h4{ font-size:12.5px; font-weight:900; color:#1E3A8A; margin-bottom:6px; display:flex; align-items:center; gap:5px; }
+  .sumbox ul{ display:flex; flex-direction:column; gap:5px; }
+  .sumbox li{ font-size:13px; color:#243A63; background:#F7FAFF; border-left:3px solid #93C5FD; border-radius:0 9px 9px 0; padding:7px 10px; line-height:1.5; }
+  .step3{ display:flex; flex-direction:column; gap:7px; }
+  .step3 .s{ display:flex; gap:9px; border:1px solid #D6E1F2; border-radius:12px; padding:9px 11px; background:#fff; }
+  .step3 .sn{ flex:0 0 auto; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; font-size:12px; font-weight:900; color:#fff; }
+  .step3 .s1 .sn{ background:#0E7490; } .step3 .s2 .sn{ background:#1D4ED8; } .step3 .s3 .sn{ background:#7C3AED; }
+  .step3 .sb b{ font-size:13px; color:#12203A; display:block; }
+  .step3 .sb span{ font-size:11.8px; color:#4C5F85; line-height:1.45; display:block; margin-top:2px; }
+  .secbox{ margin-top:13px; background:#ECFDF5; border:1px solid #6EE7B7; border-radius:12px; padding:10px 12px; font-size:12px; color:#065F46; line-height:1.55; }
+  .secbox b{ color:#065F46; }
+  .modalfoot{ display:flex; gap:7px; margin-top:14px; flex-wrap:wrap; }
+  .modalfoot button{ font-size:12.5px; font-weight:800; border-radius:11px; padding:9px 13px; }
+  .modalfoot .pri{ background:#1E3A8A; color:#fff; }
+  .modalfoot .sec{ background:#EFF4FD; color:#1E3A8A; border:1px solid #C7D2FE; }
+
+  .gstep{ display:flex; gap:10px; margin-top:10px; }
+  .gstep .n{ flex:0 0 auto; width:'26px'; width:26px; height:26px; border-radius:9px; background:#1E3A8A; color:#fff; font-size:12.5px; font-weight:900; display:grid; place-items:center; }
+  .gstep .c b{ font-size:13.5px; color:#12203A; }
+  .gstep .c p{ font-size:12.5px; color:#4C5F85; margin-top:2px; line-height:1.5; }
+  .gtable{ width:100%; border-collapse:collapse; margin-top:10px; font-size:12px; }
+  .gtable th,.gtable td{ border:1px solid #D6E1F2; padding:6px 8px; text-align:left; vertical-align:top; }
+  .gtable th{ background:#E0E7FF; color:#2A2478; }
+  .muted{ font-size:11.5px; color:#5B6B8C; margin-top:10px; line-height:1.55; }
+
+  @media (max-width:900px){
+    .layout{ grid-template-columns:1fr; }
+    .side{ position:static; }
+    .tracklist{ display:grid; grid-template-columns:1fr 1fr; }
+    .sidecard{ display:none; }
+    .chat{ min-height:auto; }
+  }
+  @media (max-width:560px){
+    .bt h1{ font-size:19px; } .bt p{ font-size:10.5px; } .jlogo{ width:38px; height:38px; }
+    .brandrow{ gap:11px; }
+    .room .rt .roomcode{ display:none; }
+    .rolebar{ gap:6px; } .role{ padding:9px 7px 10px; border-radius:14px; }
+    .role .ric{ font-size:18px; } .role .rname{ font-size:13px; } .role .rsub{ font-size:10px; }
+    .wrap{ padding:12px 10px 24px; }
+    .tracklist{ grid-template-columns:1fr 1fr; gap:6px; }
+    .trk{ padding:8px 9px; } .trk .t1{ font-size:12px; } .trk .t2{ font-size:10px; }
+    .bubble{ font-size:13.5px; padding:10px 11px; }
+    .msgs{ padding:11px 9px 2px; }
+    .crisis .hl{ grid-template-columns:1fr; }
+    .sumgrid{ grid-template-columns:1fr; }
+    .modal .panel{ width:100%; left:0; top:auto; bottom:0; transform:none; max-height:92vh; border-radius:20px 20px 0 0; }
+    .modal .phead{ border-radius:20px 20px 0 0; }
+    .composer textarea{ font-size:15px; }
+  }
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"스쿨브릿지 AI","alternateName":"SchoolBridge AI","url":"https://jimaroma.github.io/mypage/school-counsel/","applicationCategory":"EducationalApplication","inLanguage":"ko","operatingSystem":"Web","author":{"@type":"Person","name":"서병태","url":"https://jimaroma.github.io/mypage/"},"publisher":{"@type":"Organization","name":"JIMAROMA"},"description":"교사·학생·학부모를 잇는 학교 상담 AI 프로토타입. 교권침해 절차, 학부모 민원 응대, 번아웃 체크, 진로·고교학점제, 교우 갈등 회복적 대화, 마음건강, 양육 갈등, 담임 상담 질문지."}
+</script>
+</head>
+<body data-role="student">
+
+<header class="hdr">
+  <div class="hwrap">
+    <div class="brandrow">
+      <img class="jlogo" src="../jr-logo-circle.png" alt="JIMAROMA">
+      <div class="bt">
+        <h1>🏫 스쿨브릿지 AI <span class="proto">PROTOTYPE</span></h1>
+        <p>교사 · 학생 · 학부모를 한 곳에서 잇는 학교 상담</p>
+      </div>
+    </div>
+    <div class="hdrbtns">
+      <button class="hbtn solid" id="sumTop">📋 상담 요약 리포트</button>
+      <button class="hbtn" id="guideTop">❓ 사용 안내</button>
+      <a class="hbtn" href="guide.html">📖 자세한 사용법</a>
+      <a class="hbtn" href="../apps.html">🧩 다른 웹앱</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="rolebar" id="rolebar" aria-label="상담 주체 선택"></section>
+
+  <div class="layout">
+    <aside class="side">
+      <div class="sidehead">
+        <h2>상담 트랙</h2>
+        <span>5대 영역 · 8개 시나리오</span>
+      </div>
+      <div class="tracklist" id="tracklist"></div>
+
+      <div class="sidecard">
+        <b>🔐 이 대화의 보안 원칙</b>
+        <ul>
+          <li>로그인·회원가입 없이 익명으로 시작</li>
+          <li>비식별 코드 <span class="codechip" id="sideCode">SB-2026-000</span></li>
+          <li>새로고침·세션 종료 시 원문 자동 파기</li>
+          <li>서버 전송 없음 — 이 기기 메모리에만</li>
+        </ul>
+      </div>
+
+      <div class="sidecard">
+        <b>☎️ 바로 연결되는 곳</b>
+        <ul>
+          <li><a href="tel:1388">1388 청소년상담 (24시간)</a></li>
+          <li><a href="tel:109">109 자살예방 상담 (24시간)</a></li>
+          <li>Wee클래스 — 학교 안 상담실</li>
+          <li><a href="tel:112">112 아동학대·긴급신고</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <section class="chat" aria-label="상담 대화">
+      <div class="room">
+        <span class="ric2" id="roomIcon">🎓</span>
+        <div class="rt">
+          <b id="roomTitle">학생 상담실</b>
+          <span id="roomSub">비밀 보장 · 익명 코드 SB-2026-000</span>
+        </div>
+        <div class="pills">
+          <span class="pill" id="pillTrack">자유 상담</span>
+          <span class="pill risk-safe" id="pillRisk">위험도 안전</span>
+          <span class="pill ai-off" id="aiBadge" title="Gemini AI 연결 상태">⚙️ 시뮬레이터 모드</span>
+        </div>
+      </div>
+
+      <div class="chatbar">
+        <button class="cbt" id="sumBtn">📋 상담 요약</button>
+        <button class="cbt" id="guideBtn">❓ 사용 안내</button>
+        <button class="cbt danger" id="resetBtn">🔄 새 상담</button>
+      </div>
+
+      <div class="msgs" id="msgs"></div>
+
+      <div class="lockline">🚨 위기 안전 모드가 켜져 있습니다. 아래 안전 카드의 연결을 먼저 확인해 주세요.</div>
+      <div class="chips" id="chips"></div>
+
+      <div class="composer">
+        <textarea id="input" rows="1" placeholder="궁금한 것을 그대로 적어 주세요" aria-label="상담 내용 입력"></textarea>
+        <button class="send" id="send" aria-label="보내기">➤</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <img class="flogo" src="../jr-logo-circle.png" alt="JIMAROMA">
+  <b>스쿨브릿지 AI</b> · 학교 상담 통합 프로토타입<br>
+  © 2026 JIMAROMA · <a href="../apps.html">다른 웹앱 보기</a> · <a href="../index.html">개발자 프로필</a><br>
+  이 앱은 상담 절차·연계를 안내하는 교육용 프로토타입이며, 의료적 진단이나 법률 자문이 아닙니다.
+</footer>
+
+<!-- ====== 상담 요약 모달 ====== -->
+<div class="modal" id="sumModal" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
+  <div class="bd" data-close="sumModal"></div>
+  <div class="panel">
+    <div class="phead">
+      <h3 id="sumTitle">📋 상담 요약 리포트</h3>
+      <span class="pill" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7">실시간</span>
+      <button class="xbtn" data-close="sumModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="pbody" id="sumBody"></div>
+  </div>
+</div>
+
+<!-- ====== 사용 안내 모달 ====== -->
+<div class="modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="bd" data-close="guideModal"></div>
+  <div class="panel">
+    <div class="phead">
+      <h3 id="gTitle">❓ 스쿨브릿지 AI 사용 안내</h3>
+      <button class="xbtn" data-close="guideModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="pbody">
+      <div class="gstep"><div class="n">1</div><div class="c"><b>주체를 먼저 고르세요</b><p>🎓 학생 · 👩‍🏫 교사 · 👨‍👩‍👧 학부모 중 하나를 누르면 상담실 문구와 말투, 빠른 시나리오가 그 주체에 맞게 바뀝니다.</p></div></div>
+      <div class="gstep"><div class="n">2</div><div class="c"><b>트랙을 고르거나 그냥 적으세요</b><p>왼쪽(모바일은 위) 트랙 카드를 누르면 예시 대화가 바로 시작됩니다. 자유롭게 적어도 문장을 읽고 알맞은 트랙으로 이어 갑니다.</p></div></div>
+      <div class="gstep"><div class="n">3</div><div class="c"><b>3단계로 이어지는 대화</b><p>상황 공감 → 핵심 질문·정리 → 실행 가이드와 연계 순서로 답합니다. 아래 칩을 눌러도 됩니다.</p></div></div>
+      <div class="gstep"><div class="n">4</div><div class="c"><b>위기 신호는 즉시 멈춥니다</b><p>자해·자살·학대·폭력 같은 표현이 나오면 대화를 멈추고 1388 · 109 · Wee클래스 · 112 안전 카드를 먼저 보여 줍니다.</p></div></div>
+      <div class="gstep"><div class="n">5</div><div class="c"><b>상담 요약 리포트</b><p>내담자 유형 · NEIS 상담 영역 · 위험도 · 핵심 요약 · 3단계 연계를 한 장으로 정리합니다. 익명 코드로만 남고 원문은 파기됩니다.</p></div></div>
+      <div class="gstep"><div class="n">6</div><div class="c"><b>AI 연결 상태 배지</b><p>상단 배지가 <b>✨ Gemini AI 연결됨</b>이면 직접 입력한 문장을 실제 Gemini가 답합니다. <b>⚙️ 시뮬레이터 모드</b>에서는 내장 상담 흐름으로 답하며, 연결이 끊기거나 느려도 대화는 그대로 이어집니다.</p></div></div>
+      <table class="gtable">
+        <tr><th>5대 영역</th><th>트랙</th></tr>
+        <tr><td>🛡️ 교권보호</td><td>① 교권침해 사안·절차</td></tr>
+        <tr><td>🤝 학부모 소통</td><td>② 민원·갈등 응대 스크립트, ⑧ 담임 상담 질문지</td></tr>
+        <tr><td>🌱 교사 마음건강</td><td>③ 직무 스트레스·번아웃 체크</td></tr>
+        <tr><td>🧭 진로·학습</td><td>④ 진로·고교학점제 선택과목</td></tr>
+        <tr><td>🫂 관계·마음건강</td><td>⑤ 교우 갈등·회복적 대화, ⑥ 마음건강·시험불안·스마트폰, ⑦ 자녀 양육·진로 갈등</td></tr>
+      </table>
+      <p class="muted">※ 이 앱은 프로토타입입니다. 실제 상담 기록·개인정보를 입력하지 마세요. 안내한 절차와 연락처는 소속 교육청·학교 안내로 다시 확인해 주세요.</p>
+      <div class="modalfoot">
+        <a class="sec" href="guide.html" style="padding:9px 13px;border-radius:11px;font-weight:800">자세한 사용법 페이지</a>
+        <button class="pri" data-close="guideModal">확인했습니다</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   스쿨브릿지 AI · 프로토타입 엔진
+   외부 전송 없는 브라우저 내 시뮬레이터 (규칙 기반 다회차 대화)
+   ============================================================ */
+(function(){
+  'use strict';
+
+  var $ = function(s){ return document.querySelector(s); };
+  var esc = function(s){
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function(m){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[m];
+    });
+  };
+  var short = function(s, n){
+    s = String(s || '').replace(/\s+/g,' ').trim();
+    return s.length > (n||34) ? s.slice(0, n||34) + '…' : s;
+  };
+
+  /* Gemini 중계 서버(Apps Script) 주소.
+     배포 후 받은  .../exec  주소를 아래에 넣으면 앱이 자동으로 AI 모드로 전환됩니다.
+     비어 있으면 내장 시뮬레이터로 동작하며, ?gas=주소 로 임시 연결도 가능합니다. */
+  var DEFAULT_GAS_URL = '';
+
+  var state = {
+    role: 'student',
+    track: null,
+    step: 0,
+    msgs: [],
+    dialog: [],
+    crisis: false,
+    crisisText: '',
+    check: { idx: 0, score: 0 },
+    checkActive: false,
+    lastChips: [],
+    ai: { url: '', enabled: false, meta: null, fail: 0, noted: false },
+    code: 'SB-2026-' + String(100 + Math.floor(Math.random()*900))
+  };
+
+  function ctx(){
+    return {
+      role: state.role,
+      track: state.track,
+      last: state.msgs[state.msgs.length-1] || '',
+      all: state.msgs.join(' '),
+      step: state.step,
+      score: state.check.score
+    };
+  }
+  function has(c, words){
+    return words.some(function(w){ return c.all.indexOf(w) !== -1; });
+  }
+
+  /* ---------------- 주체 ---------------- */
+  var ROLES = {
+    student: {
+      label:'학생', icon:'🎓', room:'학생 상담실', sub:'비밀 보장 · 선생님·부모님께 자동 전달되지 않아요',
+      tracks:['career','friend','mind'],
+      greet:'안녕! 나는 스쿨브릿지 AI야. 여기서 나눈 이야기는 선생님이나 부모님께 저절로 전해지지 않아. 오늘 어떤 게 제일 마음에 걸려? 아래에서 골라도 되고, 그냥 적어도 돼.',
+      chips:['진로·선택과목이 고민이야','친구랑 사이가 어색해','요즘 잠을 못 자']
+    },
+    teacher: {
+      label:'교사', icon:'👩‍🏫', room:'교사 상담실', sub:'절차 안내 · 기록은 남기지 않고 연계만 정리합니다',
+      tracks:['rights','parent','burnout'],
+      greet:'선생님, 오늘도 고생 많으셨습니다. 여기서 나눈 이야기는 기록으로 남기지 않고, 필요한 절차와 연계만 정리해 드립니다. 지금 가장 마음에 걸리는 일부터 말씀해 주세요.',
+      chips:['수업 중 폭언을 들었어요','학부모 항의가 반복돼요','요즘 번아웃인 것 같아요']
+    },
+    parent: {
+      label:'학부모', icon:'👨‍👩‍👧', room:'학부모 상담실', sub:'판단 없이 정리 · 담임 상담 준비까지 함께',
+      tracks:['parenting','teacher-meeting'],
+      greet:'학부모님, 아이 이야기로 마음이 무거우실 때가 많지요. 여기서는 판단 없이 상황을 정리하고, 담임 선생님과 이야기할 준비를 도와드립니다. 어떤 점이 가장 걱정되세요?',
+      chips:['아이가 공부를 안 하려고 해요','진로 때문에 자꾸 부딪혀요','담임 상담 질문지를 만들고 싶어요']
+    }
+  };
+
+  /* ---------------- 상담 트랙 정의 ---------------- */
+  var TRACKS = {
+
+    /* ① 교권침해 */
+    rights: {
+      num:'①', icon:'🛡️', role:'teacher', title:'교권침해 사안 · 절차 안내',
+      tag:'법률·절차', domain:'교권보호', neis:'교권·안전 > 생활지도',
+      chips:['수업 중 폭언·욕설','학부모가 아동학대로 신고','학생이 교사를 폭행','교권보호위 절차가 궁금해요'],
+      steps:[
+        function(){ return {
+          lead:'먼저, 그런 일을 겪고도 오늘 수업을 마치고 돌아오셨다는 것부터 쉽지 않으셨을 것 같습니다.',
+          ask:'사안이 언제, 어떤 형태로 있었는지 조금만 더 알려 주시겠어요? (예: 수업 중 폭언, 신체 접촉, 학부모 항의·신고, 온라인 게시물)',
+          chips:['수업 중 폭언·욕설','학부모가 아동학대로 신고','학생이 교사를 폭행','교권보호위 절차가 궁금해요']
+        };},
+
+        function(c){ return {
+          lead:'말씀해 주신 <b>‘' + esc(short(c.last, 30)) + '’</b> 상황으로 이해했습니다. 교권침해는 유형에 따라 대응 창구가 달라서, 지금 단계에서는 <b>사실 기록</b>이 가장 중요합니다.',
+          bullets:[
+            '📝 <b>당일 기록</b> — 시간·장소·발언·목격자를 육하원칙으로 남기고, 문자·게시물·사진 같은 증거를 원본 그대로 보관하세요.',
+            '🏫 <b>관리자 보고</b> — 교장·교감에게 구두로 알린 뒤, 같은 내용을 문자나 메일로 한 번 더 보내 보고 시점을 남기세요.',
+            '🧾 <b>사안 접수</b> — 학교 교권보호 담당 부서에 접수를 요청하고 접수번호·담당자 이름을 확인하세요.'
+          ],
+          ask:'이미 관리자에게 보고하셨나요, 아니면 아직 혼자 정리 중이신가요?',
+          chips:['아직 보고 전이에요','보고는 했어요','학부모가 계속 연락해요']
+        };},
+
+        function(c){
+          var reported = has(c, ['보고는 했','보고했','보고 완료']);
+          var calling = has(c, ['학부모','연락','전화','문자']);
+          var lead;
+          if (reported) {
+            lead = '보고까지 하셨다면, 이제 <b>접수와 심의 요청</b>이 남았습니다. 순서대로 정리해 드릴게요.';
+          } else if (calling) {
+            lead = '학부모 연락이 이어지는 상황이라면, <b>응대 창구를 하나로 모으는 것</b>이 먼저입니다. 담임 혼자 받지 않고 관리자와 함께 응대하고, 통화 일시와 내용을 그날 기록해 두세요.';
+          } else {
+            lead = '아직 보고 전이라면, 오늘 안에 <b>문자로 남기는 것</b>부터 시작하시면 됩니다. 구두 보고만으로는 나중에 시점을 증명하기 어렵습니다.';
+          }
+          return {
+            lead: lead,
+            bullets:[
+              '① <b>사안 접수</b> → 학교 교권보호위원회(또는 지역교권보호위원회) 심의 요청',
+              '② <b>조사·분쟁조정</b> → 진술서와 자료 제출, 필요하면 법률상담·대리인 동행',
+              '③ <b>지원 신청</b> → 교육활동보호센터의 교원 심리상담 · 치료비 · 법률상담 지원',
+              '④ <b>긴급 상황</b> → 신체 위협·지속 괴롭힘은 112 신고와 함께 교육청 긴급지원 요청'
+            ],
+            ask:'지금 가장 급한 것이 어디에 가까우세요?',
+            chips:['절차를 빨리 시작하고 싶어요','심리 상담이 필요해요','법률 검토가 궁금해요']
+          };
+        },
+
+        function(c){
+          var pick = c.last || '';
+          var extra = '① 교내 — 교감·교권보호 담당: 사안 접수, 기록 보관, 교권보호위 상정 요청';
+          if (pick.indexOf('심리') !== -1) {
+            extra = '① 교내 — 관리자에게 심리 지원 필요를 알리고 수업 결손을 최소화하는 단기 조정을 요청하세요.';
+          } else if (pick.indexOf('법률') !== -1) {
+            extra = '① 교내 — 진술서 작성 전에 교육청 법률상담(교원 대상) 일정을 먼저 잡아 두세요.';
+          }
+          return {
+            lead:'말씀하신 방향에 맞춰 <b>3단계 연계</b>를 정리했습니다.',
+            bullets:[
+              extra,
+              '② 교육청 — 지역교권보호위원회·교육활동보호센터: 심의·분쟁조정, 교원 심리상담·치료비·법률상담',
+              '③ 외부 — 긴급 신체 위협은 112·119, 법률 검토는 대한법률구조공단, 회복 지원은 뉴로케어 연계(예시)'
+            ],
+            note:'※ 실제 절차·지원 범위·비용은 소속 교육청과 학교 규정에 따라 다를 수 있습니다.',
+            ask:'대화를 여기서 정리해 리포트로 남길까요?',
+            chips:['상담 요약 보기','조금 더 이야기할게요'],
+            cta:true
+          };
+        }
+      ],
+      linkage:{
+        school:{name:'교내 교권보호 담당 · 교감', detail:'사안 접수·기록 보관, 교권보호위원회 상정 요청'},
+        office:{name:'지역교권보호위원회 · 교육활동보호센터', detail:'심의·분쟁조정, 교원 심리상담·치료비·법률상담 지원'},
+        external:{name:'112 긴급신고 · 대한법률구조공단 · 뉴로케어', detail:'신체 위협 시 112, 법률 검토 상담, 회복·심리 연계(예시)'}
+      },
+      summary:function(c){ return [
+        '교권침해 유형: ' + short(c.all, 46) + ' 관련 호소',
+        '핵심 조치: 당일 기록 · 관리자 보고 · 교권보호위 접수 요청 안내',
+        '필요 지원: 절차 진행과 함께 교원 심리상담·치료비·법률상담 검토'
+      ];}
+    },
+
+    /* ② 학부모 민원 응대 */
+    parent: {
+      num:'②', icon:'🤝', role:'teacher', title:'학부모 민원 · 갈등 응대 스크립트',
+      tag:'응대 스크립트', domain:'학부모 소통', neis:'학부모 상담 > 대인관계',
+      chips:['전화 항의가 반복돼요','교실로 찾아오겠대요','사과를 요구해요','문자로 계속 연락해요'],
+      steps:[
+        function(){ return {
+          lead:'학부모 응대는 감정이 오간 뒤에 오래 남는 일이라, 지금 상황을 차분히 정리해 두는 것만으로도 큰 도움이 됩니다.',
+          ask:'항의가 시작된 계기와, 지금까지 오간 연락(전화·문자·방문)을 알려 주시겠어요?',
+          chips:['전화 항의가 반복돼요','교실로 찾아오겠대요','사과를 요구해요','문자로 계속 연락해요']
+        };},
+
+        function(c){ return {
+          lead:'말씀해 주신 <b>‘' + esc(short(c.last, 28)) + '’</b> 상황이군요. 응대의 기본은 <b>감정을 먼저 받고, 사실은 나중에</b>입니다. 순서를 바꾸면 대화가 길어집니다.',
+          bullets:[
+            '🎧 <b>경청 먼저</b> — 해결책보다 “그렇게 느끼셨군요” 한 문장이 먼저입니다.',
+            '🧾 <b>사실 분리</b> — 확인되지 않은 부분은 “확인해서 다시 말씀드리겠습니다”로 남깁니다.',
+            '📵 <b>창구 일원화</b> — 담임 혼자 받지 않고 관리자와 함께 응대하며, 통화 일시와 요지를 그날 기록합니다.'
+          ],
+          ask:'전화·대면·문자 중 어떤 상황의 스크립트를 먼저 준비해 드릴까요?',
+          chips:['전화 응대','대면 상담','문자 답장']
+        };},
+
+        function(c){
+          var kind = c.last || '';
+          var card;
+          if (kind.indexOf('대면') !== -1) {
+            card = { type:'list', title:'🚪 대면 상담 3단계 스크립트', items:[
+              '① 자리 안내: “앉으시죠. 오시는 길 불편하지 않으셨어요? 말씀 먼저 듣겠습니다.”',
+              '② 사실 확인: “제가 확인한 내용은 ○○입니다. 혹시 다르게 알고 계신 부분이 있으면 말씀해 주세요.”',
+              '③ 합의·기록: “오늘은 ○○까지 정리하고, 나머지는 ○일에 다시 뵙겠습니다.” (2인 응대·회의록 작성)'
+            ]};
+          } else if (kind.indexOf('문자') !== -1) {
+            card = { type:'list', title:'💬 문자 답장 예시', items:[
+              '① 접수: “○○어머니, 보내 주신 내용 확인했습니다. 오늘 안으로 확인 후 다시 연락드리겠습니다.”',
+              '② 확인 결과: “확인한 내용은 ○○입니다. 아이가 힘들었을 부분은 제가 살펴보겠습니다.”',
+              '③ 다음 단계: “자세한 이야기는 ○일 ○시에 학교에서 뵙고 나누면 좋겠습니다.” (통화·문자 동시 남기기)'
+            ]};
+          } else {
+            card = { type:'list', title:'📞 전화 응대 3단계 스크립트', items:[
+              '① 시작: “○○어머니, 연락 주셔서 감사합니다. 말씀 먼저 듣겠습니다.”',
+              '② 확인: “정확히 언제, 어떤 일이 있었는지 제가 확인한 뒤 다시 연락드리겠습니다.”',
+              '③ 마무리: “오늘 ○시까지 문자로 정리해서 보내드리겠습니다.” (통화 일시 기록)'
+            ]};
+          }
+          return {
+            lead:'바로 쓸 수 있는 문장으로 정리했습니다. 그대로 읽으셔도 되고, 학교 상황에 맞게 다듬으셔도 됩니다.',
+            card:card,
+            bullets:[
+              '🔥 감정이 폭발할 때: “지금은 목소리가 커져 대화가 어려우니, 잠시 후 제가 다시 연락드리겠습니다.”',
+              '🧑‍🤝‍🧑 <b>2인 응대</b> — 가능하면 관리자나 동료 교사와 함께, 문은 열어 두고 응대합니다.',
+              '🗂 <b>기록</b> — 통화·방문 일시, 요구 사항, 약속한 내용을 그날 학교 기록으로 남깁니다.'
+            ],
+            ask:'이 응대에서 가장 걱정되는 지점이 있으신가요?',
+            chips:['사과 요구가 부담돼요','관리자 보고가 걱정돼요','상담 요약 보기']
+          };
+        },
+
+        function(c){ return {
+          lead:'정리하면, 이 민원은 <b>감정 소통</b>과 <b>사실 확인</b>을 분리해 다루는 것이 핵심입니다.',
+          bullets:[
+            '① 교내 — 담임 + 관리자 공동 응대, 회의록·통화 기록 보관, 필요하면 교권보호 담당에 사전 보고',
+            '② 교육청 — 반복·악성 민원은 교육지원청 민원 지원 창구와 교권보호 담당에 상담',
+            '③ 외부 — 신체 위협·협박이 있으면 112, 정서적 소진이 크면 교원 심리상담(교육활동보호센터)'
+          ],
+          note:'※ 학부모에게 약속한 기한은 반드시 지키고, 지키기 어려우면 미리 연락하는 것이 신뢰를 지킵니다.',
+          ask:'이 내용을 상담 요약으로 정리해 둘까요?',
+          chips:['상담 요약 보기','조금 더 이야기할게요'],
+          cta:true
+        };}
+      ],
+      linkage:{
+        school:{name:'담임 · 관리자 공동 응대', detail:'응대 창구 일원화, 회의록·통화 기록 보관'},
+        office:{name:'교육지원청 민원 지원 · 교권보호 담당', detail:'반복·악성 민원 상담, 교권침해 여부 검토'},
+        external:{name:'112 긴급신고 · 교원 심리상담', detail:'협박·신체 위협 시 112, 소진 회복은 전문 상담 연계'}
+      },
+      summary:function(c){ return [
+        '민원 유형: ' + short(c.all, 46),
+        '핵심 대응: 경청 → 사실 확인 → 기한 약속의 3단계 스크립트 제공',
+        '후속: 관리자 공동 응대와 기록 보관, 반복 시 교육지원청 상담'
+      ];}
+    },
+
+    /* ③ 번아웃 */
+    burnout: {
+      num:'③', icon:'🌱', role:'teacher', title:'직무 스트레스 · 번아웃 체크',
+      tag:'자기 점검', domain:'교사 마음건강', neis:'정서·심리 > 교원 상담',
+      chips:['번아웃인지 확인해 보고 싶어요','요즘 수업 준비가 버거워요','퇴근 후에도 일 생각이 멈추지 않아요'],
+      textEntryStep:0,
+      steps:[
+        function(){ return {
+          lead:'요즘의 상태를 5문항으로 가볍게 확인해 볼게요. 최근 2주를 떠올리며 답해 주시면 됩니다. 점수는 저장되지 않습니다.',
+          ask:'준비되셨으면 아래에서 시작해 주세요.',
+          chips:['검사 시작']
+        };},
+        function(c){
+          var s = c.score, band, lead, bullets, chips;
+          if (s <= 4) {
+            band = '안정';
+            lead = '점수는 <b>' + s + '점 / 15점</b>으로, 지금은 회복 탄력이 비교적 유지되는 편입니다.';
+            bullets = [
+              '지금의 리듬(수면·식사·퇴근 후 전환)을 그대로 지켜 주세요.',
+              '바쁜 주에는 “오늘 꼭 할 일 3개”만 정해 두면 소진을 미리 막을 수 있습니다.',
+              '분기마다 한 번씩 이 체크를 다시 해 보세요.'
+            ];
+            chips = ['경계 정하기','회복 시간 확보','상담 요약 보기'];
+          } else if (s <= 9) {
+            band = '주의';
+            lead = '점수는 <b>' + s + '점 / 15점</b>으로 <b>주의 구간</b>입니다. 번아웃 초기 신호가 보입니다.';
+            bullets = [
+              '🕘 <b>경계 정하기</b> — 퇴근 후 30분은 학교 알림을 끄고, 주 1회는 업무 없는 저녁을 지켜 보세요.',
+              '🌤 <b>회복 시간 확보</b> — 주 2회 20분 걷기처럼 “성과 없는 시간”을 일정에 먼저 넣습니다.',
+              '🗣 <b>말 꺼내기</b> — 동료·관리자에게 업무량을 구체적으로 알리고, 조정 가능한 일을 하나 정합니다.'
+            ];
+            chips = ['경계 정하기','회복 시간 확보','상담 연계'];
+          } else {
+            band = '긴급';
+            lead = '점수는 <b>' + s + '점 / 15점</b>으로 <b>위험 구간</b>입니다. 지금은 혼자 버티기보다 <b>도움을 먼저 받는 편</b>이 안전합니다.';
+            bullets = [
+              '☎️ <b>교원 전문 상담</b> — 교육활동보호센터(시·도교육청) 교원 심리상담에 오늘 신청해 보세요.',
+              '🩺 <b>몸의 신호</b> — 두통·불면·소화불량이 2주 이상 이어지면 병원 진료를 함께 받아 보세요.',
+              '🧾 <b>업무 조정</b> — 관리자에게 담임·업무 경감을 구체적으로 요청하고, 요청한 내용을 문자로 남깁니다.'
+            ];
+            chips = ['상담 연계','경계 정하기','상담 요약 보기'];
+          }
+          return {
+            lead: lead,
+            note:'※ 5문항 자가 체크는 선별용이며 진단이 아닙니다. (구간: 0~4 안정 · 5~9 주의 · 10~15 위험)',
+            bullets: bullets,
+            ask:'이번 주에 바로 해볼 수 있는 것 하나를 같이 정해 볼까요?',
+            chips: chips
+          };
+        },
+        function(c){ return {
+          lead:'좋습니다. <b>작게, 이번 주 안에</b> 해볼 수 있는 것으로 정리했습니다.',
+          bullets:[
+            '① 교내 — 관리자와 업무량 조정 면담(요청 내용은 문자로 남기기), 동료 교사와 수업 자료 나누기',
+            '② 교육청 — 교육활동보호센터 교원 심리상담·교원치유지원 신청, 필요하면 병가·휴직 상담',
+            '③ 외부 — 정신건강복지센터 상담(1577-0199), 수면·불안이 지속되면 전문의 진료'
+          ],
+          note:'※ 번아웃은 의지의 문제가 아닙니다. 회복에는 시간이 필요하고, 그 시간을 확보하는 것도 업무의 일부입니다.',
+          ask:'오늘 이야기를 요약 리포트로 남겨 둘까요?',
+          chips:['상담 요약 보기','조금 더 이야기할게요'],
+          cta:true
+        };}
+      ],
+      linkage:{
+        school:{name:'관리자 업무 조정 · 동료 교사', detail:'업무 경감 요청, 수업 자료 공유, 단기 조정'},
+        office:{name:'교육활동보호센터 · 교원치유지원', detail:'교원 심리상담, 치료비 지원, 병가·휴직 상담'},
+        external:{name:'정신건강복지센터(1577-0199) · 전문의', detail:'불면·불안·우울이 지속될 때 진료와 상담 연계'}
+      },
+      summary:function(c){
+        var s = c.score;
+        return [
+          '번아웃 자가 체크: ' + s + '점 / 15점 (' + (s<=4?'안정':s<=9?'주의':'위험') + ' 구간)',
+          '핵심 호소: ' + (c.all ? short(c.all, 40) : '업무 부담·소진') ,
+          '권고: 경계 설정과 회복 시간 확보, 교원 심리상담 연계'
+        ];
+      }
+    },
+
+    /* ④ 진로 */
+    career: {
+      num:'④', icon:'🧭', role:'student', title:'진로 · 고교학점제 선택과목',
+      tag:'탐색', domain:'진로·학습', neis:'진로 > 학업·진로',
+      chips:['선택과목을 어떻게 골라야 할까','내가 뭘 좋아하는지 모르겠어','이과·문과 고민이야'],
+      steps:[
+        function(){ return {
+          lead:'진로를 아직 못 정한 게 아니라, 지금 자신을 알아가는 중일 수 있어. 먼저 좋아하는 것부터 찾아보자.',
+          ask:'요즘 시간이 지나도 재미있게 하는 일이 있어? (게임·영상, 운동, 만들기, 사람 돕기 같은 것)',
+          chips:['게임·유튜브','운동·스포츠','만들기·로봇','사람 돕기·상담','아직 모르겠어']
+        };},
+
+        function(c){
+          var a = c.all;
+          var map = {
+            game:{field:'정보·미디어', subjects:'프로그래밍 · 정보과학 · 미디어 콘텐츠 · 디자인 일반', job:'앱·게임 개발, 영상 제작, UI 디자인'},
+            sport:{field:'체육·보건', subjects:'체육 전문 · 스포츠 경영 · 생명과학 · 보건', job:'스포츠 지도자, 재활·건강관리, 체육 교육'},
+            make:{field:'공학·기술', subjects:'공학 일반 · 물리학 · 기술·가정 · 기계·로봇', job:'기계·로봇 공학, 제품 설계, 메이커 창업'},
+            help:{field:'사회·교육', subjects:'사회·문화 · 심리학 · 교육학 · 보건', job:'상담·교육, 사회복지, 공공서비스'}
+          };
+          var key = 'game';
+          if (/운동|스포츠|축구|농구/.test(a)) key = 'sport';
+          else if (/만들|로봇|조립|그림|디자인/.test(a)) key = 'make';
+          else if (/사람|돕|상담|친구/.test(a)) key = 'help';
+          else if (/모르/.test(a)) key = 'unknown';
+
+          var card;
+          if (key === 'unknown') {
+            card = { type:'table', title:'🧭 흥미 → 계열 → 선택과목 예시', head:['흥미','계열','선택과목 예시'],
+              rows:[
+                ['게임·영상','정보·미디어','프로그래밍, 정보과학, 미디어 콘텐츠'],
+                ['운동·스포츠','체육·보건','체육 전문, 스포츠 경영, 생명과학'],
+                ['만들기·로봇','공학·기술','공학 일반, 물리학, 기계·로봇'],
+                ['사람 돕기','사회·교육','사회·문화, 심리학, 교육학']
+              ]};
+          } else {
+            var m = map[key];
+            card = { type:'table', title:'🧭 흥미 → 계열 → 선택과목 예시', head:['계열','선택과목 예시','이어지는 직업'],
+              rows:[[m.field, m.subjects, m.job]]};
+          }
+          return {
+            lead:'말해 준 걸 단서로 계열을 묶어 봤어. 정답은 아니고, 네가 확인해 볼 <b>가설</b>이야.',
+            card:card,
+            ask:'이 중에 “이건 해볼 만하다” 싶은 게 있어?',
+            chips:['정보·프로그래밍','생명과학·보건','사회·심리','디자인·미디어']
+          };
+        },
+
+        function(c){
+          var a = c.all;
+          var plan;
+          if (/정보|프로그래밍|코딩/.test(a)) {
+            plan = '2학년: 프로그래밍 · 정보과학 / 3학년: 인공지능 기초 · 미디어 콘텐츠 (학교 개설 여부 확인)';
+          } else if (/생명|보건/.test(a)) {
+            plan = '2학년: 생명과학 · 보건 / 3학년: 생명과학 실험 · 스포츠 생활';
+          } else if (/사회|심리/.test(a)) {
+            plan = '2학년: 사회·문화 · 심리학 / 3학년: 생활과 윤리 · 사회문제 탐구';
+          } else if (/디자인|미디어/.test(a)) {
+            plan = '2학년: 디자인 일반 · 미디어 콘텐츠 / 3학년: 시각 디자인 · 영상 제작';
+          } else {
+            plan = '2학년: 관심 계열 2과목 + 공통 1과목 / 3학년: 심화 1과목 + 진로 탐구';
+          }
+          return {
+            lead:'좋아. 그러면 <b>선택과목 조합 예시</b>를 이렇게 잡아 볼 수 있어.',
+            bullets:[
+              '📚 ' + plan,
+              '🔍 개설 과목은 학교마다 달라. 우리 학교 <b>교육과정 설명회</b>와 <b>선택과목 안내서</b>에서 꼭 확인하자.',
+              '🧪 마음이 바뀌면 언제든 조정할 수 있어. 1학년 때는 폭을 넓게, 2~3학년에 좁히는 방식이 안전해.'
+            ],
+            ask:'이 조합에서 제일 궁금한 게 뭐야?',
+            chips:['진로 검사도 해볼래','대학·직업 연결이 궁금해','상담 요약 보기']
+          };
+        },
+
+        function(){ return {
+          lead:'마지막으로, 혼자 고민하지 않아도 되는 길을 정리해 줄게.',
+          bullets:[
+            '① 교내 — 진로진학상담 교사·Wee클래스 진로 프로그램, 교육과정 설명회 참석',
+            '② 교육청 — 진로진학지원센터 상담, 고교학점제 지원 사이트의 과목 정보',
+            '③ 외부 — 커리어넷(직업·학과 정보, 무료 진로검사), 직업체험 프로그램'
+          ],
+          note:'※ 선택과목은 “잘하는 것”보다 “계속 해 볼 수 있는 것”을 기준으로 고르면 덜 흔들립니다.',
+          ask:'지금까지 이야기 정리해 줄까?',
+          chips:['상담 요약 보기','다시 처음부터'],
+          cta:true
+        };}
+      ],
+      linkage:{
+        school:{name:'진로진학상담 교사 · Wee클래스', detail:'선택과목 상담, 진로 프로그램, 교육과정 설명회'},
+        office:{name:'교육청 진로진학지원센터', detail:'진로·진학 상담, 고교학점제 과목 정보'},
+        external:{name:'커리어넷 · 직업체험', detail:'무료 진로검사, 직업·학과 정보 탐색'}
+      },
+      summary:function(c){ return [
+        '진로 고민: ' + short(c.all, 44),
+        '탐색 결과: 흥미 기반 계열 후보와 선택과목 조합 예시 제시',
+        '다음 단계: 교육과정 설명회 확인, 진로진학상담·커리어넷 검사'
+      ];}
+    },
+
+    /* ⑤ 교우 갈등 */
+    friend: {
+      num:'⑤', icon:'🫂', role:'student', title:'교우 갈등 · 회복적 대화 연습',
+      tag:'관계 회복', domain:'관계·마음건강', neis:'대인관계 > 교우관계',
+      chips:['친구들이 나를 빼고 놀아','단체방에서 놀림을 받아','싸우고 화해가 안 돼','회복적 대화를 연습하고 싶어'],
+      steps:[
+        function(){ return {
+          lead:'속상한 마음이 오래 쌓였겠어. 먼저 무슨 일이 있었는지 천천히 들려줄래?',
+          ask:'언제부터, 어떤 일이 있었는지 말해 줄 수 있어?',
+          chips:['친구들이 나를 빼고 놀아','단체방에서 놀림을 받아','싸우고 화해가 안 돼','회복적 대화를 연습하고 싶어']
+        };},
+
+        function(c){ return {
+          lead:'<b>‘' + esc(short(c.last, 28)) + '’</b> — 그 상황이면 하루 종일 마음이 무거웠겠다. 그때 기분을 한 단어로 말하면 어떤 느낌이야?',
+          ask:'가장 가까운 감정을 골라 줘.',
+          chips:['서운해','화나','외로워','무서워','억울해']
+        };},
+
+        function(c){
+          var feel = c.last || '서운함';
+          return {
+            lead:'그 감정은 자연스러운 거야. 이제 <b>사실 · 감정 · 바람</b> 세 칸으로 정리해 보자. 이대로 말하면 싸우지 않고도 마음을 전할 수 있어.',
+            card:{ type:'list', title:'🪞 회복적 대화 3문장', items:[
+              '① 사실: “나는 ○○한 일이 있었을 때,”',
+              '② 영향: “그래서 ' + esc(feel) + '’ 마음이 들었어.”',
+              '③ 요청: “다음에는 ○○라고 말해 주면 좋겠어.”'
+            ]},
+            ask:'한 번 직접 적어 볼래? “나는 …”으로 시작하면 돼.',
+            chips:['예시 문장 보여 줘','우리 반에 선생님께 말할래','상담 요약 보기']
+          };
+        },
+
+        function(c){
+          var said = c.last || '';
+          var isTry = said.indexOf('나는') !== -1 && said.length > 6;
+          var lead = isTry
+            ? '잘 적었어. <b>‘' + esc(short(said, 40)) + '’</b> — 사실과 감정이 같이 들어 있어서 상대가 방어하지 않고 들을 수 있는 문장이야.'
+            : '바로 말하기 어려우면, 이 문장을 그대로 써도 돼.';
+          return {
+            lead: lead,
+            bullets:[
+              '🗣 <b>말할 때</b> — “너는 왜 그러냐” 대신 “나는 …”으로 시작하면 싸움으로 번지지 않아.',
+              '🤝 <b>자리 만들기</b> — 감정이 올라와 있으면 그날 바로 말하지 말고, 시간을 정해 다시 이야기해.',
+              '🏫 <b>도움 요청</b> — 계속되거나 여러 명이 함께 괴롭히면 담임 선생님·Wee클래스에 알려. 그건 고자질이 아니라 나를 지키는 일이야.'
+            ],
+            note:'※ 때리기·협박·돈을 빼앗기·온라인 괴롭힘이 있으면 학교폭력 신고(117)와 담임 상담이 우선입니다.',
+            ask:'지금 이 이야기 정리해 줄까?',
+            chips:['상담 요약 보기','다시 처음부터'],
+            cta:true
+          };
+        }
+      ],
+      linkage:{
+        school:{name:'담임 · Wee클래스', detail:'또래중재·회복적 대화 진행, 교우관계 상담'},
+        office:{name:'교육지원청 Wee센터', detail:'집단 괴롭힘·학폭 사안 상담, 보호자 연계'},
+        external:{name:'117 학교폭력 신고 · 1388', detail:'신체·금전 피해, 지속 괴롭힘 신고와 보호'}
+      },
+      summary:function(c){ return [
+        '교우 갈등: ' + short(c.all, 44),
+        '연습: 사실·감정·바람 3문장으로 회복적 대화 구성',
+        '다음 단계: 담임·Wee클래스에 상황 알리기, 지속 시 117 신고 검토'
+      ];}
+    },
+
+    /* ⑥ 마음건강 */
+    mind: {
+      num:'⑥', icon:'🧠', role:'student', title:'마음건강 · 시험불안 · 스마트폰',
+      tag:'마음 돌봄', domain:'관계·마음건강', neis:'정서·심리 > 학업',
+      chips:['시험만 보면 머리가 하얘져','스마트폰을 못 끊겠어','요즘 아무것도 하기 싫어'],
+      steps:[
+        function(){ return {
+          lead:'말해 줘서 고마워. 요즘 몸과 마음이 어떤지 먼저 살펴볼게.',
+          ask:'요즘 잠은 잘 자고, 밥은 챙겨 먹고 있어?',
+          chips:['잠을 거의 못 자','밥맛이 없어','자도 피곤해','괜찮은 편이야']
+        };},
+
+        function(c){
+          var a = c.all;
+          var extra = /잠|피곤/.test(a) ? '잠이 부족하면 감정 기복이 커져. 오늘은 잠부터 챙기는 게 순서야.' :
+                      /밥/.test(a) ? '밥을 거르면 기운이 더 떨어져. 오늘 한 끼는 꼭 챙기자.' :
+                      '몸이 괜찮다면, 마음의 신호를 살펴보는 걸로 넘어가자.';
+          return {
+            lead: extra,
+            bullets:[
+              '🫁 <b>4-6 호흡</b> — 4초 들이쉬고 6초 내쉬기, 5번. 시험 직전·긴장할 때 바로 쓸 수 있어.',
+              '🕒 <b>걱정 시간 정하기</b> — 하루 15분만 정해 놓고 그 시간에 걱정을 적어. 나머지 시간엔 “그건 걱정 시간에” 하고 미뤄.',
+              '📱 <b>20분 규칙</b> — 스마트폰은 20분 쓰고 5분 쉬기. 잘 때는 충전기를 침대에서 떨어뜨려 놓기.'
+            ],
+            ask:'요즘 제일 힘든 게 뭐야?',
+            chips:['시험불안','스마트폰','무기력·의욕 없음']
+          };
+        },
+
+        function(c){
+          var a = c.last || '';
+          var bullets;
+          if (a.indexOf('시험') !== -1) {
+            bullets = [
+              '📝 <b>시험 3일 전</b> — 범위를 “아는 것 / 모르는 것”으로 나눠, 모르는 것만 표시해.',
+              '🧊 <b>시험 직전</b> — 손에 찬물을 30초 쥐거나 발바닥 감각을 세며 긴장을 낮춰 봐.',
+              '🫁 <b>머리가 하얘질 때</b> — 4-6 호흡 3번 + “한 문제만” 하고 다시 시작해.'
+            ];
+          } else if (a.indexOf('스마트폰') !== -1) {
+            bullets = [
+              '📵 <b>홈 화면 정리</b> — 가장 오래 쓰는 앱 2개를 다른 폴더로 옮겨 두 번 더 눌러야 열리게.',
+              '⏰ <b>취침 30분 전</b> — 충전기는 다른 방에 두고, 대신 좋아하는 음악이나 책으로 바꿔.',
+              '🧮 <b>기록</b> — 하루 사용 시간을 3일만 적어 보면, 줄일 수 있는 시간이 눈에 보여.'
+            ];
+          } else {
+            bullets = [
+              '🌤 <b>5분 규칙</b> — 아무것도 하기 싫을 때는 “5분만” 해 보고 그만둬도 된다고 정해.',
+              '🚶 <b>몸 먼저</b> — 햇빛 아래 10분 걷기. 의욕은 움직인 뒤에 따라와.',
+              '🗓 <b>작은 약속</b> — 오늘 할 일은 1개만. 해내면 체크하고, 그걸로 충분해.'
+            ];
+          }
+          return {
+            lead:'그럼 이번 주에 바로 해볼 수 있는 것부터 정하자.',
+            bullets: bullets,
+            note:'※ 2주 이상 무기력·불면·불안이 이어지면 혼자 견디지 말고 Wee클래스나 1388에 꼭 이야기해.',
+            ask:'이야기 정리해 줄까?',
+            chips:['상담 요약 보기','다시 처음부터'],
+            cta:true
+          };
+        }
+      ],
+      linkage:{
+        school:{name:'Wee클래스 · 담임', detail:'정서 상담, 수업·시험 조정, 보호자 상담 연결'},
+        office:{name:'Wee센터 · 학생상담자원봉사', detail:'개인·집단 상담, 심리검사'},
+        external:{name:'1388 · 109 · 정신건강복지센터', detail:'24시간 전화상담, 필요 시 전문의 진료'}
+      },
+      summary:function(c){ return [
+        '마음건강 호소: ' + short(c.all, 44),
+        '안내: 4-6 호흡·걱정 시간 정하기·스마트폰 20분 규칙 등 즉시 실행 기법',
+        '다음 단계: Wee클래스 상담, 2주 이상 지속 시 전문 상담·진료'
+      ];}
+    },
+
+    /* ⑦ 양육·진로 갈등 */
+    parenting: {
+      num:'⑦', icon:'👨‍👩‍👧', role:'parent', title:'자녀 양육 · 진로 갈등 중재',
+      tag:'대화 코칭', domain:'관계·마음건강', neis:'가정 > 학부모 상담',
+      chips:['아이가 공부를 안 하려고 해요','진로 때문에 자꾸 부딪혀요','말을 안 들어요'],
+      steps:[
+        function(){ return {
+          lead:'아이와 부딪히는 시간이 길어질수록 부모님 마음도 지치기 마련입니다. 지금 상황을 조금 들려주세요.',
+          ask:'아이 학년과, 요즘 가장 부딪히는 주제를 알려 주시겠어요?',
+          chips:['초등 저학년','초등 고학년','중학생','고등학생','공부·성적','스마트폰·생활습관']
+        };},
+
+        function(c){ return {
+          lead:'<b>‘' + esc(short(c.last, 22)) + '’</b> — 그 이야기로 마음 상하셨겠어요. 아이 입장에서 보면, 지금은 <b>“내 말을 들어 주는 사람이 없다”</b>고 느낄 수 있는 시기입니다.',
+          bullets:[
+            '💬 아이는 대개 <b>설득당하기보다 이해받았다고 느낄 때</b> 움직입니다.',
+            '🎯 부모님이 걱정하는 것(성적·진로·습관)과 아이가 걱정하는 것(친구·재미·자유)은 자주 다릅니다.',
+            '🕰 대화는 <b>10분</b>으로 정해 두면 서로 덜 지칩니다.'
+          ],
+          ask:'아이 말 중에 가장 마음 아팠던 한마디가 있나요? (예: “엄마는 내 말을 안 들어”)',
+          chips:['“엄마는 내 말을 안 들어”','“그럼 알아서 할게”','기억나는 말이 없어요']
+        };},
+
+        function(c){
+          var said = c.last || '';
+          var quote = said.length > 2 ? '“' + esc(short(said, 26)) + '”' : '아이의 말';
+          return {
+            lead:'그 말은 <b>“나를 봐 달라”</b>는 신호일 수 있습니다. 아래 세 문장으로 대화를 다시 시작해 보세요.',
+            card:{ type:'list', title:'💬 오늘 쓸 수 있는 3문장', items:[
+              '① “네 생각을 먼저 듣고 싶어. 요즘 어떤 게 제일 힘들어?”',
+              '② “그렇구나. ' + quote + '라고 했구나. 엄마·아빠는 ○○이 걱정돼서 그랬어.”',
+              '③ “그럼 이번 주에 같이 ○○해 볼까? 어떤 게 편해?” (선택지는 2개만)'
+            ]},
+            bullets:[
+              '🚫 피해야 할 말 — “너만 왜 이래”, “누구는 다 하는데”, “그럼 알아서 해”',
+              '✅ 대신 — “지금 네가 어려운 게 뭔지 알려 줘”, “같이 방법을 찾아보자”',
+              '📝 대화 뒤에는 합의한 것 하나만 메모해 두면 다음에 이어가기 쉽습니다.'
+            ],
+            ask:'담임 선생님과 상담할 질문지도 만들어 드릴까요?',
+            chips:['상담 질문지 만들기','상담 요약 보기']
+          };
+        },
+
+        function(c){
+          if ((c.last || '').indexOf('질문지') !== -1) {
+            return { redirect:'teacher-meeting' };
+          }
+          return {
+            lead:'오늘 이야기를 정리했습니다. 부모님 혼자 다 해내지 않으셔도 됩니다.',
+            bullets:[
+              '① 교내 — 담임 선생님 상담(아이의 학교 모습 확인), 필요하면 Wee클래스 학부모 상담',
+              '② 교육청 — 학부모교육·가족상담 프로그램, 진로진학지원센터 상담',
+              '③ 외부 — 청소년상담복지센터(1388) 부모 상담, 가족상담기관'
+            ],
+            note:'※ 아이가 “죽고 싶다”거나 자해·폭력 이야기를 하면 즉시 1388·109·Wee클래스에 연락하세요.',
+            ask:'요약 리포트로 정리해 둘까요?',
+            chips:['상담 요약 보기','상담 질문지 만들기'],
+            cta:true
+          };
+        }
+      ],
+      linkage:{
+        school:{name:'담임 · Wee클래스', detail:'아이의 학교생활 확인, 학부모 상담, 가정 연계'},
+        office:{name:'교육청 학부모교육 · 진로진학지원센터', detail:'부모교육 프로그램, 진로·진학 상담'},
+        external:{name:'1388 청소년상담 · 가족상담기관', detail:'부모·자녀 갈등 상담, 위기 시 24시간 연결'}
+      },
+      summary:function(c){ return [
+        '양육 고민: ' + short(c.all, 44),
+        '코칭: 아이 말 듣기 → 감정 인정 → 선택지 주기의 3문장 대화법',
+        '다음 단계: 담임 상담 질문지 준비, 필요 시 Wee클래스·1388 연계'
+      ];}
+    },
+
+    /* ⑧ 담임 상담 질문지 */
+    'teacher-meeting': {
+      num:'⑧', icon:'📝', role:'parent', title:'담임교사 상담 사전 질문지',
+      tag:'상담 준비', domain:'학부모 소통', neis:'학부모 상담 > 학업·생활',
+      chips:['담임 상담 질문지를 만들고 싶어요','상담 때 무슨 질문을 해야 할까요','중학생 아이 상담 준비'],
+      steps:[
+        function(){ return {
+          lead:'담임 선생님과의 상담은 <b>질문 세 개만 준비해도</b> 훨씬 알찹니다. 아이 이야기를 바탕으로 질문지를 만들어 드릴게요.',
+          ask:'아이 학년과 가장 궁금한 것을 알려 주시겠어요?',
+          chips:['초등 저학년','초등 고학년','중학생','고등학생']
+        };},
+
+        function(c){
+          var q = [
+            '수업 태도와 집중도는 어떤가요? (좋은 점과 아쉬운 점)',
+            '친구 관계는 어떤가요? 쉬는 시간에 주로 누구와 지내나요?',
+            '선생님께서 보시는 아이의 가장 큰 강점은 무엇인가요?',
+            '가정에서 봤을 때 아이가 힘들어하는 신호가 있었을까요?',
+            '학급 활동·모둠 활동 참여도는 어떤가요?',
+            '가정에서 도와주면 좋을 것이 있다면 무엇일까요?',
+            '이번 학기 목표로 무엇을 잡으면 좋을까요?',
+            '제가 놓치고 있는 부분이 있다면 편하게 말씀해 주세요.'
+          ];
+          return {
+            lead:'<b>' + esc(short(c.last, 12)) + '</b> 기준으로 바로 쓸 수 있는 질문 8개를 만들었습니다. 그대로 읽으셔도 되고, 궁금한 것만 골라 쓰셔도 됩니다.',
+            card:{ type:'ol', title:'📝 담임 상담 사전 질문지', items:q, copy:true },
+            bullets:[
+              '⏱ 상담은 보통 10~15분입니다. 질문은 <b>3~4개</b>로 압축하면 더 깊게 들을 수 있어요.',
+              '📝 답은 들으면서 한 줄씩 메모하고, 마지막에 <b>“집에서 이걸 해 보겠습니다”</b>를 한 가지로 정하세요.'
+            ],
+            ask:'상담 뒤에 남길 인사 문자도 만들어 드릴까요?',
+            chips:['감사 문자 예시','상담 요약 보기']
+          };
+        },
+
+        function(c){
+          if ((c.last || '').indexOf('문자') !== -1) {
+            return {
+              lead:'상담 뒤에 보내면 좋은 문자 예시입니다.',
+              card:{ type:'list', title:'💬 상담 후 감사 문자', items:[
+                '“선생님, 오늘 바쁘신 중에 시간 내 주셔서 감사합니다. 말씀해 주신 대로 집에서 ○○을 같이 해 보겠습니다. 아이가 학교에서 편안하게 지낼 수 있도록 저희도 함께 노력하겠습니다.”'
+              ]},
+              bullets:[
+                '📅 다음 상담 시기를 정해 두면 “그때 다시 뵙겠습니다”로 마무리할 수 있습니다.',
+                '🧾 합의한 내용은 가정에서 한 달간 메모해 두면 다음 상담이 훨씬 수월합니다.'
+              ],
+              ask:'상담 준비 내용을 요약으로 남길까요?',
+              chips:['상담 요약 보기','다시 처음부터'],
+              cta:true
+            };
+          }
+          return { redirect:'teacher-meeting' };
+        }
+      ],
+      linkage:{
+        school:{name:'담임교사 상담', detail:'학습·교우관계·생활지도 확인, 가정 연계 과제 합의'},
+        office:{name:'Wee클래스 · 교육지원청 학부모지원', detail:'심리검사, 학부모교육, 필요 시 전문 상담 연계'},
+        external:{name:'1388 · 진로진학지원센터', detail:'자녀 상담, 진로·진학 정보'}
+      },
+      summary:function(c){ return [
+        '상담 준비: 담임 상담 사전 질문지 8문항 생성',
+        '궁금한 점: ' + short(c.all, 40),
+        '다음 단계: 질문 3~4개로 압축, 상담 후 합의 1가지 정해 실행'
+      ];}
+    },
+
+    /* 자유 상담 */
+    general: {
+      num:'✳', icon:'💬', role:'any', title:'자유 상담', tag:'열린 대화', domain:'자유', neis:'기타 > 자유 상담',
+      chips:[],
+      steps:[
+        function(c){
+          var r = c.role;
+          var lead = r === 'student' ? '말해 줘서 고마워. 먼저 네 상황을 정확히 이해하고 싶어.'
+            : '말씀해 주셔서 감사합니다. 먼저 상황을 정확히 이해하는 것부터 시작하겠습니다.';
+          return {
+            lead: lead,
+            ask:'지금 가장 마음에 걸리는 것이 무엇인지 한 문장으로 말해 줄 수 있어요?',
+            chips: r === 'student' ? ['공부가 손에 안 잡혀','친구 문제','집에서 힘들어'] :
+                   r === 'teacher' ? ['학부모 민원','업무가 너무 많아','학생 지도가 어려워'] :
+                   ['아이와 대화가 안 돼','학교생활이 걱정돼','진로가 걱정돼']
+          };
+        },
+        function(c){ return {
+          lead:'<b>‘' + esc(short(c.last, 34)) + '’</b> — 그 상황이면 충분히 그럴 수 있습니다. 정리하면 <b>사실</b>, <b>감정</b>, <b>원하는 것</b> 세 가지로 나눠 볼 수 있습니다.',
+          bullets:[
+            '🔎 <b>사실</b> — 언제, 누가, 무엇을 했는지 확인된 것만',
+            '💗 <b>감정</b> — 그때 든 마음을 한 단어로 (서운함·화남·불안·지침)',
+            '🎯 <b>원하는 것</b> — 상대가 무엇을 해 주면 나아질지 한 가지'
+          ],
+          ask:'이 세 가지 중 지금 가장 먼저 다루고 싶은 것은 무엇인가요?',
+          chips:['사실 정리','감정 다루기','어떻게 말할지']
+        };},
+        function(){ return {
+          lead:'좋습니다. 아래 순서로 움직이면 됩니다.',
+          bullets:[
+            '① 교내 — 담임·Wee클래스(학생·학부모), 관리자·교권보호 담당(교사)에게 상황 알리기',
+            '② 교육청 — Wee센터·교육활동보호센터 등 해당 지원 창구에 상담 신청',
+            '③ 외부 — 1388 청소년상담, 109 자살예방, 112 아동학대·긴급신고'
+          ],
+          ask:'이야기를 요약으로 정리해 둘까요?',
+          chips:['상담 요약 보기','새 상담 시작'],
+          cta:true
+        };}
+      ],
+      linkage:{
+        school:{name:'담임 · Wee클래스', detail:'상황 파악과 교내 지원 연결'},
+        office:{name:'Wee센터 · 교육지원청', detail:'전문 상담, 심리검사, 가정 연계'},
+        external:{name:'1388 · 109 · 112', detail:'24시간 청소년·자살예방·긴급 신고'}
+      },
+      summary:function(c){ return [
+        '자유 상담: ' + short(c.all, 46),
+        '정리: 사실·감정·원하는 것 세 가지 틀로 상황 정돈',
+        '다음 단계: 교내 상담 창구 확인, 필요 시 교육청·외부 연계'
+      ];}
+    }
+  };
+
+  /* ---------------- 위기 감지 ---------------- */
+  var CRISIS_PATTERNS = [
+    /자살/, /자해/, /죽고\s*싶/, /죽고싶/, /죽어\s*버/, /죽을래/, /살기\s*싫/,
+    /사라지고\s*싶/, /뛰어내리/, /목을\s*매/, /약을\s*먹고\s*죽/,
+    /학대/, /성폭력/, /성추행/, /강제추행/, /폭행/, /폭력/, /때렸/, /맞았/,
+    /흉기/, /칼로/, /협박/, /감금/
+  ];
+  /* 교사가 ‘아동학대 신고’를 당한 사안은 절차 안내 대상이므로 위기로 보지 않는다 */
+  var CRISIS_EXCEPT = [
+    /아동학대로\s*신고/, /아동학대\s*(신고|의혹|주장)/, /학대로\s*신고/,
+    /(학부모|보호자|학부모가|보호자가)[^.!?]{0,14}(신고|학대)/
+  ];
+
+  function isCrisis(text){
+    var t = String(text || '');
+    var hard = [/자살/, /자해/, /죽고\s*싶/, /죽고싶/, /죽어\s*버/, /살기\s*싫/, /사라지고\s*싶/, /뛰어내리/, /목을\s*매/];
+    if (hard.every(function(r){ return !r.test(t); })) {
+      for (var i = 0; i < CRISIS_EXCEPT.length; i++) {
+        if (CRISIS_EXCEPT[i].test(t)) return false;
+      }
+    }
+    return CRISIS_PATTERNS.some(function(r){ return r.test(t); });
+  }
+
+  /* ---------------- 자유 입력 분류 ---------------- */
+  var CLASSIFY = {
+    rights:['교권','교권보호','아동학대','폭언','욕설','징계','감사','신고당','학부모가 신고'],
+    parent:['민원','항의','학부모가 찾아','사과','전화가 계속','문자로 계속','악성민원'],
+    burnout:['번아웃','소진','지쳐','업무가 너무','스트레스','퇴근','무기력'],
+    career:['진로','선택과목','고교학점제','이과','문과','대학','직업','꿈'],
+    friend:['친구','교우','따돌','왕따','싸웠','화해','모둠','단체방'],
+    mind:['불안','시험','스마트폰','잠을 못','우울','무기력','공부가 안','집중'],
+    parenting:['아이','자녀','양육','공부를 안','말을 안 들어','부딪'],
+    'teacher-meeting':['담임','상담 질문','질문지','선생님 상담']
+  };
+  function classify(text){
+    if (state.role === 'teacher') return 'rights';
+    var t = String(text || '');
+    var best = null, bestScore = 0;
+    var order = ROLES[state.role].tracks;
+    order.forEach(function(id){
+      var score = 0;
+      (CLASSIFY[id] || []).forEach(function(k){ if (t.indexOf(k) !== -1) score += k.length; });
+      if (score > bestScore) { bestScore = score; best = id; }
+    });
+    if (best) return best;
+    if (/친구|선생님|엄마|아빠|학교|공부/.test(t)) return ROLES[state.role].tracks[0];
+    return 'general';
+  }
+
+  /* ---------------- 렌더 ---------------- */
+  var msgsEl = $('#msgs'), chipsEl = $('#chips'), inputEl = $('#input'), sendEl = $('#send');
+
+  function roleBar(){
+    var box = $('#rolebar');
+    box.innerHTML = '';
+    Object.keys(ROLES).forEach(function(key){
+      var r = ROLES[key];
+      var b = document.createElement('button');
+      b.className = 'role'; b.type = 'button'; b.dataset.role = key;
+      b.innerHTML = '<span class="ric">' + r.icon + '</span><span class="rtext"><span class="rname">' + r.label + '</span><span class="rsub">' + r.sub.split(' · ')[0] + '</span></span><span class="rchk">✓</span>';
+      b.setAttribute('aria-pressed', key === state.role ? 'true' : 'false');
+      b.addEventListener('click', function(){ setRole(key); });
+      box.appendChild(b);
+    });
+    paintRole();
+  }
+  function paintRole(){
+    document.body.dataset.role = state.role;
+    Array.prototype.forEach.call(document.querySelectorAll('.role'), function(b){
+      b.dataset.on = (b.dataset.role === state.role) ? '1' : '0';
+    });
+  }
+
+  function trackList(){
+    var box = $('#tracklist');
+    box.innerHTML = '';
+    ROLES[state.role].tracks.forEach(function(id){
+      var t = TRACKS[id];
+      var b = document.createElement('button');
+      b.className = 'trk'; b.type = 'button'; b.dataset.track = id;
+      b.innerHTML = '<span class="num">' + t.num + '</span><span class="tt"><span class="t1">' + t.icon + ' ' + t.title + '</span><span class="t2">' + t.domain + ' · ' + t.tag + '</span></span>';
+      b.addEventListener('click', function(){ startTrack(id, false); });
+      box.appendChild(b);
+    });
+    paintTrack();
+  }
+  function paintTrack(){
+    Array.prototype.forEach.call(document.querySelectorAll('.trk'), function(b){
+      b.dataset.on = (b.dataset.track === state.track) ? '1' : '0';
+    });
+  }
+
+  function roomText(){
+    var r = ROLES[state.role];
+    $('#roomIcon').textContent = r.icon;
+    $('#roomTitle').textContent = r.room;
+    var sub = $('#roomSub');
+    sub.innerHTML = '';
+    sub.appendChild(document.createTextNode(r.sub + ' · '));
+    var c = document.createElement('span');
+    c.className = 'roomcode';
+    c.textContent = state.code;
+    sub.appendChild(c);
+    $('#sideCode').textContent = state.code;
+  }
+
+  function scrollBottom(){
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+
+  function bubbleAI(html){
+    var d = document.createElement('div');
+    d.className = 'msg ai';
+    d.innerHTML = '<div class="avatar">' + TRACKS[state.role === 'student' ? 'career' : (state.role === 'teacher' ? 'rights' : 'parenting')].icon + '</div>' +
+                  '<div class="bubble">' + html + '</div>';
+    msgsEl.appendChild(d);
+    return d;
+  }
+  function bubbleUser(text){
+    var d = document.createElement('div');
+    d.className = 'msg me';
+    d.innerHTML = '<div class="bubble">' + esc(text) + '</div><div class="avatar">🙂</div>';
+    msgsEl.appendChild(d);
+    return d;
+  }
+  function divider(text){
+    var d = document.createElement('div');
+    d.className = 'divider';
+    d.textContent = text;
+    msgsEl.appendChild(d);
+  }
+
+  function cardHTML(card){
+    if (!card) return '';
+    var h = '<div class="qcard"><h4>' + card.title + '</h4>';
+    if (card.type === 'list') {
+      h += '<ul style="display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.5">' +
+           card.items.map(function(x){ return '<li style="padding-left:0">' + x + '</li>'; }).join('') + '</ul>';
+    } else if (card.type === 'ol') {
+      h += '<ol>' + card.items.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ol>';
+      if (card.copy) h += '<button class="copybtn" data-copy="1">📋 질문지 복사</button>';
+    } else if (card.type === 'table') {
+      h += '<table><thead><tr>' + card.head.map(function(x){ return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' +
+           card.rows.map(function(r){ return '<tr>' + r.map(function(x){ return '<td>' + x + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function renderStep(s){
+    if (!s) return;
+    if (s.redirect) { startTrack(s.redirect, false); return; }
+    var html = '';
+    if (s.lead) html += '<p class="lead">' + s.lead + '</p>';
+    if (s.bullets && s.bullets.length) html += '<ul class="pts">' + s.bullets.map(function(b){ return '<li>' + b + '</li>'; }).join('') + '</ul>';
+    html += cardHTML(s.card);
+    if (s.note) html += '<p class="note">' + s.note + '</p>';
+    if (s.ask) html += '<p class="ask">' + s.ask + '</p>';
+    if (s.cta) html += '<button class="ctabtn" data-open-sum="1">📋 상담 요약 리포트 보기</button>';
+
+    var d = document.createElement('div');
+    d.className = 'msg ai';
+    d.innerHTML = '<div class="avatar">' + (state.track ? TRACKS[state.track].icon : '💬') + '</div><div class="bubble">' + html + '</div>';
+    msgsEl.appendChild(d);
+
+    state.lastChips = s.chips ? s.chips.slice() : [];
+    renderChips(state.lastChips);
+    var plain = d.querySelector('.bubble');
+    state.dialog.push({ role:'ai', text: (plain ? plain.innerText : '').slice(0, 320) });
+    scrollBottom();
+  }
+
+  function renderChips(list, aiChips){
+    chipsEl.innerHTML = '';
+    (list || []).forEach(function(text){
+      var b = document.createElement('button');
+      b.className = 'chip'; b.type = 'button'; b.textContent = text;
+      b.addEventListener('click', function(){ send(text, !aiChips); });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function typing(cb){
+    var d = document.createElement('div');
+    d.className = 'msg ai';
+    d.id = 'typing';
+    d.innerHTML = '<div class="avatar">' + (state.track ? TRACKS[state.track].icon : '💬') + '</div><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';
+    msgsEl.appendChild(d);
+    scrollBottom();
+    setTimeout(function(){
+      var el = document.getElementById('typing');
+      if (el) el.remove();
+      cb();
+    }, 520);
+  }
+
+  function nextStep(){
+    var t = TRACKS[state.track];
+    if (!t) return;
+    if (state.step >= t.steps.length) {
+      renderStep({
+        lead:'이야기를 더 들려주셔도 좋습니다. 지금까지 내용은 아래 요약에서 언제든 확인할 수 있어요.',
+        ask:'다음에 무엇을 해 볼까요?',
+        chips:['상담 요약 보기','새 상담 시작']
+      });
+      return;
+    }
+    var s = t.steps[state.step](ctx());
+    state.step++;
+    renderStep(s);
+  }
+
+  /* ---------------- 트랙 시작 ---------------- */
+  function clearChat(){
+    msgsEl.innerHTML = '';
+    chipsEl.innerHTML = '';
+    state.msgs = [];
+    state.dialog = [];
+    state.check = { idx:0, score:0 };
+    state.checkActive = false;
+    state.crisis = false;
+    document.body.dataset.crisis = '0';
+    inputEl.disabled = false; sendEl.disabled = false;
+  }
+
+  function startTrack(id, fromText){
+    var t = TRACKS[id];
+    if (!t) return;
+    state.track = id;
+    state.step = 0;
+    state.check = { idx:0, score:0 };
+    state.checkActive = false;
+    state.crisis = false;
+    document.body.dataset.crisis = '0';
+    inputEl.disabled = false; sendEl.disabled = false;
+    if (!fromText) {
+      clearChat();
+      bubbleGreeting(true);
+    }
+    divider(t.num + ' ' + t.title + ' 상담을 시작합니다');
+    paintTrack();
+    updatePills();
+    var skip = fromText ? (t.textEntryStep != null ? t.textEntryStep : 1) : 0;
+    state.step = skip;
+    nextStep();
+  }
+
+  /* ---------------- 대화 보내기 ---------------- */
+  function send(text, fromChip){
+    text = String(text || '').trim();
+    if (!text) return;
+    if (state.crisis) return;
+    if (text === '상담 요약 보기') { openSummary(); return; }
+    if (text === '새 상담 시작' || text === '다시 처음부터') { resetChat(); return; }
+    if (text === '상담 질문지 만들기') { startTrack('teacher-meeting', false); return; }
+
+    state.msgs.push(text);
+    state.dialog.push({ role:'user', text: text });
+    bubbleUser(text);
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    chipsEl.innerHTML = '';
+
+    updateRiskByText(text);
+
+    if (isCrisis(text)) { showCrisis(text); return; }
+
+    /* 트랙이 없으면 문장을 읽고 알맞은 트랙으로 */
+    if (!state.track) {
+      var id = classify(text);
+      state.track = id;
+      state.step = 0;
+      state.check = { idx:0, score:0 };
+      state.checkActive = false;
+      divider(TRACKS[id].num + ' ' + TRACKS[id].title + ' 상담을 시작합니다');
+      paintTrack();
+      updatePills();
+    }
+
+    /* 번아웃 5문항 체크 진행 */
+    if (state.track === 'burnout' && state.step === 1 &&
+        (state.checkActive || text === '검사 시작')) {
+      handleCheck(text);
+      return;
+    }
+
+    /* 자유 입력 + Gemini 연결 시 실제 AI 상담 */
+    if (state.ai.enabled && !fromChip) { askAI(text); return; }
+
+    typing(function(){ nextStep(); });
+  }
+
+  /* ---------------- Gemini 연동 ---------------- */
+  function resolveGasUrl(){
+    var fromParam = '';
+    try {
+      fromParam = new URLSearchParams(location.search).get('gas') || '';
+      if (fromParam) localStorage.setItem('sb_gas_url', fromParam);
+      return fromParam || DEFAULT_GAS_URL || localStorage.getItem('sb_gas_url') || '';
+    } catch (e) {
+      return fromParam || DEFAULT_GAS_URL || '';
+    }
+  }
+
+  function paintAI(mode){
+    var b = $('#aiBadge');
+    if (!b) return;
+    if (mode === 'ai') {
+      b.textContent = '✨ Gemini AI 연결됨';
+      b.className = 'pill ai-on';
+      b.title = '직접 입력한 문장은 Gemini AI가 답합니다. 시나리오 칩은 안내 흐름으로 진행됩니다.';
+    } else if (mode === 'checking') {
+      b.textContent = '⏳ AI 연결 확인 중';
+      b.className = 'pill';
+    } else {
+      b.textContent = '⚙️ 시뮬레이터 모드';
+      b.className = 'pill ai-off';
+      b.title = 'Gemini 중계 서버가 연결되지 않아 내장 시뮬레이터로 답합니다.';
+    }
+  }
+
+  function probeAI(){
+    var url = resolveGasUrl();
+    if (!url) { paintAI('sim'); return; }
+    state.ai.url = url;
+    paintAI('checking');
+    var ctrl = null, timer = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    if (ctrl) timer = setTimeout(function(){ ctrl.abort(); }, 7000);
+    var ping = url + (url.indexOf('?') === -1 ? '?' : '&') + 'ping=' + Date.now();
+    fetch(ping, { method:'GET', signal: ctrl ? ctrl.signal : undefined, redirect:'follow' })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (timer) clearTimeout(timer);
+        if (d && d.ok && d.aiEnabled) { state.ai.enabled = true; paintAI('ai'); }
+        else { state.ai.enabled = false; paintAI('sim'); }
+      })
+      .catch(function(){
+        if (timer) clearTimeout(timer);
+        state.ai.enabled = false; paintAI('sim');
+      });
+  }
+
+  function typingHold(){
+    var d = document.createElement('div');
+    d.className = 'msg ai'; d.id = 'typing';
+    d.innerHTML = '<div class="avatar">' + (state.track ? TRACKS[state.track].icon : '💬') + '</div>' +
+                  '<div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';
+    msgsEl.appendChild(d);
+    scrollBottom();
+    return d;
+  }
+  function typingClear(){
+    var h = document.getElementById('typing');
+    if (h) h.remove();
+  }
+
+  function textToHtml(t){
+    return esc(t).replace(/\n/g, '<br>');
+  }
+
+  function askAI(text){
+    typingHold();
+    var payload = {
+      action: 'counsel',
+      role: state.role,
+      message: text,
+      trackTitle: state.track ? TRACKS[state.track].title : '자유 상담',
+      history: state.dialog.slice(0, -1).slice(-8)
+    };
+    var ctrl = null, timer = null;
+    try { ctrl = new AbortController(); } catch (e) {}
+    if (ctrl) timer = setTimeout(function(){ ctrl.abort(); }, 32000);
+    fetch(state.ai.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined,
+      redirect: 'follow'
+    })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (timer) clearTimeout(timer);
+        typingClear();
+        if (!d || !d.ok || !d.reply) throw new Error((d && d.error) || 'no_reply');
+        state.ai.fail = 0;
+        renderAIReply(d);
+      })
+      .catch(function(err){
+        if (timer) clearTimeout(timer);
+        typingClear();
+        state.ai.fail++;
+        if (!state.ai.noted) {
+          state.ai.noted = true;
+          toast('Gemini 응답이 지연되어 시뮬레이터로 답합니다');
+        }
+        if (state.ai.fail >= 3) { state.ai.enabled = false; paintAI('sim'); }
+        typing(function(){ nextStep(); });
+      });
+  }
+
+  function renderAIReply(d){
+    var risk = d.riskLevel || '';
+    state.ai.meta = {
+      neisCategory: d.neisCategory || '',
+      riskLevel: risk,
+      summary: (d.summary && d.summary.length) ? d.summary : [],
+      recommendedAgency: d.recommendedAgency || null
+    };
+    var html = '<p class="lead">' + textToHtml(d.reply) + '</p>';
+    html += '<p class="aiNote">✦ Gemini 응답' + (d.neisCategory ? ' · ' + esc(d.neisCategory) : '') +
+            (risk ? ' · 위험도 ' + esc(risk) : '') + '</p>';
+    html += '<button class="ctabtn" data-open-sum="1" style="margin-top:8px;font-size:12px;padding:7px 11px;background:#0F766E">📋 요약 리포트에 반영</button>';
+    bubbleAI(html);
+    state.dialog.push({ role:'ai', text: String(d.reply).slice(0, 400) });
+    scrollBottom();
+
+    var qr = (d.quickReplies && d.quickReplies.length) ? d.quickReplies : [];
+    state.lastChips = qr.slice();
+    renderChips(qr, true);
+    if (risk) updatePills(risk === '긴급' ? '긴급' : (risk === '주의' ? '주의' : undefined));
+    if (risk === '긴급' && !state.crisis) showCrisis(d.reply);
+  }
+
+  /* ---------------- 번아웃 체크 ---------------- */
+  var BQ = [
+    '아침에 일어나면 “오늘도 학교”라는 생각에 몸이 무겁다',
+    '수업·업무를 처리해도 성취감이 거의 없다',
+    '학생·학부모에게 무감각해지거나 짜증이 먼저 난다',
+    '퇴근 후에도 일 생각에서 벗어나기 어렵고 잠들기 힘들다',
+    '두통·소화불량·어깨 결림 같은 몸의 신호가 잦다'
+  ];
+  function handleCheck(text){
+    var scale = {'전혀 아니다':0, '가끔 그렇다':1, '자주 그렇다':2, '거의 매일':3};
+    if (text === '검사 시작') {
+      state.checkActive = true;
+      askCheck(0);
+      return;
+    }
+    if (!(text in scale)) {
+      typing(function(){
+        renderStep({
+          lead:'지금은 네 개 중에서 골라 주시면 점수로 정리해 드릴게요. 편하게 고르시면 됩니다.',
+          ask:'Q' + (state.check.idx + 1) + '/5 · ' + BQ[state.check.idx],
+          chips:['전혀 아니다','가끔 그렇다','자주 그렇다','거의 매일']
+        });
+      });
+      return;
+    }
+    state.check.score += scale[text];
+    state.check.idx++;
+    updatePills();
+    if (state.check.idx < 5) askCheck(state.check.idx);
+    else typing(function(){ state.checkActive = false; state.step = 1; nextStep(); });
+  }
+  function askCheck(i){
+    typing(function(){
+      renderStep({
+        lead: i === 0 ? '최근 2주를 떠올리며, 아래 문장이 얼마나 해당되는지 골라 주세요.' : '기록했습니다.',
+        ask:'Q' + (i + 1) + '/5 · ' + BQ[i],
+        chips:['전혀 아니다','가끔 그렇다','자주 그렇다','거의 매일']
+      });
+    });
+  }
+
+  /* ---------------- 위기 카드 ---------------- */
+  function crisisHTML(){
+    var r = state.role;
+    var head = r === 'teacher' ? '위기 안전 경보 · 신체 위협이 감지되었습니다'
+             : r === 'parent' ? '위기 안전 경보 · 아이의 안전이 먼저입니다'
+             : '위기 안전 경보 · 대화를 잠시 멈췄습니다';
+    var line = r === 'teacher'
+      ? '교권침해·폭행·협박 상황은 혼자 대응하지 마세요. 신체 위협이 있으면 112에 신고하고, 교육활동보호센터 긴급지원을 요청하세요.'
+      : r === 'parent'
+      ? '아이가 다치거나 위험한 이야기를 했다면, 지금 바로 아이 곁에 있어 주시고 아래 연결을 이용해 주세요.'
+      : '지금 말한 내용은 혼자 견디기 어려운 신호일 수 있어. 이 앱의 대화보다 바로 연결되는 사람이 더 도움이 돼.';
+    return '<div class="crisis">' +
+      '<h3>🚨 ' + head + '</h3>' +
+      '<p>' + line + '</p>' +
+      '<div class="hl">' +
+        '<a href="tel:109"><span>☎</span><div>109<small>자살예방 상담 · 24시간</small></div></a>' +
+        '<a href="tel:1388"><span>☎</span><div>1388<small>청소년상담 · 24시간</small></div></a>' +
+        '<a href="tel:112"><span>☎</span><div>112<small>아동학대·긴급신고</small></div></a>' +
+        '<a href="tel:119"><span>☎</span><div>119<small>응급 구조·이송</small></div></a>' +
+      '</div>' +
+      '<div class="weebox">🏫 Wee클래스 — 학교 안 상담실 · 담임 선생님께 오늘 이야기하기<br>👨‍👩‍👧 보호자와 함께 있는 것이 가장 안전합니다.</div>' +
+      '<div class="acts"><button class="go" data-safe="1">안전 확인 후 상담 이어가기</button><button class="neu" data-reset="1">새 상담 시작</button></div>' +
+    '</div>';
+  }
+  function showCrisis(text){
+    state.crisis = true;
+    state.crisisText = text;
+    document.body.dataset.crisis = '1';
+    chipsEl.innerHTML = '';
+    inputEl.disabled = true; sendEl.disabled = true;
+    var d = document.createElement('div');
+    d.className = 'msg ai';
+    d.innerHTML = '<div class="avatar">🚨</div><div class="bubble" style="border-left-color:#BE123C;background:#FFF1F2">' + crisisHTML() + '</div>';
+    msgsEl.appendChild(d);
+    updatePills('긴급');
+    scrollBottom();
+  }
+
+  /* ---------------- 위험도 ---------------- */
+  var RISK_WORDS = ['불안','우울','무기력','잠을 못','괴롭','폭언','신고','갈등','지쳐','번아웃','따돌','싸웠','걱정'];
+  function updateRiskByText(text){
+    var level = state.crisis ? '긴급' : (RISK_WORDS.some(function(w){ return String(text).indexOf(w) !== -1; }) ? '주의' : '안전');
+    updatePills(level);
+  }
+  function updatePills(force){
+    var label = state.track ? (TRACKS[state.track].num + ' ' + TRACKS[state.track].tag) : '자유 상담';
+    $('#pillTrack').textContent = label;
+    var lv = force || currentRisk();
+    var p = $('#pillRisk');
+    p.textContent = '위험도 ' + lv;
+    p.className = 'pill ' + (lv === '긴급' ? 'risk-danger' : lv === '주의' ? 'risk-warn' : 'risk-safe');
+  }
+  var riskLevel = '안전';
+  function currentRisk(){
+    if (state.crisis) return '긴급';
+    if (state.track === 'burnout' && state.check.score >= 10) return '긴급';
+    if (state.track === 'burnout' && state.check.score >= 5) return '주의';
+    return riskLevel;
+  }
+  var _oldUpdate = updatePills;
+  updatePills = function(force){
+    if (force) riskLevel = force;
+    _oldUpdate(force);
+  };
+
+  /* ---------------- 요약 리포트 ---------------- */
+  function asLink(x){
+    if (!x) return null;
+    if (typeof x === 'object') {
+      return { name: String(x.name || x.title || '연계 기관'), detail: String(x.detail || x.desc || '') };
+    }
+    var s = String(x);
+    var m = s.split(/\s+[—–-]\s+|\s*:\s*/);
+    if (m.length > 1) return { name: m[0], detail: m.slice(1).join(' — ') };
+    return { name: s, detail: '' };
+  }
+
+  function summaryData(){
+    var t = state.track ? TRACKS[state.track] : null;
+    var c = ctx();
+    var m = state.ai.meta || null;
+    var risk = (m && m.riskLevel) ? m.riskLevel : currentRisk();
+    var type = ROLES[state.role].label + ' · ' + (t ? t.title : '자유 상담');
+    var neis = (m && m.neisCategory) ? m.neisCategory : (t ? t.neis : '기타 > 자유 상담');
+    var key = (m && m.summary && m.summary.length) ? m.summary.slice() : (t ? t.summary(c) : TRACKS.general.summary(c));
+    var base = (t || TRACKS.general).linkage;
+    var link = base;
+    if (m && m.recommendedAgency) {
+      var a = m.recommendedAgency;
+      link = {
+        school: asLink(a.school) || base.school,
+        office: asLink(a.office) || base.office,
+        external: asLink(a.external) || base.external
+      };
+    }
+    return {
+      code: state.code, type: type, neis: neis, risk: risk, key: key, link: link,
+      turns: state.msgs.length, track: t ? t.title : '자유 상담',
+      engine: (m ? 'Gemini AI' : '시뮬레이터')
+    };
+  }
+  function openSummary(){
+    var d = summaryData();
+    var riskCls = d.risk === '긴급' ? 'danger' : d.risk === '주의' ? 'warn' : 'safe';
+    var html =
+      '<div class="sumgrid">' +
+        '<div class="cell"><div class="k">익명 코드</div><div class="v" style="font-family:ui-monospace,Menlo,monospace">' + d.code + '</div></div>' +
+        '<div class="cell"><div class="k">위험도</div><div class="v"><span class="badge-risk ' + riskCls + '">' + d.risk + '</span></div></div>' +
+        '<div class="cell"><div class="k">내담자 유형</div><div class="v">' + esc(d.type) + '</div></div>' +
+        '<div class="cell"><div class="k">NEIS 상담 영역</div><div class="v">' + esc(d.neis) + '</div></div>' +
+        '<div class="cell"><div class="k">상담 트랙</div><div class="v">' + esc(d.track) + '</div></div>' +
+        '<div class="cell"><div class="k">진행</div><div class="v">' + d.turns + '개 발화 · 익명</div></div>' +
+      '</div>' +
+      '<div class="sumbox"><h4>🧾 핵심 요약</h4><ul>' + d.key.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="sumbox"><h4>🔗 3단계 연계 추천</h4><div class="step3">' +
+        '<div class="s s1"><div class="sn">1</div><div class="sb"><b>교내 · ' + esc(d.link.school.name) + '</b><span>' + esc(d.link.school.detail) + '</span></div></div>' +
+        '<div class="s s2"><div class="sn">2</div><div class="sb"><b>교육청 · ' + esc(d.link.office.name) + '</b><span>' + esc(d.link.office.detail) + '</span></div></div>' +
+        '<div class="s s3"><div class="sn">3</div><div class="sb"><b>외부 · ' + esc(d.link.external.name) + '</b><span>' + esc(d.link.external.detail) + '</span></div></div>' +
+      '</div></div>' +
+      '<div class="secbox"><b>🔐 보안 원칙</b> — 비식별 익명 코드 <b>' + d.code + '</b>로만 남습니다. 대화 원문은 세션 종료·새로고침 시 <b>자동 파기</b>되며, 서버로 전송되지 않고 이 기기 메모리에만 있습니다. 이름·연락처·주민번호 같은 개인정보는 적지 마세요.</div>' +
+      '<p class="muted">※ 이 리포트는 상담 정리를 돕는 프로토타입 출력이며, 의료적 진단이나 법률 자문이 아닙니다. 실제 기록·연계는 학교와 교육청 절차를 따르세요.</p>' +
+      '<div class="modalfoot"><button class="pri" data-copy-sum="1">📋 요약 복사</button><button class="sec" data-close="sumModal">닫기</button></div>';
+    $('#sumBody').innerHTML = html;
+    $('#sumModal').classList.add('open');
+  }
+  function summaryPlain(){
+    var d = summaryData();
+    var L = [];
+    L.push('[스쿨브릿지 AI 상담 요약] ' + d.code);
+    L.push('내담자 유형: ' + d.type);
+    L.push('NEIS 상담 영역: ' + d.neis);
+    L.push('위험도: ' + d.risk);
+    L.push('핵심 요약:');
+    d.key.forEach(function(x){ L.push(' - ' + x); });
+    L.push('3단계 연계:');
+    L.push(' 1) 교내 - ' + d.link.school.name + ' / ' + d.link.school.detail);
+    L.push(' 2) 교육청 - ' + d.link.office.name + ' / ' + d.link.office.detail);
+    L.push(' 3) 외부 - ' + d.link.external.name + ' / ' + d.link.external.detail);
+    L.push('※ 원문 자동 파기 · 비식별 익명 코드 · 의료·법률 자문 아님');
+    return L.join('\n');
+  }
+  function copyText(txt){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function(){ toast('복사했습니다'); }, function(){ fallbackCopy(txt); });
+    } else fallbackCopy(txt);
+  }
+  function fallbackCopy(txt){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('복사했습니다'); } catch(e){}
+    ta.remove();
+  }
+  function toast(msg){
+    var d = document.createElement('div');
+    d.textContent = msg;
+    d.style.cssText = 'position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1E3A8A;color:#fff;padding:9px 16px;border-radius:12px;font-size:13px;font-weight:800;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+    document.body.appendChild(d);
+    setTimeout(function(){ d.remove(); }, 1600);
+  }
+
+  /* ---------------- 인사말 ---------------- */
+  function bubbleGreeting(keep){
+    var r = ROLES[state.role];
+    var d = document.createElement('div');
+    d.className = 'msg ai';
+    d.innerHTML = '<div class="avatar">' + r.icon + '</div><div class="bubble">' +
+      '<p class="lead">' + r.greet + '</p>' +
+      '<p class="note">🔒 이 대화는 서버로 전송되지 않습니다 · 익명 코드 ' + state.code + '</p>' +
+      '</div>';
+    msgsEl.appendChild(d);
+    state.lastChips = r.chips.slice();
+    renderChips(state.lastChips);
+  }
+
+  function setRole(key){
+    if (!ROLES[key]) return;
+    state.role = key;
+    state.track = null;
+    state.step = 0;
+    state.msgs = [];
+    state.check = { idx:0, score:0 };
+    riskLevel = '안전';
+    paintRole();
+    roomText();
+    trackList();
+    clearChat();
+    bubbleGreeting(true);
+    updatePills('안전');
+    scrollBottom();
+  }
+
+  function resetChat(){
+    state.track = null;
+    state.step = 0;
+    state.msgs = [];
+    state.check = { idx:0, score:0 };
+    state.crisis = false;
+    riskLevel = '안전';
+    document.body.dataset.crisis = '0';
+    inputEl.disabled = false; sendEl.disabled = false;
+    clearChat();
+    bubbleGreeting(true);
+    paintTrack();
+    updatePills('안전');
+    scrollBottom();
+  }
+
+  /* ---------------- 이벤트 ---------------- */
+  sendEl.addEventListener('click', function(){ send(inputEl.value); });
+  inputEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      send(inputEl.value);
+    }
+  });
+  inputEl.addEventListener('input', function(){
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+  });
+  $('#sumBtn').addEventListener('click', openSummary);
+  $('#sumTop').addEventListener('click', openSummary);
+  $('#guideBtn').addEventListener('click', function(){ $('#guideModal').classList.add('open'); });
+  $('#guideTop').addEventListener('click', function(){ $('#guideModal').classList.add('open'); });
+  $('#resetBtn').addEventListener('click', resetChat);
+
+  document.addEventListener('click', function(e){
+    var el = e.target;
+    var close = el.closest ? el.closest('[data-close]') : null;
+    if (close) { document.getElementById(close.dataset.close).classList.remove('open'); return; }
+    if (el.closest && el.closest('[data-open-sum]')) { openSummary(); return; }
+    if (el.closest && el.closest('[data-copy-sum]')) { copyText(summaryPlain()); return; }
+    if (el.closest && el.closest('[data-copy]')) {
+      var card = el.closest('.qcard');
+      var items = card ? Array.prototype.map.call(card.querySelectorAll('ol li'), function(li, i){ return (i+1) + '. ' + li.textContent; }) : [];
+      copyText('담임 상담 사전 질문지\n' + items.join('\n'));
+      return;
+    }
+    if (el.closest && el.closest('[data-safe]')) {
+      state.crisis = false;
+      document.body.dataset.crisis = '0';
+      inputEl.disabled = false; sendEl.disabled = false;
+      riskLevel = '주의';
+      divider('안전 확인 후 상담을 이어갑니다');
+      renderStep({
+        lead:'함께 있어 줄 사람이 있다는 것만으로도 큰 힘이 됩니다. 아래에서 이어서 이야기해 주세요.',
+        ask:'지금 무엇부터 이야기해 볼까요?',
+        chips:['이야기를 계속할게요','상담 요약 보기','새 상담 시작']
+      });
+      updatePills('주의');
+      return;
+    }
+    if (el.closest && el.closest('[data-reset]')) { resetChat(); return; }
+    if (el.id === 'sumModal' || el.id === 'guideModal') { el.classList.remove('open'); }
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal.open').forEach(function(m){ m.classList.remove('open'); });
+    }
+  });
+
+  /* ---------------- 시작 ---------------- */
+  state.code = 'SB-2026-' + String(100 + Math.floor(Math.random()*900));
+  roleBar();
+  trackList();
+  roomText();
+  bubbleGreeting(true);
+  updatePills('안전');
+  probeAI();
+
+  window.__sb = { state: state, tracks: TRACKS, send: send, openSummary: openSummary, setRole: setRole, startTrack: startTrack, probeAI: probeAI };
+})();
+</script>
+</body>
+</html>
