@@ -373,7 +373,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.0-stable';
+    const APP_VERSION = 'v2.6.1-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -983,7 +983,7 @@
       }
       state.screen = screenId;
       if (enteringAttendance) {
-        // 당일 출석확인 화면으로 들어오면 ↻ 재반영을 따로 누르지 않아도
+        // 당일 출결확인 화면으로 들어오면 ↻ 재반영을 따로 누르지 않아도
         // 현재 기준일의 결석예정을 즉시 자동 반영하고, 구글 시트 최신 내역도 백그라운드로 다시 불러온다.
         applyAbsentPlanForDate(state.absentPlanSelectedDate, true);
         syncFromCloud(false);
@@ -1629,7 +1629,7 @@
           }
           ensureMonthData(state.absentPlanYm);
           state.planMembersSynced = true;
-          // 당일 출석확인 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
+          // 당일 출결확인 화면이 열려 있으면 최신 시트 기준 결석예정을 자동 재반영
           if (state.screen === 'attendance') {
             applyAbsentPlanForDate(state.absentPlanSelectedDate, false);
           }
@@ -1878,7 +1878,7 @@
               <button type="button" onclick="navigate('attendance')" class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs flex items-center gap-3 text-left active:scale-95 transition">
                 <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">✅</div>
                 <div class="min-w-0">
-                  <div class="text-sm font-black text-slate-900">출석확인</div>
+                  <div class="text-sm font-black text-slate-900">출결확인</div>
                   <div class="text-[11px] font-bold text-slate-500 truncate">출석·결석 확인 전용</div>
                 </div>
               </button>
@@ -3640,7 +3640,7 @@
     }
 
     // =========================================================================
-    // 5. 출석확인 화면 (당일 출석/결석을 보기만 하는 읽기 전용 · 수정은 결석예정에서)
+    // 5. 출결확인 화면 (당일 출석/결석을 보기만 하는 읽기 전용 · 수정은 결석예정에서)
     // =========================================================================
     function toggleMemberPresent(idx) {
       const m = state.members[idx];
@@ -3863,7 +3863,7 @@
     }
 
     // 옛 '결석체크' 화면에서 '전라운드 결석'으로 표시한 회원을 결석예정(기준일) 명단에 자동으로 올린다.
-    // (지금은 출석확인이 읽기 전용이라 화면에서는 쓰지 않고, 함수만 남겨 둔다)
+    // (지금은 출결확인이 읽기 전용이라 화면에서는 쓰지 않고, 함수만 남겨 둔다)
     // - 이미 그 날짜 결석예정에 있는 회원은 건너뛴다(중복 방지).
     // - 당번 칸은 건드리지 않고 결석 1~30번 빈 칸부터 차례로 채운다(칸이 없으면 넘치지 않고 건너뜀).
     function syncAttendanceAbsentsToPlan() {
@@ -3955,7 +3955,7 @@
 
       return `
         <div class="flex-1 flex flex-col animate-fade-in">
-          ${renderSubHeader('출석확인', `결석예정 반영일: ${appliedDateLabel} · 읽기 전용`)}
+          ${renderSubHeader('출결확인', `결석예정 반영일: ${appliedDateLabel} · 읽기 전용`)}
 
           <div class="p-3 flex flex-col gap-2.5 flex-1">
             <!-- 읽기 전용 안내 + 결석예정 이동 버튼 -->
@@ -3975,7 +3975,7 @@
               <button type="button" onclick="applyAbsentPlanForDate(state.absentPlanSelectedDate, true); render();" class="shrink-0 px-2 py-1 rounded-xl bg-emerald-600 text-white text-[11px] font-black">↻ 재반영</button>
             </div>
 
-            <!-- 2열 x 17행 세로 방향 출석확인 그리드 (읽기 전용) -->
+            <!-- 2열 x 17행 세로 방향 출결확인 그리드 (읽기 전용) -->
             <div class="grid grid-cols-2 grid-flow-col gap-1.5" style="grid-template-rows: repeat(17, minmax(0, 1fr));">
               ${slots.map((m, idx) => {
                 if (!m.name) {
@@ -4493,7 +4493,7 @@
         { id: 'match', icon: '🏓', label: '게임배정' },
         { id: 'all', icon: '📋', label: '전체배정' },
         { id: 'absentPlan', icon: '📅', label: '결석예정' },
-        { id: 'attendance', icon: '✅', label: '출석확인' },
+        { id: 'attendance', icon: '✅', label: '출결확인' },
         { id: 'members', icon: '👥', label: '회원등록' },
         { id: 'ranks', icon: '🏆', label: '순위조정' }
       ];
