@@ -375,7 +375,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.6-stable';
+    const APP_VERSION = 'v2.6.7-stable';
     const MAX_MEMBERS = 33;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -1934,9 +1934,16 @@
       document.getElementById('shareModal')?.classList.add('hidden');
     }
 
+    // 공유 이미지 파일명: 지금 보고 있는 배정 날짜를 'YYYYMMDD.png'로 (예: 20261216.png)
+    // 확정 최종본을 보고 있으면 그 확정 날짜, 아니면 결석예정에서 고른 날짜를 쓰고,
+    // 날짜가 없으면 오늘(한국 기준) 날짜를 쓴다.
     function shareImageFileName() {
-      const dateTag = new Date().toISOString().slice(0, 10);
-      return `${__shareTitleText.replace(/\s+/g, '_')}_${dateTag}.png`;
+      const dateStr = (state.showingFinalAssignment && state.finalAssignment && state.finalAssignment.dateStr)
+        ? state.finalAssignment.dateStr
+        : state.absentPlanSelectedDate;
+      const digits = String(dateStr || '').replace(/[^0-9]/g, '');
+      const dateTag = /^[0-9]{8}$/.test(digits) ? digits : getTodayStrKST().replace(/-/g, '');
+      return `${dateTag}.png`;
     }
 
     function downloadShareImage() {
@@ -1991,7 +1998,7 @@
       try {
         const res = await fetch(state.shareImageDataUrl);
         const blob = await res.blob();
-        const fileName = `${__shareTitleText.replace(/\s+/g, '_')}.png`;
+        const fileName = shareImageFileName();
         const file = new File([blob], fileName, { type: 'image/png' });
 
         if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
