@@ -113,6 +113,40 @@
   .enter-row input{flex:1;min-width:0;font-size:26px;font-weight:800;letter-spacing:.32em;text-align:center;
     padding:12px 8px 12px 18px;background:#1d1223;border-color:rgba(255,92,138,.34)}
   .enter-card .hint{font-size:11.5px;line-height:1.55;color:var(--dim);margin:10px 0 0}
+  .scan-btn{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:12px;
+    background:rgba(255,92,138,.14);border:1px solid rgba(255,92,138,.36);color:#ffd9e4;
+    transition:transform .12s ease,background .15s ease}
+  .scan-btn:active{transform:scale(.94);background:rgba(255,92,138,.24)}
+  .scan-btn svg{width:23px;height:23px;display:block}
+  @media(max-width:340px){
+    .enter-row input{font-size:22px;letter-spacing:.2em;padding:12px 6px 12px 14px}
+    .enter-row{gap:7px}
+  }
+
+  /* QR scan sheet */
+  .scan-stage{position:relative;width:100%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;
+    background:#0a060d;border:1px solid rgba(255,92,138,.28);margin:0 0 10px}
+  .scan-stage video{width:100%;height:100%;object-fit:cover;display:block;background:#0a060d}
+  .scan-stage canvas{display:none}
+  .scan-frame{position:absolute;inset:0;pointer-events:none}
+  .scan-frame .box{position:absolute;left:19%;top:19%;width:62%;height:62%;border-radius:16px;
+    box-shadow:0 0 0 9999px rgba(6,3,8,.30)}
+  .scan-frame .c{position:absolute;width:24px;height:24px;border:3px solid #ff9dba}
+  .scan-frame .tl{left:17%;top:17%;border-right:0;border-bottom:0;border-top-left-radius:14px}
+  .scan-frame .tr{right:17%;top:17%;border-left:0;border-bottom:0;border-top-right-radius:14px}
+  .scan-frame .bl{left:17%;bottom:17%;border-right:0;border-top:0;border-bottom-left-radius:14px}
+  .scan-frame .br{right:17%;bottom:17%;border-left:0;border-top:0;border-bottom-right-radius:14px}
+  .scan-veil{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:8px;padding:20px 18px;text-align:center;font-size:12.5px;line-height:1.62;color:#e8d7e8;
+    background:linear-gradient(180deg,rgba(13,8,16,.88),rgba(13,8,16,.96))}
+  .scan-veil .big{font-size:28px;line-height:1}
+  .scan-veil b{color:#ffd9e4}
+  .scan-status{font-size:12px;line-height:1.55;color:#ffd9e4;background:rgba(255,92,138,.10);
+    border:1px solid rgba(255,92,138,.22);border-radius:11px;padding:9px 12px;margin-bottom:12px}
+  .scan-status.err{color:#ffd98c;background:rgba(255,196,107,.10);border-color:rgba(255,196,107,.30)}
+  .scan-tip{font-size:11px;line-height:1.62;color:var(--dim);margin:10px 0 0}
+  .scan-tip b{color:#ffd9e4}
+  .scan-file{display:none}
 
   /* buttons */
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;
@@ -380,9 +414,12 @@
             <label for="codeInput">공간 코드 · SPACE CODE</label>
             <div class="enter-row">
               <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="공간 코드 4자리">
+              <button class="scan-btn" id="btnScan" type="button" aria-label="QR 코드 스캔" title="QR 코드 스캔">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6.6A2.6 2.6 0 0 1 6.6 4H9"/><path d="M15 4h2.4A2.6 2.6 0 0 1 20 6.6V9"/><path d="M20 15v2.4a2.6 2.6 0 0 1-2.6 2.6H15"/><path d="M9 20H6.6A2.6 2.6 0 0 1 4 17.4V15"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.1" fill="currentColor" stroke="none"/></svg>
+              </button>
               <button class="btn primary" id="btnEnter">입장</button>
             </div>
-            <p class="hint">매장·행사장에 붙은 QR을 찍거나, 주최자에게 받은 4자리 코드를 입력하세요.</p>
+            <p class="hint">매장·행사장에 붙은 QR은 <b style="color:#ffd9e4">📷 버튼</b>으로 스캔하거나, 주최자에게 받은 4자리 코드를 입력하세요.</p>
           </div>
 
           <div class="proto">
@@ -483,6 +520,7 @@
 <div id="printArea"></div>
 
 <script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script>
 /* =========================================================
    여기, 잠깐 (HereMeet) — 공간 체크인 오픈 대기 소개팅
@@ -594,9 +632,15 @@ function toast(msg){
 }
 
 /* ---------------- sheet ---------------- */
-var sheetState={gender:'F'};
-function sheet(html){
+var sheetState={gender:'F'}, sheetCleanup=null;
+function runSheetCleanup(){
+  var f=sheetCleanup; sheetCleanup=null;
+  if(f){ try{ f(); }catch(e){} }
+}
+function sheet(html,onClose){
   var w=$('#sheet');
+  runSheetCleanup();
+  sheetCleanup=onClose||null;
   w.innerHTML='<div class="sh-back"></div><div class="sh-panel"><div class="sh-grab"></div>'+html+'</div>';
   w.classList.add('open');
   w.querySelector('.sh-back').addEventListener('click',closeSheet);
@@ -605,6 +649,7 @@ function sheet(html){
 function closeSheet(){
   var w=$('#sheet');
   w.classList.remove('open');
+  runSheetCleanup();
   setTimeout(function(){ if(!w.classList.contains('open')) w.innerHTML=''; },240);
 }
 
@@ -1052,6 +1097,235 @@ function openQR(code){
   });
 }
 
+/* ---------------- QR scan (카메라 · 사진 파일) ---------------- */
+var scanStream=null, scanRAF=0, scanBusy=false, scanStopped=true, scanLastWarn=0,
+    scanNative=null, scanNativeTried=false, scanRestartBlocked=false, scanFileTried=false;
+
+function nativeDetector(){
+  if(scanNativeTried) return scanNative;
+  scanNativeTried=true;
+  try{
+    if(window.BarcodeDetector && window.BarcodeDetector.getSupportedFormats){
+      scanNative=new window.BarcodeDetector({formats:['qr_code']});
+    }
+  }catch(e){ scanNative=null; }
+  return scanNative;
+}
+function jsQRDecode(ctx,w,h,invert){
+  if(!window.jsQR || !ctx || !w || !h) return null;
+  try{
+    var img=ctx.getImageData(0,0,w,h);
+    var r=window.jsQR(img.data,w,h,{inversionAttempts:invert?'attemptBoth':'dontInvert'});
+    return (r && r.data) ? r.data : null;
+  }catch(e){ return null; }
+}
+/* BarcodeDetector가 있으면 먼저, 안 되면 순수 JS 디코더(jsQR)로 폴백 */
+function decodeCanvas(cv,ctx,invert){
+  var nd=nativeDetector();
+  var first = nd ? nd.detect(cv).then(function(list){
+    return (list && list.length && list[0].rawValue) ? list[0].rawValue : null;
+  },function(){ return null; }) : Promise.resolve(null);
+  return first.then(function(val){
+    return val || jsQRDecode(ctx,cv.width,cv.height,!!invert);
+  });
+}
+function spaceCodeFromText(txt){
+  var t=String(txt==null?'':txt).trim();
+  if(!t) return null;
+  try{
+    var u=new URL(t,location.href);
+    var p=u.searchParams.get('space');
+    if(p && /^[0-9A-Za-z]{1,8}$/.test(p)) return p.toUpperCase();
+  }catch(e){}
+  var m=t.match(/[?&#]space=([0-9A-Za-z]{1,8})/i);
+  if(m) return m[1].toUpperCase();
+  if(/^[0-9]{4}$/.test(t)) return t;
+  return null;
+}
+function setScanStatus(msg,err){
+  var el=$('#scanStatus'); if(!el) return;
+  el.textContent=msg; el.classList.toggle('err',!!err);
+}
+function showScanVeil(icon,html){
+  var v=$('#scanVeil'); if(!v) return;
+  v.innerHTML='<div class="big">'+icon+'</div><div>'+html+'</div>'+
+    '<button class="btn soft sm" id="scanRetry" type="button" style="margin-top:8px">다시 시도</button>';
+  v.classList.remove('hidden');
+  if($('#scanRetry')) $('#scanRetry').addEventListener('click',function(){
+    scanRestartBlocked=false; hideScanVeil(); startScanCamera();
+  });
+}
+function hideScanVeil(){ var v=$('#scanVeil'); if(v) v.classList.add('hidden'); }
+function stopScanCamera(){
+  scanStopped=true;
+  if(scanRAF){ cancelAnimationFrame(scanRAF); scanRAF=0; }
+  if(scanStream){
+    try{ scanStream.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){}
+    scanStream=null;
+  }
+  var v=$('#scanVideo');
+  if(v){ try{ v.pause(); }catch(e){} v.srcObject=null; }
+}
+function startScanCamera(){
+  var v=$('#scanVideo'); if(!v) return;
+  stopScanCamera();
+  scanRestartBlocked=false;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    scanRestartBlocked=true;
+    showScanVeil('🖼','이 브라우저에서는 카메라 스캔을 쓸 수 없어요.<br><b>QR 사진 선택</b>으로 읽을 수 있어요.');
+    setScanStatus('카메라를 쓸 수 없는 환경이에요 · QR 사진 선택 또는 코드 직접 입력을 이용해 주세요.',true);
+    return;
+  }
+  setScanStatus('카메라를 준비하고 있어요…');
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}}).then(function(st){
+    if(!$('#scanVideo')){ try{ st.getTracks().forEach(function(tr){ tr.stop(); }); }catch(e){} return; }
+    scanStream=st; scanStopped=false;
+    v.srcObject=st;
+    var p=v.play(); if(p && p.catch) p.catch(function(){});
+    hideScanVeil();
+    setScanStatus('카메라를 QR 코드에 맞춰 주세요.');
+    startScanLoop();
+  }).catch(function(err){
+    var name=(err && err.name)||'';
+    var msg;
+    if(name==='NotAllowedError' || name==='PermissionDeniedError' || name==='SecurityError'){
+      msg='카메라 권한이 꺼져 있어요. 주소창의 자물쇠(또는 카메라) 아이콘에서 <b>허용</b>으로 바꿔 주세요.<br>바로 입장하려면 <b>QR 사진 선택</b>을 눌러 찍어 둔 QR 사진을 골라도 돼요.';
+    } else if(name==='NotFoundError' || name==='OverconstrainedError'){
+      msg='이 기기에서 카메라를 찾지 못했어요.<br><b>QR 사진 선택</b>으로 읽을 수 있어요.';
+    } else if(name==='NotReadableError' || name==='TrackStartError' || name==='AbortError'){
+      msg='카메라를 다른 앱이 쓰고 있는 것 같아요.<br>그 앱을 닫고 <b>다시 시도</b>하거나, <b>QR 사진 선택</b>을 눌러 주세요.';
+    } else {
+      msg='카메라를 열지 못했어요.<br><b>QR 사진 선택</b>으로 읽을 수 있어요.';
+    }
+    scanRestartBlocked=true;
+    showScanVeil('📷',msg);
+    /* 사진으로 먼저 읽어 본 뒤라면 그 결과 문구를 덮지 않는다 */
+    if(!scanFileTried){
+      setScanStatus('카메라를 열지 못했어요 · QR 사진 선택 또는 코드 직접 입력을 이용해 주세요.',true);
+    }
+  });
+}
+function startScanLoop(){
+  if(scanRAF) return;
+  var cv=$('#scanCanvas');
+  if(!cv) return;
+  var ctx=cv.getContext('2d',{willReadFrequently:true});
+  var last=0;
+  function tick(ts){
+    if(scanStopped){ scanRAF=0; return; }
+    scanRAF=requestAnimationFrame(tick);
+    if(!ts) ts=Date.now();
+    if(scanBusy || (ts-last)<170) return;
+    var v=$('#scanVideo');
+    if(!v || !v.videoWidth || v.readyState<2) return;
+    last=ts;
+    var w=v.videoWidth, h=v.videoHeight;
+    var k=Math.min(1,720/Math.max(w,h));
+    var cw=Math.max(2,Math.round(w*k)), ch=Math.max(2,Math.round(h*k));
+    if(cv.width!==cw || cv.height!==ch){ cv.width=cw; cv.height=ch; }
+    try{ ctx.drawImage(v,0,0,cw,ch); }catch(e){ return; }
+    scanBusy=true;
+    decodeCanvas(cv,ctx,false).then(function(text){
+      scanBusy=false;
+      if(!scanStopped && text) onScanText(text);
+    },function(){ scanBusy=false; });
+  }
+  scanRAF=requestAnimationFrame(tick);
+}
+function onScanText(text){
+  var code=spaceCodeFromText(text);
+  if(!code){
+    if(now()-scanLastWarn>4000){
+      scanLastWarn=now();
+      setScanStatus('QR은 읽었지만 공간 코드가 아니에요. 매장·행사장에 붙은 QR을 비춰 주세요.',true);
+    }
+    return;
+  }
+  stopScanCamera();
+  var inp=$('#codeInput'); if(inp) inp.value=code;
+  closeSheet();
+  if(state.spaces[code]){
+    enterSpace(code);
+    toast('QR 인식 완료 · 공간 코드 '+code);
+  } else {
+    toast('QR은 읽었지만 '+code+' 공간이 이 기기에 없어요');
+  }
+}
+function onScanFile(e){
+  var f=e.target.files && e.target.files[0];
+  try{ e.target.value=''; }catch(err){}
+  if(!f) return;
+  scanFileTried=true;
+  if(f.type && !/^image\//.test(f.type)){
+    setScanStatus('이미지 파일을 선택해 주세요.',true); return;
+  }
+  setScanStatus('사진에서 QR을 읽고 있어요…');
+  var url=URL.createObjectURL(f);
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      var k=Math.min(1,1400/Math.max(w,h));
+      var cv=document.createElement('canvas');
+      cv.width=Math.max(2,Math.round(w*k)); cv.height=Math.max(2,Math.round(h*k));
+      var ctx=cv.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(url);
+      scanBusy=true;
+      decodeCanvas(cv,ctx,true).then(function(text){
+        scanBusy=false;
+        if(text) onScanText(text);
+        else setScanStatus('사진에서 QR을 찾지 못했어요. QR이 크게 나온 사진으로 다시 시도해 주세요.',true);
+      },function(){
+        scanBusy=false;
+        setScanStatus('사진을 읽지 못했어요. 다른 사진으로 시도해 주세요.',true);
+      });
+    }catch(err){
+      URL.revokeObjectURL(url);
+      scanBusy=false;
+      setScanStatus('사진을 읽지 못했어요. 다른 사진으로 시도해 주세요.',true);
+    }
+  };
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    setScanStatus('이미지를 열지 못했어요. 다른 사진으로 시도해 주세요.',true);
+  };
+  img.src=url;
+}
+function openScan(){
+  scanFileTried=false;
+  scanLastWarn=0;
+  $('#toast').classList.remove('on');
+  sheet('<div class="sh-head"><h3>📷 QR 코드 스캔</h3><p>매장·행사장에 붙은 QR을 비추면 공간 코드를 읽어 바로 입장해요.</p></div>'+
+    '<div class="scan-stage">'+
+      '<video id="scanVideo" playsinline autoplay muted></video>'+
+      '<canvas id="scanCanvas"></canvas>'+
+      '<div class="scan-frame"><div class="box"></div><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span></div>'+
+      '<div class="scan-veil" id="scanVeil"><div class="big">📷</div><div>카메라를 준비하고 있어요…</div></div>'+
+    '</div>'+
+    '<div class="scan-status" id="scanStatus">카메라를 QR 코드에 맞춰 주세요.</div>'+
+    '<div class="row2"><button class="btn soft" id="scanPick" type="button">🖼 QR 사진 선택</button>'+
+    '<button class="btn ghost" id="scanManual" type="button">⌨ 코드 직접 입력</button></div>'+
+    '<input type="file" id="scanFile" class="scan-file" accept="image/*">'+
+    '<p class="scan-tip">카메라가 안 되면 QR을 찍어 둔 사진을 골라도 돼요. 사진은 기기 밖으로 전송하지 않고 이 브라우저 안에서만 분석합니다.</p>',
+    stopScanCamera);
+  $('#scanPick').addEventListener('click',function(){ $('#scanFile').click(); });
+  $('#scanFile').addEventListener('change',onScanFile);
+  $('#scanManual').addEventListener('click',function(){
+    closeSheet();
+    setTimeout(function(){ var i=$('#codeInput'); if(i) i.focus(); },280);
+  });
+  startScanCamera();
+}
+
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){ stopScanCamera(); return; }
+  if(!scanRestartBlocked && $('#sheet').classList.contains('open') && $('#scanVideo') && !scanStream){
+    startScanCamera();
+  }
+});
+window.addEventListener('pagehide',stopScanCamera);
+
 function openNewSpace(){
   var code=genCode();
   sheet('<div class="sh-head"><h3>새 공간 만들기</h3><p>카페 사장님·모임 주최자용이에요. 만들면 QR이 바로 나오고, 프린트해 붙일 수 있어요.</p></div>'+
@@ -1125,6 +1399,7 @@ function enterSpace(code){
 $('#brandHome').addEventListener('click',function(){ go('home'); });
 $('#btnEnter').addEventListener('click',function(){ enterSpace($('#codeInput').value); });
 $('#codeInput').addEventListener('keydown',function(e){ if(e.key==='Enter') enterSpace(this.value); });
+$('#btnScan').addEventListener('click',openScan);
 $('#spaceList').addEventListener('click',function(e){
   var el=e.target.closest('[data-enter]'); if(el) enterSpace(el.getAttribute('data-enter'));
 });
