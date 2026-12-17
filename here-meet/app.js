@@ -62,7 +62,7 @@ var ERRMSG={
 function errMsg(code){ return ERRMSG[code]||'처리하지 못했어요 ('+esc(code)+')'; }
 
 /* ---------------- 이 기기 구분값 ---------------- */
-var CID_KEY='heremeet.cid.v1', LAST_KEY='heremeet.last.v1', DEMO_KEY='heremeet.demo.v1';
+var CID_KEY='heremeet.cid.v1', LAST_KEY='heremeet.last.v1', DEMO_KEY='heremeet.demo.v1', PROFILE_KEY='heremeet.profile.v1';
 var CID=(function(){
   try{ var v=localStorage.getItem(CID_KEY);
     if(!v){ v='c'+now().toString(36)+Math.random().toString(36).slice(2,8); localStorage.setItem(CID_KEY,v); }
@@ -81,6 +81,16 @@ function D(){
   var d=demoAll[code];
   d.sent=d.sent||{}; d.reqs=d.reqs||[]; d.threads=d.threads||{};
   return d;
+}
+
+/* 마지막에 쓴 내 소개 — 다른 공간에서 다시 등록할 때 미리 채워 둔다 */
+function savedProfile(){
+  try{ var p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null'); return (p&&p.nick)?p:null; }catch(e){ return null; }
+}
+function saveProfile(p){ try{ localStorage.setItem(PROFILE_KEY,JSON.stringify(p)); }catch(e){} }
+function profileOf(me){
+  if(!me) return null;
+  return {nick:me.nick,gender:me.gender,age:me.age,hint:me.hint,hi:me.hi,tags:String(me.tags||'').split(',').map(function(t){return t.trim();}).filter(Boolean)};
 }
 
 /* ---------------- 서버 통신 (JSONP: CORS 걱정 없이 어디서나) ---------------- */
@@ -122,6 +132,7 @@ function api(action,payload){
 /* ---------------- 원격 상태 ---------------- */
 var R={status:'connecting', space:null, checkins:[], meId:null, me:null,
   outgoing:{}, incoming:[], history:[], threads:[], spaces:[], at:0};
+var wantCode='';   /* 지금 화면이 보여야 하는 공간 코드 — 늦게 온 다른 공간 응답을 걸러냄 */
 var view='home', filter='all', onlyAvail=false, curThread=null, typingFor=null;
 var seen={incoming:0, threads:{}, space:''};
 
@@ -452,6 +463,7 @@ function applyRemote(r){
   var prevThreads={};
   (R.threads||[]).forEach(function(t){ prevThreads[t.greetingId]=t.msgs.length; });
   R.space=r.space; R.checkins=r.checkins||[]; R.meId=r.meId||null; R.me=r.me||null;
+  wantCode=r.space.code;
   R.outgoing=r.outgoing||{}; R.incoming=r.incoming||[]; R.history=r.history||[]; R.threads=r.threads||[];
   renderStatus();
 
@@ -481,6 +493,7 @@ function syncSpace(code){
   if(!code) return Promise.resolve(null);
   return gasCall('getSpace',{code:code, clientId:CID}).then(function(r){
     if(!r || !r.ok){ R.status='error'; renderStatus(); return r; }
+    if(wantCode && r.space && r.space.code!==wantCode) return r;  /* 늦게 도착한 예전 공간 응답은 버림 */
     applyRemote(r);
     return r;
   },function(){ R.status='offline'; renderStatus(); });
@@ -575,7 +588,7 @@ function validProfile(p){
 function openRegister(edit){
   if(!R.space){ toast('먼저 공간에 입장해 주세요'); return; }
   var me=R.me;
-  var p=edit&&me?{nick:me.nick,gender:me.gender,age:me.age,hint:me.hint,hi:me.hi,tags:String(me.tags||'').split(',')}:{gender:'F'};
+  var p=edit&&me?profileOf(me):(me?profileOf(me):(savedProfile()||{gender:'F'}));
   sheet('<div class="sh-head"><h3>'+(edit?'내 카드 수정':'🙋 대기 등록')+'</h3>'+
     '<p>지금 이 공간에서 나를 알아볼 수 있는 <b>힌트</b>가 가장 중요해요. 실명·연락처는 받지 않습니다.</p></div>'+
     profileFields(p)+
@@ -589,6 +602,7 @@ function openRegister(edit){
     api('registerCheckin',{code:R.space.code, clientId:CID, nick:np.nick, gender:np.gender,
       age:np.age, emoji:'🙋', hint:np.hint, hi:np.hi, tags:np.tags.join(',')}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent=edit?'저장하기':'보드에 올리기'; toast(errMsg((r&&r.error)||'error')); return; }
+      saveProfile(np);
       closeSheet();
       toast(edit?'내 카드를 수정했어요':'보드에 올라갔어요 — 첫인사를 기다려 볼까요?');
       syncSpace(R.space.code);
@@ -1215,8 +1229,10 @@ function enterSpace(code,fromScan){
   code=String(code||'').trim().toUpperCase();
   if(!code){ toast('공간 코드를 입력해 주세요'); return; }
   if(!fromScan) toast('공간을 확인하는 중…');
+  wantCode=code;
   gasCall('getSpace',{code:code, clientId:CID}).then(function(r){
-    if(!r || !r.ok){ toast(errMsg((r&&r.error)||'no-space')); return; }
+    if(!r || !r.ok){ wantCode=R.space?R.space.code:''; toast(errMsg((r&&r.error)||'no-space')); return; }
+    if(r.space.code!==wantCode) return;
     try{ localStorage.setItem(LAST_KEY,code); }catch(e){}
     seen.space=code;
     applyRemote(r);
