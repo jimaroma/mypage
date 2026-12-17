@@ -443,6 +443,22 @@ const SajuEngine = (function () {
     };
   }
 
+  /** 출생 당시 표준시·서머타임 보정 (시계 시각 → 한국표준시 KST) */
+  function historicalOffset(y, m, d) {
+    // 1987·1988년 하계 서머타임 (UTC+10) → KST로 −60분
+    if (y === 1987 && ((m > 5) || (m === 5 && d >= 10)) && ((m < 10) || (m === 10 && d <= 10))) {
+      return { minutes: -60, label: '1987년 하계 서머타임' };
+    }
+    if (y === 1988 && ((m > 5) || (m === 5 && d >= 8)) && ((m < 10) || (m === 10 && d <= 9))) {
+      return { minutes: -60, label: '1988년 하계 서머타임' };
+    }
+    // 1954-03-21 ~ 1961-08-09 : 동경 127.5° 표준시(UTC+8:30) → KST로 +30분
+    const after1954 = (y > 1954) || (y === 1954 && ((m > 3) || (m === 3 && d >= 21)));
+    const before1961 = (y < 1961) || (y === 1961 && ((m < 8) || (m === 8 && d <= 9)));
+    if (after1954 && before1961) return { minutes: 30, label: '당시 표준시(동경 127.5°, UTC+8:30)' };
+    return { minutes: 0, label: '' };
+  }
+
   /**
    * 사주 계산 메인
    * input: { year, month, day, hour(0-23|null), minute, calendar:'solar'|'lunar', isLeap,
@@ -471,12 +487,18 @@ const SajuEngine = (function () {
     let hour = timeKnown ? Number(input.hour) : 0;
     const minute = timeKnown ? Number(input.minute || 0) : 0;
 
-    /* --- 시각 보정 (진태양시) --- */
+    /* --- 시각 보정 (당시 표준시 → 진태양시) --- */
     let corrMinutes = 0;
     let eotMinutes = 0;
+    let histMinutes = 0;
+    let histLabel = '';
     if (timeKnown) {
+      if (input.standardTime) {
+        const hist = historicalOffset(solarY, solarM, solarD);
+        histMinutes = hist.minutes; histLabel = hist.label;
+      }
       const solarOffset = Number(input.solarTime || 0);
-      corrMinutes = solarOffset;
+      corrMinutes = solarOffset + histMinutes;
       if (input.eot) {
         // 균시차 (Equation of Time) 근사 — 분 단위
         const jde = jdeFromKST(solarY, solarM, solarD, hour, minute, 0);
@@ -631,7 +653,7 @@ const SajuEngine = (function () {
       input: input,
       solar: { year: solarY, month: solarM, day: solarD, hour: timeKnown ? hour : null, minute: timeKnown ? minute : 0 },
       lunar: lunarInfo,
-      adjusted: { year: adjY, month: adjM, day: adjD, hour: timeKnown ? adjH : null, minute: timeKnown ? adjMin : 0, corrMinutes: corrMinutes, eotMinutes: eotMinutes },
+      adjusted: { year: adjY, month: adjM, day: adjD, hour: timeKnown ? adjH : null, minute: timeKnown ? adjMin : 0, corrMinutes: corrMinutes, eotMinutes: eotMinutes, histMinutes: histMinutes, histLabel: histLabel },
       pillars: detailPillars,
       pillarsRaw: pillars,
       dayStemIdx: dayStemIdx,
