@@ -178,6 +178,7 @@
   .badge.mine{background:rgba(255,92,138,.18);border:1px solid rgba(255,92,138,.42);color:#ffc0d2}
   .badge.wait{background:rgba(180,155,255,.16);border:1px solid rgba(180,155,255,.4);color:#d9ccff}
   .dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+  .pin{width:11px;height:11px;vertical-align:-1px;margin-right:3px;flex:0 0 auto}
   .badge.avail .dot{animation:pulse 1.8s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
@@ -310,7 +311,7 @@
     background:#261a2e;border:1px solid rgba(255,92,138,.38);color:#ffe1ea;box-shadow:0 14px 34px rgba(0,0,0,.5);
     opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
-  #toast.top{bottom:auto;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-12px)}
+  #toast.top{bottom:auto;top:calc(66px + env(safe-area-inset-top));transform:translate(-50%,-12px)}
   #toast.top.on{transform:translate(-50%,0)}
 
   /* footer */
@@ -370,7 +371,7 @@
       <div class="home-grid">
         <div>
           <div class="hero">
-            <span class="eyebrow">📍 공간 체크인 · 오픈 대기 소개팅</span>
+            <span class="eyebrow"><svg class="pin" style="width:12px;height:12px;vertical-align:-2px" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="#ff9dba"/></svg> 공간 체크인 · 오픈 대기 소개팅</span>
             <h1>여기, <em>잠깐</em></h1>
             <p>지금 이 카페에서, 이 자리에서.<br>먼저 다가가지 않아도 괜찮아요 —<br>나는 <b style="color:#ffd9e4">대시를 기다리는 중</b>이니까.</p>
           </div>
@@ -498,6 +499,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 function now(){return Date.now();}
 function rnd(a,b){return a+Math.floor(Math.random()*(b-a+1));}
 function uid(p){return (p||'x')+now().toString(36)+Math.random().toString(36).slice(2,5);}
+var PIN='<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="#ffc46b"/></svg>';
 function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 
 /* ---------------- sample data ---------------- */
@@ -650,7 +652,7 @@ function renderMyPanel(){
     '<div class="my-top"><div class="ava">🙋</div><div style="flex:1;min-width:0">'+
       '<div class="mc-name">'+esc(me.nick)+' <span class="badge mine">내 카드</span> <span class="badge avail"><i class="dot"></i>대시 기다리는 중</span></div>'+
       '<div class="mc-meta">'+(me.gender==='F'?'여성':'남성')+' · '+esc(me.age)+'</div></div></div>'+
-    '<div class="mc-hint">📍 '+esc(me.hint)+'</div>'+
+    '<div class="mc-hint">'+PIN+esc(me.hint)+'</div>'+
     '<p class="mc-hi">“'+esc(me.hi)+'”</p>'+
     '<div class="mc-tags">'+(me.tags||[]).map(function(t){return '<span class="tag">#'+esc(t)+'</span>';}).join('')+'</div>'+
     '<div class="my-acts">'+
@@ -700,7 +702,7 @@ function renderList(){
           '</div>'+
           '<div class="mc-meta">'+(m.gender==='F'?'여성':'남성')+' · '+esc(m.age)+'</div>'+
         '</div></div>'+
-      '<div class="mc-hint">📍 '+esc(m.hint)+'</div>'+
+      '<div class="mc-hint">'+PIN+esc(m.hint)+'</div>'+
       '<p class="mc-hi">“'+esc(m.hi)+'”</p>'+
       '<div class="mc-tags">'+(m.tags||[]).map(function(t){return '<span class="tag">#'+esc(t)+'</span>';}).join('')+'</div>'+
       '<div class="mc-act">'+act+'</div></article>';
@@ -725,7 +727,7 @@ function renderInbox(){
       '<div class="mc-top"><div class="ava">'+esc(m.emoji||'🙂')+'</div>'+
         '<div style="flex:1;min-width:0"><div class="mc-name">'+esc(m.nick)+' <span class="badge wait">첫인사 도착</span></div>'+
         '<div class="mc-meta">'+(m.gender==='F'?'여성':'남성')+' · '+esc(m.age)+' · '+hhmm(r.at)+'</div></div></div>'+
-      (m.hint?'<div class="mc-hint">📍 '+esc(m.hint)+'</div>':'')+
+      (m.hint?'<div class="mc-hint">'+PIN+esc(m.hint)+'</div>':'')+
       '<p class="req-quote">“'+esc(r.greet)+'”</p>'+
       '<div class="req-acts">'+
         '<button class="btn sm primary" data-accept="'+esc(r.id)+'">수락하고 대화 열기</button>'+
@@ -919,8 +921,8 @@ function openAsk(target){
   var bb=b(), p=bb.profile||{};
   sheet('<div class="sh-head"><h3>첫인사 보내기</h3><p>첫인사는 <b>딱 1통</b>만 전달돼요. 상대가 수락하면 1:1 대화가 열립니다.</p></div>'+
     '<div class="ask-who"><div class="ava">'+esc(target.emoji||'🙂')+'</div>'+
-      '<div style="flex:1;min-width:0"><b>'+esc(target.nick)+'</b><span>'+(target.gender==='F'?'여성':'남성')+' · '+esc(target.age)+' · 📍 '+esc(target.hint)+'</span></div></div>'+
-    (p.nick? '<div class="prof-chip">내 소개 · <b>'+esc(p.nick)+'</b> ('+(p.gender==='F'?'여성':'남성')+' '+esc(p.age)+')<br>📍 '+esc(p.hint||'-')+'</div>'
+      '<div style="flex:1;min-width:0"><b>'+esc(target.nick)+'</b><span>'+(target.gender==='F'?'여성':'남성')+' · '+esc(target.age)+' · '+PIN+esc(target.hint)+'</span></div></div>'+
+    (p.nick? '<div class="prof-chip">내 소개 · <b>'+esc(p.nick)+'</b> ('+(p.gender==='F'?'여성':'남성')+' '+esc(p.age)+')<br>'+PIN+esc(p.hint||'-')+'</div>'
           : '<div class="prof-chip">아직 내 소개가 없어요. 상대가 나를 알아볼 수 있게 아래에 적어 주세요.</div>'+profileFields(null))+
     '<label style="display:block;font-size:11.5px;font-weight:700;color:#d9c8df">첫인사 1통'+
       '<textarea id="askGreet" maxlength="80" placeholder="예) 안녕하세요, 창가에서 책 읽고 계셨죠? 저도 그 책 좋아해요 :)" style="margin-top:6px"></textarea></label>'+
@@ -1068,7 +1070,7 @@ function openNewSpace(){
     if(name.length<2){ toast('공간 이름을 적어 주세요'); return; }
     if(!/^[0-9A-Z]{4}$/.test(cd)){ toast('코드는 숫자·영문 4자리로 정해 주세요'); return; }
     if(state.spaces[cd]){ toast('이미 쓰고 있는 코드예요'); return; }
-    state.spaces[cd]={code:cd,name:name,place:place||'장소 미지정',em:'📍',sample:false,created:now()};
+    state.spaces[cd]={code:cd,name:name,place:place||'장소 미지정',em:'✨',sample:false,created:now()};
     var members=[];
     if($('#sDemo').checked){
       var demo=[
