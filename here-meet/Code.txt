@@ -1,0 +1,552 @@
+/************************************************************
+ * 여기, 잠깐 (HereMeet) — 실시간 서버 API
+ * Google Apps Script · Google 시트(Spaces / Checkins / Greetings / Messages)
+ *
+ * 배포 방법
+ *   1) 이 스크립트는 스프레드시트 [여기잠깐_실시간DB]에 붙어 있는
+ *      컨테이너 바운드 스크립트입니다.
+ *   2) [배포] → [새 배포] → 유형: 웹 앱
+ *      · 설명: 여기잠깐 실시간 API
+ *      · 다음 사용자로 실행: 나
+ *      · 액세스 권한: 모든 사용자
+ *   3) 나온 /exec 주소를 앱(index.html)의 DEFAULT_GAS_URL 에 넣습니다.
+ *
+ * 통신
+ *   GET  ?action=getSpace&code=1024&clientId=...        (JSON / JSONP 지원)
+ *   POST {action:'sendMessage', greetingId:'g1', ...}   Content-Type: text/plain
+ ************************************************************/
+
+var T_SPACES = 'Spaces';
+var T_CHECK  = 'Checkins';
+var T_GREET  = 'Greetings';
+var T_MSG    = 'Messages';
+
+var H_SPACES = ['code','name','place','em','created'];
+var H_CHECK  = ['id','code','clientId','nick','gender','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
+var H_GREET  = ['id','code','fromClient','fromCheckin','toClient','toCheckin','text','status','createdAt','updatedAt'];
+var H_MSG    = ['id','greetingId','code','fromClient','toClient','text','createdAt'];
+
+var WRITE_ACTIONS = ['createSpace','registerCheckin','leaveCheckin','sendGreeting','respondGreeting','sendMessage','clearThread'];
+
+/* ---------- 샘플 공간 시드 (새 기기에서도 동일하게 보이도록) ---------- */
+var SEED = [
+  { code:'1024', name:'성수 북카페 「페이지 24」', place:'서울 성동구 성수동 · 2층 창가', em:'☕', people:[
+    {nick:'필름한장', gender:'F', age:'20대', emoji:'📷', hint:'창가 두 번째 테이블, 베이지 가디건', hi:'책 읽다가 고개를 들었어요. 그 책, 재미있나요?', tags:'필름카메라,소설,말차'},
+    {nick:'원두봉투', gender:'M', age:'30대', emoji:'☕', hint:'바리스타 옆, 검은 앞치마에 원두 봉투', hi:'오늘 원두 향이 좋아서 들어왔어요. 커피 좋아하세요?', tags:'핸드드립,재즈,러닝'},
+    {nick:'오후세시', gender:'F', age:'20대', emoji:'📖', hint:'계단 옆 혼자 노트북, 흰 니트', hi:'여기 조용해서 좋네요. 저는 세 시쯤 자주 와요.', tags:'글쓰기,인디음악,산책'},
+    {nick:'모카포트', gender:'M', age:'20대', emoji:'🎞️', hint:'창가 쪽 카메라 가방, 회색 후드', hi:'사진 찍으러 왔다가 커피만 마시고 있어요 ㅎㅎ', tags:'사진,전시,등산'},
+    {nick:'책갈피', gender:'F', age:'30대', emoji:'🌿', hint:'2층 난간 쪽, 남색 니트에 안경', hi:'이 카페 책장에 꽂힌 시집이 좋아요. 시 좋아하세요?', tags:'시집,클래식,베이킹'}
+  ]},
+  { code:'2026', name:'연말 싱글 파티 2026', place:'강남 라운지 · 12월 24일 저녁 8시', em:'🥂', people:[
+    {nick:'샴페인한잔', gender:'F', age:'30대', emoji:'🥂', hint:'바 옆, 반짝이는 블랙 원피스', hi:'여기 처음인데, 같이 어색함 나눠요 ㅎㅎ', tags:'와인,여행,뮤지컬'},
+    {nick:'재즈바', gender:'M', age:'30대', emoji:'🎷', hint:'입구 쪽, 네이비 재킷', hi:'음악 좋네요. 이 곡 아세요?', tags:'재즈,위스키,자전거'},
+    {nick:'겨울라떼', gender:'F', age:'20대', emoji:'❄️', hint:'창가 부스, 크림 니트에 머리핀', hi:'오늘 파티 기대했어요. 저는 첨이라 조금 떨려요.', tags:'카페투어,댄스,여행'},
+    {nick:'등산화', gender:'M', age:'40대', emoji:'🥾', hint:'테이블 끝, 카키 셔츠', hi:'주말에 산 좋아하세요? 요즘 등산에 빠졌어요.', tags:'등산,캠핑,드라이브'},
+    {nick:'필름처럼', gender:'F', age:'40대', emoji:'🎶', hint:'DJ 옆, 와인색 니트', hi:'노래가 좋아서 한참 서 있었어요. 한 곡 같이 들어요.', tags:'록,독립서점,요리'}
+  ]},
+  { code:'7777', name:'동호회 정모 · 등산 크루', place:'북한산 입구 카페 · 토요일 오전', em:'⛰️', people:[
+    {nick:'킥보드', gender:'F', age:'30대', emoji:'🛴', hint:'입구 계단, 민트색 바람막이', hi:'오늘 처음 나왔어요. 같이 걸어요?', tags:'보드게임,자전거,커피'},
+    {nick:'백패커', gender:'M', age:'30대', emoji:'🎒', hint:'테이블 가운데, 검은 백팩', hi:'정모는 처음인데 분위기 좋네요.', tags:'캠핑,사진,맥주'},
+    {nick:'라켓걸', gender:'F', age:'20대', emoji:'🏸', hint:'창가, 흰 반팔에 라켓 가방', hi:'운동 좋아하세요? 저는 요즘 배드민턴에 빠졌어요.', tags:'배드민턴,필라테스,베이킹'},
+    {nick:'주말농부', gender:'M', age:'40대', emoji:'🌱', hint:'구석 자리, 베이지 모자', hi:'주말에 텃밭 하세요? 저는 상추 키우는 재미로 살아요.', tags:'텃밭,등산,바둑'},
+    {nick:'책수다', gender:'F', age:'30대', emoji:'📚', hint:'2층 소파, 연보라 셔츠', hi:'여기서 책 얘기할 사람 찾고 있었어요 ㅎㅎ', tags:'독서,영화,와인'}
+  ]}
+];
+
+/* 새 공간을 만들 때 채워 넣는 체험용 샘플 대기자 */
+var DEMO_PEOPLE = [
+  {nick:'창가자리', gender:'F', age:'20대', emoji:'📷', hint:'창가 쪽, 베이지 가디건', hi:'여기 조용해서 좋네요. 같이 커피 한 잔 어때요?', tags:'카페,사진,산책'},
+  {nick:'오후의책', gender:'M', age:'30대', emoji:'📖', hint:'안쪽 테이블, 남색 셔츠', hi:'책 읽다가 잠깐 쉬는 중이에요. 인사해요 :)', tags:'독서,재즈,러닝'},
+  {nick:'커피한잔', gender:'F', age:'30대', emoji:'☕', hint:'입구 쪽, 흰 니트에 머리핀', hi:'오늘 처음 왔는데 분위기 좋아서 한참 있었어요.', tags:'카페투어,여행,베이킹'}
+];
+
+/* ============================ 입구 ============================ */
+function doGet(e){
+  var p = (e && e.parameter) ? e.parameter : {};
+  var res;
+  try { res = handle_(String(p.action || 'ping'), p); }
+  catch (err) { res = { ok:false, error:String((err && err.message) || err) }; }
+  var body = JSON.stringify(res);
+  var cb = String(p.callback || p.cb || '');
+  if (/^[A-Za-z_$][A-Za-z0-9_$.]{0,60}$/.test(cb)) {
+    return ContentService.createTextOutput(cb + '(' + body + ')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e){
+  var p = {};
+  try { p = JSON.parse((e && e.postData && e.postData.contents) || '{}'); }
+  catch (err) { p = {}; }
+  var res;
+  try { res = handle_(String(p.action || 'ping'), p); }
+  catch (err) { res = { ok:false, error:String((err && err.message) || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(res)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doOptions(e){
+  return ContentService.createTextOutput('');
+}
+
+function handle_(action, p){
+  ensure_();
+  var needLock = WRITE_ACTIONS.indexOf(action) >= 0;
+  var lock = null;
+  if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
+  try {
+    switch (action) {
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-1' };
+      case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
+      case 'getSpace':        return getSpace_(p);
+      case 'createSpace':     return createSpace_(p);
+      case 'registerCheckin': return registerCheckin_(p);
+      case 'leaveCheckin':    return leaveCheckin_(p);
+      case 'sendGreeting':    return sendGreeting_(p);
+      case 'respondGreeting': return respondGreeting_(p);
+      case 'sendMessage':     return sendMessage_(p);
+      case 'clearThread':     return clearThread_(p);
+      default:                return { ok:false, error:'unknown action: ' + action };
+    }
+  } finally {
+    if (lock) { try { lock.releaseLock(); } catch (e) {} }
+  }
+}
+
+/* ============================ 시트 기초 ============================ */
+function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
+function nowMs_(){ return new Date().getTime(); }
+function uid_(prefix){ return (prefix || 'x') + nowMs_().toString(36) + Math.random().toString(36).slice(2, 6); }
+function num_(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+function S_(v){ return (v === null || v === undefined) ? '' : String(v); }
+
+function cell_(v){
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number' || typeof v === 'boolean') return v;
+  var s = String(v);
+  if (/^[=+\-@]/.test(s)) return "'" + s;   /* 시트가 수식으로 해석하지 않도록 */
+  return s;
+}
+
+function ensure_(){
+  var ss = ss_();
+  var spec = [[T_SPACES, H_SPACES], [T_CHECK, H_CHECK], [T_GREET, H_GREET], [T_MSG, H_MSG]];
+  for (var i = 0; i < spec.length; i++) {
+    var name = spec[i][0], head = spec[i][1];
+    var sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.getRange(1, 1, 1, head.length).setValues([head]);
+      try { sh.setFrozenRows(1); } catch (e) {}
+    }
+  }
+  /* 처음 만들어질 때 생기는 빈 기본 시트 정리 */
+  var junk = ['Sheet1', '시트1'];
+  for (var j = 0; j < junk.length; j++) {
+    var def = ss.getSheetByName(junk[j]);
+    if (def && def.getLastRow() === 0 && ss.getSheets().length > 4) {
+      try { ss.deleteSheet(def); } catch (e) {}
+    }
+  }
+  seed_();
+}
+
+function seed_(){
+  if (rows_(T_SPACES).length) return;
+  var t = nowMs_();
+  for (var i = 0; i < SEED.length; i++) {
+    var s = SEED[i];
+    append_(T_SPACES, { code:s.code, name:s.name, place:s.place, em:s.em, created:t });
+    for (var j = 0; j < s.people.length; j++) {
+      var p = s.people[j];
+      append_(T_CHECK, {
+        id: s.code + '-v' + j, code: s.code, clientId: 'virtual',
+        nick: p.nick, gender: p.gender, age: p.age, emoji: p.emoji,
+        hint: p.hint, hi: p.hi, tags: p.tags,
+        status: 'available', virtual: 1, createdAt: t, updatedAt: t
+      });
+    }
+  }
+}
+
+function rows_(name){
+  var sh = ss_().getSheetByName(name);
+  if (!sh) return [];
+  var vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return [];
+  var head = vals[0].map(S_);
+  var out = [];
+  for (var i = 1; i < vals.length; i++) {
+    var row = vals[i], empty = true;
+    for (var c = 0; c < head.length; c++) { if (S_(row[c]) !== '') { empty = false; break; } }
+    if (empty) continue;
+    var o = { _row: i + 1 };
+    for (var c2 = 0; c2 < head.length; c2++) o[head[c2]] = row[c2];
+    out.push(o);
+  }
+  return out;
+}
+
+function head_(name){
+  var sh = ss_().getSheetByName(name);
+  var last = sh.getLastColumn();
+  return last < 1 ? [] : sh.getRange(1, 1, 1, last).getValues()[0].map(S_);
+}
+
+function append_(name, obj){
+  var sh = ss_().getSheetByName(name);
+  var head = head_(name);
+  var row = head.map(function(h){ return cell_(obj[h]); });
+  sh.appendRow(row);
+  return obj;
+}
+
+function save_(name, obj){
+  var sh = ss_().getSheetByName(name);
+  var head = head_(name);
+  var row = head.map(function(h){ return cell_(obj[h]); });
+  sh.getRange(obj._row, 1, 1, head.length).setValues([row]);
+}
+
+/* ============================ 공간 ============================ */
+function listSpaces_(){
+  var spaces = rows_(T_SPACES);
+  var checks = rows_(T_CHECK);
+  var count = {};
+  for (var i = 0; i < checks.length; i++) {
+    var c = checks[i];
+    if (S_(c.status) === 'left') continue;
+    var k = S_(c.code).toUpperCase();
+    count[k] = (count[k] || 0) + 1;
+  }
+  return spaces.map(function(s){
+    var code = S_(s.code).toUpperCase();
+    return { code:code, name:S_(s.name), place:S_(s.place), em:S_(s.em || '📍'), waiting: count[code] || 0 };
+  }).sort(function(a, b){ return num_(a.created) - num_(b.created); });
+}
+
+function createSpace_(p){
+  var name = S_(p.name).trim().slice(0, 40);
+  var place = S_(p.place).trim().slice(0, 60);
+  var code = S_(p.code).trim().toUpperCase();
+  var em = S_(p.em || '✨').slice(0, 4) || '✨';
+  if (name.length < 2) return { ok:false, error:'name-too-short' };
+  if (!/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
+  var spaces = rows_(T_SPACES);
+  for (var i = 0; i < spaces.length; i++) {
+    if (S_(spaces[i].code).toUpperCase() === code) return { ok:false, error:'exists', code:code };
+  }
+  var t = nowMs_();
+  append_(T_SPACES, { code:code, name:name, place:place || '장소 미지정', em:em, created:t });
+  if (p.demo) {
+    for (var j = 0; j < DEMO_PEOPLE.length; j++) {
+      var d = DEMO_PEOPLE[j];
+      append_(T_CHECK, {
+        id: code + '-d' + j, code: code, clientId: 'virtual',
+        nick: d.nick, gender: d.gender, age: d.age, emoji: d.emoji,
+        hint: d.hint, hi: d.hi, tags: d.tags,
+        status: 'available', virtual: 1, createdAt: t, updatedAt: t
+      });
+    }
+  }
+  return { ok:true, space:{ code:code, name:name, place:place || '장소 미지정', em:em, waiting:0 } };
+}
+
+function findSpace_(code){
+  var spaces = rows_(T_SPACES);
+  for (var i = 0; i < spaces.length; i++) {
+    if (S_(spaces[i].code).toUpperCase() === code) return spaces[i];
+  }
+  return null;
+}
+
+function ckPub_(r){
+  return {
+    id: S_(r.id), nick: S_(r.nick), gender: S_(r.gender) === 'M' ? 'M' : 'F',
+    age: S_(r.age), emoji: S_(r.emoji || '🙂'), hint: S_(r.hint), hi: S_(r.hi),
+    tags: S_(r.tags), status: S_(r.status) || 'available',
+    virtual: S_(r.virtual) === '1' || r.virtual === true || r.virtual === 1
+  };
+}
+
+function getSpace_(p){
+  var code = S_(p.code).trim().toUpperCase();
+  var cid = S_(p.clientId);
+  var sp = findSpace_(code);
+  if (!sp) return { ok:false, error:'no-space', code:code };
+
+  var checks = rows_(T_CHECK), greets = rows_(T_GREET), msgs = rows_(T_MSG);
+  var live = [], byId = {}, mine = null, mineRaw = null;
+
+  for (var i = 0; i < checks.length; i++) {
+    var c = checks[i];
+    if (S_(c.code).toUpperCase() !== code) continue;
+    if (S_(c.status) === 'left') continue;
+    var pub = ckPub_(c);
+    live.push(pub);
+    byId[pub.id] = pub;
+    if (cid && S_(c.clientId) === cid && S_(c.virtual) !== '1') { mine = pub; mineRaw = c; }
+  }
+
+  var outgoing = {}, incoming = [], history = [], msgsBy = {};
+
+  for (var g = 0; g < greets.length; g++) {
+    var gr = greets[g];
+    if (S_(gr.code).toUpperCase() !== code) continue;
+    var from = S_(gr.fromClient), to = S_(gr.toClient), st = S_(gr.status);
+    if (from === cid && !outgoing[S_(gr.toCheckin)]) {
+      outgoing[S_(gr.toCheckin)] = { greetingId:S_(gr.id), status:st, text:S_(gr.text), at:num_(gr.createdAt) };
+    }
+    if (to === cid) {
+      var peer = byId[S_(gr.fromCheckin)] || null;
+      if (st === 'pending') {
+        incoming.push({ greetingId:S_(gr.id), text:S_(gr.text), at:num_(gr.createdAt), peer:peer });
+      } else {
+        history.push({ greetingId:S_(gr.id), status:st, text:S_(gr.text), at:num_(gr.createdAt), peer:peer });
+      }
+    }
+  }
+
+  for (var m = 0; m < msgs.length; m++) {
+    var mm = msgs[m];
+    if (S_(mm.code).toUpperCase() !== code) continue;
+    var gid = S_(mm.greetingId);
+    if (!msgsBy[gid]) msgsBy[gid] = [];
+    msgsBy[gid].push(mm);
+  }
+
+  var threads = [];
+  for (var g2 = 0; g2 < greets.length; g2++) {
+    var gr2 = greets[g2];
+    if (S_(gr2.code).toUpperCase() !== code) continue;
+    if (S_(gr2.status) !== 'accepted') continue;
+    var f2 = S_(gr2.fromClient), t2 = S_(gr2.toClient);
+    if (f2 !== cid && t2 !== cid) continue;
+    var otherId = (f2 === cid) ? S_(gr2.toCheckin) : S_(gr2.fromCheckin);
+    var list = (msgsBy[S_(gr2.id)] || []).map(function(row){
+      return {
+        id: S_(row.id),
+        who: S_(row.fromClient) === cid ? 'me' : 'them',
+        text: S_(row.text),
+        at: num_(row.createdAt)
+      };
+    }).sort(function(a, b){ return a.at - b.at; });
+    threads.push({
+      greetingId: S_(gr2.id),
+      peer: byId[otherId] || null,
+      openedAt: num_(gr2.updatedAt) || num_(gr2.createdAt),
+      msgs: list
+    });
+  }
+
+  return {
+    ok: true,
+    now: nowMs_(),
+    space: { code:S_(sp.code), name:S_(sp.name), place:S_(sp.place), em:S_(sp.em || '📍') },
+    checkins: live.filter(function(c2){ return c2.id !== (mine ? mine.id : ''); }),
+    meId: mine ? mine.id : null,
+    me: mine,
+    outgoing: outgoing,
+    incoming: incoming,
+    history: history,
+    threads: threads
+  };
+}
+
+/* ============================ 대기 등록 / 취소 ============================ */
+function registerCheckin_(p){
+  var code = S_(p.code).trim().toUpperCase();
+  var cid = S_(p.clientId);
+  if (!cid) return { ok:false, error:'no-client' };
+  if (!findSpace_(code)) return { ok:false, error:'no-space', code:code };
+
+  var rows = rows_(T_CHECK), mine = null;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (S_(r.code).toUpperCase() === code && S_(r.clientId) === cid && S_(r.status) !== 'left') { mine = r; break; }
+  }
+  var t = nowMs_();
+  var data = {
+    nick: S_(p.nick).trim().slice(0, 20),
+    gender: S_(p.gender) === 'M' ? 'M' : 'F',
+    age: S_(p.age || '20대').slice(0, 10),
+    emoji: S_(p.emoji || '🙋').slice(0, 4),
+    hint: S_(p.hint).trim().slice(0, 60),
+    hi: S_(p.hi).trim().slice(0, 80),
+    tags: S_(p.tags).slice(0, 80),
+    updatedAt: t
+  };
+  if (mine) {
+    for (var k in data) mine[k] = data[k];
+    save_(T_CHECK, mine);
+    return { ok:true, checkinId:S_(mine.id), updated:true, status:S_(mine.status) };
+  }
+  var id = uid_('ck');
+  var obj = { id:id, code:code, clientId:cid, status:'available', virtual:0, createdAt:t };
+  for (var k2 in data) obj[k2] = data[k2];
+  append_(T_CHECK, obj);
+  return { ok:true, checkinId:id, created:true, status:'available' };
+}
+
+function leaveCheckin_(p){
+  var code = S_(p.code).trim().toUpperCase();
+  var cid = S_(p.clientId);
+  var t = nowMs_();
+  var rows = rows_(T_CHECK), changed = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (S_(r.code).toUpperCase() === code && S_(r.clientId) === cid && S_(r.status) !== 'left') {
+      r.status = 'left'; r.updatedAt = t; save_(T_CHECK, r); changed++;
+    }
+  }
+  /* 내 카드가 내려가면 걸려 있던 신청은 조용히 닫는다 */
+  var greets = rows_(T_GREET);
+  for (var g = 0; g < greets.length; g++) {
+    var gr = greets[g];
+    if (S_(gr.code).toUpperCase() !== code) continue;
+    if (S_(gr.status) !== 'pending') continue;
+    if (S_(gr.fromClient) === cid || S_(gr.toClient) === cid) {
+      gr.status = 'closed'; gr.updatedAt = t; save_(T_GREET, gr);
+    }
+  }
+  return { ok:true, removed:changed };
+}
+
+/* ============================ 첫인사 ============================ */
+function activeCheckin_(code, cid){
+  var rows = rows_(T_CHECK);
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (S_(r.code).toUpperCase() === code && S_(r.clientId) === cid && S_(r.status) !== 'left') return r;
+  }
+  return null;
+}
+
+function sendGreeting_(p){
+  var code = S_(p.code).trim().toUpperCase();
+  var cid = S_(p.clientId);
+  var toId = S_(p.toCheckinId);
+  var text = S_(p.text).trim().slice(0, 120);
+  if (!cid) return { ok:false, error:'no-client' };
+  if (text.length < 2) return { ok:false, error:'text-too-short' };
+  if (!findSpace_(code)) return { ok:false, error:'no-space' };
+
+  var mine = activeCheckin_(code, cid);
+  if (!mine) return { ok:false, error:'need-checkin' };
+
+  var target = null, rows = rows_(T_CHECK);
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (S_(r.code).toUpperCase() === code && S_(r.id) === toId && S_(r.status) !== 'left') { target = r; break; }
+  }
+  if (!target) return { ok:false, error:'no-target' };
+  if (S_(target.clientId) === cid) return { ok:false, error:'self' };
+
+  var greets = rows_(T_GREET);
+  for (var g = 0; g < greets.length; g++) {
+    var gr = greets[g];
+    if (S_(gr.code).toUpperCase() !== code) continue;
+    if (S_(gr.fromClient) === cid && S_(gr.toCheckin) === toId && S_(gr.status) !== 'closed') {
+      return { ok:false, error:'already', status:S_(gr.status) };
+    }
+  }
+
+  var t = nowMs_();
+  var id = uid_('g');
+  append_(T_GREET, {
+    id: id, code: code, fromClient: cid, fromCheckin: S_(mine.id),
+    toClient: S_(target.clientId), toCheckin: toId,
+    text: text, status: 'pending', createdAt: t, updatedAt: t
+  });
+  return { ok:true, greetingId:id, status:'pending' };
+}
+
+function respondGreeting_(p){
+  var id = S_(p.greetingId);
+  var cid = S_(p.clientId);
+  var act = S_(p.action) === 'accept' ? 'accept' : 'pass';
+  var greets = rows_(T_GREET), gr = null;
+  for (var i = 0; i < greets.length; i++) { if (S_(greets[i].id) === id) { gr = greets[i]; break; } }
+  if (!gr) return { ok:false, error:'no-greeting' };
+  if (S_(gr.toClient) !== cid) return { ok:false, error:'forbidden' };
+  if (S_(gr.status) !== 'pending') return { ok:false, error:'already', status:S_(gr.status) };
+
+  var t = nowMs_();
+  gr.status = (act === 'accept') ? 'accepted' : 'passed';
+  gr.updatedAt = t;
+  save_(T_GREET, gr);
+
+  if (act === 'accept') {
+    var rows = rows_(T_CHECK);
+    for (var j = 0; j < rows.length; j++) {
+      var r = rows[j];
+      if (S_(r.code).toUpperCase() !== S_(gr.code).toUpperCase()) continue;
+      if (S_(r.id) === S_(gr.fromCheckin) || S_(r.id) === S_(gr.toCheckin)) {
+        r.status = 'busy'; r.updatedAt = t; save_(T_CHECK, r);
+      }
+    }
+  }
+  return { ok:true, greetingId:id, status:gr.status };
+}
+
+/* ============================ 대화 ============================ */
+function sendMessage_(p){
+  var id = S_(p.greetingId);
+  var cid = S_(p.clientId);
+  var text = S_(p.text).trim().slice(0, 300);
+  if (text.length < 1) return { ok:false, error:'empty' };
+  if (text.length > 300) text = text.slice(0, 300);
+
+  var greets = rows_(T_GREET), gr = null;
+  for (var i = 0; i < greets.length; i++) { if (S_(greets[i].id) === id) { gr = greets[i]; break; } }
+  if (!gr) return { ok:false, error:'no-greeting' };
+  if (S_(gr.fromClient) !== cid && S_(gr.toClient) !== cid) return { ok:false, error:'forbidden' };
+  if (S_(gr.status) !== 'accepted') return { ok:false, error:'not-open', status:S_(gr.status) };
+
+  var t = nowMs_();
+  var mid = uid_('m');
+  append_(T_MSG, {
+    id: mid, greetingId: id, code: S_(gr.code),
+    fromClient: cid, toClient: (S_(gr.fromClient) === cid ? S_(gr.toClient) : S_(gr.fromClient)),
+    text: text, createdAt: t
+  });
+  gr.updatedAt = t; save_(T_GREET, gr);
+  return { ok:true, messageId:mid, at:t };
+}
+
+function clearThread_(p){
+  var id = S_(p.greetingId);
+  var cid = S_(p.clientId);
+  var greets = rows_(T_GREET), gr = null;
+  for (var i = 0; i < greets.length; i++) { if (S_(greets[i].id) === id) { gr = greets[i]; break; } }
+  if (!gr) return { ok:false, error:'no-greeting' };
+  if (S_(gr.fromClient) !== cid && S_(gr.toClient) !== cid) return { ok:false, error:'forbidden' };
+
+  var t = nowMs_();
+  /* 대화 메시지 행을 실제로 지운다 */
+  var sh = ss_().getSheetByName(T_MSG);
+  var vals = sh.getDataRange().getValues();
+  var head = vals[0].map(S_);
+  var gi = head.indexOf('greetingId');
+  var doomed = [];
+  for (var r = 1; r < vals.length; r++) {
+    if (S_(vals[r][gi]) === id) doomed.push(r + 1);
+  }
+  for (var d = doomed.length - 1; d >= 0; d--) sh.deleteRow(doomed[d]);
+
+  gr.status = 'cleared'; gr.updatedAt = t; save_(T_GREET, gr);
+
+  var rows = rows_(T_CHECK);
+  for (var j = 0; j < rows.length; j++) {
+    var c = rows[j];
+    if (S_(c.code).toUpperCase() !== S_(gr.code).toUpperCase()) continue;
+    if (S_(c.id) === S_(gr.fromCheckin) || S_(c.id) === S_(gr.toCheckin)) {
+      c.status = 'available'; c.updatedAt = t; save_(T_CHECK, c);
+    }
+  }
+  return { ok:true, greetingId:id, status:'cleared', removedMsgs:doomed.length };
+}
+
+/* 수동 점검용 */
+function testPing(){
+  return handle_('ping', {});
+}
