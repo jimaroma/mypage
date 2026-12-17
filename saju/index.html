@@ -1372,6 +1372,14 @@ async function askAI(payload){
   }
   throw new Error(lastErr);
 }
+// AI가 돌려준 Markdown을 읽기 쉽게 바꾼다 (굵게·소제목·목록)
+function mdLite(t){
+  let s = esc(t || '');
+  s = s.replace(/^#{2,4}\s*(.+)$/gm, '<b style="display:block;margin:12px 0 3px;font-weight:800">$1</b>');
+  s = s.replace(/^\s*[*-]\s+/gm, '· ');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  return s;
+}
 async function callAI(action, img, statusEl){
   if(!img){ statusEl.textContent = '⚠️ 사진을 먼저 올려 주세요.'; return; }
   statusEl.textContent = '⏳ AI가 사진을 분석하고 있습니다... (5~20초)';
@@ -1389,7 +1397,7 @@ async function callAI(action, img, statusEl){
     el.innerHTML = `<h2><span class="em">🤖</span>AI 정밀 분석 <span class="hint">Gemini Vision</span></h2>
         <p class="small" style="white-space:pre-wrap"></p>
         <p class="tiny" style="color:var(--ink3)">사진은 분석 직후 폐기되며 서버에 저장되지 않습니다.</p>`;
-    el.querySelector('p.small').textContent = data.text || '';
+    el.querySelector('p.small').innerHTML = mdLite(data.text);
     const host = $(action==='face' ? '#face-result' : '#palm-result');
     host.insertBefore(el, host.firstChild);
   }catch(e){
