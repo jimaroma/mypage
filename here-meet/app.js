@@ -499,6 +499,13 @@ function applyRemote(r){
     else if(view==='inbox') renderInbox();
     else if(view==='home') renderHome();
   }
+  /* 상대가 기록을 비워 대화방이 사라졌으면 화면도 닫아 준다 */
+  if(curThread && curThread.kind==='srv' && !srvThread(curThread.id)){
+    var wasOpen=$('#chatOverlay').classList.contains('open');
+    closeChat();
+    if(wasOpen) toast('상대가 대화 기록을 비웠어요 — 대화방이 닫혔어요');
+    return;
+  }
   if(curThread && curThread.kind==='srv'){
     if($('#chatOverlay').classList.contains('open')) renderChat();
   }
