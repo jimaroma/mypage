@@ -378,6 +378,31 @@
     </div>
   </div>
 
+  <!-- v2.6.17: 📺 TV 피벗(90° 회전) 저장 모달 — 세로로 돌린 TV에 여백 없이 꽉 차는 1920×1080 가로 이미지 -->
+  <div id="tvPivotModal" class="fixed inset-0 z-[115] hidden bg-slate-900/75 backdrop-blur-xs items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-black text-slate-900">📺 TV 피벗 저장 (90° 회전)</h3>
+        <button onclick="closeTvPivotModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-black">✕</button>
+      </div>
+      <p class="text-[11px] font-bold text-slate-600 leading-relaxed mb-2">
+        세로로 돌린 TV에 <b class="text-slate-900">꽉 차게</b> 나오는 가로(1920×1080) 이미지예요.<br/>
+        TV에 <b class="text-rose-600">거꾸로</b> 보이면 반대 방향을 눌러 주세요.
+      </p>
+      <div class="grid grid-cols-2 gap-2 mb-2">
+        <button type="button" id="tvPivotDirCwBtn" onclick="setTvPivotDirAndRedraw('cw')" aria-pressed="true" class="py-2.5 rounded-xl text-xs font-black border-2 transition active:scale-95">↻ 오른쪽 90°</button>
+        <button type="button" id="tvPivotDirCcwBtn" onclick="setTvPivotDirAndRedraw('ccw')" aria-pressed="false" class="py-2.5 rounded-xl text-xs font-black border-2 transition active:scale-95">↺ 왼쪽 90°</button>
+      </div>
+      <div id="tvPivotPreviewBox" class="flex-1 overflow-y-auto border border-slate-200 rounded-2xl bg-slate-100 p-2 flex items-center justify-center min-h-[110px]">
+        <span class="text-xs font-bold text-slate-500">TV용 가로 이미지 만드는 중...</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <button onclick="downloadTvPivotImage()" class="py-2.5 rounded-xl bg-slate-800 text-white text-xs font-black">💾 TV 이미지 저장</button>
+        <button onclick="nativeShareTvPivotImage()" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black shadow">📤 공유하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 결석예정 셀 클릭 시 회원명단 선택 팝업 모달 -->
   <div id="memberPickerModal" class="fixed inset-0 z-[118] hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-4 shadow-2xl border border-slate-200 flex flex-col max-h-[82vh] animate-fade-in">
@@ -591,7 +616,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.6.16-stable';
+    const APP_VERSION = 'v2.6.17-stable';
     const MAX_MEMBERS = 34;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 30;
@@ -804,7 +829,10 @@
       planAdminChipName: '',
       cloudStatus: 'connecting',
       lastSyncedAt: '',
-      shareImageDataUrl: ''
+      shareImageDataUrl: '',
+      // v2.6.17: TV 피벗(90° 회전) 저장 — 마지막으로 고른 회전 방향('cw' 오른쪽 90° / 'ccw' 왼쪽 90°)
+      tvPivotDir: 'cw',
+      tvPivotDataUrl: ''
     };
 
     let toastTimer = null;
@@ -2297,16 +2325,25 @@
       document.getElementById('shareModal')?.classList.add('hidden');
     }
 
-    // 공유 이미지 파일명: 지금 보고 있는 배정 날짜를 'YYYYMMDD.png'로 (예: 20261216.png)
-    // 확정 최종본을 보고 있으면 그 확정 날짜, 아니면 결석예정에서 고른 날짜를 쓰고,
-    // 날짜가 없으면 오늘(한국 기준) 날짜를 쓴다.
-    function shareImageFileName() {
+    // 공유 이미지 파일명에 쓰는 날짜 태그(YYYYMMDD) — 확정 최종본 날짜 → 결석예정 고른 날짜 → 오늘(한국)
+    function shareImageDateTag() {
       const dateStr = (state.showingFinalAssignment && state.finalAssignment && state.finalAssignment.dateStr)
         ? state.finalAssignment.dateStr
         : state.absentPlanSelectedDate;
       const digits = String(dateStr || '').replace(/[^0-9]/g, '');
-      const dateTag = /^[0-9]{8}$/.test(digits) ? digits : getTodayStrKST().replace(/-/g, '');
-      return `${dateTag}.png`;
+      return /^[0-9]{8}$/.test(digits) ? digits : getTodayStrKST().replace(/-/g, '');
+    }
+
+    // 공유 이미지 파일명: 지금 보고 있는 배정 날짜를 'YYYYMMDD.png'로 (예: 20261216.png)
+    // 확정 최종본을 보고 있으면 그 확정 날짜, 아니면 결석예정에서 고른 날짜를 쓰고,
+    // 날짜가 없으면 오늘(한국 기준) 날짜를 쓴다.
+    function shareImageFileName() {
+      return `${shareImageDateTag()}.png`;
+    }
+
+    // v2.6.17: TV 피벗 저장 파일명 — 우일신_전체배정_TV피벗_YYYYMMDD.png
+    function tvPivotFileName() {
+      return `우일신_전체배정_TV피벗_${shareImageDateTag()}.png`;
     }
 
     function downloadShareImage() {
@@ -2349,6 +2386,174 @@
         if (err && err.name !== 'AbortError') {
           downloadShareImage();
           showToast('📥 이미지가 저장되었습니다. 카톡방에서 사진을 첨부해 주세요!');
+        }
+      }
+    }
+
+    // =========================================================================
+    // v2.6.17: 📺 TV 피벗(90° 회전) 저장·공유
+    //   32인치 Google TV를 세로로 돌려(피벗 스탠드) 크롬캐스트로 띄우면 TV에 회전 센서가 없어
+    //   9:16 세로 대진표(1080×1920)가 가로 화면 안에 작게 들어간다.
+    //   그래서 같은 대진표를 90° 회전한 1920×1080 가로 이미지로 저장·공유한다.
+    //   회전은 정수 translate + rotate(±90°)라 확대·축소가 없어 글자가 흐려지지 않는다.
+    // =========================================================================
+    const TV_PIVOT_DIR_KEY = 'wooilsin_tv_pivot_dir'; // 'cw' = ↻ 오른쪽 90°, 'ccw' = ↺ 왼쪽 90°
+    let __tvPivotRenderSeq = 0; // 방향을 빠르게 바꿀 때 늦게 끝난 옛 그림이 새 그림을 덮지 않게 하는 순번
+
+    function getTvPivotDir() {
+      try {
+        const saved = localStorage.getItem(TV_PIVOT_DIR_KEY);
+        if (saved === 'cw' || saved === 'ccw') return saved;
+      } catch (e) {}
+      return 'cw';
+    }
+
+    function setTvPivotDir(dir) {
+      state.tvPivotDir = (dir === 'ccw') ? 'ccw' : 'cw';
+      try { localStorage.setItem(TV_PIVOT_DIR_KEY, state.tvPivotDir); } catch (e) {}
+    }
+
+    // 방향 버튼 색을 지금 고른 방향에 맞춰 바꿔다
+    function renderTvPivotDirButtons() {
+      const cw = document.getElementById('tvPivotDirCwBtn');
+      const ccw = document.getElementById('tvPivotDirCcwBtn');
+      const on = 'py-2.5 rounded-xl text-xs font-black border-2 transition active:scale-95 bg-blue-600 text-white border-blue-700 shadow-sm';
+      const off = 'py-2.5 rounded-xl text-xs font-black border-2 transition active:scale-95 bg-white text-slate-700 border-slate-300 hover:border-blue-400';
+      const isCcw = state.tvPivotDir === 'ccw';
+      if (cw) {
+        cw.className = isCcw ? off : on;
+        cw.setAttribute('aria-pressed', isCcw ? 'false' : 'true');
+      }
+      if (ccw) {
+        ccw.className = isCcw ? on : off;
+        ccw.setAttribute('aria-pressed', isCcw ? 'true' : 'false');
+      }
+    }
+
+    // 1080×1920 세로 PNG(dataURL)를 1920×1080 가로 캔버스에 90° 회전해 다시 그린 dataURL
+    function rotateShareDataUrl90(dataUrl, dir) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = function () {
+          try {
+            const SW = img.naturalWidth || 1080;
+            const SH = img.naturalHeight || 1920;
+            const out = document.createElement('canvas');
+            out.width = SH;
+            out.height = SW;
+            const ctx = out.getContext('2d');
+            if (dir === 'ccw') {
+              ctx.translate(0, SW);
+              ctx.rotate(-Math.PI / 2);
+            } else {
+              ctx.translate(SH, 0);
+              ctx.rotate(Math.PI / 2);
+            }
+            ctx.drawImage(img, 0, 0);
+            resolve(out.toDataURL('image/png'));
+          } catch (e) {
+            reject(e);
+          }
+        };
+        img.onerror = function () { reject(new Error('대진표 이미지를 불러오지 못했습니다.')); };
+        img.src = dataUrl;
+      });
+    }
+
+    // 지금 화면의 1~6라운드 대진표를 90° 회전한 TV 피벗용 가로 이미지로 만들어 state에 넣고 미리보기를 그린다
+    async function refreshTvPivotImage() {
+      const box = document.getElementById('tvPivotPreviewBox');
+      const seq = ++__tvPivotRenderSeq;
+      state.tvPivotDataUrl = '';
+      if (box) box.innerHTML = '<span class="text-xs font-bold text-slate-500">TV용 가로 이미지 만드는 중...</span>';
+      try {
+        const base = drawAllScheduleShareCanvas(state.rounds || [], '우일신 탁구클럽 1~6라운드 전체 대진표');
+        const rotated = await rotateShareDataUrl90(base, state.tvPivotDir);
+        if (seq !== __tvPivotRenderSeq) return; // 그사이 방향을 바꿨으면 버린다
+        state.tvPivotDataUrl = rotated;
+        if (box) {
+          box.innerHTML = `<img src="${rotated}" alt="우일신 탁구클럽 1~6라운드 전체 대진표 TV 피벗(가로 1920×1080)" class="w-full h-auto rounded-xl shadow-sm" />`;
+        }
+      } catch (err) {
+        console.error('TV pivot render error:', err);
+        if (seq !== __tvPivotRenderSeq) return;
+        if (box) box.innerHTML = '<span class="text-xs font-bold text-rose-600">TV용 이미지 생성에 실패했습니다. 다시 시도해 주세요.</span>';
+      }
+    }
+
+    async function openTvPivotCapture() {
+      state.tvPivotDir = getTvPivotDir();
+      state.tvPivotDataUrl = '';
+      const modal = document.getElementById('tvPivotModal');
+      if (modal) modal.classList.remove('hidden');
+      renderTvPivotDirButtons();
+      const box = document.getElementById('tvPivotPreviewBox');
+      if (box) box.innerHTML = '<span class="text-xs font-bold text-slate-500">TV용 가로 이미지 만드는 중...</span>';
+
+      // 캔버스용 한글 폰트(Noto Sans KR)가 준비된 뒤에 그려야 글자 크기·배치가 공유 이미지와 똑같이 나온다
+      try {
+        if (document.fonts && document.fonts.load) {
+          await Promise.race([
+            Promise.all([
+              document.fonts.load('900 36px "Noto Sans KR"', '가나다'),
+              document.fonts.load('700 24px "Noto Sans KR"', '가나다'),
+              document.fonts.ready
+            ]),
+            new Promise(res => setTimeout(res, 1500))
+          ]);
+        }
+      } catch (fontErr) {}
+
+      await refreshTvPivotImage();
+    }
+
+    async function setTvPivotDirAndRedraw(dir) {
+      if (state.tvPivotDir === dir && state.tvPivotDataUrl) return;
+      setTvPivotDir(dir);
+      renderTvPivotDirButtons();
+      await refreshTvPivotImage();
+      showToast(dir === 'ccw' ? '↺ 왼쪽 90°로 돌렸습니다' : '↻ 오른쪽 90°로 돌렸습니다');
+    }
+
+    function closeTvPivotModal() {
+      document.getElementById('tvPivotModal')?.classList.add('hidden');
+    }
+
+    function downloadTvPivotImage() {
+      if (!state.tvPivotDataUrl) {
+        showToast('TV용 이미지가 아직 준비되지 않았습니다.');
+        return;
+      }
+      const link = document.createElement('a');
+      link.download = tvPivotFileName();
+      link.href = state.tvPivotDataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('💾 TV 피벗 이미지가 저장되었습니다!');
+    }
+
+    async function nativeShareTvPivotImage() {
+      if (!state.tvPivotDataUrl) {
+        showToast('TV용 이미지가 아직 준비되지 않았습니다.');
+        return;
+      }
+      const titleText = '우일신 탁구클럽 1~6라운드 전체 대진표 (TV)';
+      try {
+        const res = await fetch(state.tvPivotDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], tvPivotFileName(), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          await navigator.share({ title: titleText, text: `${titleText} 공유합니다.`, files: [file] });
+          showToast('💬 공유 완료!');
+        } else {
+          downloadTvPivotImage();
+          showToast('📥 저장되었습니다. 사진 앱에서 TV로 띄워 주세요!');
+        }
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          downloadTvPivotImage();
+          showToast('📥 저장되었습니다. 사진 앱에서 TV로 띄워 주세요!');
         }
       }
     }
@@ -3016,17 +3221,20 @@
       `;
     }
 
-    // 전체배정 상단 — 안내 줄 + ❓ 사용법 링크 (v2.6.16)
+    // 전체배정 상단 — 안내 줄 + 📺 TV 피벗·❓ 사용법 링크 (v2.6.16 / v2.6.17)
     //   360px/390px 모바일에서 안내 문장이 들쭉날쭉 줄바꿈되지 않도록 두 줄로 나눠 두고,
-    //   오른쪽에 눈에 띄는 ❓ 사용법 버튼을 둔다(버튼은 절대 줄바꿈·잘림 없음).
+    //   오른쪽에 눈에 띄는 버튼을 둔다(버튼은 절대 줄바꿈·잘림 없음).
     function renderAllScheduleHintRowHtml() {
       return `
         <div class="px-1 flex items-center justify-between gap-2">
           <div class="min-w-0 flex-1 leading-tight">
-            <div class="text-[10.5px] font-bold text-slate-600">✏️ 이름·심판을 누르면 자리를 바꿀 수 있어요</div>
+            <div class="text-[10.5px] font-bold text-slate-600">✏️ 이름·심판 눌러 수정</div>
             <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">이 기기에만 임시 저장돼요</div>
           </div>
-          <a href="./all-guide.html" aria-label="전체배정표 사용법 보기" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-[10px] py-[9px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-black shadow-sm border border-blue-700">❓ 사용법</a>
+          <div class="shrink-0 flex items-center gap-1.5">
+            <button type="button" onclick="openTvPivotCapture()" aria-label="TV 피벗(90도 회전) 이미지 저장" title="세로로 돌린 TV에 꽉 차는 가로 이미지로 저장" class="whitespace-nowrap inline-flex items-center gap-1 px-[9px] py-[9px] rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-[11px] font-black shadow-sm border border-slate-900">📺 TV 피벗</button>
+            <a href="./all-guide.html" aria-label="전체배정표 사용법 보기" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-[10px] py-[9px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-[11px] font-black shadow-sm border border-blue-700">❓ 사용법</a>
+          </div>
         </div>`;
     }
 
