@@ -456,6 +456,7 @@ function scheduleDemoReply(tid, peer){
 }
 
 /* ---------------- 동기화 ---------------- */
+var lastSig='';
 function applyRemote(r){
   R.status='ok'; R.at=now();
   var prevSpace=R.space?R.space.code:'';
@@ -466,6 +467,17 @@ function applyRemote(r){
   wantCode=r.space.code;
   R.outgoing=r.outgoing||{}; R.incoming=r.incoming||[]; R.history=r.history||[]; R.threads=r.threads||[];
   renderStatus();
+
+  /* 내용이 그대로면 다시 그리지 않는다 — 3.5초마다 화면을 갈아끼우면 누르던 버튼이 씹힐 수 있음 */
+  var sig=JSON.stringify([
+    R.meId,
+    R.checkins.map(function(c){ return [c.id,c.nick,c.status,c.hint,c.hi,c.tags,c.virtual?1:0].join('|'); }),
+    R.incoming.map(function(x){ return x.greetingId+'/'+(x.peer?x.peer.id:''); }),
+    R.outgoing,
+    R.threads.map(function(t){ return t.greetingId+':'+t.msgs.length; })
+  ]);
+  var changed = (sig!==lastSig) || (prevSpace!==R.space.code);
+  lastSig=sig;
 
   var first = (prevSpace!==R.space.code);
   /* 새 첫인사 알림 */
@@ -482,9 +494,11 @@ function applyRemote(r){
       }
     });
   }
-  if(view==='board') renderBoard();
-  else if(view==='inbox') renderInbox();
-  else if(view==='home') renderHome();
+  if(changed){
+    if(view==='board') renderBoard();
+    else if(view==='inbox') renderInbox();
+    else if(view==='home') renderHome();
+  }
   if(curThread && curThread.kind==='srv'){
     if($('#chatOverlay').classList.contains('open')) renderChat();
   }
