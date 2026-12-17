@@ -1068,24 +1068,187 @@ function qrDataURL(text,px){
   for(var r=0;r<n;r++){ for(var c=0;c<n;c++){ if(q.isDark(r,c)) ctx.fillRect((c+pad)*cell,(r+pad)*cell,cell,cell); } }
   return cv.toDataURL('image/png');
 }
+/* ---------------- QR 카드 PNG (이미지 저장 · 공유) ---------------- */
+function roundRectPath(ctx,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function fitCanvasFont(ctx,text,maxW,size,weight,family){
+  var s=size; ctx.font=weight+' '+s+'px '+family;
+  while(s>14 && ctx.measureText(text).width>maxW){ s-=2; ctx.font=weight+' '+s+'px '+family; }
+  return s;
+}
+function drawQRModules(ctx,text,x,y,size,color){
+  var q=qrcode(0,'M'); q.addData(text); q.make();
+  var n=q.getModuleCount(), pad=4, cell=size/(n+pad*2);
+  ctx.fillStyle=color;
+  for(var r=0;r<n;r++){
+    for(var c=0;c<n;c++){
+      if(q.isDark(r,c)) ctx.fillRect(Math.round(x+(c+pad)*cell),Math.round(y+(r+pad)*cell),Math.ceil(cell),Math.ceil(cell));
+    }
+  }
+}
+function loadImageAsset(src){
+  return new Promise(function(res){
+    var im=new Image();
+    im.onload=function(){ res(im); };
+    im.onerror=function(){ res(null); };
+    im.src=src;
+  });
+}
+function qrPosterCanvas(code){
+  var s=state.spaces[code];
+  if(!s) return Promise.reject(new Error('no-space'));
+  var url=spaceURL(code), W=1080, H=1350;
+  var FAM="'HereMeet','Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  var ctx=cv.getContext('2d');
+  var ready=(document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function(){}) : Promise.resolve();
+  return Promise.all([ready,loadImageAsset('../jr-logo-circle.png')]).then(function(res){
+    var logo=res[1];
+    /* 배경 */
+    var g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#1c0f22'); g.addColorStop(.55,'#150d1a'); g.addColorStop(1,'#0b0610');
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    var rg=ctx.createRadialGradient(W/2,-150,60,W/2,-150,780);
+    rg.addColorStop(0,'rgba(255,92,138,.55)'); rg.addColorStop(1,'rgba(255,92,138,0)');
+    ctx.fillStyle=rg; ctx.fillRect(0,0,W,760);
+    var rg2=ctx.createRadialGradient(W-80,H-120,40,W-80,H-120,540);
+    rg2.addColorStop(0,'rgba(180,155,255,.24)'); rg2.addColorStop(1,'rgba(180,155,255,0)');
+    ctx.fillStyle=rg2; ctx.fillRect(0,0,W,H);
+    roundRectPath(ctx,28,28,W-56,H-56,46);
+    ctx.strokeStyle='rgba(255,255,255,.10)'; ctx.lineWidth=2; ctx.stroke();
+    /* 헤더 */
+    if(logo){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(136,128,48,0,Math.PI*2); ctx.closePath(); ctx.clip();
+      ctx.drawImage(logo,88,80,96,96);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(136,128,48,0,Math.PI*2);
+      ctx.strokeStyle='rgba(255,255,255,.20)'; ctx.lineWidth=2; ctx.stroke();
+    }
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle='#f8eff6'; ctx.font='800 50px '+FAM;
+    ctx.fillText('여기, 잠깐', 208, 130);
+    ctx.fillStyle='#c2aec8'; ctx.font='500 19px '+FAM;
+    ctx.fillText('HEREMEET · SPACE CHECK-IN', 211, 166);
+    /* 공간 이름·장소 */
+    ctx.textAlign='center';
+    var nameSize=fitCanvasFont(ctx,s.name,880,48,'800',FAM);
+    ctx.fillStyle='#ffffff'; ctx.font='800 '+nameSize+'px '+FAM;
+    ctx.fillText(s.name,W/2,272);
+    if(s.place){
+      var pSize=fitCanvasFont(ctx,s.place,860,25,'400',FAM);
+      ctx.fillStyle='#c2aec8'; ctx.font='400 '+pSize+'px '+FAM;
+      ctx.fillText(s.place,W/2,310);
+    }
+    /* 흰 카드 · QR · 코드 */
+    ctx.save();
+    ctx.shadowColor='rgba(255,92,138,.30)'; ctx.shadowBlur=70; ctx.shadowOffsetY=20;
+    roundRectPath(ctx,150,372,W-300,748,44); ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.restore();
+    drawQRModules(ctx,url,305,420,470,'#170a1c');
+    ctx.textAlign='center';
+    ctx.fillStyle='#9a8aa1'; ctx.font='800 20px '+FAM;
+    ctx.fillText('SPACE CODE',W/2,952);
+    var digits=String(s.code), codeSize=100, track=16;
+    ctx.font='900 '+codeSize+'px '+FAM;
+    var widths=digits.split('').map(function(ch){ return ctx.measureText(ch).width; });
+    var total=widths.reduce(function(a,c){ return a+c; },0)+track*(digits.length-1);
+    var cx=W/2-total/2;
+    ctx.textAlign='left'; ctx.fillStyle='#c2245a';
+    digits.split('').forEach(function(ch,i){ ctx.fillText(ch,cx,1044); cx+=widths[i]+track; });
+    ctx.textAlign='center';
+    ctx.fillStyle='#6b5a70'; ctx.font='800 27px '+FAM;
+    ctx.fillText('QR을 스캔하면 바로 체크인돼요!',W/2,1094);
+    /* 하단 */
+    ctx.fillStyle='#c2aec8'; ctx.font='400 23px '+FAM;
+    ctx.fillText('공간 코드 '+s.code+' — 직접 입력해도 입장할 수 있어요',W/2,1186);
+    ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(170,1226); ctx.lineTo(W-170,1226); ctx.stroke();
+    ctx.fillStyle='#ffd9e4'; ctx.font='700 23px '+FAM;
+    ctx.fillText('여기, 잠깐 · © 2026 JIMAROMA',W/2,1278);
+    ctx.fillStyle='#8d7796'; ctx.font='400 18px '+FAM;
+    ctx.fillText('jimaroma.github.io/mypage/here-meet/',W/2,1312);
+    return cv;
+  });
+}
+function qrPosterBlob(code){
+  return qrPosterCanvas(code).then(function(cv){
+    return new Promise(function(res){
+      if(cv.toBlob){ cv.toBlob(function(b){ res(b); },'image/png'); return; }
+      try{
+        var d=cv.toDataURL('image/png').split(',')[1], bin=atob(d), arr=new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+        res(new Blob([arr],{type:'image/png'}));
+      }catch(e){ res(null); }
+    });
+  });
+}
+function saveQRImage(code){
+  var btn=$('#qrSave');
+  if(btn){ btn.disabled=true; btn.textContent='이미지를 만드는 중…'; }
+  var reset=function(){ if(btn){ btn.disabled=false; btn.textContent='📥 QR 이미지 저장'; } };
+  qrPosterBlob(code).then(function(blob){
+    if(!blob) throw new Error('blob');
+    var name='여기잠깐-공간QR-'+code+'.png';
+    var a=document.createElement('a');
+    if('download' in a){
+      var objURL=URL.createObjectURL(blob);
+      a.href=objURL; a.download=name; a.rel='noopener';
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){ try{ a.remove(); }catch(e){} URL.revokeObjectURL(objURL); },4000);
+      toast('QR 이미지를 저장했어요 · 다운로드/사진첩에서 확인');
+    } else {
+      var u=URL.createObjectURL(blob);
+      var w=window.open(u,'_blank');
+      toast(w ? '이미지가 열렸어요 · 길게 눌러 저장해 주세요' : '이미지를 길게 눌러 저장해 주세요');
+    }
+    try{
+      var file=new File([blob],name,{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        var sb=$('#qrShare');
+        if(sb){
+          sb.classList.remove('hidden');
+          sb.onclick=function(){
+            navigator.share({files:[file],title:'여기, 잠깐 · 공간 '+code,text:'QR을 스캔하면 바로 체크인돼요!'}).catch(function(){});
+          };
+        }
+      }
+    }catch(e){}
+    reset();
+  }).catch(function(){
+    toast('QR 이미지를 만들지 못했어요');
+    reset();
+  });
+}
+
 function openQR(code){
   var s=state.spaces[code]; if(!s) return;
   var url=spaceURL(code);
   var data;
   try{ data=qrDataURL(url,620); }
   catch(e){ toast('QR을 만들지 못했어요'); return; }
-  sheet('<div class="sh-head"><h3>공간 QR · 프린트</h3><p>매장 테이블이나 입구에 붙여 두면, 손님이 찍고 바로 입장할 수 있어요.</p></div>'+
-    '<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드">'+
+  sheet('<div class="sh-head"><h3>공간 QR · 공유</h3><p>매장 테이블이나 입구에 붙여 두면, 손님이 찍고 바로 입장할 수 있어요. 카톡·밴드에는 <b>이미지 저장</b>으로 바로 보내세요.</p></div>'+
+    '<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드" style="max-width:228px">'+
       '<div class="qname">'+esc(s.name)+'</div><div class="qcode">'+esc(s.code)+'</div>'+
       '<div class="qhelp">QR을 찍거나 <b>여기, 잠깐</b>에서 코드 <b>'+esc(s.code)+'</b>를 입력하세요</div></div>'+
     '<p class="qr-hint">'+esc(url)+'</p>'+
-    '<div class="row2" style="margin-top:12px"><button class="btn soft" id="qrCopy">링크 복사</button>'+
-    '<button class="btn primary" id="qrPrint">프린트하기</button></div>');
+    '<button class="btn primary wide" id="qrSave" style="margin-top:12px">📥 QR 이미지 저장</button>'+
+    '<div class="row2" style="margin-top:8px"><button class="btn soft" id="qrCopy">링크 복사</button>'+
+    '<button class="btn ghost" id="qrPrint">프린트하기</button></div>'+
+    '<button class="btn ghost wide hidden" id="qrShare" style="margin-top:8px">📤 이미지로 공유</button>'+
+    '<p class="scan-tip" style="text-align:center">저장한 PNG 카드는 카톡·밴드·인스타에 그대로 올릴 수 있어요.</p>');
   $('#qrCopy').addEventListener('click',function(){
     var done=function(){ toast('링크를 복사했어요'); };
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,function(){ toast(url); }); }
     else { toast(url); }
   });
+  $('#qrSave').addEventListener('click',function(){ saveQRImage(code); });
   $('#qrPrint').addEventListener('click',function(){
     var pa=$('#printArea');
     pa.innerHTML='<h1>여기, 잠깐</h1><div style="font-size:11pt;letter-spacing:.2em;color:#888">HEREMEET · SPACE CHECK-IN</div>'+
@@ -1365,7 +1528,7 @@ function openNewSpace(){
     }
     state.boards[cd]={members:members,myId:null,profile:null,requests:[],threads:[],sent:{},dashAt:0};
     save(); renderHome(); closeSheet();
-    toast('공간이 열렸어요 — QR을 프린트해 붙여 보세요');
+    toast('공간이 열렸어요 — QR을 저장하거나 프린트해 붙여 보세요');
     setTimeout(function(){ openQR(cd); },260);
   });
 }
