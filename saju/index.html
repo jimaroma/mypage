@@ -370,12 +370,13 @@
   <div id="face-result"></div>
 
   <div class="card">
-    <h2><span class="em">🤖</span>AI 정밀 관상 (선택)</h2>
-    <p class="tiny muted">Gemini Vision으로 사진의 삼정·오관을 자동 판독합니다. 관리자용 Apps Script 주소가 연결된 경우에만 작동하며, 연결하지 않아도 위의 정통 관상 풀이는 100% 동작합니다.</p>
-    <div class="chk"><input type="checkbox" id="gas-open" /> Apps Script 주소 설정</div>
+    <h2><span class="em">🤖</span>AI 정밀 관상</h2>
+    <p class="tiny muted">Gemini Vision이 사진의 삼정·오관을 자동 판독합니다. 별도 설정 없이 버튼만 누르면 됩니다. 위의 정통 관상 풀이는 AI 없이도 100% 동작합니다.</p>
+    <div class="chk"><input type="checkbox" id="gas-open" /> 고급: Apps Script 주소 변경</div>
     <div id="gas-box" class="hidden" style="margin-top:6px">
       <input type="url" id="gas-url" placeholder="https://script.google.com/macros/s/.../exec" />
       <div class="btn-row"><button class="btn ghost sm" id="gas-save">주소 저장</button></div>
+      <p class="tiny" style="color:var(--ink3); margin-top:4px">비워 두고 저장하면 기본 서버로 돌아갑니다.</p>
     </div>
     <div class="btn-row"><button class="btn ghost sm" id="btn-ai-face">🤖 AI 정밀 관상 분석</button></div>
     <p class="tiny" id="ai-face-status" style="color:var(--ink3); margin-top:8px"></p>
@@ -414,8 +415,8 @@
   <div id="palm-result"></div>
 
   <div class="card">
-    <h2><span class="em">🤖</span>AI 정밀 손금 (선택)</h2>
-    <p class="tiny muted">연결된 Apps Script가 있으면 사진에서 손금을 자동 판독합니다.</p>
+    <h2><span class="em">🤖</span>AI 정밀 손금</h2>
+    <p class="tiny muted">Gemini Vision이 손바닥 사진에서 손금을 자동 판독합니다. 버튼만 누르면 됩니다.</p>
     <div class="btn-row"><button class="btn ghost sm" id="btn-ai-palm">🤖 AI 정밀 손금 분석</button></div>
     <p class="tiny" id="ai-palm-status" style="color:var(--ink3); margin-top:8px"></p>
   </div>
@@ -1292,43 +1293,107 @@ function copySummary(){
   navigator.clipboard.writeText(txt).then(()=>toast('복사했습니다'), ()=>toast('복사할 수 없습니다'));
 }
 
-/* ================= AI (Apps Script) ================= */
+/* ================= AI (Apps Script + Gemini Vision) ================= */
+// 기본 중계 서버 — 관리자가 배포한 Apps Script. 설정 없이 바로 쓸 수 있습니다.
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyhOBfZ6nfblzY6h5ubEQbXg2OxPPeXhUTikJKqE33j8RDt3gOfAhC_IzEwusNktB9xSQ/exec';
+function gasUrl(){
+  const saved = (localStorage.getItem('jimaroma.saju.gasUrl')||'').trim();
+  return saved || DEFAULT_GAS_URL;
+}
 (function initGas(){
-  const url = localStorage.getItem('jimaroma.saju.gasUrl')||'';
-  if(url) $('#gas-url').value = url;
+  const saved = (localStorage.getItem('jimaroma.saju.gasUrl')||'').trim();
+  if(saved){ $('#gas-url').value = saved; $('#gas-open').checked = true; $('#gas-box').classList.remove('hidden'); }
   $('#gas-open').addEventListener('change', e=>$('#gas-box').classList.toggle('hidden', !e.target.checked));
   $('#gas-save').addEventListener('click', ()=>{
-    localStorage.setItem('jimaroma.saju.gasUrl', $('#gas-url').value.trim());
-    toast('저장했습니다');
+    const v = $('#gas-url').value.trim();
+    if(!v){ localStorage.removeItem('jimaroma.saju.gasUrl'); toast('기본 서버로 돌아갔습니다'); return; }
+    localStorage.setItem('jimaroma.saju.gasUrl', v); toast('저장했습니다');
   });
 })();
+
+const AI_PROMPT_FACE = [
+  '당신은 《마의상법(麻衣相法)》 계통의 관상학 전문가입니다.',
+  '첨부한 정면 얼굴 사진을 보고 다음 항목을 한국어로 분석하세요.',
+  '1) 삼정(상정·중정·하정) 비율을 눈으로 추정해 %로 제시하고, 초년(15~30세)·중년(31~50세)·말년(51세~) 운을 설명',
+  '2) 얼굴형(계란형·둥근형·긴형·각진형·역삼각형·마름모형) 판정과 의미',
+  '3) 오관 — 눈썹(형제궁)·눈(정신)·코(재백궁·재물)·입(출납)·귀(조업) 각각의 특징과 해석',
+  '4) 종합 기질·강점·주의점, 그리고 실천 조언 2가지',
+  '사진에서 확실하지 않은 부분은 추정이라고 밝히세요. 의료·신체 진단은 하지 않습니다.',
+  '각 항목을 소제목으로 나누어 600~900자로 정리하세요.'
+].join('\n');
+const AI_PROMPT_PALM = [
+  '당신은 수상학(手相學) 전문가입니다.',
+  '첨부한 손바닥 사진을 보고 다음을 한국어로 분석하세요.',
+  '1) 손형(화형·토형·금형·수형·목형) 판정과 근거',
+  '2) 생명선·지능선·감정선·운명선·재물선 각각의 길이·깊이·형태(갈래/끊김/사슬형) 판독과 해석',
+  '3) 손금이 잘 보이지 않는 부분은 "판독 불가"라고 명시',
+  '4) 종합 성향과 실천 조언 2가지',
+  '각 항목을 소제목으로 나누어 600~900자로 정리하세요.'
+].join('\n');
+
+// 화면에서 고른 특징의 이름을 그대로 가져와 프롬프트에 덧붙인다
+function chipLabel(boxSel, field, value){
+  const b = document.querySelector(`${boxSel} .chips[data-field="${field}"] .chip[data-v="${value}"]`);
+  return b ? b.textContent.trim() : value;
+}
+function aiHint(action){
+  const lines = [];
+  if(action==='face'){
+    Object.keys(state.faceSel).forEach(k=>{
+      const f = FACE_FIELDS.find(x=>x.key===k);
+      lines.push(`- ${f?f.label:k}: ${chipLabel('#face-chips', k, state.faceSel[k])}`);
+    });
+    lines.push(`- 삼정 비율(사용자 조정): 상정 ${state.faceRatio.sang}%, 중정 경계 ${state.faceRatio.jung}%`);
+  } else {
+    lines.push(`- 손: ${state.hand==='left'?'왼손(선천)':'오른손(후천)'}`);
+    Object.keys(state.palmSel).forEach(k=>lines.push(`- ${k.replace('.', ' · ')}: ${chipLabel('#palm-chips', k, state.palmSel[k])}`));
+  }
+  return lines.join('\n');
+}
 function imgToBase64(img){
   const maxW=900, sc=Math.min(1, maxW/img.width);
   const cv=document.createElement('canvas'); cv.width=img.width*sc; cv.height=img.height*sc;
   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   return cv.toDataURL('image/jpeg',0.82).split(',')[1];
 }
+// 일시적 혼잡(429·5xx·연결 실패)은 잠깐 쉬었다 다시 시도
+async function askAI(payload){
+  let lastErr = 'AI 오류';
+  for(let attempt=0; attempt<3; attempt++){
+    if(attempt) await new Promise(r=>setTimeout(r, 1200*attempt));
+    let data;
+    try{
+      const res = await fetch(gasUrl(), { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload) });
+      data = await res.json();
+    }catch(e){ lastErr = 'AI 서버에 연결하지 못했습니다'; continue; }
+    if(data.ok) return data;
+    lastErr = data.error || 'AI 오류';
+    if(/GEMINI_API_KEY|이미지가 없습니다|: 400|: 403/.test(lastErr)) break;
+  }
+  throw new Error(lastErr);
+}
 async function callAI(action, img, statusEl){
-  const url = localStorage.getItem('jimaroma.saju.gasUrl')||'';
-  if(!url){ statusEl.textContent = '⚠️ Apps Script 주소가 설정되지 않았습니다. 위에서 주소를 저장하면 AI 정밀 분석을 쓸 수 있습니다. (지금도 정통 풀이는 정상 동작합니다)'; return; }
   if(!img){ statusEl.textContent = '⚠️ 사진을 먼저 올려 주세요.'; return; }
-  statusEl.textContent = '⏳ AI가 사진을 분석하고 있습니다... (10~30초)';
+  statusEl.textContent = '⏳ AI가 사진을 분석하고 있습니다... (5~20초)';
   try{
-    const body = { action: action, image: imgToBase64(img), mime: 'image/jpeg',
-      basic: action==='face' ? { sel: state.faceSel, ratio: state.faceRatio } : { hand: state.hand, sel: state.palmSel } };
-    const res = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) });
-    const data = await res.json();
-    if(!data.ok) throw new Error(data.error||'AI 오류');
-    statusEl.textContent = '✅ AI 분석 완료';
-    const target = action==='face' ? '#face-result' : '#palm-result';
-    $(target).insertAdjacentHTML('afterbegin', `
-      <div class="card" style="border-color:var(--gold)">
-        <h2><span class="em">🤖</span>AI 정밀 분석 <span class="hint">Gemini Vision</span></h2>
-        <p class="small" style="white-space:pre-wrap">${esc(data.text||'')}</p>
-        <p class="tiny" style="color:var(--ink3)">사진은 분석 직후 폐기되며 서버에 저장되지 않습니다.</p>
-      </div>`);
+    const hint = aiHint(action);
+    const payload = {
+      image: imgToBase64(img), mime: 'image/jpeg',
+      prompt: (action==='face' ? AI_PROMPT_FACE : AI_PROMPT_PALM) + (hint ? '\n\n[사용자가 화면에서 고른 특징]\n' + hint : '')
+    };
+    const data = await askAI(payload);
+    statusEl.textContent = '✅ AI 분석 완료' + (data.model ? ` · ${data.model}` : '');
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.borderColor = 'var(--gold)';
+    el.innerHTML = `<h2><span class="em">🤖</span>AI 정밀 분석 <span class="hint">Gemini Vision</span></h2>
+        <p class="small" style="white-space:pre-wrap"></p>
+        <p class="tiny" style="color:var(--ink3)">사진은 분석 직후 폐기되며 서버에 저장되지 않습니다.</p>`;
+    el.querySelector('p.small').textContent = data.text || '';
+    const host = $(action==='face' ? '#face-result' : '#palm-result');
+    host.insertBefore(el, host.firstChild);
   }catch(e){
-    statusEl.textContent = '⚠️ AI 분석 실패: ' + e.message + ' — 위의 정통 풀이를 활용해 주세요.';
+    statusEl.textContent = '⚠️ AI 분석 실패: ' + e.message + ' — 잠시 뒤 다시 눌러 주세요. 위의 정통 풀이는 그대로 쓸 수 있습니다.';
   }
 }
 $('#btn-ai-face').addEventListener('click', ()=>callAI('face', state.faceImg, $('#ai-face-status')));
