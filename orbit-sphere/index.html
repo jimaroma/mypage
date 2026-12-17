@@ -471,6 +471,7 @@
   var AMP_MIN_PCT = 30, AMP_MAX_PCT = 100, AMP_DEFAULT_PCT = 100;
   var MINI_RAIL = 88, MINI_BALL_R = 8;
   var MINI_AMP_FULL = MINI_RAIL - MINI_BALL_R;   // 원리 그림도 같은 비율로 연동
+  var MINI_RING_GAP = 6;   // ③ 그림의 금빛 원 안쪽 테두리와 구슬 바깥 테두리 사이 여유(px)
   var MINI_RAIL_A = 90, MINI_BALL_R_A = 11;      // ① 직선 왕복 그림
   var MINI_AMP_FULL_A = MINI_RAIL_A - MINI_BALL_R_A;
   var PHASE_K = 0.003;   // 1x에서 ms당 위상(rad) — 원본 time * 0.003
@@ -641,6 +642,10 @@
   // ── 원리 그림 캔버스 (① 직선 왕복 ② 위상차 ③ 회전하는 원) ──
   function miniSystem(c, cx, cy, n, phi, amp, rail, br, withWheel) {
     var k, j, a, aa, d;
+    // ③ 그림의 금빛 원: 반지름 = 이동 거리 A + 구슬 반지름 + 안쪽 여유
+    var wheelR = amp + br + MINI_RING_GAP;
+    // ③에서는 레일(살)이 금빛 원 밖으로 삐져나오지 않도록 원 안쪽까지만 긋는다
+    var spoke = withWheel ? Math.min(rail, wheelR - 4) : rail;
     c.save();
     c.strokeStyle = 'rgba(148,163,184,0.38)';
     c.lineWidth = 1.4;
@@ -648,16 +653,17 @@
     for (k = 0; k < n; k++) {
       a = (k * Math.PI) / n;
       c.beginPath();
-      c.moveTo(cx - Math.cos(a) * rail, cy - Math.sin(a) * rail);
-      c.lineTo(cx + Math.cos(a) * rail, cy + Math.sin(a) * rail);
+      c.moveTo(cx - Math.cos(a) * spoke, cy - Math.sin(a) * spoke);
+      c.lineTo(cx + Math.cos(a) * spoke, cy + Math.sin(a) * spoke);
       c.stroke();
     }
     if (withWheel) {
-      // ③ 공들이 놓인 바퀴 + 공이 닿는 바깥 한계(반지름 A인 노란 큰 원)
+      // ③ 공들이 놓인 바퀴 + 공이 닿는 바깥 한계(노란 큰 원)
+      //    왕복 끝에서 구슬 바깥 테두리가 원 안쪽 테두리에 닿기만 하고, 원 선을 뚫거나 물지 않는다 (메인 캔버스와 같은 규칙)
       c.save();
-      c.beginPath(); c.arc(cx, cy, amp, 0, Math.PI * 2);
+      c.beginPath(); c.arc(cx, cy, wheelR, 0, Math.PI * 2);
       c.strokeStyle = 'rgba(255,209,102,0.88)'; c.lineWidth = 2.2; c.stroke();
-      c.beginPath(); c.arc(cx, cy, amp, 0, Math.PI * 2);
+      c.beginPath(); c.arc(cx, cy, wheelR, 0, Math.PI * 2);
       c.strokeStyle = 'rgba(255,209,102,0.20)'; c.lineWidth = 6; c.stroke();
       c.restore();
     }
@@ -675,14 +681,14 @@
     pCtx.setTransform(sx, 0, 0, sy, 0, 0);
     pCtx.clearRect(0, 0, PW, PH);
     var phi = state.t * PHASE_K;
-    var cy = 112, k, dx;
+    var cy = 120, k, dx;
 
     // 구분선
     pCtx.save();
     pCtx.strokeStyle = 'rgba(148,163,184,0.15)';
     pCtx.lineWidth = 1;
     [240, 480].forEach(function (x) {
-      pCtx.beginPath(); pCtx.moveTo(x, 28); pCtx.lineTo(x, PH - 28); pCtx.stroke();
+      pCtx.beginPath(); pCtx.moveTo(x, 18); pCtx.lineTo(x, PH - 18); pCtx.stroke();
     });
     pCtx.restore();
 
