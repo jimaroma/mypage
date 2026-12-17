@@ -463,7 +463,7 @@ function sendGreeting_(p){
 function respondGreeting_(p){
   var id = S_(p.greetingId);
   var cid = S_(p.clientId);
-  var act = S_(p.action) === 'accept' ? 'accept' : 'pass';
+  var act = S_(p.decision || p.action) === 'accept' ? 'accept' : 'pass';
   var greets = rows_(T_GREET), gr = null;
   for (var i = 0; i < greets.length; i++) { if (S_(greets[i].id) === id) { gr = greets[i]; break; } }
   if (!gr) return { ok:false, error:'no-greeting' };

@@ -101,6 +101,7 @@ function gasCall(action,payload,timeoutMs){
     window[cb]=function(data){ if(done) return; done=true; cleanup(); resolve(data); };
     var qs=['action='+encodeURIComponent(action),'callback='+cb,'_='+now()+rnd(100,999)];
     Object.keys(payload).forEach(function(k){
+      if(k==='action') return;   /* RPC 동작 이름과 겹치지 않게 */
       if(payload[k]===undefined||payload[k]===null) return;
       qs.push(encodeURIComponent(k)+'='+encodeURIComponent(payload[k]));
     });
@@ -680,7 +681,7 @@ function acceptReq(kind,id){
     openChat('demo',tid);
     return;
   }
-  api('respondGreeting',{greetingId:id, clientId:CID, action:'accept'}).then(function(r){
+  api('respondGreeting',{greetingId:id, clientId:CID, decision:'accept'}).then(function(r){
     if(!r||!r.ok){ toast(errMsg((r&&r.error)||'error')); syncSpace(R.space.code); return; }
     syncSpace(R.space.code).then(function(){
       toast('대화방이 열렸어요 💬');
@@ -696,7 +697,7 @@ function passReq(kind,id){
     toast('정중히 패스했어요 — 상대에게는 알림이 가지 않아요');
     return;
   }
-  api('respondGreeting',{greetingId:id, clientId:CID, action:'pass'}).then(function(r){
+  api('respondGreeting',{greetingId:id, clientId:CID, decision:'pass'}).then(function(r){
     if(!r||!r.ok){ toast(errMsg((r&&r.error)||'error')); return; }
     toast('정중히 패스했어요 — 상대에게는 알림이 가지 않아요');
     syncSpace(R.space.code);
