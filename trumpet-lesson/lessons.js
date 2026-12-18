@@ -236,7 +236,7 @@ window.TRUMPET_LESSONS = [
   "m": "4/4",
   "k": "F",
   "t": "",
-  "b": "F2-F G | A2 G2 | F G A F | F C-C2 | F G B2 | A A G2 | F G A2 | F2 z2 | F2 G2 | A2 A2 | F G A2 | C2 z2 | F F/2 F/2 F F | F F A2 | G G F F | F2 z2"
+  "b": "F2- F G | A2 G2 | F G A F | F C- C2 | F G B2 | A A G2 | F G A2 | F2 z2 | F2 G2 | A2 A2 | F G A2 | C2 z2 | F F/2 F/2 F F | F F A2 | G G F F | F2 z2"
  },
  {
   "n": 35,
@@ -341,7 +341,7 @@ window.TRUMPET_LESSONS = [
   "m": "4/4",
   "k": "C",
   "t": "",
-  "b": "G ^F E ^F | G z z2 | A A G A ^F | D G/2 ^F/2 G2 |]"
+  "b": "G2 ^F2 | E ^F G2 | A/2 A/2 G/2 G/2 ^F D | G E/2 ^F/2 G2 |]"
  },
  {
   "n": 50,
@@ -376,28 +376,28 @@ window.TRUMPET_LESSONS = [
   "m": "4/4",
   "k": "C",
   "t": "",
-  "b": "A B d/2 c/2 A | e c d/2 c/2 B2 | c B A B/2 B/2 | d c d/2 e/2 f2 |]"
+  "b": "A B c/2 B/2 A | e/2 a/2 c/2 a/2 B2 | c B A A/2 A/2 | B/2 A/2 B/2 c/2 A2 |]"
  },
  {
   "n": 55,
   "m": "4/4",
   "k": "G",
   "t": "Allegro",
-  "b": "B3 c | B2 A2 | D3 F | G2 A B | C3 B | D2 G2 | D4-D4 | z4 | B3 A | G2 E2 | D3 A | B c/2 B/2 A2 | G4 |]"
+  "b": "B3 c | B2 A2 | D3 F | G2 A B | C3 B | D2 G2 | D4- | D4 | z4 | z4 | B3 A | G2 E2 | D3 A | B c/2 B/2 A2 | G4 |]"
  },
  {
   "n": 56,
   "m": "2/4",
   "k": "G",
   "t": "",
-  "b": "B A/2 B/2 | D D/2 E/2 | =F G | A2 | =F/2 E/2 D E | =F ^F | G2- | G z |]"
+  "b": "B A/2 B/2 | D D/2 E/2 | =F G | A2 | =F/2 E/2 D/2 E/2 | =F ^F | G2- | G z |]"
  },
  {
   "n": 57,
   "m": "4/4",
   "k": "F",
   "t": "",
-  "b": "G F _E2 | D _E F2 | B G _E/2 F/2 G | F _E2 |]"
+  "b": "G F _E2 | D _E F2 | B G _E F/2 G/2 | F2 _E2 |]"
  },
  {
   "n": 58,
