@@ -23,6 +23,7 @@
 </script>
 <script src="vendor/abcjs-basic-min.js"></script>
 <script src="lessons.js"></script>
+<script src="songs.js"></script>
 <style>
   :root{
     --bg:#0f1b3d; --panel:#16264f; --panel2:#1d3164; --line:#2c437f;
@@ -230,7 +231,7 @@
   <!-- 애창곡 탭 -->
   <section id="viewSong" class="hide">
     <div class="songs" id="songList"></div>
-    <div class="songs"><div class="note">※ 애창곡 17곡은 목록만 먼저 등록했습니다. 전체 악보 이미지·PDF가 추가되면 레슨 71처럼 벡터 악보와 연주 기능으로 하나씩 채워집니다. 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
+    <div class="songs"><div class="note">※ <b>Nella Fantasia</b>와 <b>Il Silenzio (밤하늘의 트럼펫)</b> 2곱은 전체 악보에서 단선율로 옮겨 벡터 악보·연주·운지법이 바로 동작합니다. 나머지 15곱은 전체 악보가 추가되면 하나씩 채워지며, 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
   </section>
 
   <footer>
@@ -244,7 +245,10 @@
 (() => {
   'use strict';
   const LESSONS = window.TRUMPET_LESSONS || [];
-  const N = LESSONS.length;
+  const SONGS_DATA = (window.TRUMPET_SONGS || []).map((s, i) => Object.assign({n: LESSONS.length + i + 1, song: true}, s));
+  const PIECES = LESSONS.concat(SONGS_DATA);
+  const N = LESSONS.length;            // 레슨 71개
+  const NT = PIECES.length;            // 레슨 + 애창곡
   const LS = {
     last: 'tl71.last', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
     speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab'
@@ -258,7 +262,7 @@
   function setDone(n, on){ const s = doneSet(); if(on) s.add(n); else s.delete(n); store.set(LS.done, [...s]); }
 
   const state = {
-    cur: Math.min(Math.max(1, store.get(LS.last, 1)), Math.max(N,1)),
+    cur: Math.min(Math.max(1, store.get(LS.last, 1)), Math.max(PIECES.length,1)),
     mplMode: store.get(LS.mpl, 'auto'),
     rep: store.get(LS.rep, '1'),
     speed: store.get(LS.speed, 1),
@@ -304,6 +308,8 @@
   }
   function parseLesson(lesson){
     const keyAcc_ = keyAcc(lesson.k || 'C');
+    const unitQ = (lesson.l === '1/8') ? 0.5 : 1;   // L: 단위를 4분음표 기준 길이로
+    let curMeter = lesson.m || '4/4';
     const tokens = (lesson.b||'').trim().split(/\s+/);
     const events = [];   // 기보 순서대로 (쉼표 포함)
     const bars = [];
@@ -333,7 +339,7 @@
       if(!m) return null;
       const accStr = m[1], L = m[2], octMarks = m[3], rest = m[4];
       const durMul = parseDurMul(rest);
-      const dur = durMul * mul;   // L:1/4 기준 4분음표 단위
+      const dur = durMul * mul * unitQ;   // 4분음표 단위 길이
       if(L === 'z' || L === 'Z') return {rest:true, midi:0, dur, tie:false};
       const letter = L.toUpperCase();
       const octShift = (L === letter ? 0 : 1) + (octMarks.split("'").length-1) - (octMarks.split(',').length-1);
@@ -348,6 +354,8 @@
     for(let raw of tokens){
       if(!raw) continue;
       let t = raw;
+      if(/^M:/.test(t)){ curMeter = t.slice(2); pushBar(); continue; }
+      if(/^L:/.test(t)) continue;
       if(t.startsWith('|:')){ pushBar(); cur.startRepeat = true; t = t.slice(2); if(!t) continue; }
       if(t === '|' || t === '||' || t === '|]' || t === ':|]'){
         pushBar(); continue;
@@ -442,7 +450,7 @@
   let playTokens = [];  // [{t, dur, wi, midi, rest}]
   let passLen = 0, meterBeats = 4;
   function buildTimeline(){
-    const L = LESSONS[state.cur-1];
+    const L = PIECES[state.cur-1];
     const parsed = parseLesson(L);
     const ev = parsed.events;
     // tie 병합
@@ -670,9 +678,9 @@
 
   /* ---------- 악보 렌더 ---------- */
   function abcFor(lesson){
-    const L = LESSONS[state.cur-1];
-    const title = `Lesson ${L.n}` + (L.t ? ` ${L.t}` : '');
-    return `X:${L.n}\nT:${title}\nM:${L.m}\nL:1/4\nQ:1/4=${state.bpm}\nK:${L.k||'C'}\n${L.b}\n`;
+    const L = PIECES[state.cur-1];
+    const title = L.song ? L.name : (`Lesson ${L.n}` + (L.t ? ` ${L.t}` : ''));
+    return `X:${L.n}\nT:${title}\nM:${L.m}\nL:${L.l||'1/4'}\nQ:1/4=${state.bpm}\nK:${L.k||'C'}\n${L.b}\n`;
   }
   function mplNow(){
     if(state.mplMode !== 'auto'){
@@ -684,7 +692,7 @@
   function renderScore(){
     const el = $('score');
     el.innerHTML = '';
-    const L = LESSONS[state.cur-1];
+    const L = PIECES[state.cur-1];
     if(!L) return;
     const w = Math.max(280, el.clientWidth || (window.innerWidth - 32));
     const mpl = mplNow();
@@ -704,7 +712,7 @@
       el.innerHTML = '<p style="color:#b00;padding:12px;font-size:13px;">악보를 그리는 중 문제가 있었습니다: '+err+'</p>';
     }
     state.noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
-    $('scoreMeta').textContent = `${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
+    $('scoreMeta').textContent = `${L.song ? '🎵 '+L.name+' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
     state.curWI = -1; lastHi = null;
     if(state.playing || state.paused) { /* 표시만 */ }
   }
@@ -727,27 +735,37 @@
       o.textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '') + (d.has(L.n) ? ' ✓' : '');
       sel.appendChild(o);
     });
+    SONGS_DATA.forEach(S => {
+      const o = document.createElement('option');
+      o.value = S.n;
+      o.textContent = `🎵 ${S.name}`;
+      sel.appendChild(o);
+    });
     sel.value = state.cur;
   }
   function refreshLesson(){
     buildSelect();
     $('lessonSel').value = state.cur;
     $('prevBtn').disabled = state.cur <= 1;
-    $('nextBtn').disabled = state.cur >= N;
+    $('nextBtn').disabled = state.cur >= NT;
+    const isSong = !!PIECES[state.cur-1].song;
     const d = doneSet();
+    $('doneBtn').style.display = isSong ? 'none' : '';
     $('doneBtn').classList.toggle('on', d.has(state.cur));
     $('doneBtn').setAttribute('aria-pressed', d.has(state.cur));
-    $('progTxt').innerHTML = `완료 <b>${d.size}</b> / ${N} 레슨 · 기보음 기준 Bb 트럼펫`;
-    const L = LESSONS[state.cur-1];
+    $('progTxt').innerHTML = `완료 <b>${[...d].filter(x=>x<=N).length}</b> / ${N} 레슨 · 기보음 기준 Bb 트럼펫`;
+    const L = PIECES[state.cur-1];
     const base = baseBpm(L);
     if(!state.userBpmTouched){
       state.bpm = Math.round(base * state.speed);
       $('bpmRange').value = state.bpm;
+      $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`;
     }
     renderScore();
     showLessonIntro();
   }
   function baseBpm(L){
+    if(L.base) return L.base;
     const t = (L.t||'').toLowerCase();
     if(t.includes('allegro')) return 120;
     if(t.includes('moderato')) return 96;
@@ -755,14 +773,14 @@
     return 92;
   }
   function showLessonIntro(){
-    const L = LESSONS[state.cur-1];
-    $('hudSol').textContent = '🎺';
-    $('hudMain').textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '');
-    $('hudSub').textContent = '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+    const L = PIECES[state.cur-1];
+    $('hudSol').textContent = L.song ? '🎵' : '🎺';
+    $('hudMain').textContent = L.song ? `${L.name}` + (L.t ? ` · ${L.t}` : '') : `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '');
+    $('hudSub').textContent = L.song ? '애창곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요' : '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
     setHUDValves('');
   }
   function selectLesson(n){
-    if(n<1||n>N) return;
+    if(n<1||n>NT) return;
     if(state.playing||state.paused) stopPlayback();
     state.cur = n; store.set(LS.last, n);
     refreshLesson();
@@ -824,7 +842,7 @@
   document.querySelectorAll('#presetRow button').forEach(b => b.addEventListener('click', () => {
     state.speed = parseFloat(b.dataset.sp); store.set(LS.speed, state.speed);
     state.userBpmTouched = false;
-    const L = LESSONS[state.cur-1];
+    const L = PIECES[state.cur-1];
     setBpm(Math.round(baseBpm(L) * state.speed));
     updatePresetHighlight();
   }));
@@ -856,7 +874,7 @@
       if(bd < 30) idx = best;
     }
     if(idx < 0) return;
-    const parsed = parseLesson(LESSONS[state.cur-1]);
+    const parsed = parseLesson(PIECES[state.cur-1]);
     const ev = parsed.events[idx];
     if(!ev) return;
     clearHighlight(); highlightWI(idx);
@@ -877,16 +895,24 @@
   $('tabLesson').addEventListener('click', () => switchTab('lesson'));
   $('tabSong').addEventListener('click', () => switchTab('song'));
 
-  // 애창곡 목록
+  // 애창곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
   const SONGS = ['My Heart Will Go On','Havana (Feat. Young Thug)','섬집 아기','Amazing Grace (2종)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)'];
   function buildSongs(){
     const box = $('songList');
-    box.innerHTML = SONGS.map((s,i) => `
-      <div class="songcard">
-        <div class="num">${i+1}</div>
-        <div class="tt"><b>${s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</b>
-          <span class="badge">악보 등록 대기 · 전체 악보 이미지·PDF 추가 시 벡터 악보 &amp; 연주 지원 예정</span></div>
-      </div>`).join('');
+    box.innerHTML = SONGS.map((s,i) => {
+      const data = SONGS_DATA.find(d => d.name === s);
+      const inner = data
+        ? `<span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">악보 등록 완료 · 벡터 악보 &amp; 연주 지원</span>
+           <div style="margin-top:8px;"><button class="songgo" data-n="${data.n}" type="button" style="background:linear-gradient(180deg,#ffd978,#e7b23a);border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;color:#3a2a00;cursor:pointer;">▶ 바로 연습하기</button></div>`
+        : `<span class="badge">악보 등록 대기 · 전체 악보 이미지·PDF 추가 시 벡터 악보 &amp; 연주 지원 예정</span>`;
+      return `<div class="songcard"><div class="num">${i+1}</div><div class="tt"><b>${s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</b>${inner}</div></div>`;
+    }).join('');
+    box.querySelectorAll('.songgo').forEach(b => b.addEventListener('click', () => {
+      const n = parseInt(b.dataset.n, 10);
+      switchTab('lesson');
+      selectLesson(n);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }));
   }
 
   // resize 대응
@@ -901,14 +927,14 @@
   $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`; bpmRange.value = state.bpm;
   state.userBpmTouched = false;
   buildSongs();
-  const L0 = LESSONS[state.cur-1];
+  const L0 = PIECES[state.cur-1];
   if(L0){ state.bpm = Math.min(180, Math.max(40, Math.round(baseBpm(L0)*state.speed))); bpmRange.value = state.bpm; $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`; }
   refreshLesson();
   updatePresetHighlight();
   updatePassBox();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, selectLesson, startPlayback, stopPlayback };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab };
 })();
 </script>
 </body>
