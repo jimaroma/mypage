@@ -23,17 +23,12 @@ window.TRUMPET_SONGS = [
     name: 'Il Silenzio (밤하늘의 트럼펫)',
     m: '4/4', l: '1/8', k: 'C', t: 'Tempo Rubato',
     base: 70,
-    b: `G2 | E6 z2 G c | c8 | B4 c3 A | G6 z2 G2 |
-        M:12/8
-        E3 E3 D2 E | G3 E3 D3 | E3 E3 D2 E | C6 z6 |
-        E3 E3 D2 E | G3 E3 D3 | E3 G3 F3 E3 | D6 z6 |
-        E3 E3 D2 E | G3 E3 D3 | E3 E3 D2 E | C6 z6 |
-        E3 G3 F3 E3 | D3 E3 C3 D3 | E3 E3 D2 E | C6 z6 |
-        E3 E3 D2 E | G3 E3 D3 | E3 E3 D2 E | C6 z6 |
-        E3 E3 D2 E | G3 E3 D3 | E3 G3 F3 E3 | D6 z6 |
-        G3 G3 F2 E | E3 E3 D3 | E3 E3 D2 E | C6 z6 |
-        G3 G3 F2 E | E3 E3 D3 | E3 G3 F3 E3 | D6 z6 |
-        M:4/4
-        C2 E2 G2 E2 | D4 E4 | C8 |]`
+    b: `G | C6 G3/2 C/2 | E8 | C4 E3 C | G6 G2 | M:12/8 C6- C3- G2 C |
+        E3- E/2- E D/2 C/2 D/2 E3- E E/2 D/2 C/2 D/2 | E12 | C2 D- D E2 F3- F- F/2 E/2 D/2 C/2 | D3- D D/2 E/2 F/2 E/2 C6 | B3 C- C D E3 E E/2 C/2 C/2 B/2 | C6- C/2 C/2 D/2 E/2 C/2 C C/2 C/2 D/2 E/2 D/2 |
+        z12 | g2 e- e c2 g2 e- e c2 | d3- d3/2 d/2 e/2 e/2 d6 | f2 d- d c2 f2 d- d c2 | c3- c c/2 d/2 e/2 d/2 d6 | g2 e- e c2 g2 e- e c2 |
+        F12 | f2 d- d c2 f2 d- d c2 | e6- c3 F3 | c6- B3 F2 B | e12 | c6- d3- d2 b |
+        G6- G3 G3 | c6- c3 F3 | c6- c3 g2 c | e3- e e/2 d/2 c/2 e/2 d/2 c/2 c2 d d/2 b/2 d/2 b/2 | d12 | c2 e- e d2 e2 f3- d/2 c/2 |
+        d3- d e/2 f/2 g/2 f/2 c6 | b2 e- e d2 e2 f3- e/2 d/2 | e/2 c/2 e/2 c/2 e/2 c/2 e/2 c/2 e/2 c/2 e/2 c/2 c d e d/2 b/2 c2 | c2 e- e c2 e2 b c d2 | c6- c3 g2 c | c6- c3 g2 c |
+        e12 | e6- e3 d2 c | M:4/4 A3 A3 G2 | A3- A z2 z2 | d/2 d/2 e/2 d/2 c3 z3 | F F F/2 F/2 F !fermata!c4 |]`
   }
 ];
