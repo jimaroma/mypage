@@ -399,20 +399,50 @@
       addToken(t);
     }
     pushBar();
-    // 반복 확장 (1·2번 괄호 처리)
+    // 반복 확장 (|: :| 및 1·2번 괄호 처리)
+    // 1번 괄호 = [1 표시 마디부터 :| 마디까지, 2번 괄호 = [2 표시 마디부터 다음 경계까지.
     const seq = [];
-    { let i=0, pass=1, from=null, guard=0;
-      while(i < bars.length && guard++ < 4000){
-        const b = bars[i];
-        if(b.startRepeat) from = i;
-        if(b.volta && b.volta > pass){ i++; continue; }
-        if(b.volta && b.volta < pass){ pass = 1; from = null; i++; continue; }
-        seq.push(b);
-        if(b.endRepeat){
-          if(pass === 1){ pass = 2; i = (from===null ? 0 : from); continue; }
-          pass = 1; from = null;
+    { let i=0, guard=0;
+      const maxIter = bars.length * 4 + 16;
+      while(i < bars.length && guard++ < maxIter){
+        // 남은 구간에서 첫 :| 마디 찾기
+        let end = -1;
+        for(let j=i;j<bars.length;j++){ if(bars[j].endRepeat){ end = j; break; } }
+        if(end < 0){ for(; i<bars.length; i++) seq.push(bars[i]); break; }
+        // 반복 시작 지점: i 이후 첫 |: 마디, 없으면 현재 위치부터
+        let start = i;
+        for(let j=i;j<=end;j++){ if(bars[j].startRepeat){ start = j; break; } }
+        for(let j=i;j<start;j++) seq.push(bars[j]);   // 반복 앞 도입부는 한 번만
+        // 1번 괄호 시작점
+        let v1 = -1, v2 = -1;
+        for(let j=start;j<=end;j++){ if(bars[j].volta === 1){ v1 = j; break; } }
+        if(v1 < 0){
+          // 괄호 없음: 반복 구간을 두 번 연주
+          for(let p=0;p<2;p++) for(let j=start;j<=end;j++) seq.push(bars[j]);
+          i = end + 1;
+          continue;
         }
-        i++;
+        // 2번 괄호: :| 다음 마디부터 다음 경계 전까지
+        for(let j=end+1;j<bars.length;j++){
+          if(bars[j].startRepeat || bars[j].endRepeat) break;
+          if(bars[j].volta === 2){ v2 = j; break; }
+        }
+        // 1번째 바퀴: 공통 구간 + 1번 괄호
+        for(let j=start;j<v1;j++) seq.push(bars[j]);
+        for(let j=v1;j<=end;j++) seq.push(bars[j]);
+        // 2번째 바퀴: 공통 구간 + 2번 괄호
+        for(let j=start;j<v1;j++) seq.push(bars[j]);
+        if(v2 >= 0){
+          let v2end = v2;
+          for(let j=v2+1;j<bars.length;j++){
+            if(bars[j].startRepeat || bars[j].endRepeat || bars[j].volta) break;
+            v2end = j;
+          }
+          for(let j=v2;j<=v2end;j++) seq.push(bars[j]);
+          i = v2end + 1;
+        } else {
+          i = end + 1;
+        }
       }
     }
     return {events, bars, seq};
@@ -661,6 +691,11 @@
     if(!state.playing) return;
     const ctx = audio.ctx; const beatSec = 60/bpmNow();
     const nowQ = (ctx.currentTime - audio.t0)/beatSec;   // quarters since piece start (may exceed)
+    // 정해진 반복 횟수를 모두 연주했으면 자동으로 멈춘다(무한 반복은 계속)
+    const passesTotal = state.rep === 'inf' ? Infinity : parseInt(state.rep,10);
+    if(Number.isFinite(passesTotal) && nowQ >= (passLen||1) * passesTotal - 1e-6){
+      stopPlayback(); showLessonIntro(); return;
+    }
     if(nowQ >= 0 && playTokens.length){
       const p = passLen || 1;
       const inPass = ((nowQ % p) + p) % p;
