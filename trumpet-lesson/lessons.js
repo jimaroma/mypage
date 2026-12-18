@@ -495,6 +495,6 @@ window.TRUMPET_LESSONS = [
   "m": "4/4",
   "k": "F",
   "t": "Allegro",
-  "b": "z F G A |: C4- | C A B c | C4- | C A B c | c2 A2 | F2 A2 | G4- | G2 z A G | F3 F | G2 c2 | c2 A2- | A z F A | B2 A2 | G2 G2 | G4- | G2 F G | A2 B2- | B z F A | B2 A2 | G4- | G2 F G | A2 B2 :| C4 |]"
+  "b": "!f! z F A B |: C4- | C F A B | C4- | C F A B | C2 A2 | F2 A2 | G4- | G z A G | F3 F | A2 C2 | C B3 | B z A B | C2 A2 | F2 G2 | [1 F4- | F F A B :| [2 F4 |]"
  }
 ];

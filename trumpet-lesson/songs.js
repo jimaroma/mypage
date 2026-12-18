@@ -1,23 +1,22 @@
 // 🎵 애창곡 — 전체 악보 이미지에서 옮긴 연주 가능한 2곡 (Nella Fantasia, Il Silenzio)
-// 두 곡 모두 단선율 멜로디로 옮긴 연습용 초안이며, 원본의 꾸밈음·세부 리듬은 단순화했습니다.
+// Nella Fantasia: 원본 악보(1~7, 10~13번째 줄; 빨간 X로 표시된 8·9번째 중복 줄 제외)을 마디별로 판독해 옮김.
 window.TRUMPET_SONGS = [
   {
     slug: 'nella-fantasia',
     name: 'Nella Fantasia',
     m: '4/4', l: '1/8', k: 'C', t: 'Solo',
     base: 76,
-    b: `(3GAG F2 G2 z G | A c B A G2 E G | A c B A G2 E G | B2 A2 G2 z2 |
-        G2 A B c2 B A | G2 E2 z2 G2 | A c B A G2 E G | A2 G4 z2 |
-        A2 c2 B2 A2 | G2 E2 z2 G2 | A c B A G2 E G | A4 z4 |
-        E2 G2 z2 E2 | G2 A2 B2 G2 | A2 B2 c2 B2 | A4 z4 |
-        G2 A B c2 B A | G2 E2 z2 G2 | A c B A G2 E G | A2 G4 z2 |
-        E2 G2 z2 E2 | G2 A2 B2 G2 | A2 B2 c2 B2 | c4 z4 |
-        G2 c2 B2 A2 | G2 E2 z2 G2 | A c B A G2 E G | A4 z4 |
-        E2 G2 A2 B2 | c2 B2 A2 G2 | E2 G2 A2 B2 | c4 z4 |
-        G2 A2 B2 c2 | B2 A2 G2 E2 | A2 B2 c2 B2 | A2 G2 E2 z2 |
-        G2 A2 B2 c2 | B2 A2 G2 E2 | A2 B2 c2 B2 | A2 G2 z2 z2 |
-        G4 E4 | D4 C4 | G2 A2 B2 c2 | d4 c4 |
-        B2 A2 G2 E2 | A2 B2 c2 d2 | c2 B2 A2 G2 | A4 z4 |]`
+    b: `G (3A/2G/2F/2 G3/2 G/2- G2 z G | (3cdc (3BcB A G G2- | G2 z G (3cdc (3BcB | A4- A (c B A) |
+        G/2 F/2 G G4 z G | e d d c c2 z G | (e/2 d/2) (d/2 c/2) c4 (B/2 c/2) (B/2 c/2) | A4 z A (c f) |
+        f e e4 (c a) | a6 (a g) | g6 (f e) | d6 e2 |
+        e8 | z2 z c (f2 e2) | d6 c2 | c8- |
+        c2 z2 z4 | G (3A/2G/2F/2 G3/2 G/2- G2 z G | (3cdc (3BcB A G G2- | G2 z G (3cdc (3BcB |
+        A4- A (c B A) | G/2 F/2 G- G4 z G | e d d c c2 z G | (e/2 d/2) (d/2 c/2) c4 (B/2 c/2) (B/2 c/2) |
+        A4 z A (c f) | f e e4 (c a) | a6 (a g) | g8- |
+        g4 z4 | G (3A/2G/2F/2 G3/2 G/2- G2 z G | (3cdc (3BcB A G G2- | G2 z G (3cdc (3BcB |
+        A4- A (c B A) | G/2 F/2 G- G4 z G | e d d c c2 z G | (e/2 d/2) (d/2 c/2) c4 (B/2 c/2) (B/2 c/2) |
+        A4 z A (c f) | f e e4 (c a) | a6 (a g) | g6 (f e) |
+        d6 e2 | e8 | z2 z c (f2 e2) | d6 c2 | !fermata!c8 |]`
   },
   {
     slug: 'il-silenzio',

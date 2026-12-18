@@ -314,11 +314,42 @@
     const events = [];   // 기보 순서대로 (쉼표 포함)
     const bars = [];
     let cur = newBar();
-    function newBar(){ return {startRepeat:false, endRepeat:false, idx:[]}; }
-    function pushBar(){ if(cur.idx.length || cur.startRepeat || cur.endRepeat){ bars.push(cur); cur = newBar(); } }
+    function newBar(){ return {startRepeat:false, endRepeat:false, volta:0, idx:[]}; }
+    function pushBar(){ if(cur.idx.length || cur.startRepeat || cur.endRepeat || cur.volta){ bars.push(cur); cur = newBar(); } }
+    let tupLeft = 0, tupFactor = 1;   // 셋잇단음표 등 연음표 상태
+    function noteChunks(s){
+      const out = []; const re = /([_^=]{0,2}[A-Ga-gzZ][',]*(?:\d+)?(?:\/\d*)?-?)/g; let mm;
+      while((mm = re.exec(s))) out.push(mm[1]);
+      return out;
+    }
+    function pushNote(s, mul){
+      const fac = (tupLeft > 0) ? tupFactor : 1;
+      const e = parseNote(s, mul * fac);
+      if(e){
+        events.push(e); cur.idx.push(events.length-1);
+        if(tupLeft > 0){ tupLeft--; if(tupLeft === 0) tupFactor = 1; }
+      }
+    }
     function addToken(tok){
       // 꾸밈 제거
       let s = tok.replace(/![^!]*!/g,'');
+      if(!s) return;
+      // 연음표: (3, (3:2, (p:q:r)
+      if(s.charAt(0) === '('){
+        const mt = /^\((\d+)(?::(\d+))?(?::(\d+))?/.exec(s);
+        if(mt){
+          const p = parseInt(mt[1],10) || 3;
+          const q = mt[2] ? parseInt(mt[2],10) : 2;
+          tupLeft = p; tupFactor = q / p;
+          s = s.slice(mt[0].length);
+          if(!s) return;
+        } else {
+          s = s.slice(1);   // 슬러 시작 괄호
+          if(!s) return;
+        }
+      }
+      // 슬러 괄호 제거
+      s = s.replace(/[()]/g, '');
       if(!s) return;
       // broken rhythm: A>B
       if(s.indexOf('>') > 0){
@@ -328,8 +359,8 @@
         if(e2){ events.push(e2); cur.idx.push(events.length-1); }
         return;
       }
-      const e = parseNote(s, 1);
-      if(e){ events.push(e); cur.idx.push(events.length-1); }
+      const chunks = (tupLeft > 0) ? noteChunks(s) : [s];
+      for(const ch of chunks) pushNote(ch, 1);
     }
     function parseNote(tok, mul){
       if(!tok) return null;
@@ -363,16 +394,19 @@
       if(t === ':||'){ cur.endRepeat = true; pushBar(); continue; }
       if(t.endsWith(':|')){ cur.endRepeat = true; t = t.slice(0,-2); if(t) addToken(t); pushBar(); continue; }
       if(t === ':|'){ cur.endRepeat = true; pushBar(); continue; }
+      if(t === '[1' || t === '[2' || /^\|[12]$/.test(t)){ pushBar(); cur.volta = parseInt(t.replace(/[^12]/g,''),10) || 1; continue; }
       if(/^\|+$/.test(t)){ pushBar(); continue; }
       addToken(t);
     }
     pushBar();
-    // 반복 확장
+    // 반복 확장 (1·2번 괄호 처리)
     const seq = [];
     { let i=0, pass=1, from=null, guard=0;
       while(i < bars.length && guard++ < 4000){
         const b = bars[i];
         if(b.startRepeat) from = i;
+        if(b.volta && b.volta > pass){ i++; continue; }
+        if(b.volta && b.volta < pass){ pass = 1; from = null; i++; continue; }
         seq.push(b);
         if(b.endRepeat){
           if(pass === 1){ pass = 2; i = (from===null ? 0 : from); continue; }
