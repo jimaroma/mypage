@@ -23,7 +23,7 @@ window.TRUMPET_SONGS = [
     name: 'Il Silenzio (밤하늘의 트럼펫)',
     m: '4/4', l: '1/8', k: 'C', t: 'Tempo Rubato',
     base: 70,
-    b: `G | c6 G3/2 c/2 | e8 | c4 e3 c |
+    b: `G2 | c6 G3/2 c/2 | e8 | c4 e3 c |
         G6 G2 |
         M:12/8
         c6- c3- G2 c | e3- e/2- e d/2 c/2 d/2 e3- e e/2 d/2 c/2 d/2 | e12 | c2 d- d e2 f3- f- f/2 e/2 d/2 c/2 |
