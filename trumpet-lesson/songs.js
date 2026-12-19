@@ -23,7 +23,7 @@ window.TRUMPET_SONGS = [
     name: 'Il Silenzio (밤하늘의 트럼펫)',
     m: '4/4', l: '1/8', k: 'C', t: 'Tempo Rubato',
     base: 70,
-    b: `G2 | c6 G3/2 c/2 | e8 | c4 e3 c | G6 z2 | G2 | z2 |
+    b: `G2 | c6 G3/2 c/2 | e8 | c4 e3 c | G3 z G2 |
         M:12/8
         c6- c3 G2 c | e3- e- e/2 d/2 c/2 d/2 e3- e- e/2 d/2 c/2 d/2 | e12 | c2 d- d e2 f3- f- f/2 e/2 d/2 c/2 |
         d3- d- d/2 e/2 f/2 e/2 d6 | B2 c- c d2 e3- e- e/2 d/2 c/2 B/2 | c3- c- c/2 d/2 e/2 d/2 c3- c- c/2 d/2 e/2 d/2 | c12 |
@@ -128,5 +128,30 @@ window.TRUMPET_SONGS = [
     m: '3/4', l: '1/8', k: 'G', t: '느리게 · 원보 G조(1♯) 3/4 · 3음 슬러 장식·1·2번 괄호(2절 반복)',
     base: 72,
     b: `(D G) |: G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | d4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G2 z2 (B A/2 G/2) | B2 z2 A2 | G6- | G2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | E2 z2 (B A/2 G/2) | G4 A2 | [1 G6- | G2 z2 (D G) :| [2 G6- | G4 |]`
+  },
+  {
+    slug: 'besame-mucho',
+    name: 'Besame Mucho (베사메 무초)',
+    m: '4/4', l: '1/8', k: 'F', t: 'Moderato · 원보 1♭(Dm) 그대로 · 20마디(세뇨는 14마디~)',
+    base: 88,
+    b: `z G B d f e2 d- | d e2 f- f d3 | z G B d f e2 d- | d e2 f- f2 z2 | z G B d f e2 d- | d e2 f f z d/2 e/2 f/2 ^f/2 |
+g g z g z f z e | z _e z d- d2 z G | z D z c z B z A | z c z B z A z G | z B z A z G z F | z2 A B- B2 A2 | z2 A B- B2 A2 |
+D3 D D4 | z4 (3D2E2F2 | G4 G4 | z8 | (3G2G2G2 (3A2A2A2 | (3B2B2B2 (3^c2d2e2 | A8 |]`
+  },
+  {
+    slug: 'eoneu-60dae',
+    name: '어느 60대 노부부의 이야기',
+    m: '4/4', l: '1/8', k: 'D', t: '원곡 C → Bb 이조(D조) · D.S. 반영(1~50 → 26~41 → 51~54) · 70마디',
+    base: 80,
+    b: `z6 A A | A3 A- A2 G G | F E D4 z d | B2 B c d d c B | A6 z A | A3 A- A A G F | E6 z2 | E E E F G G F E | D6 A A | A3 A- A2 z G | F E D4 z d | B2 B c d d c B- | B A- A4 z A/2 A/2 | A3 A A A G F | E6 z2 | z E/2 E/2 E E/2 F/2 z G/2 F/2- F E | D6 z2 | z2 A A A A- A G | F E E4 z d | B2 B c d d c B- | B A- A4 z A/2 A/2 | A3 A A A G F | E6 z2 | z E/2 E/2 E E/2 F/2 z G/2 F/2- F E | D6 z B/2 c/2 | d3 d e d- d B | A6 z A/2 A/2 | A4 A2 G F/2 E/2 | F2- F3/2 G/2 A2 z B/2 c/2 | d3 d e d d B | A6 z B/2 B/2 | B4 (3B2d2f2 | e6 z2 | z8 | z2 (3AAA A2 (3GFE | D6 z d | B3 c d d c B | A6 z F/2 G/2 | A4 z A G F | E6 z2 | z E/2 E/2 E/2 E/2 E/2 F/2 z G/2 F/2- F E | D6 z2 | z2 (3AAA- A2 G F | E D- D4 z d | B3 B/2 c/2 d2 c B | A6 z F/2 G/2 | A4 z A G F | E6 z2 | z E/2 E/2 (3EEF G2 F E | D6 z B/2 c/2 ||
+        d3 d e d- d B | A6 z A/2 A/2 | A4 A2 G F/2 E/2 | F2- F3/2 G/2 A2 z B/2 c/2 | d3 d e d d B | A6 z B/2 B/2 | B4 (3B2d2f2 | e6 z2 | z8 | z2 (3AAA A2 (3GFE | D6 z d | B3 c d d c B | A6 z F/2 G/2 | A4 z A G F | E6 z2 | z E/2 E/2 E/2 E/2 E/2 F/2 z G/2 F/2- F E ||
+        z E/2 E/2 (3EEF G2 F E | D6 z2 | z E/2 E/2 (3EEF G2 F E | D6 z2 |]`
+  },
+  {
+    slug: 'libertango',
+    name: 'Libertango',
+    m: '4/4', l: '1/8', k: 'D', t: 'C 트럼펫 원보 → Bb 이조(D조) · Cantabile · 앞 15마디·뒤 16마디 쉼표는 1마디씩으로 간결화',
+    base: 152,
+    b: `z8 | z4 z2 z d/2 c/2 | f8 | f F3 e d c B- | B6 z2 | c8 | e F3 d c B ^A | d8 | B6 B c | d8 | d B3 d c d B | c8 | B6 z D | c- c7 | c c c2 c d c B | c8 | z _b g f e d c F | B7 =c,/2 B,/2 | ^A, B, F A G/2 F/2 E2 F | G8 | G4 z4 | (3GFG G6 | B A G A A G/2 F/2- F E | F8 | z4 z F d c | f8 | f F z F e d c B | c8 | c4 z4 | e8 | e F2 F d c B ^A | B8 | B4 z2 B c | d8 | d B2 B d c d B | c8 | B6 z c, | f8 | c E2 c c d c B | c8 | z c,/2 D/2 E/2 F/2 G/2 ^G/2 A/2 ^A/2 B/2 c/2 d/2 e/2 f/2 g/2 | a6 z =c/2 B/2 | ^A B f a g/2 f/2 f2 f | d6 z2 | z8 | g f f6 | a g a a g f/2 f/2 f e | f6 z2 | z8 | z8 |]`
   }
 ];
