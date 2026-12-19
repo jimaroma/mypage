@@ -8,11 +8,11 @@
 <link rel="canonical" href="https://jimaroma.github.io/mypage/teum-cap/">
 <meta name="color-scheme" content="dark only">
 <meta name="theme-color" content="#070b18">
-<meta name="description" content="세워진 보드마카·마스카라·유성매직 위에 얹힌 병뚜껑을 톡! 쳐서 테이블 밖으로 날려 보내는 3D 미니게임. 10번의 기회, 3단계 미션, 방향·힘·타격 높이 조절과 화면 스와이프 발사, Web Audio 효과음을 지원합니다.">
-<meta name="keywords" content="병뚜껑 날리기, 틈 미션, 틈만나면, 3D 게임, 미니게임, 병뚜껑 튕기기, 매직 위 병뚜껑, 파티 게임">
+<meta name="description" content="병뚜껑 위에 세워진 보드마카·마스카라·유성매직을 쓰러뜨리지 않고, 아래의 병뚜껑만 톡! 튕겨 빼내는 3D 미니게임. 10번의 기회, 3단계 미션, 방향·스핀·힘 조절과 화면 스와이프 발사, Web Audio 효과음을 지원합니다.">
+<meta name="keywords" content="병뚜껑 날리기, 병뚜껑 튕기기, 병뚜껑 위 매직, 틈 미션, 틈만나면, 3D 게임, 미니게임, 보드마카 마스카라 유성매직, 파티 게임">
 <meta property="og:type" content="website">
 <meta property="og:title" content="🍾 병뚜껑 날리기 — 틈 미션 3D 게임">
-<meta property="og:description" content="매직 위의 병뚜껑을 톡! 쳐서 테이블 밖으로 날려라! 10번의 기회, 3단계 미션(보드마카 → 마스카라 → 유성매직).">
+<meta property="og:description" content="병뚜껑 위에 세워진 매직을 쓰러뜨리지 말고, 아래의 병뚜껑만 톡! 튕겨 빼내라! 10번의 기회, 3단계 미션(보드마카 → 마스카라 → 유성매직).">
 <meta property="og:url" content="https://jimaroma.github.io/mypage/teum-cap/">
 <meta property="og:image" content="https://jimaroma.github.io/mypage/teum-cap/og-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -30,7 +30,7 @@
   "operatingSystem": "Any",
   "inLanguage": "ko",
   "isAccessibleForFree": true,
-  "description": "세워진 매직(보드마카·마스카라·유성매직) 위에 얹힌 병뚜껑을 톡 쳐서 테이블 밖으로 날려 보내는 3D 미니게임. 10번의 기회, 3단계 미션, 방향·힘·타격 높이 조절과 스와이프 발사, Web Audio 효과음.",
+  "description": "병뚜껑 위에 세워진 매직(보드마카·마스카라·유성매직)을 쓰러뜨리지 않고, 아래의 병뚜껑만 톡 튕겨 빼내는 3D 미니게임. 10번의 기회, 3단계 미션, 방향·스핀·힘 조절과 스와이프 발사, Web Audio 효과음.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
   "author": { "@type": "Person", "name": "서병태", "alternateName": "JIMAROMA", "url": "https://jimaroma.github.io/mypage/" },
   "publisher": { "@type": "Organization", "name": "JIMAROMA" }
@@ -65,6 +65,15 @@ button{font-family:inherit;touch-action:manipulation;}
 .iconBtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,.72);
   color:#e2e8f0;font-size:17px;display:grid;place-items:center;cursor:pointer;line-height:1;}
 .iconBtn:active{transform:scale(.93);}
+.iconBtn.on{border-color:#fbbf24;background:rgba(120,53,15,.8);color:#fde68a;box-shadow:0 0 0 2px rgba(251,191,36,.35),0 0 14px rgba(251,191,36,.35);}
+#viewBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 92px);transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:8px;
+  padding:6px 8px 6px 12px;border-radius:999px;background:rgba(7,11,24,.84);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:12px;font-weight:700;color:#e2e8f0;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:94vw;}
+#viewBar.hidden{display:none;}
+#viewBar.active{border-color:rgba(251,191,36,.75);color:#fde68a;}
+#viewBar button{border:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;flex:none;
+  background:linear-gradient(180deg,#fde68a,#f59e0b);color:#422006;}
+#viewBar button:active{transform:scale(.95);}
 #statusRow{display:flex;align-items:center;gap:6px;margin:8px auto 0;max-width:1080px;flex-wrap:wrap;}
 .pill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;
   background:rgba(15,23,42,.78);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:#e2e8f0;white-space:nowrap;}
@@ -224,6 +233,7 @@ button{font-family:inherit;touch-action:manipulation;}
       <div><b>🍾 병뚜껑 날리기</b><span>틈 미션 · 3D 미니게임</span></div>
     </div>
     <div class="tools">
+      <button class="iconBtn" id="btnView" aria-label="시점 회전" title="🎥 시점 회전 — 화면을 끌어 3D로 돌려 보기">🎥</button>
       <button class="iconBtn" id="btnHelp" aria-label="게임 방법">❓</button>
       <button class="iconBtn" id="btnMute" aria-label="음소거">🔊</button>
     </div>
@@ -237,6 +247,7 @@ button{font-family:inherit;touch-action:manipulation;}
 
 <div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
 <div id="tok">톡!</div>
+<div id="viewBar" class="hidden"><span id="viewHint">🎥 시점 회전 중 — 화면을 끌어 돌려 보세요</span><button id="btnViewReset">🎯 정면 복귀</button></div>
 
 <section id="bottom" class="off" aria-label="조작 패널">
   <div class="ctrlRow">
@@ -247,9 +258,9 @@ button{font-family:inherit;touch-action:manipulation;}
       <button class="step" id="btnRight" aria-label="오른쪽으로 조준">▶</button>
     </div>
     <div class="grp">
-      <span class="lbl">타격 높이</span>
-      <div class="seg" id="segHeight">
-        <button data-h="high">상</button><button data-h="mid" class="on">중</button><button data-h="low">하</button>
+      <span class="lbl">스핀</span>
+      <div class="seg" id="segSpin">
+        <button data-s="left">왼쪽</button><button data-s="straight" class="on">직선</button><button data-s="right">오른쪽</button>
       </div>
     </div>
   </div>
@@ -261,7 +272,7 @@ button{font-family:inherit;touch-action:manipulation;}
     </div>
     <span class="val num" id="powerVal">50%</span>
   </div>
-  <button class="launch" id="btnLaunch">👆 톡! 날리기</button>
+  <button class="launch" id="btnLaunch">👆 톡! 튕기기</button>
   <div class="footLine">
     <span class="hint">💡 화면을 위로 쓸어 올려도 발사! (좌우 드래그 = 방향)</span>
     <span class="copy"><img src="../jr-logo-circle.png" alt="JR 로고">© 2026 JIMAROMA</span>
@@ -274,17 +285,18 @@ button{font-family:inherit;touch-action:manipulation;}
     <div class="logoWrap"><img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고"></div>
     <div class="kicker">틈 미션 · 3D 미니게임</div>
     <h1 class="title">🍾 병뚜껑 날리기</h1>
-    <p class="lead">세워진 매직 위에 얹힌 병뚜껑을 <b>톡!</b> 쳐서<br>테이블 밖으로 날려 보내세요.</p>
+    <p class="lead">병뚜껑 위에 세워진 매직을 쓰러뜨리지 말고,<br>아래의 병뚜껑만 <b>톡!</b> 튕겨 빼내세요.</p>
     <div class="stages">
       <div class="scard" style="--c:#3b82f6"><span class="sn">1단계</span><span class="ico">🖍️</span><b>보드마카</b><i>굵고 안정적</i></div>
       <div class="scard" style="--c:#f472b6"><span class="sn">2단계</span><span class="ico">💄</span><b>마스카라</b><i>얇고 가벼움</i></div>
       <div class="scard" style="--c:#ef4444"><span class="sn">3단계</span><span class="ico">🖊️</span><b>유성매직</b><i>길고 무게중심 높음</i></div>
     </div>
     <ul class="rules">
-      <li>🎯 도전 기회는 <b>총 10번</b> — 병뚜껑이 테이블 밖으로 떨어지면 <b>성공!</b></li>
+      <li>🎯 도전 기회는 <b>총 10번</b> — 아래 병뚜껑만 톡! 튕겨 빼낸 뒤 매직이 테이블 위에 그대로 서면 <b>성공!</b></li>
       <li>⚠️ 매직이 <b>28° 넘게 기울거나</b>, 병뚜껑이 테이블 안에 멈추면 <b>실패!</b></li>
       <li>🚀 성공하면 <b>GO</b>(다음 단계) 또는 <b>STOP</b>(여기서 마치기) 선택!</li>
-      <li>👆 방향·힘·타격 높이를 맞추고 <b>톡! 날리기</b> — 화면을 위로 쓸어 올려도 발사!</li>
+      <li>👆 방향·스핀·힘을 맞추고 <b>톡! 튕기기</b> — 화면을 위로 쓸어 올려도 발사!</li>
+      <li>🎥 오른쪽 위 <b>🎥 시점 회전</b> 버튼을 누르면 화면을 끌어 3D로 돌려 볼 수 있어요!</li>
     </ul>
     <button class="bigBtn" id="btnStart">🎯 도전 시작!</button>
     <div class="credit"><img src="../jr-logo-circle.png" alt="JR 로고"><span>© 2026 JIMAROMA</span></div>
@@ -326,16 +338,20 @@ button{font-family:inherit;touch-action:manipulation;}
     <div class="cBig" style="font-size:40px">📖</div>
     <h2>게임 방법</h2>
     <ul class="helpList">
-      <li><b>목표</b> — 세워진 매직 위의 병뚜껑을 톡! 쳐서 테이블 밖으로 날려 보내기
-        <small>병뚜껑이 테이블 밖으로 떨어지고 매직이 서 있으면 성공!</small></li>
+      <li><b>목표</b> — 병뚜껑 위에 세워진 매직을 쓰러뜨리지 말고, 아래의 병뚜껑만 톡! 튕겨 빼내기
+        <small>병뚜껑이 테이블 밖으로 날아가고, 매직이 병뚜껑 높이만큼 툭 떨어져 테이블 위에 그대로 서면 성공!</small></li>
       <li><b>실패</b> — 매직이 28° 넘게 기울어 쓰러지거나, 병뚜껑이 테이블 안에 멈추면 실패
-        <small>기회는 총 10번. 1 → 2 → 3단계 순서로 도전!</small></li>
-      <li><b>방향 ◀ ▶ · 힘 슬라이더</b> — 멀리 날릴수록 힘이 더 필요해요. 정면이 가장 짧습니다
-        <small>좌우 드래그로도 방향을 바꿀 수 있어요</small></li>
-      <li><b>타격 높이 상 / 중 / 하</b> — 병뚜껑의 <b>윗면(상)</b>을 치면 매직이 덜 흔들려요
-        <small>아랫면(하)을 치면 그대로 매직을 미는 셈이라 잘 쓰러집니다</small></li>
-      <li><b>발사</b> — <b>톡! 날리기</b> 버튼 또는 화면을 <b>위로 쓸어 올리기</b>
+        <small>기회는 총 10번. 1(보드마카) → 2(마스카라) → 3(유성매직)단계 순서로 도전!</small></li>
+      <li><b>힘 슬라이더</b> — 너무 약하면 병뚜껑이 느리게 빠지며 매직을 끌고 가 넘어져요
+        <small>너무 세면 튀어 나가는 충격에 매직이 흔들려요. 병뚜껑이 테이블 끝까지 나갈 만큼만!</small></li>
+      <li><b>방향 ◀ ▶</b> — 정면이 테이블 끝까지 가장 짧고 깔끔해요
+        <small>좌우로 틀면 더 멀리 날아가야 하니 힘이 더 필요해요. 좌우 드래그로도 바뀌어요</small></li>
+      <li><b>스핀 왼쪽 / 직선 / 오른쪽</b> — 병뚜껑을 회전시키며 튕겨요
+        <small>스핀을 주면 회전하며 마찰이 줄어 조금 더 멀리 가지만, 매직이 옆으로 휘청거려 위험해요. 기본은 「직선」!</small></li>
+      <li><b>발사</b> — <b>톡! 튕기기</b> 버튼 또는 화면을 <b>위로 쓸어 올리기</b>
         <small>PC: ← → 방향, Space 발사</small></li>
+      <li><b>🎥 시점 회전</b> — 오른쪽 위 🎥 버튼을 누르면 화면을 끌어 3D로 돌려 볼 수 있어요
+        <small>시점 회전 중에는 끌기가 시점 이동만 해요. 「🎯 정면 복귀」로 처음 시점으로 (마우스 휠 = 확대·축소)</small></li>
       <li><b>GO / STOP</b> — 단계를 성공하면 GO(다음 단계) 또는 STOP(여기서 마치기)을 고르세요</li>
     </ul>
     <button class="closeBtn" id="btnHelpClose">닫기</button>
@@ -354,29 +370,29 @@ const lerp = function(a,b,t){ return a + (b-a)*t; };
 const DEG = Math.PI/180;
 
 /* ============================================================
-   물리 설정 (cm · s 단위) — 파이썬 시뮬레이션으로 캘리브레이션
+   물리 설정 (cm · s 단위) — 원조 룰: 병뚜껑(아래) 위에 매직(위)
    ============================================================ */
 const G = 980;
-const CAP_R = 3.0, CAP_H = 1.2;
-const TX = 32, Z_NEAR = -24, Z_FAR = 32;      // 테이블 x: ±32, z: -24 ~ 32
-const MU = 0.52;                               // 테이블 마찰
-const TILT_FAIL = 28 * DEG;                    // 28° 넘으면 쓰러짐
-const MAX_AIM = 25;                            // 좌우 조준 범위
+const CAP_R = 3.0, CAP_H = 1.2;                // 병뚜껑 반지름·높이
+const TX = 32, Z_NEAR = -24, Z_FAR = 32;       // 테이블 x: ±32, z: -24 ~ 32
+const MU_CAP = 0.26;                            // 병뚜껑과 테이블의 마찰
+const TILT_FAIL = 28 * DEG;                     // 매직이 28° 넘게 기울면 쓰러짐
+const MAX_AIM = 25;                             // 좌우 조준 범위
 const MAX_CHANCES = 10;
-const WOBBLE_OM = 6.0;                         // D=1 → 약 28° 흔들림
-const WN = 11.0, ZETA = 0.075;                 // 매직 흔들림 진동수·감쇠
+const ZETA = 0.09;                              // 매직 흔들림 감쇠
+const V_MIN = 45, V_MAX = 230;                  // 힘 0~1 → 병뚜껑 속도 (cm/s)
+const P_SHOCK = 0.55, SHOCK_K = 0.85;           // 너무 센 힘 → 충격에 매직이 흔들림
+const SPIN_RATE = 1.6, SPIN_DRAG = 0.06, SPIN_MU = 0.10, SPIN_SIDE = 0.5, SPIN_VIS = 15;
+const SPINS = { left: -1, straight: 0, right: 1 };
 
 const STAGES = {
-  1: { n:1, name:'보드마카', sub:'굵고 안정적인 보드마카', H:11.0, R:1.05, K:0.78, zm:6.0,  accent:'#3b82f6' },
-  2: { n:2, name:'마스카라', sub:'얇고 가벼운 마스카라',   H:8.8,  R:0.62, K:0.98, zm:1.0,  accent:'#f472b6' },
-  3: { n:3, name:'유성매직', sub:'길고 무게중심이 높은 유성매직', H:15.0, R:0.78, K:1.20, zm:-4.0, accent:'#ef4444' }
+  1: { n:1, name:'보드마카', sub:'굵고 안정적인 보드마카', H:11.0, zm:6.0,  Kd:2.40, accent:'#3b82f6' },
+  2: { n:2, name:'마스카라', sub:'얇고 가벼운 마스카라',   H:8.8,  zm:1.0,  Kd:2.38, accent:'#f472b6' },
+  3: { n:3, name:'유성매직', sub:'길고 무게중심이 높은 유성매직', H:15.0, zm:-4.0, Kd:3.32, accent:'#ef4444' }
 };
-const HITS = {
-  high: { label:'상', c:0.80, lift:70, k:0.80, spin:1.0,   frac:0.92 },
-  mid:  { label:'중', c:0.95, lift:38, k:1.00, spin:0.35,  frac:0.55 },
-  low:  { label:'하', c:1.08, lift:12, k:1.50, spin:-0.45, frac:0.15 }
-};
-const V0 = function(p){ return 80 + 150*p; };   // 힘 0~1 → 병뚜껑 속도 (cm/s)
+function stageWN(st){ return Math.sqrt(1.5 * G / st.H); }              // 세워진 매직의 흔들림 진동수
+function stageCritW(st){ return TILT_FAIL * stageWN(st) / 0.889; }     // 28°를 넘기는 각속도 충격
+const V0 = function(p){ return V_MIN + (V_MAX - V_MIN) * p; };
 
 /* ============================================================
    Web Audio 효과음
@@ -448,6 +464,8 @@ const Sound = (function(){
     },
     fail(){ if (!ensure()) return; resume(); tone(392, 0.22, 'triangle', 0.24, 0); tone(311, 0.34, 'triangle', 0.24, 0.17, 250); },
     thud(){ if (!ensure()) return; resume(); tone(140, 0.3, 'sine', 0.55, 0, 42); noise(0.14, 'lowpass', 320, 0.8, 0.55, 0, 0.12); },
+    drop(){ if (!ensure()) return; resume(); tone(210, 0.09, 'sine', 0.32, 0, 110); noise(0.05, 'lowpass', 480, 0.9, 0.32, 0, 0.05); },
+    spin(){ if (!ensure()) return; resume(); noise(0.16, 'bandpass', 1400, 2.2, 0.14, 0, 0.15); tone(520, 0.12, 'sine', 0.06, 0, 880); },
     fall(){ if (!ensure()) return; tone(320, 0.4, 'sine', 0.14, 0, 110); },
     go(){ if (!ensure()) return; resume(); tone(523.25, 0.09, 'triangle', 0.22, 0); tone(783.99, 0.16, 'triangle', 0.22, 0.08); tone(1046.5, 0.22, 'triangle', 0.2, 0.16); }
   };
@@ -458,10 +476,10 @@ const Sound = (function(){
    ============================================================ */
 const el = {
   chanceNum: $('#chanceNum'), chancePill: $('#chancePill'), stagePill: $('#stagePill'), steps: $$('#steps i'),
-  btnHelp: $('#btnHelp'), btnMute: $('#btnMute'),
+  btnHelp: $('#btnHelp'), btnMute: $('#btnMute'), btnView: $('#btnView'), viewBar: $('#viewBar'), viewHint: $('#viewHint'), btnViewReset: $('#btnViewReset'),
   banner: $('#banner'), bannerTitle: $('#bannerTitle'), bannerSub: $('#bannerSub'), tok: $('#tok'),
   bottom: $('#bottom'), btnLeft: $('#btnLeft'), btnRight: $('#btnRight'), aimVal: $('#aimVal'),
-  segHeight: $('#segHeight'), segBtns: $$('#segHeight button'),
+  segSpin: $('#segSpin'), segBtns: $$('#segSpin button'),
   power: $('#power'), powerVal: $('#powerVal'), trackFill: $('#trackFill'),
   btnLaunch: $('#btnLaunch'), btnStart: $('#btnStart'),
   choiceOverlay: $('#choiceOverlay'), choiceTitle: $('#choiceTitle'), choiceSub: $('#choiceSub'), choiceEmoji: $('#choiceEmoji'), goLabel: $('#goLabel'), btnGo: $('#btnGo'), btnStop: $('#btnStop'),
@@ -475,7 +493,7 @@ let chances = MAX_CHANCES;
 let state = 'start';             // start | idle | flying | judging | choice | result
 let aimDeg = 0;                  // -MAX_AIM .. +MAX_AIM ( + = 오른쪽 )
 let power = 0.5;                 // 0..1
-let hitKey = 'mid';              // high | mid | low
+let spinKey = 'straight';        // left | straight | right
 let stats = { success: 0, fail: 0, cleared: 0 };
 let gen = 0;
 function after(ms, fn){ const g = gen; setTimeout(function(){ if (g === gen) fn(); }, ms); }
@@ -684,7 +702,7 @@ function buildCapGroup(){
 }
 const capGroup = buildCapGroup(); scene.add(capGroup);
 
-/* ---------- 조준 점선 화살표 · 타격 높이 링 ---------- */
+/* ---------- 예상 궤적 점선 화살표 · 병뚜껑 강조 링 ---------- */
 const aimGroup = new THREE.Group(); scene.add(aimGroup);
 const dotGeo = new THREE.CircleGeometry(0.52, 14); dotGeo.rotateX(-Math.PI/2);
 const dotMats = [], dots = [];
@@ -715,14 +733,26 @@ const ringMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true
 const ringFx = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 40), ringMat); ringFx.visible = false; scene.add(ringFx);
 
 /* ============================================================
-   게임 상태(물리)
+   게임 상태 (병뚜껑 아래 · 매직 위 — 원조 룰)
    ============================================================ */
-const sim = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, onTable: false, off: false, landed: false, t: 0, offT: 0, sinceOff: 0, mu: MU, ang: 0, angVel: 0, spin: 0, tickAcc: 0, axis: new THREE.Vector3(1, 0, 0) };
-const wob = { active: false, theta: 0, omega: 0, toppled: false, fallDone: false, recovering: false, from: 0, t: 0 };
+const sim = {
+  active: false, x: 0, y: CAP_H/2, z: 0, vy: 0, v: 0, heading: 0, spinLv: 0, spinAng: 0,
+  off: false, stopped: false, released: false, t: 0, offT: 0, sinceOff: 0, tickAcc: 0
+};
+const mk = { state: 'onCap', y: CAP_H, vy: 0 };   // onCap(병뚜껑 위) | falling(툭 낙하) | onTable(테이블 위)
+const wob = {
+  tx: 0, tz: 0, wx: 0, wz: 0, active: false, toppled: false, fallDone: false,
+  fallDirX: 0, fallDirZ: 1, fallAng: 0, fallVel: 0,
+  recovering: false, fromX: 0, fromZ: 0, t: 0
+};
 let recoverT = 0;
 let capDrop = 1;
 let shake = 0;
-let handStep = 0;
+let launchInfo = { tClear: 0, drag: 0, shock: 0, side: 0, spin: 0 };
+let guide = { pts: [], end: { x: 0, z: 0, head: 0 }, dmax: 0 };
+const view = { mode: false, yaw: 0, pitch: 0, zoom: 1 };   // 3D 시점(둘러보기) 상태
+const orbit = { dist: 1, az: 0, elev: 0, baseElev: 0 };    // 기본 카메라 → 구면 좌표
+let viewTween = null;
 
 /* ============================================================
    HUD & 컨트롤
@@ -747,10 +777,11 @@ function syncPower(){
   el.powerVal.textContent = v + '%';
   el.trackFill.style.width = v + '%';
 }
-function syncHeight(){
-  el.segBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.h === hitKey); });
-  const st = STAGES[stage];
-  strikeRing.position.set(0, st.H + HITS[hitKey].frac * CAP_H, st.zm);
+function syncSpin(){
+  el.segBtns.forEach(function(b){ b.classList.toggle('on', b.dataset.s === spinKey); });
+}
+function syncRing(){
+  strikeRing.position.set(0, CAP_H * 0.55, STAGES[stage].zm);
 }
 function setControlsEnabled(on){
   el.btnLaunch.disabled = !on;
@@ -764,12 +795,31 @@ function adjustAim(delta){
   if (state !== 'idle') return;
   const next = clamp(aimDeg + delta, -MAX_AIM, MAX_AIM);
   if (next === aimDeg) return;
-  aimDeg = next; updateAimLabel();
+  aimDeg = next; updateAimLabel(); computeGuide();
 }
-function setHit(key){
-  if (state !== 'idle') return;
-  hitKey = key; syncHeight(); Sound.click();
+function setSpin(key){
+  if (state !== 'idle' || !(key in SPINS)) return;
+  spinKey = key; syncSpin(); computeGuide(); Sound.click();
 }
+function viewModified(){ return Math.abs(view.yaw) > 1e-3 || Math.abs(view.pitch) > 1e-3 || Math.abs(view.zoom - 1) > 1e-3; }
+function updateViewUI(){
+  el.btnView.classList.toggle('on', view.mode);
+  el.viewBar.classList.toggle('hidden', !(view.mode || viewModified()));
+  el.viewBar.classList.toggle('active', view.mode);
+  el.viewHint.textContent = view.mode ? '🎥 시점 회전 중 — 화면을 끌어 돌려 보세요' : '🎥 시점이 바뀌어 있어요';
+}
+function resetView(){
+  if (!viewModified()) return;
+  viewTween = { t: 0, yaw: view.yaw, pitch: view.pitch, zoom: view.zoom };
+}
+function toggleViewMode(){
+  view.mode = !view.mode;
+  updateViewUI();
+  Sound.click();
+}
+
+el.btnView.addEventListener('click', function(){ Sound.unlock(); toggleViewMode(); });
+el.btnViewReset.addEventListener('click', function(){ Sound.click(); resetView(); });
 
 el.btnLeft.addEventListener('pointerdown', function(e){ e.preventDefault(); startHold(-5); });
 el.btnRight.addEventListener('pointerdown', function(e){ e.preventDefault(); startHold(5); });
@@ -780,8 +830,8 @@ let holdDelay = null, holdInt = null;
 function startHold(d){ stopHold(); adjustAim(d); holdDelay = setTimeout(function(){ holdInt = setInterval(function(){ adjustAim(d); }, 70); }, 330); }
 function stopHold(){ clearTimeout(holdDelay); clearInterval(holdInt); holdDelay = holdInt = null; }
 
-el.segBtns.forEach(function(b){ b.addEventListener('click', function(){ setHit(b.dataset.h); }); });
-el.power.addEventListener('input', function(){ power = clamp(parseInt(el.power.value, 10) / 100, 0, 1); syncPower(); });
+el.segBtns.forEach(function(b){ b.addEventListener('click', function(){ setSpin(b.dataset.s); }); });
+el.power.addEventListener('input', function(){ power = clamp(parseInt(el.power.value, 10) / 100, 0, 1); syncPower(); computeGuide(); });
 el.btnLaunch.addEventListener('click', function(){ Sound.unlock(); launch(); });
 
 window.addEventListener('keydown', function(e){
@@ -793,28 +843,48 @@ window.addEventListener('keydown', function(e){
 });
 
 /* ---------- 화면 스와이프: 좌우 드래그=방향, 위로 쓸기=발사 ---------- */
-let swipe = null;
+let swipe = null, orbitDrag = null;
 window.addEventListener('pointerdown', function(e){
   Sound.unlock();
-  if (state !== 'idle') return;
   if (e.target.closest && e.target.closest('#bottom, .overlay, button, input, a')) return;
+  if (view.mode){
+    orbitDrag = { x: e.clientX, y: e.clientY };
+    viewTween = null;
+    return;
+  }
+  if (state !== 'idle') return;
   swipe = { x0: e.clientX, y0: e.clientY, baseAim: aimDeg, t0: performance.now() };
 }, { passive: true });
 window.addEventListener('pointermove', function(e){
+  if (orbitDrag){
+    const dx = e.clientX - orbitDrag.x, dy = e.clientY - orbitDrag.y;
+    orbitDrag.x = e.clientX; orbitDrag.y = e.clientY;
+    view.yaw -= dx * 0.0075;
+    view.pitch = clamp(view.pitch + dy * 0.0055, 0.02 - orbit.baseElev, 1.22 - orbit.baseElev);
+    updateViewUI();
+    return;
+  }
   if (!swipe) return;
   const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
   if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 0.5){
     aimDeg = clamp(Math.round(swipe.baseAim + dx / 6), -MAX_AIM, MAX_AIM);
-    updateAimLabel();
+    updateAimLabel(); computeGuide();
   }
 }, { passive: true });
 window.addEventListener('pointerup', function(e){
+  if (orbitDrag){ orbitDrag = null; return; }
   if (!swipe) return;
   const s = swipe; swipe = null;
   const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
   if (state === 'idle' && !overlayOpen() && dy < -46 && Math.abs(dy) > Math.abs(dx) * 0.7) launch();
 });
-window.addEventListener('pointercancel', function(){ swipe = null; });
+window.addEventListener('pointercancel', function(){ swipe = null; orbitDrag = null; });
+window.addEventListener('wheel', function(e){
+  if (overlayOpen()) return;
+  viewTween = null;
+  view.zoom = clamp(view.zoom + (e.deltaY > 0 ? 0.06 : -0.06), 0.72, 1.45);
+  updateViewUI();
+}, { passive: true });
 
 /* ---------- 배너 · 톡! ---------- */
 let bannerTimer = null;
@@ -834,37 +904,69 @@ function projectToScreen(v3){
   return { x: (v.x*0.5 + 0.5) * window.innerWidth, y: (-v.y*0.5 + 0.5) * window.innerHeight };
 }
 
+/* ---------- 예상 궤적 안내 (방향·스핀·힘 반영) ---------- */
+function computeGuide(){
+  const st = STAGES[stage];
+  const phi0 = aimDeg * DEG;
+  const spinLv = SPINS[spinKey];
+  const a = MU_CAP * (1 - SPIN_MU * Math.abs(spinLv)) * G;
+  let x = 0, z = st.zm, v = V0(power), heading = phi0, dist = 0;
+  const h = 1 / 240;
+  const pts = [];
+  let ti = 0, guard = 0, dmax = 0, endHead = heading, endX = x, endZ = z;
+  while (v > 0 && guard++ < 2600){
+    heading += spinLv * SPIN_RATE * h;
+    const nx = x + v * Math.sin(heading) * h, nz = z + v * Math.cos(heading) * h;
+    dist += Math.hypot(nx - x, nz - z);
+    x = nx; z = nz; v = Math.max(0, v - a * h);
+    while (ti < dots.length && dist >= 4.8 + ti * 2.3){ pts[ti] = { x: x, z: z }; ti++; }
+    if (Math.abs(x) > TX || z > Z_FAR || z < Z_NEAR){ dmax = dist; endHead = heading; endX = x; endZ = z; break; }
+  }
+  if (!dmax){ dmax = dist; endHead = heading; endX = x; endZ = z; }
+  guide = { pts: pts, end: { x: endX, z: endZ, head: endHead }, dmax: dmax };
+}
+
 /* ============================================================
    스테이지 / 시도 관리
    ============================================================ */
 function placeCapIdle(anim){
   const st = STAGES[stage];
+  sim.x = 0; sim.y = CAP_H / 2; sim.z = st.zm; sim.vy = 0;
   capGroup.visible = true;
-  capGroup.position.set(0, st.H, st.zm);
+  capGroup.position.set(0, 0, st.zm);        // 병뚜껑은 테이블 바닥(y=0) 위에
+  capGroup.rotation.set(0, 0, 0);
   capGroup.quaternion.identity();
   capGroup.scale.setScalar(anim ? 0.35 : 1);
   capDrop = anim ? 0 : 1;
+}
+function resetMarkerState(){
+  mk.state = 'onCap'; mk.y = CAP_H; mk.vy = 0;
+  wob.tx = 0; wob.tz = 0; wob.wx = 0; wob.wz = 0;
+  wob.active = false; wob.toppled = false; wob.fallDone = false; wob.recovering = false; wob.t = 0;
 }
 function setupStage(anim){
   const st = STAGES[stage];
   if (markerObj){ markerPivot.remove(markerObj); disposeGroup(markerObj); }
   markerObj = buildMarker(stage);
+  markerObj.rotation.z = Math.PI;          // 거꾸로 세우기: 매직의 뚜껑 끝이 병뚜껑 위에 닿음
+  markerObj.position.set(0, st.H, 0);      // 뒤집어도 높이는 그대로 [0, H]
   markerPivot.add(markerObj);
-  markerPivot.position.set(0, 0, st.zm);
+  markerPivot.position.set(0, CAP_H, st.zm);
   markerPivot.quaternion.identity();
-  wob.active = false; wob.theta = 0; wob.omega = 0; wob.toppled = false; wob.fallDone = false; wob.recovering = false;
-  sim.active = false; sim.off = false; sim.onTable = false;
+  resetMarkerState();
+  sim.active = false; sim.off = false; sim.stopped = false; sim.released = false; sim.v = 0;
   placeCapIdle(anim);
   strikeRing.visible = true;
   aimGroup.visible = true;
-  syncHeight();
+  syncRing(); syncSpin();
   updateHUD();
+  computeGuide();
 }
 function startGame(){
   gen++;
   stage = 1; chances = MAX_CHANCES;
   stats = { success: 0, fail: 0, cleared: 0 };
-  aimDeg = 0; power = 0.5; hitKey = 'mid';
+  aimDeg = 0; power = 0.5; spinKey = 'straight';
   syncPower(); updateAimLabel();
   closeOverlays(); hideBanner();
   setupStage(false);
@@ -874,25 +976,35 @@ function startGame(){
 }
 
 /* ============================================================
-   발사!
+   발사! — 아래의 병뚜껑만 톡! 튕기기
    ============================================================ */
 function launch(){
   if (state !== 'idle' || overlayOpen() || chances <= 0) return;
-  const st = STAGES[stage], h = HITS[hitKey];
+  const st = STAGES[stage];
   const phi = aimDeg * DEG;
   const P = power;
-  const dirX = Math.sin(phi), dirZ = Math.cos(phi);
+  const spinLv = SPINS[spinKey];
+  const v0 = V0(P);
+  const aDec = MU_CAP * (1 - SPIN_MU * Math.abs(spinLv)) * G;
+  // 병뚜껑이 매직 밑에서 빠져나가는 데 걸리는 시간(또는 멈출 때까지)
+  const disc = v0*v0 - 2*aDec*CAP_R;
+  const tc = disc > 0 ? (v0 - Math.sqrt(disc)) / aDec : v0 / aDec;
+  const A = st.Kd * G / st.H * (1 + SPIN_DRAG * Math.abs(spinLv));   // 매직이 병뚜껑에 끌리는 각가속도
+  const critW = stageCritW(st);
+  const hm = phi + spinLv * SPIN_RATE * tc / 2;
+  const drag  = A * tc;                                                          // 끌림: 매직 꼭대기가 뒤로 기움
+  const shock = SHOCK_K * critW * Math.pow(Math.max(0, P - P_SHOCK) / 0.45, 1.5); // 너무 센 힘의 충격
+  const side  = SPIN_SIDE * critW * spinLv * (0.4 + 0.6 * P);                    // 빗맞은 스핀의 옆 흔들림
+  wob.wx = -Math.sin(hm) * drag - Math.sin(phi) * shock - Math.cos(phi) * side;
+  wob.wz = -Math.cos(hm) * drag - Math.cos(phi) * shock + Math.sin(phi) * side;
+  wob.tx = 0; wob.tz = 0; wob.active = true; wob.toppled = false; wob.fallDone = false; wob.t = 0;
+  launchInfo = { tClear: tc, drag: drag, shock: shock, side: side, spin: spinLv };
 
-  const v0 = V0(P) * h.c;
-  sim.active = true; sim.off = false; sim.onTable = false; sim.landed = false;
-  sim.x = 0; sim.y = st.H + CAP_H/2; sim.z = st.zm;
-  sim.vx = v0 * dirX; sim.vz = v0 * dirZ; sim.vy = h.lift * P + 10;
-  sim.spin = h.spin; sim.ang = 0; sim.angVel = h.spin * (12 + 20*P);
-  sim.axis.set(dirZ, 0, -dirX);
-  sim.mu = MU * (1 - 0.45 * h.spin);
+  sim.active = true; sim.off = false; sim.stopped = false; sim.released = false;
+  sim.x = 0; sim.z = st.zm; sim.y = CAP_H / 2; sim.vy = 0;
+  sim.v = v0; sim.heading = phi; sim.spinLv = spinLv; sim.spinAng = 0;
   sim.t = 0; sim.offT = 0; sim.sinceOff = 0; sim.tickAcc = 0;
-
-  wob.active = true; wob.theta = 0; wob.omega = WOBBLE_OM * P * h.k * st.K; wob.toppled = false; wob.fallDone = false; wob.t = 0;
+  mk.state = 'onCap'; mk.y = CAP_H; mk.vy = 0;
 
   state = 'flying';
   chances--; bumpChance(); updateHUD();
@@ -900,11 +1012,13 @@ function launch(){
   hideBanner();
   aimGroup.visible = false; strikeRing.visible = false;
 
-  // 효과
+  // 효과: 병뚜껑 뒤쪽 가장자리를 톡! 친 지점
   Sound.hit(P);
+  if (spinLv !== 0) Sound.spin();
   shake = 0.45;
-  const strikePos = new THREE.Vector3(dirX * 1.2, st.H + h.frac * CAP_H, st.zm + 0.6);
-  burst(strikePos, dirX, dirZ);
+  const backX = -Math.sin(phi) * CAP_R * 0.82, backZ = st.zm - Math.cos(phi) * CAP_R * 0.82;
+  const strikePos = new THREE.Vector3(backX, CAP_H * 0.62, backZ);
+  burst(strikePos, Math.sin(phi), Math.cos(phi));
   const sp = projectToScreen(strikePos);
   showTok(sp.x, sp.y);
 }
@@ -929,50 +1043,63 @@ function burst(pos, dx, dz){
    ============================================================ */
 function physics(h){
   const st = STAGES[stage];
+  if (sim.off) sim.sinceOff += h;
   if (sim.active){
     sim.t += h;
     if (!sim.off){
-      if (!sim.onTable){
-        sim.vy -= G * h;
-        sim.x += sim.vx * h; sim.y += sim.vy * h; sim.z += sim.vz * h;
-        if (sim.y <= CAP_H/2 && sim.vy < 0){
-          sim.y = CAP_H/2; sim.vy = 0; sim.onTable = true; sim.landed = true;
-          sim.vx *= 0.94; sim.vz *= 0.94;
-          Sound.land();
+      if (sim.v > 0){
+        sim.heading += sim.spinLv * SPIN_RATE * h;
+        const ux = Math.sin(sim.heading), uz = Math.cos(sim.heading);
+        const aDec = MU_CAP * (1 - SPIN_MU * Math.abs(sim.spinLv)) * G;
+        sim.x += sim.v * ux * h; sim.z += sim.v * uz * h;
+        sim.v = Math.max(0, sim.v - aDec * h);
+        sim.spinAng += sim.spinLv * SPIN_VIS * h;
+        if (!sim.released && Math.hypot(sim.x, sim.z - st.zm) >= CAP_R){
+          sim.released = true;                 // 병뚜껑이 매직 밑을 완전히 빠져나감
+          if (mk.state === 'onCap'){ mk.state = 'falling'; mk.vy = 0; }
+          Sound.whoosh();
+        }
+        if (Math.abs(sim.x) > TX || sim.z > Z_FAR || sim.z < Z_NEAR){
+          sim.off = true; sim.offT = sim.t; sim.sinceOff = 0;
+          Sound.fall();
         }
       } else {
-        const sp = Math.hypot(sim.vx, sim.vz);
-        const dec = sim.mu * G * h;
-        if (dec >= sp){ sim.vx = 0; sim.vz = 0; }
-        else { const f = (sp - dec) / sp; sim.vx *= f; sim.vz *= f; }
-      }
-      if (Math.abs(sim.x) > TX || sim.z > Z_FAR || sim.z < Z_NEAR){
-        sim.off = true; sim.offT = sim.t; sim.sinceOff = 0;
-        Sound.fall();
+        sim.stopped = true;
       }
     } else {
       sim.vy -= G * h;
-      sim.x += sim.vx * h; sim.y += sim.vy * h; sim.z += sim.vz * h;
+      sim.y += sim.vy * h;
       if (sim.y < -70){ sim.active = false; capGroup.visible = false; }
     }
+    // 위에 서 있던 매직: 병뚜껑이 빠지면 capHeight만큼 수직 낙하 → 테이블에 '툭'
+    if (mk.state === 'falling'){
+      mk.vy -= G * h; mk.y += mk.vy * h;
+      if (mk.y <= 0){ mk.y = 0; mk.state = 'onTable'; Sound.drop(); shake = Math.max(shake, 0.22); }
+    }
   }
-  if (sim.off) sim.sinceOff += h;
   if (wob.active){
     wob.t += h;
     if (!wob.toppled){
-      const a = -WN*WN*wob.theta - 2*ZETA*WN*wob.omega;
-      wob.omega += a * h; wob.theta += wob.omega * h;
-      if (Math.abs(wob.theta) > TILT_FAIL){
+      const Wn = stageWN(st);
+      const ax = -Wn*Wn*wob.tx - 2*ZETA*Wn*wob.wx;
+      const az = -Wn*Wn*wob.tz - 2*ZETA*Wn*wob.wz;
+      wob.wx += ax * h; wob.wz += az * h;
+      wob.tx += wob.wx * h; wob.tz += wob.wz * h;
+      const tilt = Math.hypot(wob.tx, wob.tz);
+      if (tilt > TILT_FAIL){
         wob.toppled = true;
-        wob.theta = Math.sign(wob.theta) * TILT_FAIL;
-        Sound.thud();
-        shake = 0.8;
+        wob.fallDirX = wob.tx / tilt; wob.fallDirZ = wob.tz / tilt;
+        wob.fallAng = tilt;
+        wob.fallVel = Math.max(0, wob.wx * wob.fallDirX + wob.wz * wob.fallDirZ);
+        wob.tx = wob.fallDirX * wob.fallAng; wob.tz = wob.fallDirZ * wob.fallAng;
+        Sound.thud(); shake = 0.8;
       }
     } else if (!wob.fallDone){
       const kf = 3 * G / (2 * st.H);
-      const a = kf * Math.sin(wob.theta) - 0.6 * wob.omega;
-      wob.omega += a * h; wob.theta += wob.omega * h;
-      if (wob.theta >= Math.PI/2 - 0.02){ wob.theta = Math.PI/2 - 0.02; wob.omega = 0; wob.fallDone = true; }
+      const a = kf * Math.sin(wob.fallAng) - 0.6 * wob.fallVel;
+      wob.fallVel += a * h; wob.fallAng += wob.fallVel * h;
+      if (wob.fallAng >= Math.PI/2 - 0.02){ wob.fallAng = Math.PI/2 - 0.02; wob.fallVel = 0; wob.fallDone = true; }
+      wob.tx = wob.fallDirX * wob.fallAng; wob.tz = wob.fallDirZ * wob.fallAng;
     }
   }
 }
@@ -984,23 +1111,34 @@ function checkOutcome(){
   if (state !== 'flying') return;
   if (wob.toppled){ endAttempt(false, 'topple'); return; }
   if (sim.off){
-    if (sim.sinceOff > 0.8) endAttempt(true, 'off');
+    if (sim.sinceOff > 0.8 && mk.state === 'onTable') endAttempt(true, 'off');
     return;
   }
-  const sp = Math.hypot(sim.vx, sim.vz);
-  if (sim.onTable && sp < 1.5 && sim.t > 0.55) endAttempt(false, 'stay');
+  if (sim.stopped && sim.t > 0.45){
+    endAttempt(false, sim.released ? 'stay' : 'stuck');
+  }
+}
+function toppleCause(){
+  const li = launchInfo;
+  if (li.shock > 0.5 * (li.drag + li.shock)) return 'shock';
+  if (li.spin !== 0) return 'spin';
+  return 'drag';
 }
 function failReasonText(reason){
   if (reason === 'topple') return '매직이 28° 넘게 기울어 쓰러졌어요!';
+  if (reason === 'stuck') return '병뚜껑이 매직 아래에서 빠져나오지 못했어요!';
   return '병뚜껑이 테이블 안에 멈췄어요!';
 }
 function failTip(reason){
   if (reason === 'topple'){
-    if (hitKey === 'high') return '타격 높이「상」은 좋아요! 힘을 조금 줄여 보세요.';
-    return '타격 높이를「상」(윗면)으로 올리면 매직이 덜 흔들려요!';
+    const c = toppleCause();
+    if (c === 'shock') return '힘이 너무 세면 튕겨 나가는 충격에 매직이 흔들려요! 힘을 조금 줄여 보세요.';
+    if (c === 'spin') return '스핀을 주면 매직이 옆으로 휘청해요! 스핀을 「직선」으로 맞춰 보세요.';
+    return '힘이 약하면 병뚜껑이 빠져나가는 동안 매직을 끌고 가요! 힘을 조금 올려 보세요.';
   }
-  if (aimDeg !== 0) return '방향을 정면으로 맞추면 더 짧은 거리로 날아가요!';
-  return '힘을 올려 보세요! 타격 높이「중」·「하」는 더 멀리 날아가요.';
+  if (reason === 'stuck') return '힘을 더 세게 주면 병뚜껑이 쏙 빠져나가요!';
+  if (aimDeg !== 0) return '방향을 정면으로 맞추면 테이블 끝이 더 가까워요!';
+  return '힘을 조금만 더 주면 병뚜껑이 테이블 밖으로 나가요!';
 }
 function endAttempt(ok, reason){
   if (state !== 'flying') return;
@@ -1009,7 +1147,7 @@ function endAttempt(ok, reason){
     stats.success++;
     if (stage > stats.cleared) stats.cleared = stage;
     Sound.success();
-    showBanner('✅ 성공!', '병뚜껑이 테이블 밖으로 날아갔어요!', 'ok');
+    showBanner('✅ 성공!', '병뚜껑이 쏙 빠져나가고 매직이 테이블 위에 그대로 서 있어요!', 'ok');
     after(900, function(){
       hideBanner();
       if (stage >= 3) showResult('clear');
@@ -1020,7 +1158,7 @@ function endAttempt(ok, reason){
     stats.fail++;
     if (reason !== 'topple') Sound.fail();
     showBanner('❌ 실패', failReasonText(reason) + ' ' + failTip(reason), 'ng');
-    after(1200, function(){
+    after(1300, function(){
       hideBanner();
       if (chances <= 0) showResult('fail'); else resetAttempt();
     });
@@ -1030,20 +1168,24 @@ function resetAttempt(){
   sim.active = false;
   capGroup.visible = false;
   if (wob.toppled){
-    wob.recovering = true; recoverT = 0; wob.from = wob.theta;
+    wob.recovering = true; recoverT = 0;
+    wob.fromX = wob.tx; wob.fromZ = wob.tz;
     wob.toppled = false; wob.fallDone = false; wob.active = false;
   } else {
-    wob.active = false; wob.theta = 0; wob.omega = 0;
+    wob.active = false; wob.tx = 0; wob.tz = 0; wob.wx = 0; wob.wz = 0;
     finishReset();
   }
 }
 function finishReset(){
-  wob.recovering = false; wob.theta = 0; wob.omega = 0; wob.active = false;
+  wob.recovering = false; wob.tx = 0; wob.tz = 0; wob.wx = 0; wob.wz = 0;
+  wob.active = false; wob.toppled = false; wob.fallDone = false;
+  mk.state = 'onCap'; mk.y = CAP_H; mk.vy = 0;
+  sim.off = false; sim.stopped = false; sim.released = false; sim.v = 0;
   placeCapIdle(true);
   aimGroup.visible = true; strikeRing.visible = true;
   state = 'idle';
   setControlsEnabled(true);
-  updateHUD();
+  updateHUD(); computeGuide();
 }
 
 /* ---------- GO / STOP / 결과 ---------- */
@@ -1052,7 +1194,7 @@ function showChoice(){
   setControlsEnabled(false);
   const cur = STAGES[stage], nxt = STAGES[stage + 1];
   el.choiceTitle.textContent = cur.n + '단계 · ' + cur.name + ' 성공!';
-  el.choiceSub.innerHTML = '병뚜껑이 날아갔어요! 남은 기회 <b>' + chances + '회</b><br>다음은 <b>' + nxt.n + '단계 · ' + nxt.name + '</b> (' + nxt.sub + ')';
+  el.choiceSub.innerHTML = '매직이 쓰러지지 않고 섰어요! 남은 기회 <b>' + chances + '회</b><br>다음은 <b>' + nxt.n + '단계 · ' + nxt.name + '</b> (' + nxt.sub + ')';
   el.goLabel.textContent = nxt.n + '단계 도전';
   Sound.go();
   openOverlay(el.choiceOverlay);
@@ -1100,34 +1242,43 @@ el.btnMute.textContent = Sound.muted ? '🔇' : '🔊';
 /* ============================================================
    카메라 · 렌더 루프
    ============================================================ */
+function computeOrbit(){
+  const dx = camBase.x - camLook.x, dy = camBase.y - camLook.y, dz = camBase.z - camLook.z;
+  orbit.dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+  orbit.az = Math.atan2(dx, dz);
+  orbit.elev = Math.asin(clamp(dy / orbit.dist, -1, 1));
+  orbit.baseElev = orbit.elev;
+}
 function layout(){
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  if (camera.aspect < 0.85){ camBase.set(8, 27, -43); camLook.set(0, 5, 4); camera.fov = 45; }
-  else { camBase.set(9, 28, -43); camLook.set(0, 4.5, 4); camera.fov = 46; }
+  // 테이블 수평(눈높이) 시점 — 병뚜껑과 그 위 매직의 수직 밸런스가 잘 보이도록 낮춤
+  if (camera.aspect < 0.85){ camBase.set(4.5, 7.6, -36); camLook.set(0, 6.2, 5); camera.fov = 44; }
+  else { camBase.set(6.5, 8.2, -40); camLook.set(0, 6.0, 5); camera.fov = 42; }
   camera.updateProjectionMatrix();
+  computeOrbit();
+  view.pitch = clamp(view.pitch, 0.02 - orbit.baseElev, 1.22 - orbit.baseElev);
 }
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', function(){ setTimeout(layout, 200); });
 layout();
 
-function edgeDistance(zm, phi){
-  const sx = Math.sin(phi), sz = Math.cos(phi);
-  let d = 1e9;
-  if (sz > 1e-4) d = Math.min(d, (Z_FAR - zm) / sz);
-  if (sz < -1e-4) d = Math.min(d, (Z_NEAR - zm) / sz);
-  if (sx > 1e-4) d = Math.min(d, TX / sx);
-  if (sx < -1e-4) d = Math.min(d, -TX / sx);
-  return d;
-}
 function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
 
 let lastTs = performance.now();
 let acc = 0;
 const camPos = new THREE.Vector3();
 const lookVec = new THREE.Vector3();
+const _qX = new THREE.Quaternion(), _qZ = new THREE.Quaternion();
+const AX_X = new THREE.Vector3(1, 0, 0), AX_Z = new THREE.Vector3(0, 0, 1);
+function setMarkerLean(tx, tz){
+  // tx: +x 쪽 기울기, tz: +z 쪽 기울기
+  _qX.setFromAxisAngle(AX_X, tz);
+  _qZ.setFromAxisAngle(AX_Z, -tx);
+  markerPivot.quaternion.copy(_qX).multiply(_qZ);
+}
 
 function frame(now){
   const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
@@ -1142,56 +1293,47 @@ function frame(now){
 
   const st = STAGES[stage];
 
-  /* --- 마커 기울기 반영 --- */
+  /* --- 매직 기울기(흔들림·쓰러짐·복구) 반영 --- */
   if (wob.recovering){
     recoverT = Math.min(1, recoverT + dt / 0.4);
-    wob.theta = wob.from * (1 - easeOutCubic(recoverT));
+    const e = 1 - easeOutCubic(recoverT);
+    wob.tx = wob.fromX * e; wob.tz = wob.fromZ * e;
     if (recoverT >= 1){ finishReset(); }
   }
-  if (wob.theta > 0.0001 || wob.toppled){
-    // 기울기 축 = up × 조준방향 (발사 중에는 조작이 잠겨 aimDeg가 발사 방향 그대로)
-    const a = aimDeg * DEG;
-    _axis.set(Math.cos(a), 0, -Math.sin(a));
-    markerPivot.quaternion.setFromAxisAngle(_axis, wob.theta);
-  } else {
-    markerPivot.quaternion.identity();
-  }
+  setMarkerLean(wob.tx, wob.tz);
+  markerPivot.position.set(0, mk.y, st.zm);
 
   /* --- 병뚜껑 --- */
   if (sim.active){
     capGroup.visible = true;
     capGroup.position.set(sim.x, sim.y - CAP_H/2, sim.z);
-    if (sim.onTable && !sim.off){
-      const sp = Math.hypot(sim.vx, sim.vz);
-      sim.angVel = lerp(sim.angVel, sp / CAP_R, Math.min(1, dt * 8));
+    capGroup.rotation.y = sim.spinAng;
+    if (!sim.off && sim.v > 10){
       sim.tickAcc += dt;
-      if (sp > 10){
-        const interval = clamp(11 / sp, 0.026, 0.12);
-        if (sim.tickAcc > interval){ sim.tickAcc = 0; Sound.rattle(clamp(sp / 220, 0, 1)); }
-      }
+      const interval = clamp(11 / sim.v, 0.026, 0.12);
+      if (sim.tickAcc > interval){ sim.tickAcc = 0; Sound.rattle(clamp(sim.v / 220, 0, 1)); }
     }
-    sim.ang += sim.angVel * dt;
-    capGroup.quaternion.setFromAxisAngle(sim.axis, sim.ang);
   } else if (capDrop < 1){
     capDrop = Math.min(1, capDrop + dt / 0.36);
     const e = easeOutCubic(capDrop);
     capGroup.scale.setScalar(0.35 + 0.65 * e);
-    capGroup.position.set(0, st.H + (1 - e) * 12, st.zm);
+    capGroup.position.set(0, 0, st.zm);
   }
 
-  /* --- 조준 가이드 --- */
-  if (aimGroup.visible && !overlayOpen()){
-    const phi = aimDeg * DEG;
-    aimGroup.position.set(0, 0.08, st.zm);
-    aimGroup.rotation.y = phi;
-    const dmax = edgeDistance(st.zm, phi);
+  /* --- 예상 궤적 가이드 --- */
+  if (aimGroup.visible){
     for (let i = 0; i < dots.length; i++){
-      const r = 4.6 + i * 2.3;
-      const on = r < dmax - 4.2;
-      dots[i].visible = on;
-      if (on) dotMats[i].opacity = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * 5 - i * 0.75));
+      const p = guide.pts[i];
+      if (p){
+        dots[i].visible = true;
+        dots[i].position.set(p.x, 0.08, p.z);
+        dotMats[i].opacity = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(t * 5 - i * 0.75));
+      } else dots[i].visible = false;
     }
-    arrow.position.z = Math.max(5.6, dmax - 3.2);
+    const gEnd = guide.end;
+    arrow.visible = true;
+    arrow.position.set(gEnd.x - Math.sin(gEnd.head) * 2.3, 0.1, gEnd.z - Math.cos(gEnd.head) * 2.3);
+    arrow.rotation.set(0, gEnd.head, 0);
     arrowMat.opacity = 0.7 + 0.3 * Math.sin(t * 5);
     strikeRingMat.opacity = 0.62 + 0.3 * Math.sin(t * 4.5);
   }
@@ -1213,9 +1355,21 @@ function frame(now){
     if (ringMat.opacity <= 0){ ringMat.opacity = 0; ringFx.visible = false; }
   }
 
-  /* --- 카메라 --- */
-  const bob = Math.sin(t * 0.8) * 0.3;
-  camPos.set(camBase.x + Math.sin(t * 0.5) * 0.4, camBase.y + bob, camBase.z);
+  /* --- 카메라 (기본 시점 + 🎥 둘러보기) --- */
+  if (viewTween){
+    viewTween.t = Math.min(1, viewTween.t + dt / 0.35);
+    const e = 1 - easeOutCubic(viewTween.t);
+    view.yaw = viewTween.yaw * e; view.pitch = viewTween.pitch * e; view.zoom = 1 + (viewTween.zoom - 1) * e;
+    if (viewTween.t >= 1){ view.yaw = 0; view.pitch = 0; view.zoom = 1; viewTween = null; }
+    updateViewUI();
+  }
+  const bob = Math.sin(t * 0.8) * 0.22;
+  const az = orbit.az + view.yaw;
+  const elev = clamp(orbit.elev + view.pitch, 0.02, 1.22);
+  const cdist = orbit.dist * view.zoom;
+  camPos.set(camLook.x + cdist * Math.cos(elev) * Math.sin(az),
+             camLook.y + cdist * Math.sin(elev) + bob,
+             camLook.z + cdist * Math.cos(elev) * Math.cos(az));
   if (shake > 0){
     shake = Math.max(0, shake - dt * 2.6);
     const s = shake * 1.8;
@@ -1229,14 +1383,13 @@ function frame(now){
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
-const _axis = new THREE.Vector3(1, 0, 0);
 
 /* ---------- 초기화 ---------- */
 stage = 1;
 setupStage(false);
-syncPower(); updateAimLabel();
+syncPower(); updateAimLabel(); syncSpin();
 setControlsEnabled(false);
-updateHUD();
+updateHUD(); updateViewUI();
 
 /* 테스트/디버그용 읽기 전용 핸들 */
 window.TEUM = {
@@ -1245,12 +1398,17 @@ window.TEUM = {
   get chances(){ return chances; },
   get aim(){ return aimDeg; },
   get power(){ return power; },
-  get hit(){ return hitKey; },
+  get spin(){ return spinKey; },
   get stats(){ return stats; },
-  get tiltDeg(){ return wob.theta / DEG; },
+  get tiltDeg(){ return Math.hypot(wob.tx, wob.tz) / DEG; },
   get toppled(){ return wob.toppled; },
-  get capPos(){ return { x: sim.x, y: sim.y, z: sim.z, off: sim.off, onTable: sim.onTable }; },
+  get capPos(){ return { x: +sim.x.toFixed(2), y: +sim.y.toFixed(2), z: +sim.z.toFixed(2), off: sim.off, stopped: sim.stopped, released: sim.released, v: +sim.v.toFixed(1) }; },
+  get markerY(){ return +mk.y.toFixed(3); },
+  get markerState(){ return mk.state; },
   get markerH(){ return STAGES[stage].H; },
+  get launchInfo(){ return launchInfo; },
+  get guideDmax(){ return +guide.dmax.toFixed(1); },
+  get view(){ return { mode: view.mode, yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), zoom: +view.zoom.toFixed(3), baseElev: +orbit.baseElev.toFixed(3), cam: camera.position.toArray().map(function(v){ return +v.toFixed(1); }) }; },
   project: function(x, y, z){ return projectToScreen(new THREE.Vector3(x, y, z)); },
   dotInfo: function(){ return dots.map(function(d, i){ var p = new THREE.Vector3(); d.getWorldPosition(p); var s = projectToScreen(p); return { i: i, vis: d.visible, wx: +p.x.toFixed(1), wy: +p.y.toFixed(1), wz: +p.z.toFixed(1), sx: Math.round(s.x), sy: Math.round(s.y) }; }); },
   info: function(){ return { tone: renderer.toneMapping, fov: camera.fov, cam: camera.position.toArray().map(function(v){ return +v.toFixed(1); }) }; }
