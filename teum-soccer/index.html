@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>⚽ 공공 슛! — 콘 위의 공 맞히기 · 틈 미션 3D 게임 | JIMAROMA</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="canonical" href="https://jimaroma.github.io/mypage/teum-soccer/">
+<meta name="color-scheme" content="dark only">
+<meta name="theme-color" content="#070b18">
+<meta name="description" content="SBS 《틈만나면,》 틈 미션 — 접시 콘 위에 올려진 축구공만 정확히 맞혀 떨어뜨리는 3D 물리 웹게임. 10번의 기회, 3단계 미션, 방향·힘·높이 조절과 궤적 미리보기, 화면 플릭 슛, 3단계 농구공 방해물, Web Audio 효과음.">
+<meta name="keywords" content="공공 슛, 공공슛, 콘 위의 공 맞히기, 틈 미션, 틈만나면, 틈만나면 69회, 카이 세훈, 3D 게임, 미니게임, 축구공 슛, 농구공 방해물, 웹게임, 파티 게임, JIMAROMA">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JIMAROMA">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="⚽ 공공 슛! — 콘 위의 공 맞히기 · 틈 미션 3D 게임">
+<meta property="og:description" content="접시 콘 위의 축구공만 맞혀 떨어뜨려라! 3단계 미션 · 기회 10번 · 3단계는 농구공을 건드리면 즉시 실패 🏀">
+<meta property="og:url" content="https://jimaroma.github.io/mypage/teum-soccer/">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/teum-soccer/og-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:alt" content="⚽ 공공 슛! — 접시 콘 위에 놓인 축구공을 겨냥하는 3D 미니게임 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="⚽ 공공 슛! — 콘 위의 공 맞히기 · 틈 미션 3D 게임">
+<meta name="twitter:description" content="콘 위의 축구공만 정확히 맞혀 떨어뜨려라! 3단계 미션 · 기회 10번 · 농구공은 건드리면 즉시 실패!">
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/teum-soccer/og-preview.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "⚽ 공공 슛! — 콘 위의 공 맞히기",
+  "url": "https://jimaroma.github.io/mypage/teum-soccer/",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Any",
+  "inLanguage": "ko",
+  "isAccessibleForFree": true,
+  "description": "접시 콘 위에 올려진 축구공만 정확히 맞혀 떨어뜨리는 SBS 《틈만나면,》 틈 미션 3D 물리 웹게임. 10번의 기회, 3단계 미션(축구공 3개 → 5개 → 농구공 방해물), 방향·힘·높이 ◀▶ 조절과 궤적 미리보기, 화면 플릭 슛, Web Audio 효과음.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+  "author": { "@type": "Person", "name": "서병태", "alternateName": "JIMAROMA", "url": "https://jimaroma.github.io/mypage/" },
+  "publisher": { "@type": "Organization", "name": "JIMAROMA" }
+}
+</script>
+<style>
+:root{
+  --gold:#fbbf24; --gold2:#f59e0b; --goldD:#b45309;
+  --cyan:#38bdf8; --green:#22c55e; --red:#f43f5e;
+  --txt:#f1f5f9; --sub:#94a3b8; --line:rgba(255,255,255,.13);
+  --navy1:#0d152a; --navy2:#070b18;
+  color-scheme: dark only;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;height:100%;overflow:hidden;background:#070b18;color:var(--txt);
+  font-family:'Noto Sans KR',system-ui,-apple-system,sans-serif; user-select:none;-webkit-user-select:none;}
+button{font-family:inherit;touch-action:manipulation;}
+#bg{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 22%, #1c2e55 0%, #101a35 42%, #05080f 100%);}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(95% 75% at 50% 42%, rgba(0,0,0,0) 52%, rgba(0,0,0,.55) 100%);}
+
+/* ---------- top ---------- */
+#top{position:fixed;left:0;right:0;top:0;z-index:20;padding:calc(env(safe-area-inset-top) + 8px) 12px 10px;
+  background:linear-gradient(180deg, rgba(6,10,22,.94) 0%, rgba(6,10,22,.62) 62%, rgba(6,10,22,0) 100%);pointer-events:none;}
+#top .row{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1080px;margin:0 auto;}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;}
+.brand img{width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px rgba(251,191,36,.6),0 2px 10px rgba(0,0,0,.5);flex:none;}
+.brand b{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:20px;line-height:1.05;color:#fde68a;
+  white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.45);letter-spacing:.3px;}
+.brand span{display:block;font-size:10.5px;color:#93c5fd;letter-spacing:.6px;margin-top:2px;}
+.tools{display:flex;gap:6px;pointer-events:auto;}
+.iconBtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:rgba(15,23,42,.72);
+  color:#e2e8f0;font-size:17px;display:grid;place-items:center;cursor:pointer;line-height:1;}
+.iconBtn:active{transform:scale(.93);}
+.iconBtn.on{border-color:#fbbf24;background:rgba(120,53,15,.8);color:#fde68a;box-shadow:0 0 0 2px rgba(251,191,36,.35),0 0 14px rgba(251,191,36,.35);}
+#viewBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 136px);transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:8px;
+  padding:6px 8px 6px 12px;border-radius:999px;background:rgba(7,11,24,.84);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:12px;font-weight:700;color:#e2e8f0;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);max-width:94vw;}
+#viewBar.hidden{display:none;}
+#viewBar.active{border-color:rgba(251,191,36,.75);color:#fde68a;}
+#viewBar button{border:none;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;cursor:pointer;flex:none;
+  background:linear-gradient(180deg,#fde68a,#f59e0b);color:#422006;}
+#viewBar button:active{transform:scale(.95);}
+#statusRow{display:flex;align-items:center;gap:5px;margin:8px auto 0;max-width:1080px;flex-wrap:wrap;}
+.pill{display:inline-flex;align-items:center;gap:5px;height:27px;padding:0 9px;border-radius:999px;
+  background:rgba(15,23,42,.78);border:1px solid var(--line);font-size:12px;font-weight:700;color:#e2e8f0;white-space:nowrap;}
+.pill.gold{border-color:rgba(251,191,36,.6);color:#fde68a;}
+.pill.gold b{font-family:'Jua',sans-serif;font-weight:400;font-size:17px;color:#fbbf24;margin-left:1px;}
+.pill.gold.bump{animation:bump .4s ease;}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
+.pill.stage{border-color:var(--c, rgba(59,130,246,.7));color:#fff;}
+#steps{display:inline-flex;gap:4px;margin-left:auto;}
+#steps i{width:23px;height:23px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;
+  background:rgba(255,255,255,.08);color:#64748b;border:1px solid rgba(255,255,255,.1);}
+#steps i.on{background:linear-gradient(180deg,#fde68a,#f59e0b);color:#422006;border-color:#fbbf24;box-shadow:0 0 10px rgba(251,191,36,.45);}
+
+#goalBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 98px);transform:translateX(-50%);z-index:19;
+  display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(7,11,24,.74);
+  border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  font-size:11.5px;font-weight:800;color:#e2e8f0;white-space:nowrap;max-width:95vw;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.35);}
+#goalBar b{font-family:'Jua',sans-serif;font-weight:400;font-size:15px;color:#fde68a;margin-left:1px;}
+#goalBar .cnt{padding:1px 7px;border-radius:999px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.4);color:#fde68a;}
+#goalBar.warn{border-color:rgba(244,63,94,.66);color:#fecdd3;}
+#goalBar.warn .cnt{background:rgba(244,63,94,.18);border-color:rgba(244,63,94,.5);color:#fecdd3;}
+#goalBar.warn b{color:#fda4af;}
+
+/* ---------- bottom controls ---------- */
+#bottom{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:720px;z-index:20;
+  padding:9px 12px calc(env(safe-area-inset-bottom) + 6px);
+  background:linear-gradient(180deg, rgba(15,23,44,.93), rgba(8,13,28,.985));
+  border:1px solid rgba(255,255,255,.11);border-bottom:none;border-radius:20px 20px 0 0;
+  box-shadow:0 -12px 34px rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:opacity .2s;}
+#bottom.off{opacity:.55;}
+.ctrlRow{display:grid;grid-template-columns:30px 40px minmax(0,1fr) 40px 46px;align-items:center;gap:6px;}
+.ctrlRow + .ctrlRow{margin-top:7px;}
+.ctrlRow .lbl{font-size:11.5px;color:var(--sub);font-weight:700;letter-spacing:.2px;text-align:center;white-space:nowrap;}
+.step{width:40px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:#1e293b;color:#f8fafc;
+  font-size:15px;font-weight:900;cursor:pointer;display:grid;place-items:center;flex:none;padding:0;touch-action:none;}
+.step:active{transform:scale(.94);background:#334155;}
+.step.pressing{transform:scale(.94);background:#334155;}
+.step:disabled{opacity:.4;}
+.step.at-limit{opacity:.35;}
+.val{text-align:right;font-size:13.5px;font-weight:800;color:#e2e8f0;white-space:nowrap;min-width:0;}
+.val.num{font-family:'Jua',sans-serif;font-weight:400;font-size:18px;color:#fde68a;letter-spacing:.2px;}
+
+.needle{position:relative;height:30px;min-width:0;}
+.needle .bar{position:absolute;left:0;right:0;top:50%;height:9px;margin-top:-4.5px;border-radius:5px;
+  background:linear-gradient(90deg,#1b2b48 0%,#3b5a8c 25%,#647ea9 50%,#3b5a8c 75%,#1b2b48 100%);border:1px solid rgba(10,20,38,.9);}
+.needle .mid{position:absolute;left:50%;top:3px;bottom:3px;width:1px;background:rgba(255,255,255,.4);}
+.needle .knob{position:absolute;top:50%;left:calc(7px + (100% - 14px) * var(--u,0.5));width:14px;height:22px;margin-top:-11px;
+  border-radius:6px;background:linear-gradient(180deg,#fef3c7,#fbbf24);border:1px solid #fff7d6;
+  box-shadow:0 0 10px rgba(251,191,36,.75);transform:translateX(-50%);transition:left .05s linear;}
+.trackWrap{position:relative;min-width:0;display:flex;align-items:center;height:30px;pointer-events:none;}
+.trackBg{position:absolute;left:0;right:0;height:9px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden;border:1px solid rgba(10,20,38,.9);}
+.trackFill{position:absolute;left:0;top:0;bottom:0;width:var(--fill,30%);border-radius:6px;
+  background:linear-gradient(90deg,#38bdf8 0%, #fbbf24 70%, #f97316 100%);transition:width .08s linear;}
+.trackFill.elev{background:linear-gradient(90deg,#38bdf8 0%, #93c5fd 55%, #fde68a 100%);}
+
+.launch{width:100%;height:50px;margin-top:8px;border:none;border-radius:15px;font-family:'Jua',sans-serif;font-size:22px;letter-spacing:.6px;
+  color:#3b2100;background:linear-gradient(180deg,#fde68a 0%, #fbbf24 45%, #f59e0b 100%);
+  box-shadow:0 4px 0 #b45309, 0 10px 22px rgba(245,158,11,.32);cursor:pointer;text-shadow:0 1px 0 rgba(255,255,255,.35);}
+.launch:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #b45309;}
+.launch:disabled{filter:grayscale(.7) brightness(.62);box-shadow:none;cursor:default;}
+.launch.ready{animation:lpulse 1.8s ease-in-out infinite;}
+@keyframes lpulse{0%,100%{box-shadow:0 4px 0 #b45309, 0 10px 22px rgba(245,158,11,.28);}50%{box-shadow:0 4px 0 #b45309, 0 10px 30px rgba(251,191,36,.6);}}
+.footLine{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;font-size:10.5px;color:#94a3b8;}
+.footLine .copy{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#cbd5e1;white-space:nowrap;}
+.footLine .copy img{width:15px;height:15px;border-radius:50%;}
+.footLine .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ---------- banner / tok ---------- */
+#banner{position:fixed;left:50%;top:19%;transform:translate(-50%,-8px);z-index:25;text-align:center;pointer-events:none;
+  opacity:0;transition:opacity .22s, transform .22s;padding:10px 20px;border-radius:18px;max-width:90vw;
+  background:rgba(7,11,24,.74);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.12);}
+#banner.show{opacity:1;transform:translate(-50%,0);}
+#bannerTitle{font-family:'Jua',sans-serif;font-size:34px;line-height:1.1;letter-spacing:1px;white-space:nowrap;}
+#bannerSub{font-size:12.5px;margin-top:4px;color:#e2e8f0;font-weight:700;line-height:1.45;max-width:min(78vw,420px);margin-left:auto;margin-right:auto;word-break:keep-all;}
+#banner.ok #bannerTitle{color:#86efac;text-shadow:0 0 18px rgba(34,197,94,.7),0 2px 0 rgba(0,0,0,.45);}
+#banner.info #bannerTitle{color:#fde68a;text-shadow:0 0 18px rgba(251,191,36,.6),0 2px 0 rgba(0,0,0,.45);}
+#banner.ng #bannerTitle{color:#fda4af;text-shadow:0 0 18px rgba(244,63,94,.7),0 2px 0 rgba(0,0,0,.45);}
+#tok{position:fixed;left:50%;top:40%;z-index:24;pointer-events:none;font-family:'Jua',sans-serif;font-size:30px;color:#fde68a;white-space:nowrap;
+  text-shadow:0 2px 0 #92400e, 0 0 16px rgba(251,191,36,.9);opacity:0;transform:translate(-50%,-50%);}
+#tok.pop{animation:tokPop .75s ease-out forwards;}
+@keyframes tokPop{0%{opacity:0;transform:translate(-50%,-30%) scale(.4) rotate(-6deg)}22%{opacity:1;transform:translate(-50%,-85%) scale(1.25) rotate(-6deg)}100%{opacity:0;transform:translate(-50%,-210%) scale(1) rotate(-6deg)}}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;
+  background:rgba(5,8,18,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);overflow-y:auto;touch-action:pan-y;}
+.overlay.hidden{display:none;}
+.card{width:min(100%,460px);margin:auto;background:linear-gradient(165deg,#17223f 0%,#0c1327 70%,#090e1e 100%);
+  border:1px solid rgba(251,191,36,.34);border-radius:24px;padding:20px 18px 16px;text-align:center;
+  box-shadow:0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);animation:cardIn .32s cubic-bezier(.2,.9,.3,1.2);}
+@keyframes cardIn{0%{opacity:0;transform:translateY(18px) scale(.96)}100%{opacity:1;transform:none}}
+.logoWrap{margin:0 auto 8px;width:66px;height:66px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,#fde68a,#f59e0b,#38bdf8,#fde68a);
+  box-shadow:0 0 26px rgba(251,191,36,.45);}
+.logoWrap img{width:100%;height:100%;border-radius:50%;display:block;background:#0b1326;}
+.kicker{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:1.2px;color:#93c5fd;border:1px solid rgba(147,197,253,.4);
+  padding:3px 10px;border-radius:999px;background:rgba(30,58,138,.35);}
+.title{font-family:'Jua',sans-serif;font-weight:400;font-size:34px;line-height:1.12;margin:8px 0 4px;letter-spacing:.5px;
+  background:linear-gradient(180deg,#fff7d6 10%,#fde68a 45%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.4));}
+.lead{margin:0 0 12px;font-size:13.5px;line-height:1.55;color:#cbd5e1;word-break:keep-all;}
+.lead b{color:#fde68a;font-size:15px;}
+.stages{display:flex;gap:6px;margin-bottom:12px;}
+.scard{flex:1;border-radius:14px;padding:8px 4px 7px;background:rgba(15,23,42,.75);border:1px solid var(--line);position:relative;overflow:hidden;}
+.scard::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--c);}
+.scard .sn{display:block;font-size:10.5px;font-weight:800;color:var(--c);letter-spacing:.3px;}
+.scard .ico{display:block;font-size:21px;line-height:1.25;margin:1px 0;}
+.scard b{display:block;font-size:13.5px;color:#fff;font-weight:900;}
+.scard i{display:block;font-style:normal;font-size:10px;color:#94a3b8;line-height:1.3;margin-top:2px;word-break:keep-all;}
+.rules{list-style:none;margin:0 0 14px;padding:10px 12px;text-align:left;background:rgba(2,6,18,.5);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;font-size:12.5px;line-height:1.58;color:#dbe3ef;}
+.rules li + li{margin-top:4px;}
+.rules b{color:#fde68a;}
+.bigBtn{width:100%;height:54px;border:none;border-radius:16px;font-family:'Jua',sans-serif;font-size:24px;letter-spacing:.6px;color:#3b2100;
+  background:linear-gradient(180deg,#fde68a 0%, #fbbf24 48%, #f59e0b 100%);box-shadow:0 4px 0 #b45309, 0 12px 26px rgba(245,158,11,.38);cursor:pointer;}
+.bigBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b45309;}
+.credit{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:11px;font-size:11px;color:#94a3b8;font-weight:700;letter-spacing:.3px;}
+.credit img{width:17px;height:17px;border-radius:50%;}
+
+.cBig{font-size:52px;line-height:1;margin:2px 0 4px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));animation:pop 0.5s ease;}
+@keyframes pop{0%{transform:scale(.3)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.card h2{font-family:'Jua',sans-serif;font-weight:400;font-size:29px;margin:2px 0 6px;color:#fde68a;letter-spacing:.4px;}
+.card p{margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#cbd5e1;word-break:keep-all;}
+.card p b{color:#fde68a;}
+.choiceBtns{display:flex;gap:8px;}
+.choiceBtns button{flex:1;border-radius:16px;padding:11px 6px 10px;cursor:pointer;border:1px solid var(--line);display:flex;flex-direction:column;gap:2px;align-items:center;}
+.choiceBtns b{font-family:'Jua',sans-serif;font-weight:400;font-size:21px;letter-spacing:.4px;}
+.choiceBtns span{font-size:11.5px;font-weight:700;opacity:.9;}
+.stopBtn{background:#1e293b;color:#e2e8f0;}
+.stopBtn:active{transform:scale(.97);}
+.goBtn{background:linear-gradient(180deg,#86efac,#22c55e 55%,#16a34a);color:#052e16;border-color:#4ade80!important;box-shadow:0 4px 0 #15803d,0 10px 22px rgba(34,197,94,.3);}
+.goBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #15803d;}
+.statGrid{display:flex;gap:6px;margin:2px 0 14px;}
+.statGrid div{flex:1;background:rgba(2,6,18,.5);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 2px;}
+.statGrid span{display:block;font-size:10.5px;color:#94a3b8;font-weight:700;}
+.statGrid b{display:block;font-family:'Jua',sans-serif;font-weight:400;font-size:20px;color:#fde68a;margin-top:2px;}
+.helpList{list-style:none;margin:2px 0 14px;padding:0;text-align:left;font-size:13px;line-height:1.6;color:#dbe3ef;}
+.helpList li{padding:8px 10px;background:rgba(2,6,18,.45);border-radius:12px;border:1px solid rgba(255,255,255,.06);word-break:keep-all;}
+.helpList li + li{margin-top:6px;}
+.helpList b{color:#fde68a;}
+.helpList small{display:block;font-size:11.5px;color:#94a3b8;margin-top:2px;line-height:1.5;}
+.closeBtn{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:#1e293b;color:#e2e8f0;font-size:15px;font-weight:800;cursor:pointer;}
+
+@media (max-width:359px){
+  .brand b{font-size:17px;}
+  .title{font-size:29px;}
+  .step{width:36px;}
+  .ctrlRow{grid-template-columns:26px 36px minmax(0,1fr) 36px 42px;gap:4px;}
+  .scard i{display:none;}
+}
+/* 가로형 데스크톡·태블릿: 조절 3줄을 한 줄로 펼쳐 화면(공·콘)을 가리지 않게 */
+@media (min-width: 820px) and (min-height: 520px) and (orientation: landscape){
+  #bottom{max-width:1000px; padding:8px 16px calc(env(safe-area-inset-bottom) + 6px);}
+  #ctrlRows{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px;}
+  #ctrlRows .ctrlRow + .ctrlRow{margin-top:0;}
+  .launch{margin-top:7px;}
+}
+/* 세로가 짧은 폰: 시작 카드 압축 */
+@media (max-height: 780px){
+  .card{padding:14px 14px 12px;}
+  .logoWrap{width:54px;height:54px;margin-bottom:6px;}
+  .title{font-size:29px;margin:6px 0 2px;}
+  .lead{font-size:12.5px;line-height:1.45;margin-bottom:8px;}
+  .stages{margin-bottom:8px;}
+  .scard{padding:6px 4px 5px;}
+  .rules{font-size:11.5px;line-height:1.48;padding:8px 10px;margin-bottom:10px;}
+  .rules li + li{margin-top:2px;}
+  .bigBtn{height:48px;font-size:21px;}
+  .credit{margin-top:8px;}
+}
+@media (min-height:900px) and (min-width:700px){
+  .card{padding:26px 24px 20px;}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+
+<header id="top">
+  <div class="row">
+    <div class="brand">
+      <img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고">
+      <div><b>⚽ 공공 슛!</b><span>틈 미션 · 3D 미니게임</span></div>
+    </div>
+    <div class="tools">
+      <button class="iconBtn" id="btnView" aria-label="시점 회전" title="🎥 시점 회전 — 화면을 끌어 3D로 돌려 보기">🎥</button>
+      <button class="iconBtn" id="btnHelp" aria-label="게임 방법">❓</button>
+      <button class="iconBtn" id="btnMute" aria-label="음소거">🔊</button>
+    </div>
+  </div>
+  <div id="statusRow">
+    <span class="pill gold" id="chancePill">🎯 기회 <b id="chanceNum">10</b></span>
+    <span class="pill stage" id="stagePill">1단계 · 축구공 3개</span>
+    <span id="steps"><i class="on">1</i><i>2</i><i>3</i></span>
+  </div>
+</header>
+
+<div id="goalBar"><span id="goalText">🎯 콘 위의 축구공을 모두 떨어뜨려라!</span><span class="cnt">⚽ <b id="leftNum">3</b><span id="basketCnt"></span></span></div>
+
+<div id="banner"><div id="bannerTitle"></div><div id="bannerSub"></div></div>
+<div id="tok">⚽ +1</div>
+<div id="viewBar" class="hidden"><span id="viewHint">🎥 시점 회전 중 — 화면을 끌어 돌려 보세요</span><button id="btnViewReset">🎯 정면 복귀</button></div>
+
+<section id="bottom" class="off" aria-label="조작 패널">
+  <div id="ctrlRows">
+  <div class="ctrlRow">
+    <span class="lbl">방향</span>
+    <button class="step" id="btnAimL" aria-label="왼쪽으로 조준">◀</button>
+    <div class="needle" aria-hidden="true"><i class="bar"></i><i class="mid"></i><span class="knob" id="aimKnob"></span></div>
+    <button class="step" id="btnAimR" aria-label="오른쪽으로 조준">▶</button>
+    <span class="val" id="aimVal">정면</span>
+  </div>
+  <div class="ctrlRow">
+    <span class="lbl">힘</span>
+    <button class="step" id="btnPowL" aria-label="힘 1% 줄이기">◀</button>
+    <div class="trackWrap" aria-hidden="true"><div class="trackBg"><div class="trackFill" id="trackFillPow"></div></div></div>
+    <button class="step" id="btnPowR" aria-label="힘 1% 올리기">▶</button>
+    <span class="val num" id="powerVal">26%</span>
+  </div>
+  <div class="ctrlRow">
+    <span class="lbl">높이</span>
+    <button class="step" id="btnElevL" aria-label="높이 각도 낮추기">◀</button>
+    <div class="trackWrap" aria-hidden="true"><div class="trackBg"><div class="trackFill elev" id="trackFillElev"></div></div></div>
+    <button class="step" id="btnElevR" aria-label="높이 각도 올리기">▶</button>
+    <span class="val num" id="elevVal">22°</span>
+  </div>
+  </div>
+  <button class="launch" id="btnLaunch">⚽ 슛!</button>
+  <div class="footLine">
+    <span class="hint">💡 ◀▶ 짧게=미세 조절 · 꾹=연속 · 화면 위로 쓸기=슛!</span>
+    <span class="copy"><img src="../jr-logo-circle.png" alt="JR 로고">© 2026 JIMAROMA</span>
+  </div>
+</section>
+
+<!-- 시작 화면 -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="logoWrap"><img src="../jr-logo-circle.png" alt="JIMAROMA JR 로고"></div>
+    <div class="kicker">틈 미션 · 3D 미니게임</div>
+    <h1 class="title">⚽ 공공 슛!</h1>
+    <p class="lead">접시 콘 위에 올려진 <b>축구공만</b> 정확히 맞혀<br>떨어뜨리는 틈 미션!</p>
+    <div class="stages">
+      <div class="scard" style="--c:#3b82f6"><span class="sn">1단계</span><span class="ico">⚽</span><b>축구공 3개</b><i>기본 슛 연습</i></div>
+      <div class="scard" style="--c:#f472b6"><span class="sn">2단계</span><span class="ico">🎯</span><b>축구공 5개</b><i>넓게 배치 · 연쇄</i></div>
+      <div class="scard" style="--c:#ef4444"><span class="sn">3단계</span><span class="ico">🏀</span><b>농구공 주의</b><i>건드리면 즉시 실패</i></div>
+    </div>
+    <ul class="rules">
+      <li>🎯 도전 기회는 <b>총 10번</b> — 1 → 2 → 3단계 순서로 도전!</li>
+      <li>⚽ 콘 위의 <b>축구공을 모두 떨어뜨리면 성공!</b> 떨어진 공은 그대로 — 남은 공을 계속 노려요! (연쇄로 한 번에 여러 개도!)</li>
+      <li>🏀 3단계에는 <b>농구공 방해물</b> — 건드리면 <b>즉시 미션 실패!</b></li>
+      <li>🚀 성공하면 <b>GO</b>(다음 단계) 또는 <b>STOP</b>(여기서 마치기) 선택!</li>
+      <li>🎮 방향·힘·높이를 <b>◀ ▶</b>로 맞추고 <b>⚽ 슛!</b> — 화면을 위로 쓸어도 슛!</li>
+      <li>💡 기본 세팅 그대로 차면 공이 짧아 실패! 힘과 높이를 꼭 조절하세요.</li>
+    </ul>
+    <button class="bigBtn" id="btnStart">⚽ 도전 시작!</button>
+    <div class="credit"><img src="../jr-logo-circle.png" alt="JR 로고"><span>© 2026 JIMAROMA</span></div>
+  </div>
+</div>
+
+<!-- GO / STOP -->
+<div class="overlay hidden" id="choiceOverlay">
+  <div class="card">
+    <div class="cBig" id="choiceEmoji">🎉</div>
+    <h2 id="choiceTitle">1단계 성공!</h2>
+    <p id="choiceSub"></p>
+    <div class="choiceBtns">
+      <button class="stopBtn" id="btnStop"><b>🛑 STOP</b><span>여기서 마치기</span></button>
+      <button class="goBtn" id="btnGo"><b>🚀 GO</b><span id="goLabel">2단계 도전</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div class="overlay hidden" id="resultOverlay">
+  <div class="card">
+    <div class="cBig" id="resEmoji">🏆</div>
+    <h2 id="resTitle"></h2>
+    <p id="resSub"></p>
+    <div class="statGrid">
+      <div><span>성공한 단계</span><b id="resCleared">0</b></div>
+      <div><span>남은 기회</span><b id="resChances">0</b></div>
+      <div><span>성공 / 실패</span><b id="resSF">0 / 0</b></div>
+    </div>
+    <button class="bigBtn" id="btnRetry">🔄 다시 도전</button>
+    <div class="credit"><img src="../jr-logo-circle.png" alt="JR 로고"><span>© 2026 JIMAROMA</span></div>
+  </div>
+</div>
+
+<!-- 도움말 -->
+<div class="overlay hidden" id="helpOverlay">
+  <div class="card">
+    <div class="cBig" style="font-size:40px">📖</div>
+    <h2>게임 방법</h2>
+    <ul class="helpList">
+      <li><b>목표</b> — 접시 콘 위에 올려진 축구공을 공으로 맞혀 모두 떨어뜨리기
+        <small>콘은 단단해서 쓰러지지 않아요. 콘 위의 공만 맞히면 돼요! 맞혀서 떨어진 공은 그대로 남고, 남은 공을 다음 슛으로 마저 노려요. 한 번에 연쇄로 여러 개를 떨어뜨려도 굿!</small></li>
+      <li><b>실패</b> — 기회 10번 안에 축구공을 모두 떨어뜨리지 못하면 실패! 빗나간 슛도 기회 1번을 써요
+        <small>1(축구공 3개) → 2(축구공 5개) → 3(농구공 주의)단계 순서로 도전!</small></li>
+      <li><b>🏀 농구공 파울</b> — 3단계 콘 사이의 농구공을 건드리면 <b>즉시 미션 실패!</b>
+        <small>농구공은 빨간 링으로 표시돼 있어요. 축구공만 정확히 노려요.</small></li>
+      <li><b>방향 ◀ ▶</b> — 짧게 누르면 1°씩, 꾹 누르면 연속으로 조절 (좌우 드래그도 가능)
+        <small>가운데 눈금이 정면(0°)이에요.</small></li>
+      <li><b>힘 ◀ ▶</b> — 짧게 누르면 1%씩, 꾹 누르면 연속 조절
+        <small>기본 26%는 너무 약해요! 공이 콘에 닿기 전에 멈춰요. 힘을 올려 보세요.</small></li>
+      <li><b>높이 ◀ ▶</b> — 발사 각도 10°~60°
+        <small>각도를 낮추면 빠르고 낮게, 높이면 높은 포물선으로 떨어져요. 미리보기 점선이 착지 지점을 알려 줘요.</small></li>
+      <li><b>슛</b> — <b>⚽ 슛!</b> 버튼 또는 화면을 <b>위로 쓸어 올리기</b>
+        <small>PC: ← → 방향, ↑ ↓ 힘, Q / E 높이, Space 슛</small></li>
+      <li><b>🎥 시점 회전</b> — 오른쪽 위 🎥 버튼을 누르면 화면을 끌어 3D로 돌려 볼 수 있어요
+        <small>시점 회전 중에는 끌기가 시점 이동만 해요. 「🎯 정면 복귀」로 처음 시점으로 (마우스 휠 = 확대·축소)</small></li>
+      <li><b>GO / STOP</b> — 단계를 성공하면 GO(다음 단계) 또는 STOP(여기서 마치기)을 고르세요</li>
+    </ul>
+    <button class="closeBtn" id="btnHelpClose">닫기</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE){document.write('<script src="../drone-show/vendor/three.min.js"><\/script>');}</script>
+<script>
+(function(){
+'use strict';
+const $ = function(s){ return document.querySelector(s); };
+const $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+const clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+const lerp = function(a,b,t){ return a + (b-a)*t; };
+const DEG = Math.PI/180;
+
+/* ============================================================
+   물리 설정 (m · s 단위) — 콘 위의 공 맞히기
+   ============================================================ */
+const G = 9.8;
+const R_S = 0.12, R_B = 0.15;             // 축구공·농구공 반지름
+const CONE_H = 0.32;                        // 접시 콘 높이
+const REST_Y_S = CONE_H + 0.085;            // 콘 위 축구공 중심 높이
+const REST_Y_B = CONE_H + 0.105;            // 콘 위 농구공 중심 높이
+const V_MIN = 4.0, V_MAX = 15.0;            // 힘 0~1 → 슛 속도(m/s)
+const POWER_DEFAULT = 0.26;                 // 초기 힘 26% — 그대로 차면 짧아서 실패!
+const ELEV_MIN = 10, ELEV_MAX = 60, ELEV_DEFAULT = 22;   // 높이 각도(°)
+const MAX_AIM = 30;                         // 좌우 조준 ±30°
+const MAX_CHANCES = 10;
+const BOUNCE_Y = 0.42;                      // 잔디 수직 반발
+const BOUNCE_XZ = 0.72;                     // 튈 때 수평 감쇠
+const ROLL_DEC = 3.0;                       // 잔디 구름 감속 m/s²
+const KNOCK_X = 0.62;                       // 맞은 공이 날아가는 속도 비율
+const KNOCK_Y0 = 0.85, KNOCK_YV = 0.055, KNOCK_YMAX = 1.0;  // 맞은 공이 살짝 뜨는 높이
+const KNOCK_MIN_VN = 0.55;                  // 이보다 약하게 스치면 떨어지지 않음
+const CONE_R = 0.19;                        // 콘 밑동 충돌 반지름
+
+/* 단계별 콘 배치 — 앞 공 뒤에 같은 방향(레이)으로 공을 두어 연쇄(1타 다피) 가능! */
+const STAGES = {
+  1: { n:1, name:'축구공 3개', sub:'축구공 3개 · 기본 슛', accent:'#3b82f6',
+       goal:'🎯 콘 위의 축구공 3개를 모두 떨어뜨려라!',
+       clearSub:'축구공 3개를 모두 떨어뜨렸어요!',
+       balls:[ {t:'s', x: 0.58, z: 4.30}, {t:'s', x: 0.73, z: 5.40}, {t:'s', x:-0.88, z: 4.85} ] },
+  2: { n:2, name:'축구공 5개', sub:'축구공 5개 · 넓게 배치', accent:'#f472b6',
+       goal:'🎯 넓게 배치된 축구공 5개 — 연쇄를 노려라!',
+       clearSub:'축구공 5개 클리어! 멋진 연쇄 슛이었어요!',
+       balls:[ {t:'s', x:-1.45, z: 4.40}, {t:'s', x:-1.81, z: 5.50}, {t:'s', x: 0.00, z: 4.50},
+               {t:'s', x: 0.00, z: 5.65}, {t:'s', x: 1.30, z: 5.00} ] },
+  3: { n:3, name:'농구공 주의', sub:'축구공 4개 + 농구공 2개', accent:'#ef4444',
+       goal:'⚠️ 농구공은 건드리면 즉시 실패! 축구공만 노려라!',
+       clearSub:'농구공은 그대로! 축구공만 모두 떨어뜨렸어요!',
+       balls:[ {t:'s', x:-1.05, z: 4.60}, {t:'s', x:-1.31, z: 5.72}, {t:'s', x: 1.05, z: 4.60},
+               {t:'s', x: 1.31, z: 5.72}, {t:'b', x: 0.00, z: 4.55}, {t:'b', x: 0.00, z: 6.05} ] }
+};
+const V0 = function(p){ return V_MIN + (V_MAX - V_MIN) * p; };
+
+/* ============================================================
+   Web Audio 효과음
+   ============================================================ */
+const Sound = (function(){
+  let ctx = null, master = null, muted = false;
+  try { muted = localStorage.getItem('teumsoccer-muted') === '1'; } catch(e){}
+  function ensure(){
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { ctx = new AC(); } catch(e){ return false; }
+    master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ctx.destination);
+    return true;
+  }
+  function resume(){ if (ensure() && ctx.state === 'suspended') { try { ctx.resume(); } catch(e){} } }
+  function noise(dur, type, freq, q, gain, when, decay){
+    if (!ctx) return;
+    when = when || 0; decay = decay || dur;
+    const t0 = ctx.currentTime + when;
+    const len = Math.max(1, Math.ceil(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random()*2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(Math.max(0.0001, gain), t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + decay);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.03);
+  }
+  function tone(freq, dur, type, gain, when, freqEnd){
+    if (!ctx) return;
+    when = when || 0;
+    const t0 = ctx.currentTime + when;
+    const o = ctx.createOscillator(); o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.04);
+  }
+  return {
+    get muted(){ return muted; },
+    toggle(){
+      muted = !muted;
+      if (master) master.gain.value = muted ? 0 : 0.55;
+      try { localStorage.setItem('teumsoccer-muted', muted ? '1' : '0'); } catch(e){}
+      return muted;
+    },
+    unlock(){ resume(); },
+    click(){ if (!ensure()) return; resume(); tone(660, 0.06, 'square', 0.07); },
+    kick(p){
+      if (!ensure()) return; resume();
+      tone(150 + 70*p, 0.13, 'sine', 0.6, 0, 46);            // 공 찬 소리 둥!
+      noise(0.07, 'lowpass', 480, 0.8, 0.5, 0, 0.06);
+      tone(430, 0.05, 'triangle', 0.22, 0, 170);
+    },
+    whoosh(){ if (!ensure()) return; noise(0.2, 'bandpass', 900, 0.8, 0.18, 0, 0.18); },
+    ballHit(k){
+      if (!ensure()) return; resume();
+      const f = 1 - Math.min(0.22, ((k || 1) - 1) * 0.08);
+      tone(660*f, 0.07, 'triangle', 0.46, 0, 250*f);          // 공끼리 맞는 소리 퍽!
+      noise(0.05, 'bandpass', 1500*f, 1.3, 0.5, 0, 0.045);
+      tone(150, 0.09, 'sine', 0.3, 0, 80);
+    },
+    cone(){
+      if (!ensure()) return;
+      noise(0.045, 'bandpass', 2500, 2.6, 0.32, 0, 0.04);
+      tone(780, 0.05, 'square', 0.1, 0, 430);
+    },
+    bounce(v){
+      if (!ensure()) return;
+      noise(0.04, 'bandpass', 700, 1.0, 0.08 + 0.2*v, 0, 0.04);
+      tone(118, 0.05, 'sine', 0.12 + 0.14*v, 0, 68);
+    },
+    foul(){
+      if (!ensure()) return; resume();
+      tone(233, 0.26, 'square', 0.2, 0);
+      tone(175, 0.32, 'square', 0.2, 0.22, 150);
+      noise(0.3, 'lowpass', 400, 0.8, 0.2, 0, 0.3);
+    },
+    success(){
+      if (!ensure()) return; resume();
+      [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ tone(f, 0.3, 'triangle', 0.3, i*0.09); tone(f*2, 0.22, 'sine', 0.09, i*0.09); });
+      noise(0.55, 'highpass', 5200, 0.7, 0.07, 0.36, 0.5);
+    },
+    fail(){ if (!ensure()) return; resume(); tone(392, 0.22, 'triangle', 0.24, 0); tone(311, 0.34, 'triangle', 0.24, 0.17, 250); },
+    drop(){ if (!ensure()) return; tone(300, 0.18, 'sine', 0.18, 0, 120); },
+    go(){ if (!ensure()) return; resume(); tone(523.25, 0.09, 'triangle', 0.22, 0); tone(783.99, 0.16, 'triangle', 0.22, 0.08); tone(1046.5, 0.22, 'triangle', 0.2, 0.16); }
+  };
+})();
+
+/* ============================================================
+   화면(UI) 요소 & 상태
+   ============================================================ */
+const el = {
+  chanceNum: $('#chanceNum'), chancePill: $('#chancePill'), stagePill: $('#stagePill'), steps: $$('#steps i'),
+  goalBar: $('#goalBar'), goalText: $('#goalText'), leftNum: $('#leftNum'), basketCnt: $('#basketCnt'),
+  btnHelp: $('#btnHelp'), btnMute: $('#btnMute'), btnView: $('#btnView'), viewBar: $('#viewBar'), viewHint: $('#viewHint'), btnViewReset: $('#btnViewReset'),
+  banner: $('#banner'), bannerTitle: $('#bannerTitle'), bannerSub: $('#bannerSub'), tok: $('#tok'),
+  bottom: $('#bottom'),
+  btnAimL: $('#btnAimL'), btnAimR: $('#btnAimR'), aimVal: $('#aimVal'), aimKnob: $('#aimKnob'),
+  btnPowL: $('#btnPowL'), btnPowR: $('#btnPowR'), powerVal: $('#powerVal'), trackFillPow: $('#trackFillPow'),
+  btnElevL: $('#btnElevL'), btnElevR: $('#btnElevR'), elevVal: $('#elevVal'), trackFillElev: $('#trackFillElev'),
+  btnLaunch: $('#btnLaunch'), btnStart: $('#btnStart'),
+  choiceOverlay: $('#choiceOverlay'), choiceTitle: $('#choiceTitle'), choiceSub: $('#choiceSub'), choiceEmoji: $('#choiceEmoji'), goLabel: $('#goLabel'), btnGo: $('#btnGo'), btnStop: $('#btnStop'),
+  resultOverlay: $('#resultOverlay'), resEmoji: $('#resEmoji'), resTitle: $('#resTitle'), resSub: $('#resSub'),
+  resCleared: $('#resCleared'), resChances: $('#resChances'), resSF: $('#resSF'), btnRetry: $('#btnRetry'),
+  helpOverlay: $('#helpOverlay'), btnHelpClose: $('#btnHelpClose'), startOverlay: $('#startOverlay')
+};
+
+let stage = 1;
+let chances = MAX_CHANCES;
+let state = 'start';             // start | idle | flying | judging | choice | result
+let aimDeg = 0;                  // -MAX_AIM .. +MAX_AIM ( + = 오른쪽 )
+let power = POWER_DEFAULT;       // 0..1 (기본 26% — 너무 약함)
+let elevDeg = ELEV_DEFAULT;      // 10..60 (기본 22°)
+let stats = { success: 0, fail: 0, cleared: 0 };
+let gen = 0;
+let clock = 0;                   // 물리 시계(초)
+let launchClock = 0, clearAt = null;
+let foul = false, knockedThisShot = 0;
+let guideVisible = true;
+let shake = 0;
+function after(ms, fn){ const g = gen; setTimeout(function(){ if (g === gen) fn(); }, ms); }
+
+function overlayOpen(){ return !!document.querySelector('.overlay:not(.hidden)'); }
+function openOverlay(node){ node.classList.remove('hidden'); }
+function closeOverlays(){ [el.startOverlay, el.choiceOverlay, el.resultOverlay, el.helpOverlay].forEach(function(n){ n.classList.add('hidden'); }); }
+
+/* ============================================================
+   Three.js 씬
+   ============================================================ */
+if (!window.THREE) { document.body.insertAdjacentHTML('beforeend', '<div style="position:fixed;inset:0;display:grid;place-items:center;z-index:99;color:#fff;font-size:15px">3D 라이브러리를 불러오지 못했어요. 새로고침해 주세요.</div>'); return; }
+const canvas = $('#scene');
+const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+const isSmall = Math.min(window.innerWidth, window.innerHeight) < 600;
+const camBase = new THREE.Vector3(0, 3.0, -4.6);
+const camLook = new THREE.Vector3(0, 0.0, 2.4);
+
+/* ---------- 텍스처(캔버스 절차 생성) ---------- */
+function makeTurfTexture(){
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 2048;
+  const x = c.getContext('2d');
+  const FX0 = -14, FX1 = 14, FZ0 = -8, FZ1 = 32;          // 필드 크기(m)
+  const U = function(px){ return (px - FX0) / (FX1 - FX0) * 2048; };
+  const V = function(pz){ return (pz - FZ0) / (FZ1 - FZ0) * 2048; };
+  // 잔디 줄무늬
+  for (let i = 0; i < 16; i++){
+    const z0 = FZ0 + i * 2.5, z1 = z0 + 2.5;
+    x.fillStyle = (i % 2 === 0) ? '#1a7340' : '#166338';
+    x.fillRect(0, V(z0), 2048, V(z1) - V(z0) + 1);
+  }
+  // 잔디 결
+  for (let i = 0; i < 11000; i++){
+    const px = Math.random() * 2048, py = Math.random() * 2048;
+    x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,' + (0.02 + Math.random()*0.045).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.03 + Math.random()*0.05).toFixed(3) + ')';
+    x.fillRect(px, py, 2 + Math.random()*3, 4 + Math.random()*7);
+  }
+  // 페인트 라인
+  x.strokeStyle = 'rgba(248,250,252,.88)'; x.lineWidth = 7; x.lineJoin = 'round';
+  x.strokeRect(U(-9.5), V(-3.5), U(9.5) - U(-9.5), V(19) - V(-3.5));      // 외곽선
+  x.beginPath(); x.arc(U(0), V(0), (1.45 / 28) * 2048, 0, Math.PI * 2); x.stroke();   // 슛 지점 원
+  x.beginPath(); x.moveTo(U(-9.5), V(3.1)); x.lineTo(U(9.5), V(3.1)); x.stroke();     // 슈팅 라인
+  x.setLineDash([26, 22]); x.lineWidth = 5;
+  x.beginPath(); x.moveTo(U(0), V(3.1)); x.lineTo(U(0), V(19)); x.stroke(); x.setLineDash([]);
+  // 슛 지점 크로스
+  x.beginPath(); x.moveTo(U(-0.35), V(0)); x.lineTo(U(0.35), V(0)); x.moveTo(U(0), V(-0.35)); x.lineTo(U(0), V(0.35)); x.lineWidth = 4; x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+  return t;
+}
+function makeSoccerTexture(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f5f7fb'; x.fillRect(0, 0, 512, 256);
+  function pent(cx, cy, r, rot){
+    x.beginPath();
+    for (let i = 0; i < 5; i++){
+      const a = rot + i * Math.PI * 2 / 5 - Math.PI / 2;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.86;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.closePath(); x.fillStyle = '#1c2635'; x.fill();
+    x.strokeStyle = 'rgba(120,140,165,.5)'; x.lineWidth = 3; x.stroke();
+  }
+  [64, 192, 320, 448].forEach(function(u){ pent(u, 128, 27, 0); });
+  [128, 256, 384].forEach(function(u){ pent(u, 58, 22, 0.32); pent(u, 198, 22, 0.32); });
+  pent(0, 58, 22, 0.32); pent(512, 58, 22, 0.32); pent(0, 198, 22, 0.32); pent(512, 198, 22, 0.32);
+  pent(256, 10, 21, 0); pent(256, 246, 21, 0); pent(0, 10, 21, 0); pent(512, 10, 21, 0); pent(0, 246, 21, 0); pent(512, 246, 21, 0);
+  // 이음선
+  x.strokeStyle = 'rgba(148,163,184,.55)'; x.lineWidth = 2.5;
+  [128, 256, 384].forEach(function(u0){
+    x.beginPath(); x.moveTo(u0 - 64, 128); x.quadraticCurveTo(u0, 92, u0 + 64, 128); x.stroke();
+    x.beginPath(); x.moveTo(u0 - 64, 128); x.quadraticCurveTo(u0, 164, u0 + 64, 128); x.stroke();
+  });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function makeBasketTexture(){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#c8460f'); g.addColorStop(0.5, '#e2560f'); g.addColorStop(1, '#c8460f');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 2400; i++){
+    x.fillStyle = Math.random() < 0.5 ? 'rgba(255,180,90,.08)' : 'rgba(90,30,0,.1)';
+    x.beginPath(); x.arc(Math.random()*512, Math.random()*256, 1.2, 0, Math.PI*2); x.fill();
+  }
+  x.strokeStyle = '#2a1408'; x.lineWidth = 7; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(0, 128); x.lineTo(512, 128); x.stroke();                 // 가로 이음선
+  [0, 256, 512].forEach(function(u){ x.beginPath(); x.moveTo(u, 0); x.lineTo(u, 256); x.stroke(); });  // 세로 이음선
+  x.beginPath(); x.ellipse(128, 128, 60, 116, 0, -Math.PI/2, Math.PI/2); x.stroke();   // 곡선 이음선 )
+  x.beginPath(); x.ellipse(384, 128, 60, 116, 0, Math.PI/2, Math.PI*1.5); x.stroke();  // 곡선 이음선 (
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function makeNetTexture(){
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 128, 128);
+  x.strokeStyle = 'rgba(226,232,240,.85)'; x.lineWidth = 1.5;
+  for (let i = 0; i <= 128; i += 13){
+    x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke();
+    x.beginPath(); x.moveTo(0, i); x.lineTo(128, i); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3);
+  return t;
+}
+function makeStarTexture(){
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,240,170,.9)'); g.addColorStop(1, 'rgba(255,200,80,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = '#fffbe6'; x.beginPath();
+  for (let i = 0; i < 8; i++){ const r = (i % 2) ? 5 : 26; const a = i*Math.PI/4; x.lineTo(32 + Math.cos(a)*r, 32 + Math.sin(a)*r); }
+  x.closePath(); x.fill();
+  return new THREE.CanvasTexture(c);
+}
+
+/* ---------- 조명 ---------- */
+scene.add(new THREE.HemisphereLight(0xbcd2ff, 0x16351f, 0.8));
+const sun = new THREE.DirectionalLight(0xfff0d2, 1.12);
+sun.position.set(7, 16, -5);
+sun.target.position.set(0, 0, 4.5);
+scene.add(sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
+sun.shadow.camera.left = -9; sun.shadow.camera.right = 9; sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+sun.shadow.camera.near = 2; sun.shadow.camera.far = 45;
+sun.shadow.bias = -0.0007;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7dd3fc, 0.35); rim.position.set(-9, 7, 16); scene.add(rim);
+
+/* ---------- 잔디 필드 ---------- */
+(function(){
+  const turfMat = new THREE.MeshStandardMaterial({ map: makeTurfTexture(), roughness: 0.92, metalness: 0.0 });
+  const turf = new THREE.Mesh(new THREE.PlaneGeometry(28, 40), turfMat);
+  turf.rotation.x = -Math.PI / 2;
+  turf.position.set(0, 0, 12);
+  turf.receiveShadow = true;
+  scene.add(turf);
+  // 필드 바깥 어두운 바닥
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0x0a1226, roughness: 0.96 }));
+  outer.rotation.x = -Math.PI / 2; outer.position.set(0, -0.03, 18); scene.add(outer);
+})();
+
+/* ---------- 골대(배경) ---------- */
+(function(){
+  const g = new THREE.Group(); g.position.set(0, 0, 13.0); scene.add(g);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4, metalness: 0.1 });
+  const W = 2.1, H = 1.35, R = 0.055;
+  const postGeo = new THREE.CylinderGeometry(R, R, H, 14);
+  const l = new THREE.Mesh(postGeo, postMat); l.position.set(-W, H/2, 0); l.castShadow = true; g.add(l);
+  const r = new THREE.Mesh(postGeo, postMat); r.position.set(W, H/2, 0); r.castShadow = true; g.add(r);
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(R, R, W*2 + R*2, 14), postMat); bar.rotation.z = Math.PI/2; bar.position.set(0, H, 0); bar.castShadow = true; g.add(bar);
+  const netTex = makeNetTexture();
+  const netMat = new THREE.MeshBasicMaterial({ map: netTex, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(W*2, H), netMat); back.position.set(0, H/2, 0.95); g.add(back);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(W*2, 0.95), netMat); top.rotation.x = -Math.PI/2; top.position.set(0, H, 0.475); g.add(top);
+  [-W, W].forEach(function(sx){ const s = new THREE.Mesh(new THREE.PlaneGeometry(0.95, H), netMat); s.rotation.y = Math.PI/2; s.position.set(sx, H/2, 0.475); g.add(s); });
+})();
+
+/* ---------- 접시 콘 · 공 ---------- */
+const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5, metalness: 0.02 });
+const coneMatD = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.6, metalness: 0.02 });
+const coneWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5, metalness: 0.0 });
+const hazardMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+const soccerMat = new THREE.MeshStandardMaterial({ map: makeSoccerTexture(), roughness: 0.52, metalness: 0.02 });
+const basketMat = new THREE.MeshStandardMaterial({ map: makeBasketTexture(), roughness: 0.62, metalness: 0.02 });
+
+function buildCone(isBasket){
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.262, 0.035, 28), coneMatD); base.position.y = 0.0175; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.19, CONE_H - 0.035, 28), coneMat); body.position.y = 0.035 + (CONE_H - 0.035)/2; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.153, 0.055, 28), coneWhite); band.position.y = 0.15; g.add(band);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.012, 8, 24), coneMatD); rim.rotation.x = Math.PI/2; rim.position.y = CONE_H; g.add(rim);
+  if (isBasket){
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.27, 0.34, 36), hazardMat);
+    ring.rotation.x = -Math.PI/2; ring.position.y = 0.022; g.add(ring);
+  }
+  return g;
+}
+function buildBallMesh(type){
+  const r = type === 'b' ? R_B : R_S;
+  const geo = new THREE.SphereGeometry(r, 30, 20);
+  const m = new THREE.Mesh(geo, type === 'b' ? basketMat : soccerMat);
+  m.castShadow = true;
+  return m;
+}
+function disposeGroup(g){
+  g.traverse(function(o){ if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(function(m){ m.dispose(); }); } });
+}
+
+/* ---------- 궤적 미리보기 점선 · 착지 링 · 슛 지점 링 ---------- */
+const guideGrp = new THREE.Group(); scene.add(guideGrp);
+const guideDots = [];
+const DOT_GEO = new THREE.SphereGeometry(0.036, 10, 8);
+for (let i = 0; i < 34; i++){
+  const m = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false });
+  const d = new THREE.Mesh(DOT_GEO, m); d.visible = false; guideGrp.add(d);
+  guideDots.push(d);
+}
+const landRingMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+const landRing = new THREE.Mesh(new THREE.RingGeometry(0.10, 0.19, 32), landRingMat);
+landRing.rotation.x = -Math.PI/2; landRing.position.y = 0.028; guideGrp.add(landRing);
+const landDotMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false });
+const landDot = new THREE.Mesh(new THREE.CircleGeometry(0.05, 20), landDotMat);
+landDot.rotation.x = -Math.PI/2; landDot.position.y = 0.03; guideGrp.add(landDot);
+
+const kickRingMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+const kickRing = new THREE.Mesh(new THREE.RingGeometry(R_S + 0.05, R_S + 0.10, 36), kickRingMat);
+kickRing.rotation.x = -Math.PI/2; kickRing.position.y = 0.022; scene.add(kickRing);
+
+/* ---------- 파티클 & 충격 링 ---------- */
+const starTex = makeStarTexture();
+const particles = [];
+for (let i = 0; i < 16; i++){
+  const m = new THREE.SpriteMaterial({ map: starTex, color: (i % 3 === 0) ? 0x7dd3fc : ((i % 3 === 1) ? 0xffe066 : 0xffa040), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  const s = new THREE.Sprite(m); s.visible = false; scene.add(s);
+  particles.push({ s: s, vx: 0, vy: 0, vz: 0, life: 0, max: 0.4 });
+}
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false });
+const ringFx = new THREE.Mesh(new THREE.RingGeometry(0.84, 1.0, 40), ringMat); ringFx.visible = false; scene.add(ringFx);
+
+/* ============================================================
+   공·콘 개체
+   ============================================================ */
+const targets = [];        // 콘 위 공들
+const cones = [];          // 콘 장애물(흔들림)
+let shotGrp = null;
+const shot = {
+  isShot: true, type: 's', r: R_S, grp: null,
+  x: 0, y: R_S, z: 0, vx: 0, vy: 0, vz: 0,
+  active: false, moving: false, resting: true, t: 0, pop: 1, bounceCd: 0
+};
+const _axis = new THREE.Vector3();
+
+function buildShotBall(){
+  shotGrp = new THREE.Group();
+  shotGrp.add(buildBallMesh('s'));
+  shotGrp.position.set(0, R_S, 0);
+  scene.add(shotGrp);
+  shot.grp = shotGrp;
+}
+
+function clearStageEntities(){
+  for (let i = 0; i < targets.length; i++){ scene.remove(targets[i].grp); disposeGroup(targets[i].grp); }
+  for (let i = 0; i < cones.length; i++){ scene.remove(cones[i].grp); disposeGroup(cones[i].grp); }
+  targets.length = 0; cones.length = 0;
+}
+
+function setupStage(anim){
+  clearStageEntities();
+  const st = STAGES[stage];
+  st.balls.forEach(function(def){
+    const coneGrp = buildCone(def.t === 'b');
+    coneGrp.position.set(def.x, 0, def.z);
+    scene.add(coneGrp);
+    cones.push({ x: def.x, z: def.z, grp: coneGrp, wx: 0, vx: 0, wz: 0, vz: 0, hitCd: 0 });
+    const restY = def.t === 'b' ? REST_Y_B : REST_Y_S;
+    const grp = new THREE.Group();
+    grp.add(buildBallMesh(def.t));
+    grp.position.set(def.x, restY, def.z);
+    if (anim) grp.scale.setScalar(0.2);
+    scene.add(grp);
+    targets.push({
+      type: def.t, r: def.t === 'b' ? R_B : R_S, restY: restY, homeX: def.x, homeZ: def.z,
+      grp: grp, x: def.x, y: restY, z: def.z, vx: 0, vy: 0, vz: 0,
+      state: 'on', moving: false, resting: true, pop: anim ? 0 : 1, t: 0, bounceCd: 0
+    });
+  });
+  // 슛 공 되돌리기
+  shot.active = false; shot.moving = false; shot.resting = true; shot.vx = shot.vy = shot.vz = 0;
+  shot.x = 0; shot.y = R_S; shot.z = 0; shot.t = 0; shot.bounceCd = 0;
+  shot.grp.position.set(0, R_S, 0); shot.grp.quaternion.identity(); shot.grp.scale.setScalar(1);
+  shot.pop = 1;
+  foul = false; clearAt = null; knockedThisShot = 0;
+  guideVisible = true;
+  updateHUD();
+  computeGuide();
+}
+
+/* ============================================================
+   HUD & 컨트롤
+   ============================================================ */
+function remainingSoccer(){
+  let n = 0;
+  for (let i = 0; i < targets.length; i++) if (targets[i].type === 's' && targets[i].state === 'on') n++;
+  return n;
+}
+function countBasket(){
+  let n = 0;
+  for (let i = 0; i < targets.length; i++) if (targets[i].type === 'b' && targets[i].state === 'on') n++;
+  return n;
+}
+function updateHUD(){
+  el.chanceNum.textContent = chances;
+  const st = STAGES[stage];
+  el.stagePill.textContent = st.n + '단계 · ' + st.name;
+  el.stagePill.style.setProperty('--c', st.accent);
+  el.stagePill.style.borderColor = st.accent;
+  el.steps.forEach(function(node, i){ node.classList.toggle('on', i < st.n); });
+  el.goalText.textContent = st.goal;
+  el.leftNum.textContent = remainingSoccer();
+  el.basketCnt.textContent = countBasket() > 0 ? (' · 🏀 ' + countBasket()) : '';
+  el.goalBar.classList.toggle('warn', countBasket() > 0);
+}
+function bumpChance(){ el.chancePill.classList.remove('bump'); void el.chancePill.offsetWidth; el.chancePill.classList.add('bump'); }
+function updateAimLabel(){
+  if (aimDeg === 0) el.aimVal.textContent = '정면';
+  else if (aimDeg < 0) el.aimVal.textContent = '◀ ' + Math.abs(aimDeg) + '°';
+  else el.aimVal.textContent = aimDeg + '° ▶';
+  el.aimKnob.style.setProperty('--u', ((aimDeg + MAX_AIM) / (MAX_AIM * 2)).toFixed(4));
+}
+function syncPower(){
+  const v = Math.round(power * 100);
+  el.powerVal.textContent = v + '%';
+  el.trackFillPow.style.width = v + '%';
+  el.btnPowL.classList.toggle('at-limit', v <= 0);
+  el.btnPowR.classList.toggle('at-limit', v >= 100);
+}
+function syncElev(){
+  el.elevVal.textContent = elevDeg + '°';
+  const u = (elevDeg - ELEV_MIN) / (ELEV_MAX - ELEV_MIN);
+  el.trackFillElev.style.width = (u * 100).toFixed(1) + '%';
+  el.btnElevL.classList.toggle('at-limit', elevDeg <= ELEV_MIN);
+  el.btnElevR.classList.toggle('at-limit', elevDeg >= ELEV_MAX);
+}
+let activeStop = null;
+function setControlsEnabled(on){
+  if (!on && activeStop) activeStop();
+  el.btnLaunch.disabled = !on;
+  el.btnLaunch.classList.toggle('ready', on);
+  [el.btnAimL, el.btnAimR, el.btnPowL, el.btnPowR, el.btnElevL, el.btnElevR].forEach(function(b){ b.disabled = !on; });
+  el.bottom.classList.toggle('off', !on);
+}
+function adjustAim(d){
+  if (state !== 'idle') return;
+  const next = clamp(aimDeg + d, -MAX_AIM, MAX_AIM);
+  if (next === aimDeg) return;
+  aimDeg = next; updateAimLabel(); computeGuide();
+}
+function adjustPower(d){
+  if (state !== 'idle') return;
+  const cur = Math.round(power * 100);
+  const next = clamp(cur + d, 0, 100);
+  if (next === cur) return;
+  power = next / 100; syncPower(); computeGuide();
+}
+function adjustElev(d){
+  if (state !== 'idle') return;
+  const next = clamp(elevDeg + d, ELEV_MIN, ELEV_MAX);
+  if (next === elevDeg) return;
+  elevDeg = next; syncElev(); computeGuide();
+}
+function viewModified(){ return Math.abs(view.yaw) > 1e-3 || Math.abs(view.pitch) > 1e-3 || Math.abs(view.zoom - 1) > 1e-3; }
+function updateViewUI(){
+  el.btnView.classList.toggle('on', view.mode);
+  el.viewBar.classList.toggle('hidden', !(view.mode || viewModified()));
+  el.viewBar.classList.toggle('active', view.mode);
+  el.viewHint.textContent = view.mode ? '🎥 시점 회전 중 — 화면을 끌어 돌려 보세요' : '🎥 시점이 바뀌어 있어요';
+}
+function resetView(){ if (!viewModified()) return; viewTween = { t: 0, yaw: view.yaw, pitch: view.pitch, zoom: view.zoom }; }
+function toggleViewMode(){ view.mode = !view.mode; updateViewUI(); Sound.click(); }
+
+el.btnView.addEventListener('click', function(){ Sound.unlock(); toggleViewMode(); });
+el.btnViewReset.addEventListener('click', function(){ Sound.click(); resetView(); });
+
+/* ---------- ◀ ▶ 화살표 버튼: 짧은 탭 = 한 칸, 꾹 누르면 연속 가속 ---------- */
+function bindArrow(btn, dir, fn, maxMult){
+  let timer = null, holding = false, count = 0;
+  function stopStep(){
+    holding = false;
+    if (timer){ clearTimeout(timer); timer = null; }
+    btn.classList.remove('pressing');
+    if (activeStop === stopStep) activeStop = null;
+  }
+  function repeat(){
+    if (!holding) return;
+    count++;
+    fn(dir * Math.min(maxMult, 1 + Math.floor(count / 7)));   // 7회마다 한 번에 넘기는 양 +1배
+    timer = setTimeout(repeat, Math.max(28, Math.round(85 * Math.pow(0.86, count))));
+  }
+  btn.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.preventDefault();
+    if (state !== 'idle' || btn.disabled) return;
+    if (activeStop) activeStop();
+    stopStep();
+    btn.classList.add('pressing');
+    activeStop = stopStep;
+    fn(dir);                       // 짧은 탭 = 한 칸
+    holding = true; count = 0;
+    timer = setTimeout(repeat, 170);
+  });
+  btn.addEventListener('pointermove', function(e){
+    if (!holding) return;
+    const r = btn.getBoundingClientRect(), pad = 10;
+    if (e.clientX < r.left - pad || e.clientX > r.right + pad || e.clientY < r.top - pad || e.clientY > r.bottom + pad) stopStep();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(function(ev){
+    btn.addEventListener(ev, function(){ if (holding) stopStep(); });
+  });
+  btn.addEventListener('click', function(e){ if (e.detail === 0) fn(dir); });   // 키보드 Enter/Space
+  btn.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+bindArrow(el.btnAimL, -1, adjustAim, 3);
+bindArrow(el.btnAimR, 1, adjustAim, 3);
+bindArrow(el.btnPowL, -1, adjustPower, 5);
+bindArrow(el.btnPowR, 1, adjustPower, 5);
+bindArrow(el.btnElevL, -1, adjustElev, 4);
+bindArrow(el.btnElevR, 1, adjustElev, 4);
+
+el.btnLaunch.addEventListener('click', function(){ Sound.unlock(); launch(); });
+
+window.addEventListener('keydown', function(e){
+  if (overlayOpen()) return;
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); adjustAim(-1); }
+  else if (e.key === 'ArrowRight'){ e.preventDefault(); adjustAim(1); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); adjustPower(1); }
+  else if (e.key === 'ArrowDown'){ e.preventDefault(); adjustPower(-1); }
+  else if (e.key === 'q' || e.key === 'Q'){ e.preventDefault(); adjustElev(-1); }
+  else if (e.key === 'e' || e.key === 'E'){ e.preventDefault(); adjustElev(1); }
+  else if (e.key === ' ' || e.key === 'Enter'){
+    if (e.target && e.target.tagName === 'BUTTON') return;
+    if (state === 'idle'){ e.preventDefault(); launch(); }
+  }
+});
+
+/* ---------- 화면 스와이프: 좌우 드래그=방향, 위로 쓸기=슛 ---------- */
+let swipe = null, orbitDrag = null;
+window.addEventListener('pointerdown', function(e){
+  Sound.unlock();
+  if (e.target.closest && e.target.closest('#bottom, .overlay, button, input, a')) return;
+  if (view.mode){
+    orbitDrag = { x: e.clientX, y: e.clientY };
+    viewTween = null;
+    return;
+  }
+  if (state !== 'idle') return;
+  swipe = { x0: e.clientX, y0: e.clientY, baseAim: aimDeg, t0: performance.now() };
+}, { passive: true });
+window.addEventListener('pointermove', function(e){
+  if (orbitDrag){
+    const dx = e.clientX - orbitDrag.x, dy = e.clientY - orbitDrag.y;
+    orbitDrag.x = e.clientX; orbitDrag.y = e.clientY;
+    view.yaw -= dx * 0.0075;
+    view.pitch = clamp(view.pitch + dy * 0.0055, 0.08 - orbit.baseElev, 1.3 - orbit.baseElev);
+    updateViewUI();
+    return;
+  }
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x0, dy = e.clientY - swipe.y0;
+  if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 0.5){
+    aimDeg = clamp(Math.round(swipe.baseAim + dx / 7), -MAX_AIM, MAX_AIM);
+    updateAimLabel(); computeGuide();
+  }
+}, { passive: true });
+window.addEventListener('pointerup', function(e){
+  if (orbitDrag){ orbitDrag = null; return; }
+  if (!swipe) return;
+  const s = swipe; swipe = null;
+  const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+  if (state === 'idle' && !overlayOpen() && dy < -46 && Math.abs(dy) > Math.abs(dx) * 0.7) launch();
+});
+window.addEventListener('pointercancel', function(){ swipe = null; orbitDrag = null; });
+window.addEventListener('wheel', function(e){
+  if (overlayOpen()) return;
+  viewTween = null;
+  view.zoom = clamp(view.zoom + (e.deltaY > 0 ? 0.06 : -0.06), 0.72, 1.45);
+  updateViewUI();
+}, { passive: true });
+
+/* ---------- 배너 · 톡! ---------- */
+let bannerTimer = null;
+function showBanner(title, sub, kind){
+  el.bannerTitle.textContent = title;
+  el.bannerSub.textContent = sub || '';
+  el.banner.className = 'show ' + (kind || '');
+  clearTimeout(bannerTimer);
+}
+function hideBanner(){ el.banner.className = ''; }
+function showTok(x, y, text){
+  el.tok.textContent = text;
+  el.tok.style.left = x + 'px'; el.tok.style.top = y + 'px';
+  el.tok.classList.remove('pop'); void el.tok.offsetWidth; el.tok.classList.add('pop');
+}
+function projectToScreen(v3){
+  const v = v3.clone().project(camera);
+  return { x: (v.x*0.5 + 0.5) * window.innerWidth, y: (-v.y*0.5 + 0.5) * window.innerHeight };
+}
+
+/* ---------- 궤적 미리보기 (실제 물리와 같은 적분) ---------- */
+const guide = { pts: [], land: { x: 0, z: 0 } };
+const H_STEP = 1 / 240;
+function computeGuide(){
+  const v0 = V0(power);
+  const yaw = -aimDeg * DEG, elv = elevDeg * DEG;   // 화면 기준: + 조준 = 오른쪽(−x) — 카메라가 +z를 바라봐 좌우가 뒤집힘
+  const vx = v0 * Math.cos(elv) * Math.sin(yaw), vy0 = v0 * Math.sin(elv), vz = v0 * Math.cos(elv) * Math.cos(yaw);
+  const T = 2 * vy0 / G;                       // 시작 높이(R_S)로 돌아오는 시간
+  const range = Math.hypot(vx, vz) * T;
+  const spacing = clamp(range / 24, 0.22, 0.55);
+  let x = 0, y = R_S, z = 0, vy = vy0, dist = 0, nextD = spacing;
+  const pts = []; let land = { x: 0, z: range };
+  let guard = 0;
+  while (guard++ < 3600){
+    vy -= G * H_STEP; x += vx * H_STEP; y += vy * H_STEP; z += vz * H_STEP;
+    dist += v0 * H_STEP;
+    if (y <= R_S){ land = { x: x, z: z }; break; }
+    if (dist >= nextD){
+      if (pts.length < guideDots.length) pts.push({ x: x, y: y, z: z });
+      nextD += spacing;
+    }
+  }
+  guide.pts = pts; guide.land = land;
+  landRing.position.set(land.x, 0.028, land.z);
+  landDot.position.set(land.x, 0.03, land.z);
+}
+
+/* ============================================================
+   게임 흐름
+   ============================================================ */
+function startGame(){
+  gen++;
+  stage = 1; chances = MAX_CHANCES;
+  stats = { success: 0, fail: 0, cleared: 0 };
+  aimDeg = 0; power = POWER_DEFAULT; elevDeg = ELEV_DEFAULT;
+  syncPower(); syncElev(); updateAimLabel();
+  closeOverlays(); hideBanner();
+  setupStage(false);
+  state = 'idle';
+  setControlsEnabled(true);
+  bumpChance();
+}
+
+/* ---------- 슛! ---------- */
+function launch(){
+  if (state !== 'idle' || overlayOpen() || chances <= 0) return;
+  const v0 = V0(power);
+  const yaw = -aimDeg * DEG, elv = elevDeg * DEG;
+  shot.vx = v0 * Math.cos(elv) * Math.sin(yaw);
+  shot.vy = v0 * Math.sin(elv);
+  shot.vz = v0 * Math.cos(elv) * Math.cos(yaw);
+  shot.x = 0; shot.y = R_S; shot.z = 0;
+  shot.t = 0; shot.bounceCd = 0;
+  shot.active = true; shot.moving = true; shot.resting = false;
+  launchClock = clock; foul = false; clearAt = null; knockedThisShot = 0;
+  state = 'flying';
+  chances--; bumpChance(); updateHUD();
+  setControlsEnabled(false);
+  hideBanner();
+  guideVisible = false;
+  Sound.kick(power); Sound.whoosh();
+  shake = 0.3;
+  burst(new THREE.Vector3(0, R_S, 0.1), 0, 1, 0.5);
+}
+
+function burst(pos, dx, dz, k){
+  k = k || 1;
+  particles.forEach(function(p){
+    p.s.position.copy(pos);
+    p.vx = dx * (30 + Math.random()*90)*k + (Math.random() - 0.5) * 120*k;
+    p.vy = (35 + Math.random() * 90)*k;
+    p.vz = dz * (30 + Math.random()*90)*k + (Math.random() - 0.5) * 120*k;
+    p.life = 0; p.max = 0.32 + Math.random() * 0.32;
+    p.s.visible = true; p.s.material.opacity = 1;
+    const sc = (0.6 + Math.random() * 0.9) * k; p.s.scale.set(sc, sc, 1);
+  });
+  ringFx.position.copy(pos); ringFx.visible = true; ringMat.opacity = 0.9;
+  ringFx.scale.setScalar(0.9 * k);
+  ringFx.lookAt(camera.position);
+}
+
+/* ============================================================
+   물리 스텝
+   ============================================================ */
+function stepBall(b, h){
+  if (b.bounceCd > 0) b.bounceCd -= h;
+  if (!b.moving) return;
+  b.t += h;
+  b.vy -= G * h;
+  b.x += b.vx * h; b.y += b.vy * h; b.z += b.vz * h;
+  // 범위 밖이면 멈춤
+  if (Math.abs(b.x) > 13 || b.z < -4 || b.z > 30){ b.vx = b.vy = b.vz = 0; b.moving = false; b.resting = true; return; }
+  if (b.y <= b.r){
+    b.y = b.r;
+    if (b.vy < -0.55){
+      b.vy = -b.vy * BOUNCE_Y;
+      b.vx *= BOUNCE_XZ; b.vz *= BOUNCE_XZ;
+      if (b.bounceCd <= 0){
+        const v = clamp(-b.vy / 3.2, 0, 1);   // (반발 후 속도 기준)
+        b.bounceCd = 0.09;
+        if (!b.isShot || b.t > 0.05) Sound.bounce(clamp(Math.hypot(b.vx, b.vz) / 6, 0.14, 1));
+      }
+    } else {
+      b.vy = 0;
+    }
+    if (b.vy === 0){
+      // 잔디 구름 마찰
+      const sp = Math.hypot(b.vx, b.vz);
+      if (sp > 0){
+        const ns = Math.max(0, sp - ROLL_DEC * h);
+        const k = ns / sp; b.vx *= k; b.vz *= k;
+        if (ns < 0.05){ b.vx = 0; b.vz = 0; b.moving = false; b.resting = true; }
+      } else { b.moving = false; b.resting = true; }
+    }
+  }
+}
+
+function knockOff(t, d, nx, ny, nz, rr, dist){
+  const sh = Math.hypot(d.vx, d.vz);
+  let dirx = 0, dirz = 1;
+  if (sh > 1e-4){ dirx = d.vx / sh; dirz = d.vz / sh; }
+  else { const hn = Math.hypot(nx, nz) || 1; dirx = nx / hn; dirz = nz / hn; }
+  t.state = 'free'; t.moving = true; t.resting = false; t.t = 0; t.bounceCd = 0;
+  t.vx = dirx * sh * KNOCK_X + nx * sh * 0.08;
+  t.vz = dirz * sh * KNOCK_X + nz * sh * 0.08;
+  t.vy = KNOCK_Y0 + Math.min(KNOCK_YMAX, sh * KNOCK_YV) + Math.max(0, -ny) * 0.4;
+  t.x += dirx * 0.03; t.z += dirz * 0.03;
+  // 맞은 공은 속도를 잃음
+  d.vx *= 0.32; d.vz *= 0.32; d.vy = d.vy * 0.3 - 0.4;
+  // 겹침 분리
+  const sep = Math.max(0, rr - dist) + 0.002;
+  d.x -= nx * sep; d.y -= ny * sep; d.z -= nz * sep;
+
+  if (t.type === 'b'){
+    foul = true;
+    Sound.foul();
+    const sp = projectToScreen(new THREE.Vector3(t.x, t.y, t.z));
+    showTok(sp.x, sp.y, '🏀 파울!');
+    burst(new THREE.Vector3(t.x, t.y, t.z), dirx, dirz, 0.9);
+    shake = Math.max(shake, 0.8);
+    return;
+  }
+  knockedThisShot++;
+  Sound.ballHit(knockedThisShot);
+  burst(new THREE.Vector3(t.x, t.y, t.z), dirx, dirz, 0.85);
+  const sc = projectToScreen(new THREE.Vector3(t.x, t.y + 0.08, t.z));
+  showTok(sc.x, sc.y, knockedThisShot >= 2 ? '연쇄! ⚽' : '⚽ +1');
+  shake = Math.max(shake, 0.45);
+  updateHUD();
+}
+
+function collideAll(){
+  const dyn = [];
+  if (shot.active) dyn.push(shot);
+  for (let i = 0; i < targets.length; i++) if (targets[i].state === 'free') dyn.push(targets[i]);
+
+  // 1) 움직이는 공 → 콘 위 공
+  for (let i = 0; i < dyn.length; i++){
+    const d = dyn[i];
+    if (!d.moving) continue;
+    for (let j = 0; j < targets.length; j++){
+      const t = targets[j];
+      if (t.state !== 'on') continue;
+      const dx = t.x - d.x, dy = t.y - d.y, dz = t.z - d.z;
+      const rr = d.r + t.r;
+      const d2 = dx*dx + dy*dy + dz*dz;
+      if (d2 >= rr*rr) continue;
+      const dist = Math.sqrt(d2) || 1e-6;
+      const nx = dx/dist, ny = dy/dist, nz = dz/dist;
+      const vn = d.vx*nx + d.vy*ny + d.vz*nz;
+      if (vn > KNOCK_MIN_VN){
+        knockOff(t, d, nx, ny, nz, rr, dist);
+      } else if (vn > 0){
+        // 약하게 스침: 튕겨 나감
+        const push = (rr - dist) + 0.002;
+        d.x -= nx*push; d.y -= ny*push; d.z -= nz*push;
+        d.vx -= nx*vn*1.5; d.vy -= ny*vn*1.5; d.vz -= nz*vn*1.5;
+      }
+    }
+  }
+
+  // 2) 움직이는 공 ↔ 자유 공 (탄성 충돌)
+  for (let i = 0; i < dyn.length; i++){
+    const a = dyn[i];
+    for (let j = i + 1; j < dyn.length; j++){
+      const b = dyn[j];
+      if (!a.moving && !b.moving) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const rr = a.r + b.r;
+      const d2 = dx*dx + dy*dy + dz*dz;
+      if (d2 >= rr*rr) continue;
+      const dist = Math.sqrt(d2) || 1e-6;
+      const nx = dx/dist, ny = dy/dist, nz = dz/dist;
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+      const vn = rvx*nx + rvy*ny + rvz*nz;
+      const push = (rr - dist) * 0.5 + 0.001;
+      a.x -= nx*push; a.y -= ny*push; a.z -= nz*push;
+      b.x += nx*push; b.y += ny*push; b.z += nz*push;
+      if (vn < 0){
+        const e = 0.78;
+        const jj = -(1 + e) * vn / 2;
+        a.vx -= jj*nx; a.vy -= jj*ny; a.vz -= jj*nz;
+        b.vx += jj*nx; b.vy += jj*ny; b.vz += jj*nz;
+        if (Math.abs(jj) > 0.2){
+          a.moving = true; b.moving = true; a.resting = false; b.resting = false;
+          if (Math.abs(jj) > 1.0){ Sound.ballHit(2); a.bounceCd = 0; }
+        }
+      }
+    }
+  }
+
+  // 3) 움직이는 공 ↔ 콘 밑동(장애물)
+  for (let i = 0; i < dyn.length; i++){
+    const d = dyn[i];
+    if (!d.moving) continue;
+    if (d.y - d.r >= CONE_H - 0.06) continue;
+    for (let j = 0; j < cones.length; j++){
+      const c = cones[j];
+      const dx = d.x - c.x, dz = d.z - c.z;
+      const rad = CONE_R + d.r * 0.85;
+      const d2 = dx*dx + dz*dz;
+      if (d2 >= rad*rad) continue;
+      const dist = Math.sqrt(d2) || 1e-6;
+      const nx = dx/dist, nz = dz/dist;
+      d.x = c.x + nx*rad; d.z = c.z + nz*rad;
+      const vn = d.vx*nx + d.vz*nz;
+      if (vn < 0){
+        d.vx -= nx*vn*1.45; d.vz -= nz*vn*1.45;
+        if (c.hitCd <= 0){
+          const st = clamp(-vn / 4, 0.25, 1);
+          c.vx += -nz * 4.2 * st; c.vz += nx * 4.2 * st;
+          c.hitCd = 0.12;
+          Sound.cone();
+        }
+      }
+    }
+  }
+}
+
+function physics(h){
+  clock += h;
+  if (shot.active) stepBall(shot, h);
+  for (let i = 0; i < targets.length; i++) if (targets[i].state === 'free') stepBall(targets[i], h);
+  collideAll();
+  // 콘 흔들림 감쇠
+  for (let i = 0; i < cones.length; i++){
+    const c = cones[i];
+    if (c.hitCd > 0) c.hitCd -= h;
+    c.vx += (-260 * c.wx - 11 * c.vx) * h; c.wx += c.vx * h;
+    c.vz += (-260 * c.wz - 11 * c.vz) * h; c.wz += c.vz * h;
+  }
+}
+
+/* ============================================================
+   결과 판정
+   ============================================================ */
+function checkOutcome(){
+  if (state !== 'flying') return;
+  if (foul){ endAttempt(false, 'foul'); return; }
+  if (remainingSoccer() === 0){
+    if (clearAt === null) clearAt = clock;
+    if (clock - clearAt > 1.0) endAttempt(true, 'clear');
+    return;
+  }
+  clearAt = null;
+  let anyMoving = shot.moving;
+  if (!anyMoving){
+    for (let i = 0; i < targets.length; i++) if (targets[i].state === 'free' && targets[i].moving){ anyMoving = true; break; }
+  }
+  if (!anyMoving && clock - launchClock > 0.4) endAttempt(false, 'left');
+  else if (clock - launchClock > 9.5) endAttempt(false, 'left');
+}
+function failTip(){
+  if (power < 0.36) return '힘이 너무 약해요! 힘을 올려 보세요.';
+  if (elevDeg >= 50) return '높은 포물선은 떨어지는 지점을 잘 맞춰야 해요! 높이를 낮춰 보세요.';
+  return '방향·힘·높이를 ◀ ▶로 조금씩 바꿔 보세요!';
+}
+function endAttempt(ok, reason){
+  if (state !== 'flying') return;
+  state = 'judging';
+  if (ok){
+    stats.success++;
+    if (stage > stats.cleared) stats.cleared = stage;
+    Sound.success();
+    showBanner('✅ 성공!', STAGES[stage].clearSub, 'ok');
+    after(950, function(){
+      hideBanner();
+      if (stage >= 3) showResult('clear');
+      else if (chances > 0) showChoice();
+      else showResult('stop', true);
+    });
+  } else {
+    stats.fail++;
+    if (reason === 'foul'){
+      // 농구공 파울 = 즉시 미션 실패!
+      showBanner('❌ 농구공 파울!', '농구공을 건드렸어요! 즉시 미션 실패예요.', 'ng');
+      after(1800, function(){
+        hideBanner();
+        showResult('foul');
+      });
+    } else {
+      Sound.fail();
+      const left = remainingSoccer();
+      showBanner('🎯 아직 ' + left + '개 남았어요!', '남은 기회 ' + chances + '회 · ' + failTip(), 'info');
+      after(1400, function(){
+        hideBanner();
+        if (chances <= 0) showResult('fail');
+        else resetAttempt();
+      });
+    }
+  }
+}
+/* 실패한 슛 뒤: 떨어진 공은 그대로 두고, 슛 공만 슛 지점으로 되돌려요 */
+function resetAttempt(){
+  shot.active = false; shot.moving = false; shot.resting = true;
+  shot.vx = shot.vy = shot.vz = 0; shot.x = 0; shot.y = R_S; shot.z = 0; shot.t = 0;
+  shot.grp.position.set(0, R_S, 0); shot.grp.quaternion.identity(); shot.grp.scale.setScalar(0.25); shot.pop = 0;
+  // 떨어진 공이 아직 굴러가고 있으면 그 자리에 멈춰 세움
+  for (let i = 0; i < targets.length; i++){
+    const t = targets[i];
+    if (t.state === 'free'){ t.vx = t.vy = t.vz = 0; t.moving = false; t.resting = true; if (t.y < t.r) t.y = t.r; }
+  }
+  for (let i = 0; i < cones.length; i++){ cones[i].wx = cones[i].wz = cones[i].vx = cones[i].vz = 0; }
+  foul = false; clearAt = null; knockedThisShot = 0;
+  guideVisible = true;
+  state = 'idle';
+  setControlsEnabled(true);
+  updateHUD(); computeGuide();
+}
+
+/* ---------- GO / STOP / 결과 ---------- */
+function showChoice(){
+  state = 'choice';
+  setControlsEnabled(false);
+  const cur = STAGES[stage], nxt = STAGES[stage + 1];
+  el.choiceTitle.textContent = cur.n + '단계 · ' + cur.name + ' 성공!';
+  el.choiceSub.innerHTML = '축구공을 모두 떨어뜨렸어요! 남은 기회 <b>' + chances + '회</b><br>다음은 <b>' + nxt.n + '단계 · ' + nxt.name + '</b> (' + nxt.sub + ')';
+  el.goLabel.textContent = nxt.n + '단계 도전';
+  Sound.go();
+  openOverlay(el.choiceOverlay);
+}
+function showResult(kind, noChance){
+  state = 'result';
+  setControlsEnabled(false);
+  hideBanner();
+  let emoji, title, sub;
+  if (kind === 'clear'){ emoji = '🏆'; title = '틈 미션 완성!'; sub = '1·2·3단계 모두 성공했어요! 완벽한 슛 감각이네요 👏'; }
+  else if (kind === 'stop'){ emoji = '🎊'; title = '미션 성공!'; sub = noChance ? ('마지막 기회까지 성공! ' + stats.cleared + '단계에서 멋지게 마무리했어요!') : (stats.cleared + '단계까지 성공하고 STOP! 멋져요!'); }
+  else if (kind === 'foul'){ emoji = '🏀'; title = '농구공 파울!'; sub = stats.cleared > 0 ? (stats.cleared + '단계까지는 성공했지만, 농구공을 건드려 즉시 실패했어요!') : '농구공을 건드려 즉시 실패! 축구공만 정확히 노려요.'; }
+  else { emoji = '😢'; title = '미션 실패'; sub = stats.cleared > 0 ? (stats.cleared + '단계까지는 성공했어요. 다음엔 3단계까지 도전!') : '기회를 모두 썼어요. 다시 도전해 볼까요?'; }
+  el.resEmoji.textContent = emoji; el.resTitle.textContent = title; el.resSub.textContent = sub;
+  el.resCleared.textContent = stats.cleared + '단계';
+  el.resChances.textContent = chances + '회';
+  el.resSF.textContent = stats.success + ' / ' + stats.fail;
+  if (kind === 'clear') Sound.success();
+  else if (kind === 'fail' || kind === 'foul') Sound.fail();
+  openOverlay(el.resultOverlay);
+}
+el.btnStart.addEventListener('click', function(){ Sound.unlock(); Sound.click(); startGame(); });
+el.btnGo.addEventListener('click', function(){
+  if (state !== 'choice') return;
+  Sound.click(); closeOverlays();
+  stage++;
+  aimDeg = 0; power = POWER_DEFAULT; elevDeg = ELEV_DEFAULT;
+  updateAimLabel(); syncPower(); syncElev();
+  setupStage(true);
+  state = 'idle';
+  setControlsEnabled(true);
+});
+el.btnStop.addEventListener('click', function(){
+  if (state !== 'choice') return;
+  Sound.click(); closeOverlays(); showResult('stop');
+});
+el.btnRetry.addEventListener('click', function(){ Sound.unlock(); Sound.click(); startGame(); });
+el.btnHelp.addEventListener('click', function(){ Sound.unlock(); Sound.click(); openOverlay(el.helpOverlay); });
+el.btnHelpClose.addEventListener('click', function(){ Sound.click(); el.helpOverlay.classList.add('hidden'); });
+el.helpOverlay.addEventListener('click', function(e){ if (e.target === el.helpOverlay) el.helpOverlay.classList.add('hidden'); });
+el.btnMute.addEventListener('click', function(){
+  Sound.unlock();
+  const m = Sound.toggle();
+  el.btnMute.textContent = m ? '🔇' : '🔊';
+});
+el.btnMute.textContent = Sound.muted ? '🔇' : '🔊';
+
+/* ============================================================
+   카메라 · 렌더 루프
+   ============================================================ */
+const view = { mode: false, yaw: 0, pitch: 0, zoom: 1 };
+const orbit = { dist: 1, az: 0, elev: 0, baseElev: 0 };
+let viewTween = null;
+function computeOrbit(){
+  const dx = camBase.x - camLook.x, dy = camBase.y - camLook.y, dz = camBase.z - camLook.z;
+  orbit.dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+  orbit.az = Math.atan2(dx, dz);
+  orbit.elev = Math.asin(clamp(dy / orbit.dist, -1, 1));
+  orbit.baseElev = orbit.elev;
+}
+function layout(){
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (camera.aspect < 0.85){
+    camBase.set(0, 3.0, -4.6); camLook.set(0, 0.0, 2.4); camera.fov = 52;
+  } else {
+    camBase.set(0, 2.9, -5.6); camLook.set(0, 0.05, 3.4); camera.fov = 40;
+  }
+  camera.updateProjectionMatrix();
+  computeOrbit();
+  view.pitch = clamp(view.pitch, 0.08 - orbit.baseElev, 1.3 - orbit.baseElev);
+}
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', function(){ setTimeout(layout, 200); });
+layout();
+
+function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+let lastTs = performance.now();
+let acc = 0;
+const camPos = new THREE.Vector3();
+const lookVec = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+
+function syncBallVisual(b, dt){
+  if (!b.grp) return;
+  b.grp.position.set(b.x, b.y, b.z);
+  if (b.pop < 1){
+    b.pop = Math.min(1, b.pop + dt / 0.3);
+    b.grp.scale.setScalar(0.25 + 0.75 * easeOutCubic(b.pop));
+  }
+  if (b.moving){
+    const sp = Math.hypot(b.vx, b.vz);
+    if (sp > 0.02){
+      _axis.set(b.vz, 0, -b.vx).normalize();
+      const grd = (b.y <= b.r + 0.004) ? 1 : 0.62;
+      b.grp.rotateOnWorldAxis(_axis, grd * (sp / b.r) * dt);
+    }
+  }
+}
+
+function frame(now){
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  lastTs = now;
+  const t = now / 1000;
+
+  acc += dt;
+  let guard = 0;
+  while (acc >= H_STEP && guard++ < 40){ physics(H_STEP); acc -= H_STEP; }
+  if (state === 'flying') checkOutcome();
+
+  /* --- 공 시각 반영 --- */
+  syncBallVisual(shot, dt);
+  for (let i = 0; i < targets.length; i++){
+    const tg = targets[i];
+    syncBallVisual(tg, dt);
+    if (tg.state === 'on' && tg.pop >= 1){ tg.grp.position.set(tg.homeX, tg.restY, tg.homeZ); }
+  }
+
+  /* --- 콘 흔들림 --- */
+  for (let i = 0; i < cones.length; i++){
+    const c = cones[i];
+    c.grp.rotation.z = -c.wx;
+    c.grp.rotation.x = c.wz;
+  }
+
+  /* --- 궤적 미리보기 --- */
+  const showGuide = guideVisible && (state === 'idle' || state === 'start');
+  for (let i = 0; i < guideDots.length; i++){
+    const p = showGuide ? guide.pts[i] : null;
+    if (p){
+      guideDots[i].visible = true;
+      guideDots[i].position.set(p.x, p.y, p.z);
+      guideDots[i].material.opacity = 0.34 + 0.56 * (0.5 + 0.5 * Math.sin(t * 5 - i * 0.7));
+      const s = 1 - Math.min(0.4, i * 0.012);
+      guideDots[i].scale.setScalar(s);
+    } else guideDots[i].visible = false;
+  }
+  landRing.visible = showGuide; landDot.visible = showGuide;
+  if (showGuide){
+    const p = 0.82 + 0.18 * Math.sin(t * 4.5);
+    landRing.scale.setScalar(p); landRingMat.opacity = 0.55 + 0.35 * Math.sin(t * 4.5);
+    landDotMat.opacity = 0.45 + 0.25 * Math.sin(t * 4.5);
+  }
+  kickRing.visible = (state === 'idle');
+  if (kickRing.visible){ kickRingMat.opacity = 0.5 + 0.32 * Math.sin(t * 4); kickRing.scale.setScalar(1 + 0.05 * Math.sin(t * 4)); }
+
+  /* --- 파티클 --- */
+  for (let i = 0; i < particles.length; i++){
+    const p = particles[i];
+    if (!p.s.visible) continue;
+    p.life += dt;
+    if (p.life >= p.max){ p.s.visible = false; p.s.material.opacity = 0; continue; }
+    p.vy -= 420 * dt;
+    p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt;
+    p.s.material.opacity = 1 - p.life / p.max;
+  }
+  if (ringFx.visible){
+    ringFx.scale.x = ringFx.scale.y = 0.9 + (1 - ringMat.opacity) * 5.2;
+    ringMat.opacity -= dt * 6.0;
+    if (ringMat.opacity <= 0){ ringMat.opacity = 0; ringFx.visible = false; }
+  }
+
+  /* --- 카메라 (기본 시점 + 🎥 둘러보기) --- */
+  if (viewTween){
+    viewTween.t = Math.min(1, viewTween.t + dt / 0.35);
+    const e = 1 - easeOutCubic(viewTween.t);
+    view.yaw = viewTween.yaw * e; view.pitch = viewTween.pitch * e; view.zoom = 1 + (viewTween.zoom - 1) * e;
+    if (viewTween.t >= 1){ view.yaw = 0; view.pitch = 0; view.zoom = 1; viewTween = null; }
+    updateViewUI();
+  }
+  const bob = Math.sin(t * 0.8) * 0.14;
+  const az = orbit.az + view.yaw;
+  const elev = clamp(orbit.elev + view.pitch, 0.08, 1.3);
+  const cdist = orbit.dist * view.zoom;
+  camPos.set(camLook.x + cdist * Math.cos(elev) * Math.sin(az),
+             camLook.y + cdist * Math.sin(elev) + bob,
+             camLook.z + cdist * Math.cos(elev) * Math.cos(az));
+  if (shake > 0){
+    shake = Math.max(0, shake - dt * 2.6);
+    const s = shake * 1.4;
+    camPos.x += (Math.random() - 0.5) * s;
+    camPos.y += (Math.random() - 0.5) * s;
+  }
+  camera.position.copy(camPos);
+  lookVec.copy(camLook);
+  camera.lookAt(lookVec);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 초기화 ---------- */
+buildShotBall();
+stage = 1;
+setupStage(false);
+syncPower(); syncElev(); updateAimLabel();
+setControlsEnabled(false);
+updateHUD(); updateViewUI();
+
+/* 테스트/디버그용 읽기 전용 핸들 */
+window.TEUM = {
+  get state(){ return state; },
+  get stage(){ return stage; },
+  get chances(){ return chances; },
+  get aim(){ return aimDeg; },
+  get power(){ return Math.round(power * 100); },
+  get elev(){ return elevDeg; },
+  get remaining(){ return remainingSoccer(); },
+  get baskets(){ return countBasket(); },
+  get foul(){ return foul; },
+  get stats(){ return { success: stats.success, fail: stats.fail, cleared: stats.cleared }; },
+  get targets(){ return targets.map(function(t){ return { t: t.type, x: +t.x.toFixed(2), y: +t.y.toFixed(2), z: +t.z.toFixed(2), state: t.state, moving: t.moving }; }); },
+  get shot(){ return { x: +shot.x.toFixed(2), y: +shot.y.toFixed(2), z: +shot.z.toFixed(2), active: shot.active, moving: shot.moving }; },
+  get guide(){ return { pts: guide.pts.length, land: { x: +guide.land.x.toFixed(2), z: +guide.land.z.toFixed(2) } }; },
+  get view(){ return { mode: view.mode, yaw: +view.yaw.toFixed(3), pitch: +view.pitch.toFixed(3), zoom: +view.zoom.toFixed(3), baseElev: +orbit.baseElev.toFixed(3), cam: camera.position.toArray().map(function(v){ return +v.toFixed(1); }) }; },
+  get info(){ return { fov: camera.fov, aspect: +camera.aspect.toFixed(3), inner: [window.innerWidth, window.innerHeight], scrollW: document.documentElement.scrollWidth }; },
+  project: function(x, y, z){ return projectToScreen(new THREE.Vector3(x, y, z)); }
+};
+requestAnimationFrame(function(ts){ lastTs = ts; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
