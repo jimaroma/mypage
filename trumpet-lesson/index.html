@@ -237,7 +237,7 @@
     </div>
     <nav class="tabs" role="tablist" aria-label="메뉴">
       <button class="tab on" id="tabLesson" role="tab" aria-selected="true" type="button">🎼 레슨곡</button>
-      <button class="tab" id="tabSong" role="tab" aria-selected="false" type="button">🎵 애창곡</button>
+      <button class="tab" id="tabSong" role="tab" aria-selected="false" type="button">🎵 연주곡</button>
       <button class="tab" id="tabRoutine" role="tab" aria-selected="false" type="button">🎺 루틴곡</button>
     </nav>
   </header>
@@ -335,7 +335,7 @@
     </div>
   </section>
 
-  <!-- 애창곡 탭 -->
+  <!-- 연주곡 탭 -->
   <section id="viewSong" class="hide">
     <div class="songs" id="songList"></div>
     <div class="songs"><div class="note">※ 전체 악보에서 단선율로 옮긴 <b>22곡</b>(Nella Fantasia, Il Silenzio, Old Folks At Home, Minuet In G, Amazing Grace (1), Early One Morning, Santa Lucia, Poor Little Buttercup, 홀로 아리랑, 섬집 아기, 국기에 대한 경례, 기쁘다 구주 오셨네, Amazing Grace (2), Besame Mucho (베사메 무초), 어느 60대 노부부의 이야기, Libertango, Woman in Love, When a Child Is Born, My Heart Will Go On, Sweet Dreams, My Way, Bugler's Holiday)은 벡터 악보·연주·운지법이 바로 동작합니다. 나머지 곡은 전체 악보가 추가되면 하나씩 채워지며, 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
@@ -372,7 +372,7 @@
   const ROUTINES_DATA = (window.TRUMPET_ROUTINES || []).map((r, i) => Object.assign({n: LESSONS.length + SONGS_DATA.length + i + 1, routine: true}, r));
   const PIECES = LESSONS.concat(SONGS_DATA, ROUTINES_DATA);
   const N = LESSONS.length;            // 레슨 71개
-  const NT = PIECES.length;            // 레슨 + 애창곡 + 루틴곡
+  const NT = PIECES.length;            // 레슨 + 연주곡 + 루틴곡
   const NR0 = LESSONS.length + SONGS_DATA.length + 1;   // 루틴곡 시작 번호
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
@@ -408,7 +408,7 @@
   function validLessonNo(n){ n = parseInt(n, 10); return (n >= 1 && n <= N) ? n : 0; }
   function lastLessonNo(){ return validLessonNo(store.get(LS.lastLesson, 1)) || 1; }
 
-  // [첫 화면 일관성] '레슨 71' 탭 상태로 애창곡(state.cur > N)이 열려 있으면 마지막으로 보던 레슨(없으면 1)으로 복원
+  // [첫 화면 일관성] '레슨 71' 탭 상태로 연주곡(state.cur > N)이 열려 있으면 마지막으로 보던 레슨(없으면 1)으로 복원
   if(state.cur > N && state.tab === 'lesson'){
     state.cur = lastLessonNo();
     store.set(LS.last, state.cur);
@@ -1554,7 +1554,7 @@
   }
 
   /* ---------- 레슨 선택 & 진행 ---------- */
-  // 메뉴(탭)별 곡 번호 범위: 🎼 레슨곡 1~71 · 🎵 애창곡 72~93 · 🎺 루틴곡 94~100
+  // 메뉴(탭)별 곡 번호 범위: 🎼 레슨곡 1~71 · 🎵 연주곡 72~93 · 🎺 루틴곡 94~100
   function catRange(cat){
     if(cat === 'song')    return [N + 1, N + SONGS_DATA.length];
     if(cat === 'routine') return [NR0, NT];
@@ -1567,7 +1567,7 @@
   }
   const CAT_META = {
     lesson:  { label: '🎼 레슨곡 (1~' + N + ')', short: '레슨' },
-    song:    { label: '🎵 애창곡', short: '애창곡' },
+    song:    { label: '🎵 연주곡', short: '연주곡' },
     routine: { label: '🎺 루틴곡', short: '루틴곡' }
   };
   // 드롭다운에는 지금 보고 있는 메뉴에 속한 곡 목록만 넣는다(다른 메뉴의 곡은 노출하지 않음)
@@ -1652,7 +1652,7 @@
     } else if(kind === 'song'){
       $('hudSol').textContent = '🎵';
       $('hudMain').textContent = `${L.name}` + (L.t ? ` · ${L.t}` : '');
-      $('hudSub').textContent = '애창곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+      $('hudSub').textContent = '연주곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
     } else {
       $('hudSol').textContent = '🎺';
       $('hudMain').textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '');
@@ -1815,7 +1815,7 @@
     showHUD(ev.midi, ev.rest);
   });
 
-  // 탭 전환: viewLesson에서는 현재 곡(레슨/애창곡/루틴곡)의 종류에 따라, 목록 화면에서는 그 목록 탭에 불이 들어온다
+  // 탭 전환: viewLesson에서는 현재 곡(레슨/연주곡/루틴곡)의 종류에 따라, 목록 화면에서는 그 목록 탭에 불이 들어온다
   function updateTabGlow(){
     const tab = state.tab;                 // 'lesson' | 'song' | 'routine'
     const L = PIECES[state.cur-1];
@@ -1835,7 +1835,7 @@
   }
   function switchTab(tab){
     const next = (tab === 'song' || tab === 'routine') ? tab : 'lesson';
-    // 목록 화면(애창곡·루틴곡 탭)으로 나가면 악보 재생은 멈춘다(보이지 않는 곳에서 계속 울리지 않게)
+    // 목록 화면(연주곡·루틴곡 탭)으로 나가면 악보 재생은 멈춘다(보이지 않는 곳에서 계속 울리지 않게)
     if(next !== 'lesson' && (state.playing || state.paused)) stopPlayback();
     state.tab = next;
     store.set(LS.tab, state.tab);
@@ -1850,7 +1850,7 @@
     if(state.tab === 'lesson') setTimeout(renderScore, 30);
   }
   $('tabLesson').addEventListener('click', () => {
-    // 애창곡·루틴곡을 보던 중 '레슨곡' 탭을 누르면 마지막으로 보던 레슨(없으면 1)으로 전환
+    // 연주곡·루틴곡을 보던 중 '레슨곡' 탭을 누르면 마지막으로 보던 레슨(없으면 1)으로 전환
     if(state.cur > N) selectLesson(lastLessonNo());
     switchTab('lesson');
   });
@@ -1882,7 +1882,7 @@
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); activateFloatMeasure(); }
   });
 
-  // 애창곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
+  // 연주곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
   const SONGS = ['My Heart Will Go On','Havana (Feat. Young Thug)','섬집 아기','Amazing Grace (1) (F조 · Bb 이조판)','Amazing Grace (2) (G조 · 운지 표기판)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)','Old Folks At Home (스와니 강)','Minuet In G (G장조 미뉴엣)','Early One Morning (이른 아침에)','Poor Little Buttercup (가련한 버터컵)','기쁘다 구주 오셨네 (찬송가 115장)'];
   function buildSongs(){
     const box = $('songList');
