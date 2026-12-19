@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png" />
 <link rel="canonical" href="https://jimaroma.github.io/mypage/trumpet/" />
-<meta name="description" content="Bb조 트럼펫을 3D로 자유롭게 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다. 스케일 연습 모드에서는 1옥타브·2옥타브·1,2옥타브를 골라 오선보 악보를 보며, 바람과 밸브를 누르고 있는 동안만 소리 나고 떼면 다음 음으로 넘어갑니다. 메트로놈은 박자 참고용입니다." />
+<meta name="description" content="Bb조 트럼펫을 3D로 자유롭게 돌려 보며 배우는 운지법·배음 연주 웹앱입니다. 호흡 5단계와 밸브 1·2·3을 손가락으로 함께 눌러 실제 트럼펫 소리를 내고, 적힌 음(이조)과 실제 음높이(Concert)·주파수(Hz)를 동시에 확인할 수 있습니다. 스케일 연습 모드에서는 1옥타브·2옥타브·1,2옥타브를 골라 오선보 악보를 보며, 바람과 밸브를 누르고 있는 동안만 소리 나고 떼면 다음 음으로 넘어갑니다. 메트로놈은 박자 참고용입니다. 툴바의 운지표 버튼을 누르면 F♯3~C6 반음계 31음 전체 운지표(피아노 건반·밸브 3개 도식·오선보)가 하단 시트로 열리고, 음을 탭하면 소리와 함께 3D 밸브가 움직이며 카메라는 밸브를 클로즈업합니다." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="🎺 3D Bb 트럼펫 운지법 · 연주 | JIMAROMA" />
 <meta property="og:description" content="3D 황동 트럼펫을 돌려 보며 호흡·밸브로 소리 내는 운지법 연주 웹앱 · 스케일 연습(기본 상행 1옥타브·오선보 악보·박자 참고용 4/4 메트로놈·누르고 있는 동안 발음) 수록" />
@@ -476,6 +476,138 @@
     #scalePanel{padding:4px 8px 5px;gap:4px;}
     .big-breath .sub{display:none;}
   }
+
+  /* ══════════════════ 7. 전체 운지표 (F♯3 ~ C6 반음계 · 하단 시트) ══════════════════ */
+  /* 툴바: 운지표 버튼이 더해져도 좁은 폰에서 한 줄 유지 — 좁으면 레슨 링크를 짧게 */
+  .tbtn .sm{display:none;}
+  .tbtn.chart{border-color:rgba(212,175,55,.62);color:var(--gold-lt);background:#251f10;}
+  .tbtn.chart.on{background:linear-gradient(180deg,var(--gold-lt),var(--gold));border-color:#f0dda0;color:#1d1808;box-shadow:0 2px 12px rgba(212,175,55,.35);}
+  @media (max-width:430px){
+    .toolbar{gap:5px;padding:7px 7px;}
+    .brand{gap:5px;}
+    .brand h1{font-size:12px;}
+    .tools{gap:3px;}
+    .vol input[type=range]{width:32px;}
+    .tbtn{padding:6px 5px;font-size:10.1px;}
+    .tbtn.chart{padding:6px 7px;}
+    .tbtn.lesson .lg{display:none;}
+    .tbtn.lesson .sm{display:inline;}
+  }
+  @media (max-width:380px){
+    .brand h1{display:none;}
+    .vol input[type=range]{width:30px;}
+    .tbtn{padding:6px 4px;font-size:9.9px;}
+  }
+
+  #chartSheet{
+    flex:0 0 44%;min-height:0;display:flex;flex-direction:column;z-index:6;
+    background:linear-gradient(180deg,#1e1c16 0%,#131210 46%,#0f0e0c 100%);
+    border-top:2px solid rgba(212,175,55,.7);border-radius:20px 20px 0 0;
+    box-shadow:0 -12px 34px rgba(0,0,0,.72), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #chartSheet[hidden]{display:none;}
+  body.chart-open .modebar, body.chart-open #scalePanel{display:none !important;}
+  body.chart-open #stage{display:block !important;flex:1 1 auto !important;min-height:120px;}
+  body.chart-open #deck{flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:4px 10px 6px;}
+  body.chart-open #deck > .breath-col,
+  body.chart-open #deck > .scale-col,
+  body.chart-open #deck > .sc-head,
+  body.chart-open #deck > .valve-col{display:none !important;}
+  body.chart-open #deck > .note-hud{align-self:center;justify-self:center;padding:5px 16px 6px;min-width:150px;max-width:100%;}
+  body.chart-open #written{font-size:clamp(26px,7vw,42px);}
+  body.chart-open #concert{margin-top:2px;}
+  body.chart-open #valveline{margin-top:1px;}
+
+  .ch-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 12px 6px;border-bottom:1px solid rgba(212,175,55,.16);}
+  .ch-tt{min-width:0;display:flex;flex-direction:column;line-height:1.22;}
+  .ch-tt b{font-size:13.5px;font-weight:900;color:#fff;letter-spacing:-.02em;white-space:nowrap;}
+  .ch-tt span{font-size:9.6px;font-weight:800;color:#a79e8b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ch-close{margin-left:auto;flex:0 0 auto;border:1px solid rgba(212,175,55,.55);background:#241f10;color:var(--gold-lt);font-family:inherit;font-size:11px;font-weight:900;padding:6px 10px;border-radius:10px;cursor:pointer;white-space:nowrap;}
+  .ch-close:active{transform:translateY(1px);}
+
+  .ch-now{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:4px 12px 5px;background:rgba(212,175,55,.05);border-bottom:1px solid #26241d;min-height:46px;}
+  .now-note{display:flex;flex-direction:column;min-width:52px;line-height:1.05;}
+  .now-note b{font-size:21px;font-weight:900;color:var(--gold-lt);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .now-note span{font-size:9.8px;font-weight:900;color:#cbbf9f;white-space:nowrap;}
+  .ch-valves{display:flex;gap:7px;padding:14px 2px 0 2px;flex:0 0 auto;}
+  .ch-valves .vp{position:relative;width:13px;height:26px;border-radius:3px;border:1px solid #6c5b28;background:linear-gradient(180deg,#3a3320,#1b1810);transition:background .1s,transform .1s,border-color .1s;}
+  .ch-valves .vp b{position:absolute;top:-13px;left:-3px;right:-3px;text-align:center;font-size:9px;font-weight:900;color:#a99f86;line-height:1;}
+  .ch-valves .vp.on{background:linear-gradient(180deg,#fff0b8,#d4af37 70%,#a9861c);border-color:#fbeec0;transform:translateY(3px);box-shadow:0 0 9px rgba(212,175,55,.55);}
+  .ch-valves .vp.on b{color:#ffe9a8;}
+  .now-info{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.25;}
+  .now-info b{font-size:13px;font-weight:900;color:#ffe9a8;}
+  .now-info span{font-size:9.6px;font-weight:800;color:#b0a795;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+  .ch-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:6px 10px calc(14px + env(safe-area-inset-bottom));}
+
+  .ch-keys-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;border-radius:10px;border:1px solid #3a3529;background:#0d0c0a;padding:5px 5px 6px;}
+  .ch-keys-wrap::-webkit-scrollbar{height:4px;}
+  .ch-keys-wrap::-webkit-scrollbar-thumb{background:#5a4d27;border-radius:4px;}
+  .ch-keys{position:relative;height:104px;--kw:31px;margin:0 auto;}
+  .ch-key{position:absolute;top:0;border:1px solid #6d5c2b;font-family:inherit;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:background .1s,box-shadow .1s;touch-action:manipulation;}
+  .ch-key.w{width:var(--kw);height:100%;border-radius:0 0 5px 5px;background:linear-gradient(180deg,#c9b98d 0%,#f1e6c4 42%,#e2d2a0 100%);color:#2a2210;z-index:1;gap:1px;padding-bottom:4px;}
+  .ch-key.w.ghost{position:absolute;left:0;background:linear-gradient(180deg,#3f3a2b,#2c2820);border-color:#322e23;cursor:default;z-index:0;}
+  .ch-key.w .k-sol{font-size:11px;font-weight:900;color:#3a2e0c;line-height:1;}
+  .ch-key.w .k-nm{font-size:7.6px;font-weight:900;color:#5b4d24;line-height:1;}
+  .ch-key.w .k-cb{font-size:8.6px;font-weight:900;color:#2a2210;background:rgba(60,45,10,.16);border-radius:5px;padding:0 4px;line-height:1.35;}
+  .ch-key.w.on{background:linear-gradient(180deg,#ffe9a2,#f2c94c 55%,#c9a227);box-shadow:0 0 12px rgba(212,175,55,.8);z-index:3;}
+  .ch-key.w.on .k-nm{color:#3a2e0c;}
+  .ch-key.w.on .k-cb{background:#221a05;color:#ffe9a8;}
+  .ch-key.b{width:20px;height:60%;border-radius:0 0 4px 4px;background:linear-gradient(180deg,#4a4027 0%,#1d180d 78%);border-color:#7a682e;color:var(--gold-lt);z-index:2;gap:1px;padding-bottom:3px;box-shadow:0 2px 4px rgba(0,0,0,.65);}
+  .ch-key.b .k-nm{font-size:6.8px;font-weight:900;color:#f2dc8c;line-height:1;letter-spacing:-.03em;}
+  .ch-key.b .k-cb{font-size:7.5px;font-weight:900;color:#ffe9a8;background:rgba(212,175,55,.16);border-radius:4px;padding:0 2px;line-height:1.3;}
+  .ch-key.b.on{background:linear-gradient(180deg,#fff0b8,#d4af37);border-color:#fbeec0;z-index:4;box-shadow:0 0 12px rgba(212,175,55,.8);}
+  .ch-key.b.on .k-nm, .ch-key.b.on .k-cb{color:#2a1f05;}
+  .ch-key.b.on .k-cb{background:rgba(34,26,5,.16);}
+
+  .ch-legend{display:flex;flex-wrap:wrap;gap:3px 10px;margin:5px 2px 0;font-size:9.4px;font-weight:800;color:#9d9482;}
+  .ch-legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+  .ch-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;}
+  .ch-legend .lg-w{background:#efe3be;border:1px solid #6d5c2b;}
+  .ch-legend .lg-b{background:#3a3220;border:1px solid #7a682e;}
+  .ch-legend b{color:var(--gold-lt);}
+
+  .ch-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:5px;row-gap:5px;column-gap:1px;}
+  .ch-note{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 0 4px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.025);color:var(--text);font-family:inherit;cursor:pointer;min-width:0;transition:background .1s,border-color .1s;touch-action:manipulation;}
+  .ch-note.black{background:rgba(212,175,55,.05);}
+  .ch-note:active{transform:translateY(1px);}
+  .ch-note.on{background:linear-gradient(180deg,rgba(212,175,55,.26),rgba(212,175,55,.08));border-color:rgba(212,175,55,.78);box-shadow:0 0 14px rgba(212,175,55,.25);}
+  .ch-mini{display:block;width:100%;max-width:50px;height:auto;}
+  .ch-mini .sl{stroke:#8b8067;stroke-width:.9;opacity:.6;}
+  .ch-mini .ld{stroke:#a1957b;stroke-width:.9;opacity:.9;}
+  .ch-mini .nh{fill:#efe4c8;}
+  .ch-mini .ac{fill:#ffd75e;font-size:9px;font-weight:900;}
+  .ch-note.black .ch-mini .nh{fill:#f6dc93;}
+  .ch-note.on .ch-mini .nh{fill:#FFD75E;}
+  .ch-note .nm{font-size:10px;font-weight:900;color:#fff;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;}
+  .ch-note .sol{font-size:10.5px;font-weight:900;color:var(--gold-lt);line-height:1.15;}
+  .ch-pist{display:flex;gap:2px;align-items:flex-start;height:13px;margin-top:1px;}
+  .ch-pist i{width:4px;height:10px;border-radius:1px;background:#2b2517;border:1px solid #5c4f2b;margin-top:3px;}
+  .ch-pist i.on{background:linear-gradient(180deg,#ffe9a8,#d4af37);border-color:#f6e6ad;margin-top:0;height:12px;}
+  .ch-note .cb{font-size:9.6px;font-weight:900;color:#d6c9aa;background:#241f11;border:1px solid #4a4126;border-radius:6px;padding:0 5px;line-height:1.4;margin-top:2px;min-width:22px;text-align:center;}
+  .ch-note.on .cb{background:linear-gradient(180deg,#f9ebaf,#d4af37);border-color:#fbeec0;color:#221a05;}
+
+  @media (min-width:760px){
+    .ch-head, .ch-now{padding-left:max(12px, calc(50% - 320px));padding-right:max(12px, calc(50% - 320px));}
+    .ch-scroll{padding-left:max(10px, calc(50% - 322px));padding-right:max(10px, calc(50% - 322px));}
+  }
+  @media (max-height:700px){
+    #chartSheet{flex-basis:46%;}
+    .ch-head{padding:6px 12px 5px;}
+    .ch-now{min-height:42px;padding:3px 12px 4px;}
+    .now-note b{font-size:19px;}
+    .ch-keys{height:92px;}
+  }
+  @media (max-height:470px){
+    #chartSheet{flex-basis:52%;}
+    body.chart-open #stage{min-height:70px;}
+    body.chart-open #deck{padding:2px 10px 3px;}
+    body.chart-open #written{font-size:22px;}
+    .ch-head{padding:4px 10px 3px;}
+    .ch-now{min-height:36px;padding:2px 10px 3px;}
+    .now-note b{font-size:17px;}
+    .ch-keys{height:80px;}
+  }
 </style>
 </head>
 <body class="mode-scale">
@@ -492,7 +624,8 @@
       </label>
       <button class="tbtn" id="vib" type="button" aria-pressed="false">비브라토</button>
       <button class="tbtn" id="kbd" type="button" aria-pressed="false">단축키</button>
-      <a class="tbtn lesson" href="https://jimaroma.github.io/mypage/trumpet-lesson/" title="트럼펫 연주레슨 71로 이동">🎼 연주레슨 71</a>
+      <button class="tbtn chart" id="chartBtn" type="button" aria-pressed="false" aria-controls="chartSheet" title="F♯3~C6 전체 운지표">운지표</button>
+      <a class="tbtn lesson" href="https://jimaroma.github.io/mypage/trumpet-lesson/" title="트럼펫 연주레슨 71로 이동"><span class="lg">🎼 연주레슨 71</span><span class="sm">🎼 레슨</span></a>
       <a class="tbtn help" href="guide.html" title="사용법 도움말">도움말</a>
       <span class="copy">© 2026 JIMAROMA</span>
     </div>
@@ -626,6 +759,34 @@
       </button>
     </div>
   </section>
+
+  <!-- ══════════ 전체 운지표 (F♯3 ~ C6 반음계) — 하단 시트: 위쪽 3D 무대·HUD 를 가리지 않는다 ══════════ -->
+  <section id="chartSheet" hidden aria-label="전체 운지표 F♯3 에서 C6 까지 반음계">
+    <div class="ch-head">
+      <div class="ch-tt">
+        <b>🎺 전체 운지표</b>
+        <span>F♯3 ~ C6 · 반음계 31음 · 탭하면 소리와 밸브가 움직여요</span>
+      </div>
+      <button class="ch-close" id="chClose" type="button" aria-label="운지표 닫기">✕ 닫기</button>
+    </div>
+    <div class="ch-now" id="chNow" aria-live="polite">
+      <div class="now-note"><b id="chNowName">—</b><span id="chNowSol">음을 탭해 보세요</span></div>
+      <div class="ch-valves" id="chNowValves" aria-hidden="true"><span class="vp"><b>1</b></span><span class="vp"><b>2</b></span><span class="vp"><b>3</b></span></div>
+      <div class="now-info"><b id="chNowCombo">—</b><span id="chNowInfo">피아노 건반이나 아래 음을 누르면 소리가 나고 3D 밸브가 눌려요</span></div>
+    </div>
+    <div class="ch-scroll" id="chScroll">
+      <div class="ch-keys-wrap" aria-label="피아노 건반 F♯3~C6">
+        <div class="ch-keys" id="chKeys"></div>
+      </div>
+      <div class="ch-legend">
+        <span><i class="lg-w"></i>흰건반</span>
+        <span><i class="lg-b"></i>검은건반</span>
+        <span>숫자 = 누르는 밸브 1·2·3 (1 검지 · 2 중지 · 3 약지)</span>
+        <span><b>0</b> = Open (밸브 없이)</span>
+      </div>
+      <div class="ch-grid" id="chGrid" role="group" aria-label="F♯3부터 C6까지 반음계 운지표 (오선보·이름·계이름·밸브 3개 도식·밸브 조합)"></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -661,6 +822,9 @@
     vibrato: false,
     volume: 0.72
   };
+
+  /* 전체 운지표 하단 시트 상태 — open: 시트가 열려 있는가, active: 지금 고른 음(인덱스), stopT: 소리 종료 타이머 */
+  const ch = { open: false, active: -1, stopT: null, built: false };
 
   function valveSemis() {
     return VALVE_SEMI.reduce(function (a, s, i) { return a + (state.valves[i] ? s : 0); }, 0);
@@ -799,16 +963,36 @@
   let baseDist = 4.2;
   const bellRim = new THREE.Vector3(2.90, 0.028, -0.15);
   const look = new THREE.Vector3(0, 0.02, 0);
+  /* 시점 보간용 목표값 — 운지표를 열면 밸브 3개 클로즈업으로, 닫으면 기본(수평 정면)으로 부드럽게 이동 */
+  const lookT = look.clone();
+  const fitLook = look.clone();
+  let fitDist = 4.2;
+  let baseDistT = 4.2;
+  let camReady = false;
+  const tmpFitDir = new THREE.Vector3();
   /* 자유 궤도(트랙볼) 시점 — 기본 정면 옆모습 뷰를 기준 방향으로 두고
      드래그할 때마다 회전 쿼터니언을 누적해 위·아래·옆 모두 360°로 돈다. */
   /* 기본 시점: 마우스피스가 왼쪽, 밸이 오른쪽으로 놓이는 정면 옆모습(수평) 뷰
      — 옆으로 돌리지 않고(0°) 아주 살짝 위에서(2° 내려다봄) 본다.
      트럼펫이 무대 폭을 가로로 꽉 채워 크게 보이고, '⟳ 시점'도 이 각으로 돌아온다. */
-  const view = { yaw: 0, pitch: 2 * Math.PI / 180 };
+  let baseYaw = 0;                            // 기본 시점의 방향 (수평 정면)
+  let basePitch = 2 * Math.PI / 180;
+  const view = { yaw: 0, pitch: 2 * Math.PI / 180 };        // 지금 보는 방향(보간됨)
+  const viewT = { yaw: 0, pitch: 2 * Math.PI / 180 };       // 목표 방향
   const VIEW_DIR = new THREE.Vector3();
   function applyViewDir() {
     const cp = Math.cos(view.pitch);
     VIEW_DIR.set(Math.sin(view.yaw) * cp, Math.sin(view.pitch), Math.cos(view.yaw) * cp).normalize();
+  }
+  function dirFromAngles(yaw, pitch, out) {
+    const cp = Math.cos(pitch);
+    return out.set(Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp).normalize();
+  }
+  function snapCamera() {
+    view.yaw = viewT.yaw; view.pitch = viewT.pitch;
+    applyViewDir();
+    look.copy(lookT);
+    baseDist = baseDistT;
   }
   applyViewDir();
   const camQ = new THREE.Quaternion();        // 현재 시점 회전
@@ -1298,14 +1482,14 @@
     return pts;
   }
 
-  function fitExtent(dist) {
+  function fitExtent(dir, center, dist) {
     camera.position.set(
-      look.x + VIEW_DIR.x * dist,
-      look.y + VIEW_DIR.y * dist,
-      look.z + VIEW_DIR.z * dist
+      center.x + dir.x * dist,
+      center.y + dir.y * dist,
+      center.z + dir.z * dist
     );
     camera.up.set(0, 1, 0);
-    camera.lookAt(look);
+    camera.lookAt(center);
     camera.updateMatrixWorld(true);
     let minX = 9, maxX = -9, minY = 9, maxY = -9;
     const v = new THREE.Vector3();
@@ -1319,8 +1503,9 @@
     return { minX: minX, maxX: maxX, minY: minY, maxY: maxY, mx: Math.max(-minX, maxX), my: Math.max(-minY, maxY) };
   }
 
-  /* 기준 시선(look)과 거리(baseDist)를 함께 다듬어
-     모델이 무대 안에 잘리지 않고 가운데에 크게 놓이도록 맞춘다. */
+  /* 기본 시점(수평 정면)에서 기준 시선(fitLook)과 거리(fitDist)를 함께 다듬어
+     모델이 무대 안에 잘리지 않고 가운데에 크게 놓이도록 맞춘다.
+     운지표가 열려 밸브 클로즈업 중이면 이 기본값만 갱신하고 현재 카메라는 건드리지 않는다. */
   function fitCamera() {
     const w = stage.clientWidth || 800;
     const h = stage.clientHeight || 300;
@@ -1337,37 +1522,44 @@
       trumpet.add(ringGroup);
     }
     if (!(box && isFinite(box.min.x))) {
-      baseDist = 4.2;
+      fitDist = 4.2;
       return;
     }
 
     if (!fitPts) fitPts = collectFitPoints();
-    look.set((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, 0);
+    fitLook.set((box.min.x + box.max.x) / 2, (box.min.y + box.max.y) / 2, 0);
+    const dir = dirFromAngles(baseYaw, basePitch, tmpFitDir);
     const tanV = Math.tan(vfov / 2);
     const tanH = tanV * camera.aspect;
     let dist = 6;
     for (let pass = 0; pass < 3; pass++) {
-      // 1) 지금 시선 기준으로 화면에 꼭 차는 거리(이진 탐색)
+      // 1) 기본 시선 기준으로 화면에 꼭 차는 거리(이진 탐색)
       let lo = 0.6, hi = 40;
       for (let i = 0; i < 20; i++) {
         const mid = (lo + hi) / 2;
-        const p = fitExtent(mid);
+        const p = fitExtent(dir, fitLook, mid);
         const over = Math.max(p.mx / 0.95, p.my / 0.9);
         if (over > 1) lo = mid; else hi = mid;
       }
       dist = hi;
       // 2) 화면 안에서 치우친 만큼 시선 중심을 옮겨 가운데로
-      const p = fitExtent(dist);
+      const p = fitExtent(dir, fitLook, dist);
       const offX = (p.minX + p.maxX) / 2;
       const offY = (p.minY + p.maxY) / 2;
       if (Math.abs(offX) < 0.004 && Math.abs(offY) < 0.004) break;
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
       const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-      look.addScaledVector(right, offX * tanH * dist);
-      look.addScaledVector(up, offY * tanV * dist);
+      fitLook.addScaledVector(right, offX * tanH * dist);
+      fitLook.addScaledVector(up, offY * tanV * dist);
     }
-    baseDist = Math.max(dist, 2.2);
+    fitDist = Math.max(dist, 2.2);
 
+    // 기본 시점(수평 정면)을 향해 — 운지표 클로즈업 중이 아니면 현재 카메라도 따라간다
+    if (!ch.open) {
+      viewT.yaw = baseYaw; viewT.pitch = basePitch;
+      lookT.copy(fitLook); baseDistT = fitDist;
+      if (!camReady) { snapCamera(); camReady = true; }
+    }
   }
 
   function initScene() {
@@ -1464,6 +1656,16 @@
 
     if (trumpet) {
       camQ.slerp(camQT, Math.min(1, dt * 9));
+      // 시점 보간 — 운지표를 열면 밸브 클로즈업, 닫으면 기본 수평 정면으로 부드럽게
+      const k = Math.min(1, dt * 6.5);
+      let dyaw = viewT.yaw - view.yaw;
+      while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+      while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+      view.yaw += dyaw * k;
+      view.pitch += (viewT.pitch - view.pitch) * k;
+      applyViewDir();
+      look.lerp(lookT, k);
+      baseDist += (baseDistT - baseDist) * k;
       camera.position.set(
         look.x + baseDist * VIEW_DIR.x,
         look.y + baseDist * VIEW_DIR.y,
@@ -1508,8 +1710,12 @@
     let c = concertMidi();
     const oct = state.octave ? 12 : 0;
 
-    // 스케일 연습에서 멈춰 있을 때는 지금 차례인(목표) 음을 보여 준다
-    const idle = (sc.mode === 'scale' && !playing && sc.notes[sc.index]) ? sc.notes[sc.index] : null;
+    // 운지표 하단 시트에서 고른 음 — HUD 에도 그 음(기보음 이름·밸브 표기)을 그대로 보여 준다
+    const chartNote = (ch.open && ch.active >= 0) ? CHART[ch.active] : null;
+    if (chartNote) { w = chartNote.midi; c = chartNote.concert; }
+
+    // 스케일 연습에서 멈춰 있을 때는 지금 차례인(목표) 음을 보여 준다 (운지표 시트가 열려 있으면 제외)
+    const idle = (sc.mode === 'scale' && !ch.open && !playing && sc.notes[sc.index]) ? sc.notes[sc.index] : null;
     if (idle) { w = idle.midi; c = idle.midi - TRANSPOSE; }
 
     breathBtns.forEach(function (b, i) {
@@ -1521,15 +1727,15 @@
 
     if (w === null) {
       elWritten.textContent = '—';
-      elConcert.textContent = (sc.mode === 'scale')
-        ? '💨 바람으로 연주'
-        : '호흡을 눌러 연주';
+      elConcert.textContent = ch.open
+        ? '운지표에서 음을 눌러 보세요'
+        : ((sc.mode === 'scale') ? '💨 바람으로 연주' : '호흡을 눌러 연주');
     } else {
-      elWritten.textContent = nameOf(w);
+      elWritten.textContent = chartNote ? chartNote.name : nameOf(w);
       elConcert.innerHTML = '<span class="cn">Concert: ' + nameOf(c) + '</span>' +
         '<span class="sep">|</span><span class="hz">' + hzOf(c).toFixed(1) + ' Hz</span>';
     }
-    elValves.innerHTML = '밸브: <b>' + (idle ? idle.vtext : valveText()) + '</b>';
+    elValves.innerHTML = '밸브: <b>' + (idle ? idle.vtext : (chartNote ? chartNote.vtext : (ch.open ? '—' : valveText()))) + '</b>';
   }
 
   /* ══════════════════ 5. 연주 상태 제어 ══════════════════ */
@@ -1668,6 +1874,12 @@
   document.addEventListener('keydown', function (e) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
 
+    // 운지표 하단 시트가 열려 있으면 연주 단축키는 잠시 쉬고 Esc 로만 닫는다
+    if (ch.open) {
+      if (e.key === 'Escape') { e.preventDefault(); closeChart(); }
+      return;
+    }
+
     // 스케일 연습: Space / 1 = 바람(홀드), 밸브는 ←↓→ · JKL
     if (sc.mode === 'scale') {
       if (k === ' ' || k === 'spacebar' || k === '1') {
@@ -1698,6 +1910,7 @@
 
   document.addEventListener('keyup', function (e) {
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+    if (ch.open) return;
     if (sc.mode === 'scale') {
       if (k === ' ' || k === 'spacebar' || k === '1') { stopHold(true); return; }
       if (KEY_VALVE[k] !== undefined) { setValve(KEY_VALVE[k], false); return; }
@@ -1894,6 +2107,7 @@
     const col = document.querySelector('.valve-col');
     const v0 = document.querySelector('.valve');
     if (!col || !v0) return;
+    if (ch.open) return;                      // 운지표 시트가 열려 밸브 열이 숨겨져 있으면 건드리지 않는다
     document.body.style.removeProperty('--vsize');
     document.body.style.removeProperty('--vgap');
     const cs = getComputedStyle(col);
@@ -2446,7 +2660,254 @@
   elScaleBreath.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   window.addEventListener('resize', function () {
+    if (ch.open) return;
     if (sc.mode === 'scale') { renderStaff(); fitValves(); }
+  });
+
+  /* ══════════════════ 7. 전체 운지표 (F♯3 ~ C6 · 반음계 크로매틱) ══════════════════ */
+  /* 사진(종이 운지표)의 구성을 살려:
+     피아노 건반(흰·검은건반) → 음 이름·계이름 → 밸브 조합(123·13·23·12·1·2·0) → 밸브 3개 도식 → 미니 오선보.
+     음을 탭하면 그 음의 트럼펫 소리가 나고, 3D 트럼펫의 밸브가 그 운지대로 눌리며, HUD 에도 음정·밸브가 뜬다.
+     시트가 열려 있는 동안에는 위쪽 3D 무대가 밸브 클로즈업으로 바뀌고 HUD 도 계속 보인다. */
+  const CH_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+  const CH_SOL = ['도', '도♯', '레', '레♯', '미', '파', '파♯', '솔', '솔♯', '라', '라♯', '시'];
+  const CH_FLAT = { 1: '레♭', 3: '미♭', 6: '솔♭', 8: '라♭', 10: '시♭' };
+  const CH_LETTER = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];   // ♯은 아래 음과 같은 오선 자리
+  const CH_DROP = { 0: '0', 1: '2', 2: '1', 3: '12', 4: '23', 5: '13', 6: '123' };
+
+  function chValvesOf(vtext) {
+    return [vtext.indexOf('1') >= 0 ? 1 : 0, vtext.indexOf('2') >= 0 ? 1 : 0, vtext.indexOf('3') >= 0 ? 1 : 0];
+  }
+  function chNameOf(midi) {
+    const pc = ((midi % 12) + 12) % 12;
+    return CH_NAMES[pc] + (Math.floor(midi / 12) - 1);
+  }
+  /* 오선 단계 — E4(맨 아래 줄) = 2, C4 = 0, C6 = 14 (진재 스케일 연습 악보와 같은 계산) */
+  function chStepOf(midi) {
+    const pc = ((midi % 12) + 12) % 12;
+    const oct = Math.floor(midi / 12) - 1;
+    return (oct - 4) * 7 + CH_LETTER[pc];
+  }
+  /* 표준 Bb 트럼펫 운지 — 앞은 열린 배음 BREATHS 6단계 중 가장 낮은 호흡에서
+     밸브 하강(0~6반음)으로 만드는 조합을 고른다 (사진의 123 · 13 · 23 · 12 · 1 · 2 · 0) */
+  function chMake(midi) {
+    for (let b = 0; b < BREATHS.length; b++) {
+      const drop = BREATHS[b].midi - midi;
+      if (drop >= 0 && drop <= 6 && CH_DROP[drop]) {
+        const vt = CH_DROP[drop];
+        const pc = ((midi % 12) + 12) % 12;
+        return {
+          midi: midi, name: chNameOf(midi), sol: CH_SOL[pc], flat: CH_FLAT[pc] || '',
+          vtext: vt, valves: chValvesOf(vt), breath: b,
+          black: pc === 1 || pc === 3 || pc === 6 || pc === 8 || pc === 10,
+          step: chStepOf(midi), concert: midi - TRANSPOSE, hz: hzOf(midi - TRANSPOSE)
+        };
+      }
+    }
+    return null;
+  }
+  const CHART = [];
+  for (let _cm = 54; _cm <= 84; _cm++) { const _cn = chMake(_cm); if (_cn) CHART.push(_cn); }
+  // CHART: F♯3(123) ~ C6(0) 반음계 31음.
+
+  /* 미니 오선보(46×42) — 오선 줄 간격 4, E4(단계 2)가 맨 아래 줄 */
+  function chMiniSVG(n) {
+    const Y = function (st) { return 32 - st * 2; };
+    let s = '<svg class="ch-mini" viewBox="0 0 46 42" aria-hidden="true">';
+    for (let i = 0; i < 5; i++) s += '<line class="sl" x1="2" y1="' + (12 + i * 4) + '" x2="44" y2="' + (12 + i * 4) + '"/>';
+    const y = Y(n.step);
+    if (n.step <= 0) { for (let st = 0; st >= n.step; st -= 2) s += '<line class="ld" x1="17" y1="' + Y(st) + '" x2="37" y2="' + Y(st) + '"/>'; }
+    if (n.step >= 12) { for (let st = 12; st <= n.step; st += 2) s += '<line class="ld" x1="17" y1="' + Y(st) + '" x2="37" y2="' + Y(st) + '"/>'; }
+    if (n.black) s += '<text class="ac" x="13" y="' + (y + 3) + '" text-anchor="middle">♯</text>';
+    s += '<ellipse class="nh" cx="27" cy="' + y + '" rx="3.6" ry="2.6" transform="rotate(-20 27 ' + y + ')"/>';
+    s += '</svg>';
+    return s;
+  }
+  function chPistHTML(valves) {
+    return '<span class="ch-pist" aria-hidden="true"><i class="' + (valves[0] ? 'on' : '') + '"></i><i class="' + (valves[1] ? 'on' : '') + '"></i><i class="' + (valves[2] ? 'on' : '') + '"></i></span>';
+  }
+  function chBigValvesHTML(valves) {
+    return '<span class="vp' + (valves[0] ? ' on' : '') + '"><b>1</b></span>' +
+           '<span class="vp' + (valves[1] ? ' on' : '') + '"><b>2</b></span>' +
+           '<span class="vp' + (valves[2] ? ' on' : '') + '"><b>3</b></span>';
+  }
+
+  function buildChart() {
+    if (ch.built) return;
+    ch.built = true;
+    const grid = document.getElementById('chGrid');
+    const KW = 31;                      // 흰건반 폭(px) — CSS .ch-keys{--kw:31px} 와 맞춤
+    let g = '';
+    CHART.forEach(function (n, i) {
+      g += '<button type="button" class="ch-note ' + (n.black ? 'black' : 'white') + '" data-chart-i="' + i + '" aria-pressed="false" aria-label="' +
+        n.name + ' ' + n.sol + ', 밸브 ' + (n.vtext === '0' ? '없음 Open' : n.vtext) + ', 탭하면 소리와 3D 밸브">' +
+        chMiniSVG(n) + '<span class="nm">' + n.name + '</span><span class="sol">' + n.sol + '</span>' +
+        chPistHTML(n.valves) + '<span class="cb">' + n.vtext + '</span></button>';
+    });
+    grid.innerHTML = g;
+
+    // 피아노 건반 — 맨 앞의 흐리뜨린 흰건반(F3 자리) 뒤로 G3 부터. 검은건반은 흰건반 경계에 걸쳐 놓는다
+    const keys = document.getElementById('chKeys');
+    let h = '<span class="ch-key w ghost" aria-hidden="true"></span>';
+    let wCount = 1;                     // 맨 앞 ghost 흰건반이 0번 칸
+    CHART.forEach(function (n, i) {
+      if (!n.black) {
+        h += '<button type="button" class="ch-key w" data-chart-i="' + i + '" aria-pressed="false" aria-label="' + n.name + ' ' + n.sol + ', 밸브 ' + n.vtext + '" ' +
+             'style="left:' + (wCount * KW) + 'px">' +
+             '<span class="k-sol">' + n.sol + '</span><span class="k-nm">' + n.name + '</span><span class="k-cb">' + n.vtext + '</span></button>';
+        wCount++;
+      } else {
+        h += '<button type="button" class="ch-key b" data-chart-i="' + i + '" aria-pressed="false" aria-label="' + n.name + ' ' + n.sol + ', 밸브 ' + n.vtext + '" ' +
+             'style="left:' + (wCount * KW - 10) + 'px">' +
+             '<span class="k-nm">' + n.name + '</span><span class="k-cb">' + n.vtext + '</span></button>';
+      }
+    });
+    keys.innerHTML = h;
+    keys.style.width = (wCount * KW) + 'px';
+  }
+
+  /* 운지표에서 고른 음을 화면(시트·HUD·3D 밸브)에 반영. play=true 면 그 음을 바로 소리 낸다 */
+  function chSelect(i, play) {
+    const n = CHART[i];
+    if (!n) return;
+    ch.active = i;
+    state.breath = n.breath;
+    state.octave = false;
+    state.valves = [!!n.valves[0], !!n.valves[1], !!n.valves[2]];
+    if (play) {
+      ensureAudio();
+      if (playing) applyPitch(false); else startNote();
+      if (ch.stopT) clearTimeout(ch.stopT);
+      ch.stopT = setTimeout(function () { ch.stopT = null; if (ch.open) stopNote(); }, 1150);
+    }
+    refreshUI();
+    paintChart();
+  }
+
+  function paintChart() {
+    if (!ch.built) return;
+    const sheet = document.getElementById('chartSheet');
+    Array.prototype.forEach.call(sheet.querySelectorAll('[data-chart-i]'), function (el) {
+      const on = (+el.dataset.chartI === ch.active);
+      el.classList.toggle('on', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const elName = document.getElementById('chNowName');
+    const elSol = document.getElementById('chNowSol');
+    const elValve = document.getElementById('chNowValves');
+    const elCombo = document.getElementById('chNowCombo');
+    const elInfo = document.getElementById('chNowInfo');
+    if (ch.active < 0) {
+      elName.textContent = '—';
+      elSol.textContent = '음을 탭해 보세요';
+      elValve.innerHTML = chBigValvesHTML([0, 0, 0]);
+      elCombo.textContent = '—';
+      elInfo.textContent = '피아노 건반이나 아래 음을 누르면 소리가 나고 3D 밸브가 눌려요';
+      return;
+    }
+    const n = CHART[ch.active];
+    elName.textContent = n.name;
+    elSol.textContent = n.sol + (n.flat ? ' = ' + n.flat : '');
+    elValve.innerHTML = chBigValvesHTML(n.valves);
+    elCombo.textContent = n.vtext === '0' ? '0 · Open' : n.vtext;
+    elInfo.textContent = '호흡 ' + (n.breath + 1) + ' · 실제 ' + nameOf(n.concert) + ' ' + n.hz.toFixed(1) + ' Hz';
+    // 고른 음의 건반이 시야 밖이면 가운데로 부드럽게 스크롤
+    const key = sheet.querySelector('.ch-key[data-chart-i="' + ch.active + '"]');
+    const kwrap = document.querySelector('.ch-keys-wrap');
+    if (key && kwrap) {
+      const kl = key.offsetLeft, kw = key.offsetWidth;
+      const sl = kwrap.scrollLeft, cw = kwrap.clientWidth;
+      if (kl < sl + 12 || kl + kw > sl + cw - 12) {
+        const to = Math.max(0, kl - cw / 2 + kw / 2);
+        try { kwrap.scrollTo({ left: to, behavior: 'smooth' }); } catch (err) { kwrap.scrollLeft = to; }
+      }
+    }
+  }
+
+  /* ── 3D 시점: 운지표를 열면 밸브 3개 클로즈업, 닫으면 기본 수평 정면(yaw 0° · pitch +2°) ── */
+  const CH_CLOSE = {
+    yaw: -32 * Math.PI / 180,
+    pitch: 20 * Math.PI / 180,
+    center: new THREE.Vector3(-0.42, 0.075, 0)
+  };
+  function closeupDist() {
+    if (!camera) return 3.5;
+    const w = stage.clientWidth || 390, h = stage.clientHeight || 300;
+    const tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
+    const aspect = w / h;
+    const dh = 1.62 / 0.86 / (2 * tanV);            // 케이싱+버튼 세로 높이 기준
+    const dw = 1.02 / 0.80 / (2 * tanV * aspect);   // 아주 좁은 화면일 때 가로 기준
+    return Math.max(dh, dw, 1.6);
+  }
+
+  const chartSheet = document.getElementById('chartSheet');
+  const chartBtn = document.getElementById('chartBtn');
+
+  function openChart() {
+    if (ch.open) return;
+    if (sc.mode === 'scale' && sc.hold) stopHold(false);
+    if (playing) stopNote();
+    if (ch.stopT) { clearTimeout(ch.stopT); ch.stopT = null; }
+    ch.open = true;
+    ch.active = -1;
+    state.breath = -1;
+    state.octave = false;
+    state.valves = [false, false, false];
+    if (!kbdPanel.hidden) { kbdPanel.hidden = true; kbdBtn.classList.remove('on'); kbdBtn.setAttribute('aria-pressed', 'false'); }
+    buildChart();
+    document.body.classList.add('chart-open');
+    chartSheet.hidden = false;
+    chartBtn.classList.add('on');
+    chartBtn.setAttribute('aria-pressed', 'true');
+    if (camera) {
+      viewT.yaw = CH_CLOSE.yaw;
+      viewT.pitch = CH_CLOSE.pitch;
+      lookT.copy(CH_CLOSE.center);
+      baseDistT = closeupDist();
+      camQT.identity();
+    }
+    refreshUI();
+    paintChart();
+    // 무대가 커진 뒤의 크기로 클로즈업 거리를 다시 계산
+    requestAnimationFrame(function () { if (ch.open) baseDistT = closeupDist(); });
+  }
+
+  function closeChart() {
+    if (!ch.open) return;
+    ch.open = false;
+    if (ch.stopT) { clearTimeout(ch.stopT); ch.stopT = null; }
+    stopNote();
+    ch.active = -1;
+    state.breath = -1;
+    state.octave = false;
+    state.valves = [false, false, false];
+    document.body.classList.remove('chart-open');
+    chartSheet.hidden = true;
+    chartBtn.classList.remove('on');
+    chartBtn.setAttribute('aria-pressed', 'false');
+    if (camera) {
+      viewT.yaw = baseYaw;           // 기본 수평 정면 (0°)
+      viewT.pitch = basePitch;       // +2°
+      lookT.copy(fitLook);
+      baseDistT = fitDist;
+      camQT.identity();
+    }
+    refreshUI();
+    updateScaleUI();
+    requestAnimationFrame(function () {
+      fitCamera();
+      fitValves();
+      if (sc.mode === 'scale') renderStaff();
+    });
+  }
+
+  chartBtn.addEventListener('click', function () { if (ch.open) closeChart(); else openChart(); });
+  document.getElementById('chClose').addEventListener('click', closeChart);
+  chartSheet.addEventListener('click', function (e) {
+    const b = e.target.closest ? e.target.closest('[data-chart-i]') : null;
+    if (!b) return;
+    e.preventDefault();
+    chSelect(+b.dataset.chartI, true);
   });
 
   /* ══════════════════ 6-1. 시작 ══════════════════ */
@@ -2480,12 +2941,29 @@
       return camera ? camera.up.toArray().map(function (n) { return +n.toFixed(3); }) : null;
     },
     setView: function (yawDeg, pitchDeg) {
-      view.yaw = yawDeg * Math.PI / 180;
-      view.pitch = pitchDeg * Math.PI / 180;
-      applyViewDir();
+      baseYaw = yawDeg * Math.PI / 180;
+      basePitch = pitchDeg * Math.PI / 180;
       camQ.identity(); camQT.identity();
-      fitCamera();
+      if (!ch.open) {
+        fitCamera();
+        viewT.yaw = baseYaw; viewT.pitch = basePitch;
+        lookT.copy(fitLook); baseDistT = fitDist;
+        snapCamera();
+      }
       return { yaw: yawDeg, pitch: pitchDeg };
+    },
+    camDist: function () { return baseDist; },
+    camDistT: function () { return baseDistT; },
+    camLook: function () { return look.toArray().map(function (n) { return +n.toFixed(3); }); },
+    camView: function () { return { yaw: +(view.yaw * 180 / Math.PI).toFixed(2), pitch: +(view.pitch * 180 / Math.PI).toFixed(2) }; },
+    chart: function () {
+      const n = ch.active >= 0 ? CHART[ch.active] : null;
+      return {
+        open: ch.open, active: ch.active, count: CHART.length, built: ch.built,
+        name: n ? n.name : null, sol: n ? n.sol : null, vtext: n ? n.vtext : null,
+        valves: n ? n.valves.slice() : null, breath: n ? n.breath : null, midi: n ? n.midi : null,
+        list: CHART.map(function (x) { return x.name + ':' + x.vtext; })
+      };
     },
     mode: function () { return sc.mode; },
     range: function () { return sc.range; },
