@@ -24,6 +24,7 @@
 <script src="vendor/abcjs-basic-min.js"></script>
 <script src="lessons.js"></script>
 <script src="songs.js"></script>
+<script src="routines.js?v=1"></script>
 <style>
   :root{
     --bg:#0f1b3d; --panel:#16264f; --panel2:#1d3164; --line:#2c437f;
@@ -47,12 +48,18 @@
   .tlink{display:inline-flex;align-items:center;gap:3px;background:#22376e;border:1px solid #3a56a0;color:#fff;text-decoration:none;font-size:11.5px;font-weight:800;padding:6px 8px;border-radius:999px;white-space:nowrap;}
   .tlink.gold{background:linear-gradient(180deg,#ffd978,#e7b23a);color:#3a2a00;border-color:#b98a1e;}
   .tabs{display:flex;gap:6px;margin-top:6px;}
-  .tab{flex:1 1 0;padding:8px 6px;border-radius:10px;border:1px solid #33509a;background:#132451;color:#cfd9f5;font-weight:800;font-size:13.5px;cursor:pointer;}
+  .tab{flex:1 1 0;min-width:0;padding:8px 4px;border-radius:10px;border:1px solid #33509a;background:#132451;color:#cfd9f5;font-weight:800;font-size:13.5px;cursor:pointer;white-space:nowrap;}
   .tab.on{background:linear-gradient(180deg,#2e4a96,#22397a);color:#fff;border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(242,193,78,.45);}
+  @media (max-width:360px){
+    .tabs{gap:4px;}
+    .tab{font-size:12px;padding:8px 2px;letter-spacing:-.03em;}
+    .ctl .temprow input[type=range]{min-width:56px;}
+    .ctl .bpm{min-width:60px;font-size:14px;}
+  }
   @media (min-width:760px){
     .topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;}
     .toprow{flex:1 1 auto;}
-    .tabs{margin-top:0;width:280px;flex:0 0 auto;}
+    .tabs{margin-top:0;width:320px;flex:0 0 auto;}
   }
 
   /* lesson selector */
@@ -127,6 +134,8 @@
   .songcard .tt b{font-size:14px;display:block;}
   .songcard .badge{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;color:#ffe29a;background:#3a2c08;border:1px solid #7c6220;border-radius:999px;padding:3px 8px;}
   .songs .note{font-size:11.5px;color:var(--muted);padding:2px 4px 6px;line-height:1.5;}
+  .songcard .rdesc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:4px;}
+  .songcard .rgo{background:linear-gradient(180deg,#ffd978,#e7b23a);border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;color:#3a2a00;cursor:pointer;}
 
   /* footer */
   footer{margin:14px 8px 0;padding:12px 8px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
@@ -160,6 +169,7 @@
     <nav class="tabs" role="tablist" aria-label="메뉴">
       <button class="tab on" id="tabLesson" role="tab" aria-selected="true" type="button">🎼 레슨곡</button>
       <button class="tab" id="tabSong" role="tab" aria-selected="false" type="button">🎵 애창곡</button>
+      <button class="tab" id="tabRoutine" role="tab" aria-selected="false" type="button">🎺 루틴곡</button>
     </nav>
   </header>
 
@@ -243,6 +253,12 @@
     <div class="songs"><div class="note">※ 전체 악보에서 단선율로 옮긴 <b>13곡</b>(Nella Fantasia, Il Silenzio, Old Folks At Home, Minuet In G, Amazing Grace (1), Early One Morning, Santa Lucia, Poor Little Buttercup, 홀로 아리랑, 섬집 아기, 국기에 대한 경례, 기쁘다 구주 오셨네, Amazing Grace (2))은 벡터 악보·연주·운지법이 바로 동작합니다. 나머지 곡은 전체 악보가 추가되면 하나씩 채워지며, 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
   </section>
 
+  <!-- 루틴곡 탭 -->
+  <section id="viewRoutine" class="hide">
+    <div class="songs" id="routineList"></div>
+    <div class="songs"><div class="note">※ 트럼펫 기초 연습 루틴 <b>7개</b>를 사진 악보(악보 2·4·5·6·7·8·9) 그대로 옮겼습니다. <b>▶ 바로 연습하기</b>를 누르면 연습 화면에서 벡터 악보·운지법·재생·템포·반복을 그대로 쓸 수 있습니다.</div></div>
+  </section>
+
   <footer>
     <img src="../jr-logo-circle.png" alt="JR 로고" />
     <span>원곡/레슨: 트럼페터 이은승 · 원작 개발: 서병태</span>
@@ -265,9 +281,12 @@
   'use strict';
   const LESSONS = window.TRUMPET_LESSONS || [];
   const SONGS_DATA = (window.TRUMPET_SONGS || []).map((s, i) => Object.assign({n: LESSONS.length + i + 1, song: true}, s));
-  const PIECES = LESSONS.concat(SONGS_DATA);
+  const ROUTINES_DATA = (window.TRUMPET_ROUTINES || []).map((r, i) => Object.assign({n: LESSONS.length + SONGS_DATA.length + i + 1, routine: true}, r));
+  const PIECES = LESSONS.concat(SONGS_DATA, ROUTINES_DATA);
   const N = LESSONS.length;            // 레슨 71개
-  const NT = PIECES.length;            // 레슨 + 애창곡
+  const NT = PIECES.length;            // 레슨 + 애창곡 + 루틴곡
+  const NR0 = LESSONS.length + SONGS_DATA.length + 1;   // 루틴곡 시작 번호
+  function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
     speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab'
@@ -288,7 +307,7 @@
     bpm: store.get(LS.bpm, 96),
     met: store.get(LS.met, false),
     ci: store.get(LS.ci, true),
-    tab: store.get(LS.tab, 'lesson') === 'song' ? 'song' : 'lesson',
+    tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
     playing: false, paused: false, pass: 0,
     visualObj: null, noteEls: [], events: [], bars: [],
     curWI: -1, nowNote: ''
@@ -351,8 +370,9 @@
     const events = [];   // 기보 순서대로 (쉼표 포함)
     const bars = [];
     let cur = newBar();
+    let barAcc = {};     // 마디 안에서 유지되는 임시표(ABC 표준: 같은 음이름·옥타브에 그 마디 동안 적용)
     function newBar(){ return {startRepeat:false, endRepeat:false, volta:0, idx:[], meter:curMeter}; }
-    function pushBar(){ if(cur.idx.length || cur.startRepeat || cur.endRepeat || cur.volta){ bars.push(cur); cur = newBar(); } }
+    function pushBar(){ if(cur.idx.length || cur.startRepeat || cur.endRepeat || cur.volta){ bars.push(cur); cur = newBar(); } barAcc = {}; }
     let tupLeft = 0, tupFactor = 1;   // 셋잇단음표 등 연음표 상태
     let slurDepth = 0, slurJustOpened = false;   // 슬러 '(' ... ')' 상태
     function noteChunks(s){
@@ -363,7 +383,7 @@
     // 이벤트 등록 + 슬러 연결 플래그(slurIn/slurOut), 페르마타 표시
     function emitEvent(e, fermata){
       const isNote = !e.rest;
-      if(fermata && isNote) e.fermata = true;
+      if(fermata) e.fermata = true;   // 쉼표 페르마타(!fermata!z)도 길이를 늘린다
       e.slurIn = !!(isNote && slurDepth > 0 && !slurJustOpened && events.length && !events[events.length-1].rest);
       slurJustOpened = false;
       if(events.length){
@@ -430,10 +450,12 @@
       if(L === 'z' || L === 'Z') return {rest:true, midi:0, dur, tie:false};
       const letter = L.toUpperCase();
       const octShift = (L === letter ? 0 : 1) + (octMarks.split("'").length-1) - (octMarks.split(',').length-1);
-      let acc = keyAcc_[letter] || 0;
+      const accKey = letter + ':' + octShift;
+      let acc = (accKey in barAcc) ? barAcc[accKey] : (keyAcc_[letter] || 0);
       if(accStr === '^^') acc = 2; else if(accStr === '^') acc = 1;
       else if(accStr === '__') acc = -2; else if(accStr === '_') acc = -1;
       else if(accStr === '=') acc = 0;
+      if(accStr) barAcc[accKey] = acc;
       const midi = LETTER[letter] + (4 + octShift + 1) * 12 + acc + 0;
       // 위 공식: C4 -> 0 + (5)*12 = 60 ✓ (octShift 0)
       return {rest:false, midi, dur, tie, stacc};
@@ -520,7 +542,7 @@
   }
 
   /* ---------- 오디오 엔진 ---------- */
-  const audio = { ctx:null, master:null, dry:null, wet:null, conv:null, click:null, noiseBuf:null, nodes:[], envs:[], raf:0, t0:0, timer:null };
+  const audio = { ctx:null, master:null, dry:null, wet:null, conv:null, limiter:null, click:null, noiseBuf:null, nodes:[], envs:[], raf:0, t0:0, timer:null };
   // 짧은 홀/연습실 잔향 임펄스 응답 (약 1.1초, 따뜻한 저역 위주 + 18ms 프리딜레이)
   function makeReverbImpulse(ctx, seconds, decay){
     const rate = ctx.sampleRate;
@@ -541,33 +563,39 @@
     }
     return buf;
   }
+  // 톤 버스 (실시간 AudioContext / 오프라인 렌더 공용):
+  // master(0.55) → dry(1.0) + convolver 리버브 wet(0.17) 합산 → 리미터 → destination
+  function buildBus(ctx){
+    const bus = {};
+    bus.master = ctx.createGain();
+    bus.master.gain.value = 0.55;          // 음이 겹쳐도 0dB를 넘지 않도록 여유를 둔 마스터 레벨
+    bus.dry = ctx.createGain(); bus.dry.gain.value = 1.0;
+    bus.wet = ctx.createGain(); bus.wet.gain.value = 0.17;
+    bus.conv = ctx.createConvolver();
+    try{ bus.conv.buffer = makeReverbImpulse(ctx, 1.1, 2.6); }catch(e){ bus.conv = null; }
+    // 피크 리미터: dry+wet 합산 뒤 destination 직전에서 클리핑(틱/지지직)을 막는다
+    bus.limiter = ctx.createDynamicsCompressor();
+    bus.limiter.threshold.value = -10;
+    bus.limiter.knee.value = 12;
+    bus.limiter.ratio.value = 12;
+    bus.limiter.attack.value = 0.003;
+    bus.limiter.release.value = 0.15;
+    bus.master.connect(bus.dry); bus.dry.connect(bus.limiter);
+    if(bus.conv){
+      bus.master.connect(bus.conv); bus.conv.connect(bus.wet); bus.wet.connect(bus.limiter);
+    }
+    bus.limiter.connect(ctx.destination);
+    // 메트로놈 클릭은 잔향 없이 건조하게
+    bus.click = ctx.createGain(); bus.click.gain.value = 1.0; bus.click.connect(bus.limiter);
+    return bus;
+  }
   function ensureCtx(){
     if(!audio.ctx){
       const AC = window.AudioContext || window.webkitAudioContext;
       audio.ctx = new AC();
-      const ctx = audio.ctx;
-      // 톤 버스: dry(직접음) + convolver 리버브 wet(약 17%) 블렌딩
-      audio.master = ctx.createGain();
-      audio.master.gain.value = 0.9;
-      audio.dry = ctx.createGain(); audio.dry.gain.value = 1.0;
-      audio.wet = ctx.createGain(); audio.wet.gain.value = 0.17;
-      audio.conv = ctx.createConvolver();
-      try{ audio.conv.buffer = makeReverbImpulse(ctx, 1.1, 2.6); }catch(e){ audio.conv = null; }
-      audio.master.connect(audio.dry); audio.dry.connect(ctx.destination);
-      if(audio.conv){
-        audio.master.connect(audio.conv); audio.conv.connect(audio.wet); audio.wet.connect(ctx.destination);
-      }
-      // 메트로놈 클릭은 잔향 없이 건조하게
-      audio.click = ctx.createGain(); audio.click.gain.value = 1.0; audio.click.connect(ctx.destination);
-      // 텅잉 숨결/입술 노이즈 버퍼(0.5초, 재사용)
-      const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.5), ctx.sampleRate);
-      const nd = nb.getChannelData(0);
-      let nseed = 424242;
-      for(let i=0;i<nd.length;i++){
-        nseed = (Math.imul(nseed, 1664525) + 1013904223) >>> 0;
-        nd[i] = (nseed / 4294967296) * 2 - 1;
-      }
-      audio.noiseBuf = nb;
+      const bus = buildBus(audio.ctx);
+      audio.master = bus.master; audio.dry = bus.dry; audio.wet = bus.wet;
+      audio.conv = bus.conv; audio.limiter = bus.limiter; audio.click = bus.click;
     }
     if(audio.ctx.state === 'suspended') audio.ctx.resume();
     return audio.ctx;
@@ -590,9 +618,9 @@
     audio.nodes = [];
     audio.envs = [];
     if(audio.raf) cancelAnimationFrame(audio.raf); audio.raf = 0;
-    if(audio.timer){ clearTimeout(audio.timer); audio.timer = 0; }
+    if(audio.timer){ clearInterval(audio.timer); audio.timer = 0; }
   }
-  /* 트럼펫 음색: 동적 필터 스웰 + 지연 비브라토 + 텅잉 숨결 + 아티큘레이션 */
+  /* 트럼펫 음색: 동적 필터 스웰 + 지연 비브라토 + 아티큘레이션 (텅잉 숨결 화이트노이즈 없이 깔끔한 톤) */
   function playTone(midiWritten, tStart, durSec, o){
     o = o || {};
     const ctx = audio.ctx;
@@ -601,13 +629,11 @@
     const dur = Math.max(0.06, durSec || 0.2);
     const vel = Math.max(0.4, Math.min(1.1, o.vel == null ? 0.85 : o.vel));
     const slurIn = !!o.slurIn, slurOut = !!o.slurOut;
-    // 음원: 톱니파 + 삼각파 + 살짝 디튠된 톱니파(두께감)
+    // 음원: 톱니파 + 삼각파 (미세 디튠 3번째 오실레이터 제거로 노드 수 절감)
     const osc1 = ctx.createOscillator(); osc1.type = 'sawtooth'; osc1.frequency.value = f;
     const osc2 = ctx.createOscillator(); osc2.type = 'triangle'; osc2.frequency.value = f;
-    const osc3 = ctx.createOscillator(); osc3.type = 'sawtooth'; osc3.frequency.value = f; osc3.detune.value = 4;
     const g1 = ctx.createGain(); g1.gain.value = 0.26;
     const g2 = ctx.createGain(); g2.gain.value = 0.30;
-    const g3 = ctx.createGain(); g3.gain.value = 0.05;
     // 동적 로우패스 필터: 어택 직후 어두운 값에서 빠르게(50~75ms) 열렸다가 안착하는 브라스 스웰
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1.1;
     const bright = Math.min(5200, Math.max(1500, f * 8.5 + 1300)) * (0.78 + 0.34 * vel);
@@ -629,7 +655,7 @@
     // 앰프 엔벨로프: 볼륨 어택 → 살짝 부풀었다 안착 → 긴 음은 호흡 스웰과 부드러운 감쇠
     const env = ctx.createGain();
     const peak = Math.max(0.05, 0.80 * vel);
-    const aT = Math.min(slurIn ? 0.045 : 0.016, dur * 0.3);
+    const aT = Math.min(slurIn ? 0.040 : 0.018, dur * 0.3);   // 어택을 부드럽게 (위상 클릭 방지)
     const overT = Math.min(dur * 0.5, aT + 0.055);
     const susT = Math.min(soundEnd * 0.85, overT + 0.10);
     env.gain.setValueAtTime(0.0001, tStart);
@@ -656,27 +682,12 @@
       lg.gain.setValueAtTime(0, tStart + d0);
       lg.gain.linearRampToValueAtTime(depth, tStart + d1);
     }
-    lfo.connect(lg); lg.connect(osc1.frequency); lg.connect(osc2.frequency); lg.connect(osc3.frequency);
-    osc1.connect(g1); osc2.connect(g2); osc3.connect(g3);
-    g1.connect(lp); g2.connect(lp); g3.connect(lp);
+    lfo.connect(lg); lg.connect(osc1.frequency); lg.connect(osc2.frequency);
+    osc1.connect(g1); osc2.connect(g2);
+    g1.connect(lp); g2.connect(lp);
     lp.connect(env); env.connect(audio.master);
-    // 텅잉 숨결/입술 노이즈: 슬러가 아닌 새 음의 시작 순간에만 아주 짧고 은은하게(약 20ms)
-    if(!slurIn && audio.noiseBuf){
-      const ns = ctx.createBufferSource(); ns.buffer = audio.noiseBuf;
-      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
-      bp.frequency.value = Math.min(2600, Math.max(700, f * 2.6));
-      const ng = ctx.createGain();
-      const chPeak = 0.045 * vel;
-      ng.gain.setValueAtTime(0.0001, tStart);
-      ng.gain.linearRampToValueAtTime(chPeak, tStart + 0.006);
-      ng.gain.exponentialRampToValueAtTime(0.0001, tStart + (dur < 0.15 ? 0.020 : 0.024));
-      ns.connect(bp); bp.connect(ng); ng.connect(audio.master);
-      const offMax = Math.max(0, audio.noiseBuf.duration - 0.05);
-      ns.start(tStart, Math.random() * offMax, 0.05);
-      audio.nodes.push(ns);
-    }
-    [osc1, osc2, osc3, lfo].forEach(nd => { nd.start(tStart); nd.stop(tEnd); });
-    audio.nodes.push(osc1, osc2, osc3, lfo);
+    [osc1, osc2, lfo].forEach(nd => { nd._end = tEnd; nd.start(tStart); nd.stop(tEnd); });
+    audio.nodes.push(osc1, osc2, lfo);
     audio.envs.push(env);
   }
   function playClick(tStart, accent){
@@ -688,6 +699,7 @@
     g.gain.linearRampToValueAtTime(accent ? 0.22 : 0.14, tStart + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0001, tStart + 0.06);
     o.connect(g); g.connect(audio.click || audio.master);
+    o._end = tStart + 0.08;
     o.start(tStart); o.stop(tStart + 0.08);
     audio.nodes.push(o);
   }
@@ -794,59 +806,63 @@
     }
     audio.t0 = t0 - fromBeatPos*beatSec;
     state.startOffsetSec = fromBeatPos*beatSec;
-    scheduleFrom(items, t0, fromBeatPos, beatSec, fromPass);
+    beginSchedule(items, t0, fromBeatPos, fromPass);
     loopUI();
     state.nowNote = '';
     updateFloatCtrl();
   }
-  let scheduledUntilPassEnd = 0;
-  function scheduleFrom(items, t0, fromBeatPos, beatSec, startPass){
-    const ctx = audio.ctx;
-    const totalQ = passLen;
-    const passesTotal = state.rep === 'inf' ? Infinity : parseInt(state.rep,10);
-    // 스케줄: 현재 패스(startPass)부터 순차적으로 미리 스케줄. 무한 반복은 타이머로 이어 스케줄.
-    audio.sched = {items, beatSec, t0, totalQ, passesTotal, nextPass: startPass, nextPassStart: t0 - fromBeatPos*beatSec, scheduledPasses: []};
-    // 첫 패스는 fromBeatPos 이후부터
-    schedulePass(startPass, t0, fromBeatPos);
+  /* 룩어헤드 스케줄러: 곡 전체를 한 번에 예약하지 않고, 앞으로 LOOKAHEAD_SEC(2초)치 음표만
+     SCHED_TICK_MS(130ms)마다 이어서 예약한다. 모바일 CPU/오디오 스레드 부하를 크게 줄인다. */
+  const LOOKAHEAD_SEC = 2.0;
+  const SCHED_TICK_MS = 130;
+  function beginSchedule(items, t0, fromBeatPos, startPass){
+    const beatSec = 60 / bpmNow();
+    audio.sched = {
+      items, beatSec, totalQ: passLen,
+      passesTotal: state.rep === 'inf' ? Infinity : (parseInt(state.rep, 10) || 1),
+      cursorPass: startPass || 0, cursorIdx: 0,
+      cursorPassStart: t0 - (fromBeatPos || 0) * beatSec,   // 이 패스의 0박 시각
+      fromBeatPos: fromBeatPos || 0,
+      done: false
+    };
     pumpSchedule();
-  }
-  function schedulePass(passIdx, passStartTime, fromBeatPos){
-    const ctx = audio.ctx; const beatSec = 60/bpmNow();
-    const items = audio.sched.items;
-    for(const it of items){
-      const startQ = it.t; 
-      if(passIdx === audio.sched.nextPass && startQ + it.dur <= fromBeatPos - 1e-6) continue;
-      const startT = passStartTime + Math.max(0, (startQ - fromBeatPos)) * beatSec;
-      const durSec = it.sndDur * beatSec;
-      playItem(it, startT, durSec, passIdx, passStartTime, ctx);
-      if(state.met){
-        // 박자 클릭: 이벤트가 박 경계를 지날 때마다
-        for(let b = Math.ceil(startQ); b < startQ + it.dur - 1e-6; b++){
-          if((b % meterBeats) === 0) playClick(passStartTime + (b*beatSec), true);
-        }
-      }
-    }
-    if(state.met){
-      // 마디 첫 박이 쉼표 등으로 비는 경우 보완: 박 경계 직접 클릭
-      const totalBeats = passLen;
-      for(let b=Math.ceil(fromBeatPos); b<totalBeats-1e-6; b++){
-        if((b % meterBeats) === 0 && passIdx===audio.sched.nextPass){ /* 이미 위에서 처리됨 */ }
-      }
-    }
-    audio.sched.nextPass = passIdx + 1;
-    audio.sched.nextPassStart = passStartTime + (passLen - fromBeatPos) * beatSec;
-    if(passIdx >= (audio.sched.passesTotal - 1)) audio.sched.done = true;
+    if(audio.timer) clearInterval(audio.timer);
+    audio.timer = setInterval(pumpSchedule, SCHED_TICK_MS);
   }
   function pumpSchedule(){
-    if(!state.playing || !audio.sched) return;
+    if(!state.playing || !audio.sched || !audio.ctx) return;
     const ctx = audio.ctx;
     const s = audio.sched;
-    while(!s.done && s.nextPassStart < ctx.currentTime + 1.5){
-      const saveNext = s.nextPass, saveStart = s.nextPassStart;
-      schedulePass(saveNext, saveStart, 0);
+    s.passesTotal = state.rep === 'inf' ? Infinity : (parseInt(state.rep, 10) || 1);
+    const horizon = ctx.currentTime + LOOKAHEAD_SEC;
+    let guard = 0;
+    while(!s.done && guard++ < 4000){
+      if(s.cursorIdx >= s.items.length){
+        if(s.cursorPass + 1 >= s.passesTotal){ s.done = true; break; }
+        s.cursorPass++; s.cursorIdx = 0; s.fromBeatPos = 0;
+        s.cursorPassStart += s.totalQ * s.beatSec;
+        continue;
+      }
+      const it = s.items[s.cursorIdx];
+      if(it.t + it.dur <= s.fromBeatPos - 1e-6){ s.cursorIdx++; continue; }
+      const startT = s.cursorPassStart + Math.max(0, it.t - s.fromBeatPos) * s.beatSec;
+      if(startT > horizon) break;   // 2초 뒤까지 채웠으면 다음 틱에서 이어서 예약
+      const durSec = it.sndDur * s.beatSec;
+      playItem(it, startT, durSec, s.cursorPass, s.cursorPassStart, ctx);
+      if(state.met){
+        // 마디 첫 박 클릭: 음표·쉼표가 지나는 박 경계마다
+        for(let b = Math.ceil(it.t - 1e-6); b < it.t + it.dur - 1e-6; b++){
+          if((b % meterBeats) === 0){
+            const ct = s.cursorPassStart + b * s.beatSec;
+            if(ct > ctx.currentTime - 0.01) playClick(Math.max(ct, ctx.currentTime + 0.004), true);
+          }
+        }
+      }
+      s.cursorIdx++;
     }
-    if(audio.envs.length) audio.envs = audio.envs.filter(g => !(g._end && g._end < ctx.currentTime) && !(g._start && g._start > ctx.currentTime + 0.05));
-    audio.timer = setTimeout(pumpSchedule, 250);
+    const now = ctx.currentTime;
+    if(audio.envs.length) audio.envs = audio.envs.filter(g => !(g._end && g._end < now - 0.2));
+    if(audio.nodes.length) audio.nodes = audio.nodes.filter(nd => !(nd._end && nd._end < now - 0.2));
   }
   function stopPlayback(){
     stopAllNodes();
@@ -860,8 +876,9 @@
     const ctx = audio.ctx;
     const beatSec = 60 / bpmNow();
     state.pausedPos = Math.max(0, (ctx.currentTime - audio.t0)/beatSec);
-    state.pausedPass = audio.sched ? Math.max(0, audio.sched.nextPass-1) : 0;
+    state.pausedPass = 0;
     stopAllNodes();
+    audio.sched = null;
     state.playing = false; state.paused = true;
     setPlayBtn(false);
     updateFloatCtrl();
@@ -870,7 +887,7 @@
     const pos = state.pausedPos || 0;
     // 현재 위치가 passLen을 넘으면 다음 패스로
     const p = passLen || 1;
-    let pass = state.pausedPass || 0;
+    let pass = 0;
     let inPass = pos;
     while(inPass >= p){ inPass -= p; pass++; }
     state.playing = true; state.paused = false;
@@ -880,31 +897,10 @@
     playTokens = items;
     const t0 = ctx.currentTime + 0.08;
     audio.t0 = t0 - inPass*beatSec;
-    audio.sched = {items, beatSec, t0, totalQ: passLen, passesTotal: state.rep==='inf'?Infinity:parseInt(state.rep,10), nextPass: pass, nextPassStart: t0, done:false};
-    audio.sched.nextPass = pass;
-    schedulePassFrom(pass, t0, inPass);
-    pumpSchedule();
+    beginSchedule(items, t0, inPass, pass);
     loopUI();
     setPlayBtn(true);
     updateFloatCtrl();
-  }
-  function schedulePassFrom(passIdx, passStartTime, fromBeatPos){
-    const ctx = audio.ctx; const beatSec = 60/bpmNow();
-    const items = audio.sched.items;
-    for(const it of items){
-      if(it.t + it.dur <= fromBeatPos - 1e-6) continue;
-      const startT = passStartTime + Math.max(0, it.t - fromBeatPos) * beatSec;
-      const durSec = it.sndDur * beatSec;
-      playItem(it, startT, durSec, passIdx, passStartTime, ctx);
-      if(state.met){
-        for(let b = Math.ceil(it.t); b < it.t + it.dur - 1e-6; b++){
-          if((b % meterBeats) === 0) playClick(passStartTime + (b*beatSec), true);
-        }
-      }
-    }
-    audio.sched.nextPass = passIdx + 1;
-    audio.sched.nextPassStart = passStartTime + (passLen - fromBeatPos) * beatSec;
-    if(passIdx >= (audio.sched.passesTotal - 1)) audio.sched.done = true;
   }
 
   /* UI loop: 현재 음표 하이라이트 */
@@ -979,7 +975,7 @@
   /* ---------- 악보 렌더 ---------- */
   function abcFor(lesson){
     const L = PIECES[state.cur-1];
-    const title = L.song ? L.name : (`Lesson ${L.n}` + (L.t ? ` ${L.t}` : ''));
+    const title = (L.song || L.routine) ? L.name : (`Lesson ${L.n}` + (L.t ? ` ${L.t}` : ''));
     return `X:${L.n}\nT:${title}\nM:${L.m}\nL:${L.l||'1/4'}\nQ:1/4=${state.bpm}\nK:${L.k||'C'}\n${L.b}\n`;
   }
   function mplNow(){
@@ -1012,7 +1008,8 @@
       el.innerHTML = '<p style="color:#b00;padding:12px;font-size:13px;">악보를 그리는 중 문제가 있었습니다: '+err+'</p>';
     }
     state.noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
-    $('scoreMeta').textContent = `${L.song ? '🎵 '+L.name+' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
+    const isSongLike = !!(L.song || L.routine);
+    $('scoreMeta').textContent = `${isSongLike ? (L.routine ? '🎺 ' : '🎵 ') + L.name + ' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
     state.curWI = -1; lastHi = null;
     if(state.playing || state.paused) { /* 표시만 */ }
   }
@@ -1051,18 +1048,34 @@
     const sel = $('lessonSel');
     sel.innerHTML = '';
     const d = doneSet();
+    const gL = document.createElement('optgroup'); gL.label = '🎼 레슨곡 (1~' + N + ')';
     LESSONS.forEach(L => {
       const o = document.createElement('option');
       o.value = L.n;
       o.textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '') + (d.has(L.n) ? ' ✓' : '');
-      sel.appendChild(o);
+      gL.appendChild(o);
     });
-    SONGS_DATA.forEach(S => {
-      const o = document.createElement('option');
-      o.value = S.n;
-      o.textContent = `🎵 ${S.name}`;
-      sel.appendChild(o);
-    });
+    sel.appendChild(gL);
+    if(SONGS_DATA.length){
+      const gS = document.createElement('optgroup'); gS.label = '🎵 애창곡';
+      SONGS_DATA.forEach(S => {
+        const o = document.createElement('option');
+        o.value = S.n;
+        o.textContent = `🎵 ${S.name}`;
+        gS.appendChild(o);
+      });
+      sel.appendChild(gS);
+    }
+    if(ROUTINES_DATA.length){
+      const gR = document.createElement('optgroup'); gR.label = '🎺 루틴곡';
+      ROUTINES_DATA.forEach(R => {
+        const o = document.createElement('option');
+        o.value = R.n;
+        o.textContent = `🎺 ${R.name}`;
+        gR.appendChild(o);
+      });
+      sel.appendChild(gR);
+    }
     sel.value = state.cur;
   }
   function refreshLesson(){
@@ -1070,14 +1083,14 @@
     $('lessonSel').value = state.cur;
     $('prevBtn').disabled = state.cur <= 1;
     $('nextBtn').disabled = state.cur >= NT;
-    const isSong = !!PIECES[state.cur-1].song;
+    const L = PIECES[state.cur-1];
+    const kind = pieceKind(L);
     updateTabGlow();
     const d = doneSet();
-    $('doneBtn').style.display = isSong ? 'none' : '';
+    $('doneBtn').style.display = (kind === 'lesson') ? '' : 'none';
     $('doneBtn').classList.toggle('on', d.has(state.cur));
     $('doneBtn').setAttribute('aria-pressed', d.has(state.cur));
     $('progTxt').innerHTML = `완료 <b>${[...d].filter(x=>x<=N).length}</b> / ${N} 레슨 · 기보음 기준 Bb 트럼펫`;
-    const L = PIECES[state.cur-1];
     const base = baseBpm(L);
     if(!state.userBpmTouched){
       state.bpm = Math.round(base * state.speed);
@@ -1097,9 +1110,20 @@
   }
   function showLessonIntro(){
     const L = PIECES[state.cur-1];
-    $('hudSol').textContent = L.song ? '🎵' : '🎺';
-    $('hudMain').textContent = L.song ? `${L.name}` + (L.t ? ` · ${L.t}` : '') : `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '');
-    $('hudSub').textContent = L.song ? '애창곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요' : '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+    const kind = pieceKind(L);
+    if(kind === 'routine'){
+      $('hudSol').textContent = '🎺';
+      $('hudMain').textContent = `${L.name}` + (L.t ? ` · ${L.t}` : '');
+      $('hudSub').textContent = '루틴곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+    } else if(kind === 'song'){
+      $('hudSol').textContent = '🎵';
+      $('hudMain').textContent = `${L.name}` + (L.t ? ` · ${L.t}` : '');
+      $('hudSub').textContent = '애창곡 악보 · 재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+    } else {
+      $('hudSol').textContent = '🎺';
+      $('hudMain').textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '');
+      $('hudSub').textContent = '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
+    }
     setHUDValves('');
     state.nowNote = '';
     updateFloatCtrl();
@@ -1208,43 +1232,48 @@
     showHUD(ev.midi, ev.rest);
   });
 
-  // 탭 전환: viewLesson에서는 현재 곡(레슨/애창곡)에 따라, viewSong에서는 애창곡 탭에 불이 들어온다
+  // 탭 전환: viewLesson에서는 현재 곡(레슨/애창곡/루틴곡)의 종류에 따라, 목록 화면에서는 그 목록 탭에 불이 들어온다
   function updateTabGlow(){
-    const songList = state.tab === 'song';
+    const tab = state.tab;                 // 'lesson' | 'song' | 'routine'
     const L = PIECES[state.cur-1];
-    const isSong = !!(L && L.song);
-    const litLesson = songList ? false : !isSong;
-    const litSong = songList ? true : isSong;
-    $('viewLesson').classList.toggle('hide', songList);
-    $('viewSong').classList.toggle('hide', !songList);
+    const kind = pieceKind(L);
+    const litLesson = tab === 'lesson' && kind === 'lesson';
+    const litSong = tab === 'song' || (tab === 'lesson' && kind === 'song');
+    const litRoutine = tab === 'routine' || (tab === 'lesson' && kind === 'routine');
+    $('viewLesson').classList.toggle('hide', tab !== 'lesson');
+    $('viewSong').classList.toggle('hide', tab !== 'song');
+    $('viewRoutine').classList.toggle('hide', tab !== 'routine');
     $('tabLesson').classList.toggle('on', litLesson);
     $('tabSong').classList.toggle('on', litSong);
+    $('tabRoutine').classList.toggle('on', litRoutine);
     $('tabLesson').setAttribute('aria-selected', litLesson);
     $('tabSong').setAttribute('aria-selected', litSong);
+    $('tabRoutine').setAttribute('aria-selected', litRoutine);
   }
   function switchTab(tab){
-    state.tab = (tab === 'song') ? 'song' : 'lesson';
+    state.tab = (tab === 'song' || tab === 'routine') ? tab : 'lesson';
     store.set(LS.tab, state.tab);
     updateTabGlow();
     updateFloatCtrl();
     if(state.tab === 'lesson') setTimeout(renderScore, 30);
   }
   $('tabLesson').addEventListener('click', () => {
-    // 애창곡을 보던 중 '레슨 71' 탭을 누르면 마지막으로 보던 레슨(없으면 1)으로 전환
+    // 애창곡·루틴곡을 보던 중 '레슨곡' 탭을 누르면 마지막으로 보던 레슨(없으면 1)으로 전환
     if(state.cur > N) selectLesson(lastLessonNo());
     switchTab('lesson');
   });
   $('tabSong').addEventListener('click', () => switchTab('song'));
+  $('tabRoutine').addEventListener('click', () => switchTab('routine'));
 
   // 하단 플로팅 미니 컨트롤 (재생·일시정지 중 viewLesson에서만 표시)
   function updateFloatCtrl(){
     const bar = $('floatCtrl'); if(!bar) return;
-    const show = state.tab !== 'song' && (state.playing || state.paused);
+    const show = state.tab === 'lesson' && (state.playing || state.paused);
     bar.classList.toggle('show', show);
     bar.setAttribute('aria-hidden', show ? 'false' : 'true');
     if(!show) return;
     const L = PIECES[state.cur-1];
-    $('floatTitle').textContent = L ? (L.song ? L.name : `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '')) : '';
+    $('floatTitle').textContent = L ? ((L.song || L.routine) ? L.name : `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '')) : '';
     const note = state.paused ? '일시정지' : (state.nowNote || '재생 중');
     $('floatNote').textContent = '♪ ' + note;
     $('floatPause').textContent = state.paused ? '▶' : '⏸';
@@ -1276,6 +1305,24 @@
     }));
   }
 
+  // 루틴곡 목록 (routines.js의 ROUTINES_DATA)
+  function buildRoutines(){
+    const box = $('routineList');
+    if(!box) return;
+    box.innerHTML = ROUTINES_DATA.map((R, i) => {
+      return `<div class="songcard"><div class="num">${i+1}</div><div class="tt"><b>🎺 ${R.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</b>
+        <div class="rdesc">${R.desc.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>
+        <span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">${R.m} · ${R.t} · 벡터 악보 &amp; 연주 지원</span>
+        <div style="margin-top:8px;"><button class="routinego rgo" data-n="${R.n}" type="button">▶ 바로 연습하기</button></div></div></div>`;
+    }).join('');
+    box.querySelectorAll('.routinego').forEach(b => b.addEventListener('click', () => {
+      const n = parseInt(b.dataset.n, 10);
+      switchTab('lesson');
+      selectLesson(n);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }));
+  }
+
   // resize 대응
   let rzT = 0;
   window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(state.tab==='lesson') renderScore(); }, 180); });
@@ -1288,6 +1335,7 @@
   $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`; bpmRange.value = state.bpm;
   state.userBpmTouched = false;
   buildSongs();
+  buildRoutines();
   const L0 = PIECES[state.cur-1];
   if(L0){ state.bpm = Math.min(180, Math.max(40, Math.round(baseBpm(L0)*state.speed))); bpmRange.value = state.bpm; $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`; }
   refreshLesson();
@@ -1295,7 +1343,7 @@
   updatePassBox();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, audio, metricAccent, playTone };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0 };
 })();
 </script>
 </body>
