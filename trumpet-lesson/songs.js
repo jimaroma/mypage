@@ -107,5 +107,26 @@ window.TRUMPET_SONGS = [
     base: 76,
     b: `C F G A G F | G3- G2 z | A2 F (G F) D | C3- C2 z | C F G A G F | G3- G2 z | A2 F (G D) E | F3- F2 z |
         G G G F G A | F3- F2 z | d2 d c2 A | G3- G2 z | c A G F G A | D3- D2 z | C2 F (E F) G | F3- F2 z |]`
+  },
+  {
+    slug: 'gukgi-gyeongrye',
+    name: '국기에 대한 경례',
+    m: '4/4', l: '1/8', k: 'C', t: 'Bb 트럼펫 3전조 교본 · ①개방음 C조 → ②1번 피스톤 Bb조(2♭) → ③1·2번 피스톤 A조(3♯) · 스타카토·페르마타',
+    base: 88,
+    b: `[K:C] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 || [K:Bb] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 || [K:A] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 |]`
+  },
+  {
+    slug: 'gibbeuda-guju',
+    name: '기쁘다 구주 오셨네 (찬송가 115장)',
+    m: '2/4', l: '1/8', k: 'C', t: 'ANTIOCH · 원보 C조(조표 없음) 그대로 · C4~C5 19마디',
+    base: 92,
+    b: `C2 B3/2 A/2 | G3 F | E2 D2 | C3 G | A3 A | B2 z A | C3 C | c B A G | G3/2 F/2 E c | c B A G | G3/2 F/2 E E | E E E E/2 F/2 | G3 F/2 E/2 | D D D D/2 E/2 | F3 E/2 D/2 | E c2 A | G3/2 F/2 E F | E2 D2 | C4 |]`
+  },
+  {
+    slug: 'amazing-grace-g',
+    name: 'Amazing Grace (2) (G조 · 운지 표기판)',
+    m: '3/4', l: '1/8', k: 'G', t: '느리게 · 원보 G조(1♯) 3/4 · 3음 슬러 장식·1·2번 괄호(2절 반복)',
+    base: 72,
+    b: `(D G) |: G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | d4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G2 z2 (B A/2 G/2) | B2 z2 A2 | G6- | G2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | E2 z2 (B A/2 G/2) | G4 A2 | [1 G6- | G2 z2 (D G) :| [2 G6- | G4 |]`
   }
 ];
