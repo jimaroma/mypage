@@ -163,17 +163,17 @@ D3 D D4 | z4 (3D2E2F2 | G4 G4 | z8 | (3G2G2G2 (3A2A2A2 | (3B2B2B2 (3^c2d2e2 | A8
   {
     slug: 'libertango',
     name: 'Libertango',
-    m: '4/4', l: '1/8', k: 'D', t: 'C 트럼펫 원보 → Bb 이조(D조, 2♯) · ♩=152 · 앞 15마디·뒤 16마디 쉼표는 1마디 z8로 간결화 · 2026-12-19 원보 8단 1:1 재전사(16분음표·셋잇단·임시표 ♯♭♮ 반영 · 51마디 수록)',
+    m: '4/4', l: '1/8', k: 'D', t: 'C 트럼펫 원보 → Bb 이조(D조, 2♯) · ♩=152 · 앞 15마디·뒤 16마디 쉼표는 1마디 z8로 간결화 · 2026-12-19 원보 8단 1:1 재전사(16분음표·셋잇단·임시표 ♯♭♮ 반영 · 51마디 수록) · 2026-12-19 밤 새 원본 사진 1:1 재검증으로 타이 4곳 보완·26마디 리듬(z2 d/2 c/2)·48마디 ♭(_b)·타이 보정',
     base: 152,
     yt: 'https://www.youtube.com/watch?v=q8xEE_NMr9c',
     b: `z8 | z4 z2 z d/2 c/2 | f8- | f F3 e d c B | c8- |
-        c6 z2 | e8- | e F3 d c B ^A | B8- | B6 B c | d8 | d B3 d c d B |
+        c6 z2 | e8- | e F3 d c B ^A | B8- | B6 B c | d8- | d B3 d c d B |
         c8- | c6 z C | c c7- | c c c2 c d c B | c8 | z _b g f e d c F | A7 =C/2 B,/2 |
-        ^A, B, F A G/2 F/2 E2 F | G8 | G4 z4 | (3GFG G6 | z B A G/2 A/2 A G/2 F/2- F E | F8 |
-        z4 z F d c | f8- | f F z F e d c B | c8- | c4 z4 | e8- | e F2 F d c B ^A |
-        B8- | B4 z2 B c | d8 | d B2 B d c d B | c8 | c6 z C | c8- |
+        ^A, B, F A G/2 F/2 E2 F | G8- | G4 z4 | (3GFG G6 | z B A G/2 A/2 A G/2 F/2- F E | F8 |
+        z4 z2 F d/2 c/2 | f8- | f F z F e d c B | c8- | c4 z4 | e8- | e F2 F d c B ^A |
+        B8- | B4 z2 B c | d8- | d B2 B d c d B | c8- | c6 z C | c8- |
         c e2 c c d c B | c8 | z C/2 D/2 E/2 F/2 G/2 ^G/2 A/2 ^A/2 B/2 c/2 d/2 e/2 f/2 g/2 | a6 z =c/2 B/2 | ^A B f a g/2 f/2 e2 f |
-        g6 z2 | z8 | g f g6 | z b a g a a g/2 f/2- f/2 e/2 | f6 z2 | z8 | z8 |]`
+        g6 z2 | z8 | g f g6 | z _b a g a- a g/2 f/2- f/2 e/2 | f6 z2 | z8 | z8 |]`
   },
   {
     slug: 'woman-in-love',
