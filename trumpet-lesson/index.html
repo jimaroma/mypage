@@ -74,11 +74,15 @@
   .prog b{color:var(--gold-lt);}
 
   /* score panel */
-  .scorecard{margin:6px 8px 0;background:var(--paper);border-radius:14px;padding:6px 6px 2px;box-shadow:0 6px 18px rgba(0,0,0,.35);}
+  .scorecard{position:relative;margin:6px 8px 0;background:var(--paper);border-radius:14px;padding:6px 6px 2px;box-shadow:0 6px 18px rgba(0,0,0,.35);}
   .scoretools{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px 4px 4px;}
   .scoretools .lbl{font-size:11px;color:#43507a;font-weight:800;margin-right:2px;}
   .mpb{background:#eef2ff;border:1px solid #c2cdf3;color:#1e3266;font-weight:800;font-size:11.5px;border-radius:8px;padding:5px 8px;cursor:pointer;}
   .mpb.on{background:#1E3A8A;color:#fff;border-color:#1E3A8A;}
+  .fgb{display:inline-flex;align-items:center;gap:4px;background:#eef2ff;border:1px solid #c2cdf3;color:#1e3266;font-weight:800;font-size:11.5px;border-radius:8px;padding:5px 8px;cursor:pointer;white-space:nowrap;}
+  .fgb b{font-size:9.5px;font-weight:900;padding:1px 4px;border-radius:5px;background:#c9d3ee;color:#31406e;letter-spacing:.02em;}
+  .fgb.on{background:linear-gradient(180deg,#ffe08a,#e7b23a);border-color:#b98a1e;color:#3a2a00;}
+  .fgb.on b{background:#3a2a00;color:#ffe29a;}
   .scoremeta{margin-left:auto;font-size:11px;color:#56618a;font-weight:700;}
   .ytbtn{margin-left:6px;font-size:11.5px;font-weight:800;color:#fff;background:#E11D48;border-radius:8px;padding:5px 9px;text-decoration:none;white-space:nowrap;}
   #score{width:100%;min-height:110px;overflow-x:hidden;}
@@ -88,6 +92,17 @@
   #score .abcjs-note,#score .abcjs-rest{cursor:pointer;pointer-events:all;}
   #score .hl-el path,#score .hl-el rect,#score .hl-el ellipse{fill:#E11D48 !important;stroke:#E11D48 !important;}
   #score .hl-prev path{fill:#1E3A8A !important;stroke:#1E3A8A !important;}
+
+  /* 음표를 따라 떠다니는 운지 아이콘 */
+  #floatFingering{position:absolute;left:0;top:0;z-index:20;pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 8px;border-radius:999px;background:rgba(15,27,61,.9);border:1.5px solid rgba(242,193,78,.9);box-shadow:0 4px 12px rgba(0,0,0,.38),0 0 0 2px rgba(242,193,78,.14);opacity:0;white-space:nowrap;transition:left .13s ease-out, top .13s ease-out, opacity .15s ease;will-change:left,top,opacity;}
+  #floatFingering.on{opacity:1;}
+  #floatFingering .ff-name{display:inline-flex;align-items:baseline;gap:3px;font-size:13px;font-weight:900;line-height:1;color:var(--gold-lt);}
+  #floatFingering .ff-name small{font-size:9.5px;font-weight:800;color:#c9d6f7;letter-spacing:.01em;}
+  #floatFingering .ff-valves{display:inline-flex;gap:3px;}
+  #floatFingering .ff-v{width:19px;height:27px;border-radius:6px;background:#0e1c44;border:1.5px solid #3a56a0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;line-height:1;color:#9fb2e0;}
+  #floatFingering .ff-v i{display:block;margin-top:2px;width:7px;height:7px;border-radius:50%;background:#263f7d;border:1px solid #4b67b3;}
+  #floatFingering .ff-v.on{background:linear-gradient(180deg,#ffd978,#e0a922);border-color:#fff2c0;color:#3a2a00;}
+  #floatFingering .ff-v.on i{background:#E11D48;border-color:#fff;}
 
   /* now playing hud */
   .hud{display:flex;align-items:center;gap:10px;margin:8px 8px 0;background:linear-gradient(180deg,#1b3066,#152655);border:1px solid var(--line);border-radius:14px;padding:10px 12px;}
@@ -191,10 +206,19 @@
         <button class="mpb" data-mpl="2" type="button">2마디</button>
         <button class="mpb" data-mpl="3" type="button">3마디</button>
         <button class="mpb" data-mpl="4" type="button">4마디</button>
+        <button class="fgb on" id="followBtn" type="button" aria-pressed="true" title="음표를 따라다니는 운지 아이콘 켜기/끄기">🎺 운지 따라가기 <b id="followState">ON</b></button>
         <span class="scoremeta" id="scoreMeta"></span>
         <a id="ytBtn" class="ytbtn" target="_blank" rel="noopener" style="display:none">▶ 연주자 유튜브</a>
       </div>
       <div id="score" aria-label="악보"></div>
+      <div id="floatFingering" aria-hidden="true">
+        <span class="ff-name"><span id="ffSol">–</span><small id="ffNote"></small></span>
+        <span class="ff-valves">
+          <span class="ff-v" data-v="1">1<i></i></span>
+          <span class="ff-v" data-v="2">2<i></i></span>
+          <span class="ff-v" data-v="3">3<i></i></span>
+        </span>
+      </div>
     </div>
 
     <div class="hud" id="hud">
@@ -291,7 +315,7 @@
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
-    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab'
+    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering'
   };
   const $ = id => document.getElementById(id);
   const store = {
@@ -309,6 +333,7 @@
     bpm: store.get(LS.bpm, 96),
     met: store.get(LS.met, false),
     ci: store.get(LS.ci, true),
+    follow: store.get(LS.follow, true) !== false,
     tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
     playing: false, paused: false, pass: 0,
     visualObj: null, noteEls: [], events: [], bars: [],
@@ -911,6 +936,7 @@
     if(lastHi){ lastHi.classList.remove('hl-el'); lastHi = null; }
     document.querySelectorAll('#score .hl-el').forEach(el => el.classList.remove('hl-el'));
     state.curWI = -1;
+    FF.wi = -1; FF.rest = false; hideFloatFingering();
   }
   function loopUI(){
     if(!state.playing) return;
@@ -959,6 +985,8 @@
       $('hudMain').textContent = '쉼표 (숨 고르기)';
       $('hudSub').textContent = '다음 음을 준비하세요';
       setHUDValves('');
+      FF.wi = state.curWI; FF.rest = true;
+      hideFloatFingering();
       state.nowNote = '쉼표';
       updateFloatCtrl();
       return;
@@ -970,8 +998,52 @@
     $('hudMain').textContent = label || `기보음 ${nm} (트럼펫)`;
     $('hudSub').textContent = `실음 ${pcName(concert)} · ${combo ? combo.split('').join('·')+'번 밸브' : '개방(밸브 없음)'} · ${(440*Math.pow(2, ((concert)-69)/12)).toFixed(1)}Hz`;
     setHUDValves(combo);
+    FF.wi = state.curWI; FF.midi = writtenMidi; FF.rest = false; FF.combo = combo;
+    renderFloat();
     state.nowNote = toKoreanSol(writtenMidi) + ' ' + pcName(writtenMidi);
     updateFloatCtrl();
+  }
+
+  /* ---------- 음표를 따라 떠다니는 운지 아이콘 (#floatFingering) ---------- */
+  const FF = { wi: -1, midi: 0, rest: false, combo: '' };
+  function hideFloatFingering(){ const f = $('floatFingering'); if(f) f.classList.remove('on'); }
+  function positionFloatFingering(wi){
+    const f = $('floatFingering'); if(!f) return;
+    const card = f.closest('.scorecard');
+    const e = state.noteEls[wi];
+    if(!card || !e){ hideFloatFingering(); return; }
+    const cr = card.getBoundingClientRect(), nr = e.getBoundingClientRect();
+    const sr = $('score').getBoundingClientRect();
+    const bw = f.offsetWidth, bh = f.offsetHeight;
+    if(!bw || !bh || (!nr.width && !nr.height)){ hideFloatFingering(); return; }
+    const cardW = cr.width, cardH = cr.height;
+    const minTop = Math.max(4, (sr.top - cr.top) + 4);   // 악보 도구 줄(한 줄 마디 수 등)을 가리지 않도록
+    const noteTop = nr.top - cr.top, noteBottom = nr.bottom - cr.top;
+    let top = noteTop - bh - 8;                          // 기본: 음표 바로 위
+    if(top < minTop){                                    // 위쪽 공간이 부족하면 음표 바로 아래로
+      const below = noteBottom + 8;
+      top = (below + bh <= cardH - 2) ? below : minTop;
+    }
+    let left = (nr.left - cr.left) + nr.width / 2 - bw / 2;
+    left = Math.max(4, Math.min(cardW - bw - 4, left)); // 컨테이너 좌우 끝 클램핑
+    f.style.left = Math.round(left) + 'px';
+    f.style.top = Math.round(top) + 'px';
+  }
+  function renderFloat(){
+    const f = $('floatFingering'); if(!f) return;
+    if(!state.follow || FF.rest || FF.wi < 0 || !state.noteEls[FF.wi]){ f.classList.remove('on'); return; }
+    $('ffSol').textContent = toKoreanSol(FF.midi);
+    $('ffNote').textContent = pcName(FF.midi);
+    f.querySelectorAll('.ff-v').forEach(v => v.classList.toggle('on', (FF.combo || '').includes(v.dataset.v)));
+    positionFloatFingering(FF.wi);
+    f.classList.add('on');
+  }
+  function applyFollowUI(){
+    const btn = $('followBtn'); if(!btn) return;
+    btn.classList.toggle('on', !!state.follow);
+    btn.setAttribute('aria-pressed', state.follow ? 'true' : 'false');
+    $('followState').textContent = state.follow ? 'ON' : 'OFF';
+    if(state.follow) renderFloat(); else hideFloatFingering();
   }
 
   /* ---------- 악보 렌더 ---------- */
@@ -1028,6 +1100,7 @@
     const isSongLike = !!(L.song || L.routine);
     $('scoreMeta').textContent = `${isSongLike ? (L.routine ? '🎺 ' : '🎵 ') + L.name + ' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
     state.curWI = -1; lastHi = null;
+    FF.wi = -1; FF.rest = false; hideFloatFingering();
     if(state.playing || state.paused) { /* 표시만 */ }
   }
   /* 자동 스크롤: 사용자가 터치/휠로 스크롤하면 2.5초 멈추고, 음표가 안전 영역(110px~innerHeight-90px) 밖일 때만 400ms 간격으로 한 번만 이동 */
@@ -1055,6 +1128,7 @@
   function highlightWI(wi){
     const els = state.noteEls;
     if(lastHi) lastHi.classList.remove('hl-el');
+    state.curWI = wi;
     const e = els[wi];
     if(e){ e.classList.add('hl-el'); lastHi = e; autoScrollToNote(e); }
     else lastHi = null;
@@ -1145,6 +1219,7 @@
       $('hudSub').textContent = '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
     }
     setHUDValves('');
+    FF.wi = -1; FF.rest = false; hideFloatFingering();
     state.nowNote = '';
     updateFloatCtrl();
   }
@@ -1221,6 +1296,10 @@
     state.met = !state.met; store.set(LS.met, state.met);
     $('metBtn').classList.toggle('on', state.met);
     $('metBtn').setAttribute('aria-pressed', state.met);
+  });
+  $('followBtn').addEventListener('click', () => {
+    state.follow = !state.follow; store.set(LS.follow, state.follow);
+    applyFollowUI();
   });
   $('ciBtn').addEventListener('click', () => {
     state.ci = !state.ci; store.set(LS.ci, state.ci);
@@ -1352,6 +1431,7 @@
   document.querySelectorAll('#repSeg button').forEach(x => x.classList.toggle('on', x.dataset.rep === String(state.rep)));
   $('metBtn').classList.toggle('on', !!state.met); $('metBtn').setAttribute('aria-pressed', !!state.met);
   $('ciBtn').classList.toggle('on', !!state.ci); $('ciBtn').setAttribute('aria-pressed', !!state.ci);
+  applyFollowUI();
   $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`; bpmRange.value = state.bpm;
   state.userBpmTouched = false;
   buildSongs();
@@ -1363,7 +1443,7 @@
   updatePassBox();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0 };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI };
 })();
 </script>
 </body>
