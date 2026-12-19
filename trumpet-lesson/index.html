@@ -197,14 +197,21 @@
 
   /* song tab */
   .songs{padding:10px 8px 0;display:flex;flex-direction:column;gap:8px;}
-  .songcard{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;}
-  .songcard .num{width:26px;height:26px;border-radius:50%;background:#22376e;border:1px solid #3a56a0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--gold-lt);flex:0 0 auto;}
-  .songcard .tt{flex:1 1 auto;min-width:0;}
+  .songcard{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:10px;row-gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;}
+  .songcard[data-n]{cursor:pointer;}
+  .songcard[data-n]:active{background:var(--panel2);}
+  .songcard .num{width:26px;height:26px;border-radius:50%;background:#22376e;border:1px solid #3a56a0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--gold-lt);}
+  .songcard .tt{min-width:0;}
   .songcard .tt b{font-size:14px;display:block;}
   .songcard .badge{display:inline-block;margin-top:4px;font-size:10.5px;font-weight:800;color:#ffe29a;background:#3a2c08;border:1px solid #7c6220;border-radius:999px;padding:3px 8px;}
   .songs .note{font-size:11.5px;color:var(--muted);padding:2px 4px 6px;line-height:1.5;}
   .songcard .rdesc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-top:4px;}
   .songcard .rgo{background:linear-gradient(180deg,#ffd978,#e7b23a);border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;color:#3a2a00;cursor:pointer;}
+  .songcard .acts{grid-column:2;min-width:0;display:flex;align-items:center;gap:8px;}
+  /* 곡 카드 첫 악보 1줄 미리보기 — 흰 종이 · 검은 오선보 · 음표 (abcjs가 .msc에 실제 크기를 지정한다) */
+  .songcard .mini{grid-column:1 / -1;min-width:0;width:100%;max-width:460px;justify-self:start;background:#fff;border-radius:10px;padding:2px 3px;overflow:hidden;color:#0B1734;box-shadow:inset 0 0 0 1px rgba(11,23,52,.10),0 1px 2px rgba(0,0,0,.25);}
+  .songcard .mini .msc{margin:0 auto;}
+  .songcard .mini svg{display:block;color:#0B1734;}
 
   /* footer */
   footer{margin:14px 8px 0;padding:12px 8px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
@@ -1848,6 +1855,7 @@
     updateTabGlow();
     updateFloatCtrl();
     if(state.tab === 'lesson') setTimeout(renderScore, 30);
+    else scheduleListPreviews(state.tab);
   }
   $('tabLesson').addEventListener('click', () => {
     // 연주곡·루틴곡을 보던 중 '레슨곡' 탭을 누르면 마지막으로 보던 레슨(없으면 1)으로 전환
@@ -1884,22 +1892,157 @@
 
   // 연주곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
   const SONGS = ['My Heart Will Go On','Havana (Feat. Young Thug)','섬집 아기','Amazing Grace (1) (F조 · Bb 이조판)','Amazing Grace (2) (G조 · 운지 표기판)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)','Old Folks At Home (스와니 강)','Minuet In G (G장조 미뉴엣)','Early One Morning (이른 아침에)','Poor Little Buttercup (가련한 버터컵)','기쁘다 구주 오셨네 (찬송가 115장)'];
+
+  /* ---------- 목록 카드 첫 악보 1줄 미리보기 ---------- */
+  // songs.js / routines.js의 실제 ABC에서 첫 줄의 앞 2~4마디만 잘라 낸다.
+  // 제목(T:)·템포(Q:)는 카드 머리에 이미 있으므로 빼고, 조표(K:)·박자(M:)·기본음가(L:)는 그대로 둔다.
+  function miniEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function miniKeyNorm(k){ return String(k || 'C').trim().replace(/\s/g,'').replace('♭','b').replace('♯','#'); }
+  function miniIsWholeRest(tk){
+    const t = String(tk).replace(/![^!]*!/g, '').trim();
+    return /^z\s*(\d+|\/\d*)?$/.test(t);
+  }
+  function miniSlurDelta(tk){
+    let d = 0;
+    for(let i = 0; i < tk.length; i++){
+      const c = tk[i];
+      if(c === '(' && !/[0-9]/.test(tk[i+1] || '')) d++;   // (3 셋잇단은 활줄이 아니다
+      else if(c === ')') d--;
+    }
+    return d;
+  }
+  function miniTokens(line){
+    const s = String(line || '').replace(/\|\]/g,'|').replace(/\|\|/g,'|').replace(/:\|/g,'|');
+    const out = [];
+    s.split('|').forEach(raw => {
+      let tk = raw.trim();
+      if(!tk) return;
+      if(tk.charAt(0) === ':') tk = '|: ' + tk.slice(1).trim();   // 원래 |: 로 시작하던 마디
+      if(tk === '|:' || tk === ']' || tk === '[' || tk === '[1' || tk === '[2') return;
+      out.push(tk);
+    });
+    return out;
+  }
+  function miniBody(L, maxBars){
+    if(!L || !L.b) return '';
+    const lines = String(L.b).trim().split(/\n+/).map(x => x.trim()).filter(x => x && !/^[A-Za-z]:/.test(x));
+    if(!lines.length) return '';
+    let toks = miniTokens(lines[0]);
+    let i0 = 0;
+    while(i0 < toks.length - 1 && miniIsWholeRest(toks[i0])) i0++;   // 맨 앞의 온쉼표 마디는 건너뛰고 첫 소리부터
+    toks = toks.slice(i0);
+    const chosen = []; let bal = 0;
+    for(const tk of toks){
+      if(chosen.length >= maxBars && bal <= 0) break;   // 활줄이 열린 채 잘리지 않게 균형이 맞을 때만 자른다
+      if(chosen.length >= 6) break;
+      chosen.push(tk);
+      bal += miniSlurDelta(tk);
+    }
+    if(!chosen.length) return '';
+    chosen[chosen.length - 1] = chosen[chosen.length - 1].replace(/-\s*$/, '').trim();   // 잘린 끝의 붙임줄(-) 제거
+    let body = chosen.join(' | ');
+    body = body.replace(/^\[K:\s*([^\]]+)\]\s*/, (m, k) => miniKeyNorm(k) === miniKeyNorm(L.k) ? '' : m);
+    return body;
+  }
+  function miniAbc(L, maxBars){
+    const body = miniBody(L, maxBars);
+    if(!body) return '';
+    return `X:1\nM:${L.m || '4/4'}\nL:${L.l || '1/4'}\nK:${L.k || 'C'}\n${body}\n`;
+  }
+  const MINI_BARS = [4, 3, 2];
+  const MINI_SCALES = [0.86, 0.82, 0.78, 0.74, 0.70, 0.66, 0.62];
+  function renderMiniScore(wrap, L){
+    if(!wrap || !L || !window.ABCJS) return;
+    const cs = getComputedStyle(wrap);
+    const innerW = wrap.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    if(innerW < 60) return;   // 화면에 안 보이는 상태(목록 탭이 닫혀 있음)에서는 그리지 않고 나중에 그린다
+    const avail = Math.round(innerW);
+    const staffwidth = Math.max(180, avail - 8);
+    wrap.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'msc';
+    wrap.appendChild(box);
+    const draw = (abc, scale) => ABCJS.renderAbc(box, abc, {
+      staffwidth, add_classes: true, responsive: undefined,
+      paddingtop: 1, paddingbottom: 1, paddingleft: 1, paddingright: 1, scale
+    });
+    let chosen = null, last = null;
+    const seen = new Set();
+    outer:
+    for(const maxBars of MINI_BARS){
+      const abc = miniAbc(L, maxBars);
+      if(!abc || seen.has(abc)) continue;
+      seen.add(abc);
+      for(const scale of MINI_SCALES){
+        box.innerHTML = '';
+        try{ draw(abc, scale); }catch(_){ continue; }
+        const r = box.getBoundingClientRect();
+        const ys = new Set();
+        box.querySelectorAll('.abcjs-staff').forEach(el => ys.add(Math.round(el.getBoundingClientRect().top)));
+        const lines = ys.size || 1;
+        last = {abc, scale, maxBars};
+        if(lines === 1 && r.width <= avail + 1 && r.height <= 76){ chosen = last; break outer; }   // 박스 76 + 위아래 여백 4 = 한 줄 80px 이하
+      }
+    }
+    const pick = chosen || last;
+    if(pick && pick !== last){
+      box.innerHTML = '';
+      try{ draw(pick.abc, pick.scale); }catch(_){}
+    }
+    if(pick){
+      wrap.dataset.miniBars = pick.maxBars;
+      wrap.dataset.miniScale = pick.scale;
+    }
+  }
+  // 지금 보이는 목록 탭의 카드 중 아직 안 그린(또는 폭이 바뀐) 미니 악보만 그린다
+  function renderListPreviews(tab){
+    const box = tab === 'song' ? $('songList') : (tab === 'routine' ? $('routineList') : null);
+    if(!box) return;
+    box.querySelectorAll('.mini').forEach(w => {
+      const cs = getComputedStyle(w);
+      const innerW = w.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      if(innerW < 60) return;   // 아직 안 보이면 다음 기회에
+      const avail = Math.round(innerW);
+      if(w.dataset.rendered === '1' && w.dataset.renderedW === String(avail)) return;
+      const n = parseInt(w.dataset.n, 10);
+      const L = PIECES[n - 1];
+      if(!L) return;
+      renderMiniScore(w, L);
+      w.dataset.rendered = '1';
+      w.dataset.renderedW = String(avail);
+    });
+  }
+  let miniT = 0;
+  function scheduleListPreviews(tab){
+    clearTimeout(miniT);
+    miniT = setTimeout(() => { if(state.tab === tab) renderListPreviews(tab); }, 30);
+  }
+  // 카드 어디를 눌러도 해당 곡의 전체 악보 화면으로 이동 (버튼은 기존 리스너가 처리)
+  function openPieceNo(n){
+    if(!n) return;
+    switchTab('lesson');
+    selectLesson(n);
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function bindCardOpen(box){
+    box.addEventListener('click', e => {
+      if(e.target.closest && e.target.closest('.songgo, .routinego')) return;
+      const card = e.target.closest && e.target.closest('.songcard[data-n]');
+      if(card) openPieceNo(parseInt(card.dataset.n, 10));
+    });
+  }
   function buildSongs(){
     const box = $('songList');
     box.innerHTML = SONGS.map((s,i) => {
       const data = SONGS_DATA.find(d => d.name === s);
       const inner = data
-        ? `<span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">악보 등록 완료 · 벡터 악보 &amp; 연주 지원</span>
-           <div style="margin-top:8px;"><button class="songgo" data-n="${data.n}" type="button" style="background:linear-gradient(180deg,#ffd978,#e7b23a);border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;color:#3a2a00;cursor:pointer;">▶ 바로 연습하기</button></div>`
+        ? `<span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">악보 등록 완료 · 벡터 악보 &amp; 연주 지원</span>`
         : `<span class="badge">악보 등록 대기 · 전체 악보 이미지·PDF 추가 시 벡터 악보 &amp; 연주 지원 예정</span>`;
-      return `<div class="songcard"><div class="num">${i+1}</div><div class="tt"><b>${s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</b>${inner}</div></div>`;
+      const mini = data ? `<div class="mini" data-n="${data.n}" aria-hidden="true"></div><div class="acts"><button class="songgo" data-n="${data.n}" type="button" style="background:linear-gradient(180deg,#ffd978,#e7b23a);border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:13px;color:#3a2a00;cursor:pointer;">▶ 바로 연습하기</button></div>` : '';
+      return `<div class="songcard${data ? ' has-mini' : ''}"${data ? ` data-n="${data.n}"` : ''}><div class="num">${i+1}</div><div class="tt"><b>${miniEsc(s)}</b>${inner}</div>${mini}</div>`;
     }).join('');
-    box.querySelectorAll('.songgo').forEach(b => b.addEventListener('click', () => {
-      const n = parseInt(b.dataset.n, 10);
-      switchTab('lesson');
-      selectLesson(n);
-      window.scrollTo({top:0, behavior:'smooth'});
-    }));
+    box.querySelectorAll('.songgo').forEach(b => b.addEventListener('click', () => openPieceNo(parseInt(b.dataset.n, 10))));
+    bindCardOpen(box);
   }
 
   // 루틴곡 목록 (routines.js의 ROUTINES_DATA)
@@ -1907,22 +2050,19 @@
     const box = $('routineList');
     if(!box) return;
     box.innerHTML = ROUTINES_DATA.map((R, i) => {
-      return `<div class="songcard"><div class="num">${i+1}</div><div class="tt"><b>🎺 ${R.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</b>
-        <div class="rdesc">${R.desc.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>
-        <span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">${R.m} · ${R.t} · 벡터 악보 &amp; 연주 지원</span>
-        <div style="margin-top:8px;"><button class="routinego rgo" data-n="${R.n}" type="button">▶ 바로 연습하기</button></div></div></div>`;
+      return `<div class="songcard has-mini" data-n="${R.n}"><div class="num">${i+1}</div><div class="tt"><b>🎺 ${miniEsc(R.name)}</b>
+        <div class="rdesc">${miniEsc(R.desc)}</div>
+        <span class="badge" style="background:#123a24;border-color:#2f8f5b;color:#b9f5cf;">${miniEsc(R.m)} · ${miniEsc(R.t)} · 벡터 악보 &amp; 연주 지원</span></div>
+        <div class="mini" data-n="${R.n}" aria-hidden="true"></div>
+        <div class="acts"><button class="routinego rgo" data-n="${R.n}" type="button">▶ 바로 연습하기</button></div></div>`;
     }).join('');
-    box.querySelectorAll('.routinego').forEach(b => b.addEventListener('click', () => {
-      const n = parseInt(b.dataset.n, 10);
-      switchTab('lesson');
-      selectLesson(n);
-      window.scrollTo({top:0, behavior:'smooth'});
-    }));
+    box.querySelectorAll('.routinego').forEach(b => b.addEventListener('click', () => openPieceNo(parseInt(b.dataset.n, 10))));
+    bindCardOpen(box);
   }
 
   // resize 대응
   let rzT = 0;
-  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(state.tab==='lesson') renderScore(); }, 180); });
+  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(state.tab==='lesson') renderScore(); else scheduleListPreviews(state.tab); }, 180); });
 
   /* 초기화 */
   document.querySelectorAll('.mpb').forEach(x => x.classList.toggle('on', x.dataset.mpl === state.mplMode));
@@ -1945,7 +2085,7 @@
   updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor, miniBody, miniAbc, renderMiniScore, renderListPreviews };
 })();
 </script>
 </body>
