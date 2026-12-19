@@ -159,10 +159,10 @@ D3 D D4 | z4 (3D2E2F2 | G4 G4 | z8 | (3G2G2G2 (3A2A2A2 | (3B2B2B2 (3^c2d2e2 | A8
     name: 'Woman in Love',
     m: '4/4', l: '1/8', k: 'Bb', t: '♩=90 · 원보 2♭(Bb조) 그대로 · 원보 53마디 완곡(앞 1~4·끝 52~53 멀티쉼표는 1마디 z8로 간결화 → 47마디 수록, 중간 2/4 변박 4곳, 셋잇단음표 포함)',
     base: 90,
-    b: `z8 | z D D D C B A G- | G2 z B A2 F D- | D2 z G F G F D- | D6 z2 | z ^G G G G c B =G- |
+    b: `z8 | z d d d c B A G- | G2 z B A2 F D- | D2 z G F G F D- | D6 z2 | z ^G G G G c B =G- |
 G2 z G G A2 B- | B B2 B B d c A- | A6 z2 | z d d d c B A G- | G2 z B A2 F D- |
 D2 z G F G F D- | D6 z2 | z c c c c d e d- | d/2 c/2 B z B c d e d- | d/2 c/2 B- B2 z4 |
-z8 | z G G G F G A B | B2 z B A B A G- | G B2 B A B c d- | d4 z4
+z8 | z G G G ^F G A B | B2 z B A B A G- | G B2 B A B c d- | d4 z4
 M:2/4
 | z2 (3zcd
 M:4/4
@@ -194,5 +194,24 @@ c2 z2 d e- e/2 d/2 A/2 A/2- | A G- G2 z2 z d/2 c/2 | d c/2 B/2- B2 e f g3/2 e/2 
 c2 z2 G A/2 B/2- B e | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B3/2 e/2 | F4 z C F A/2 c/2- |
 c2 z2 d e d/2 A A/2- | A/2 G3/2 z2 z3/2 d/2- d d/2 c/2 | d f/2 B/2- B2 e f g3/2 e/2 | c4 A3/2 G/2- G F/2 d/2- |
 d c- c2 G A/2 B/2- B e | z8 | z8 |]`
+  },
+  {
+    slug: 'my-heart-will-go-on',
+    name: 'My Heart Will Go On',
+    m: '4/4', l: '1/8', k: 'G', t: 'Moderato ♩=100 · Arr. Steve Poposki · 원보 G조(1♯) 4/4 · 앞 1~12마디 멀티쉼표는 z8 1마디로 간결화 · 13~74마디 완곡(63마디 수록)',
+    base: 100,
+    b: `z8 | G3 G G2 G2 | F2 G2- G3 G | F2 G4 A2 | B4 A4 |
+G3 G G2 G2 | F2 G4 G2 | D8 | z8 |
+G3 G G3 G | F2 G4 G2 | F2 G4 A2 | B4 A4 |
+G3 G G2 G2 | F2 G4 G2 | D8 | z8 | G8 | G6 D2 |
+d4 c2 B2 | A4 B2 c2 | A4 A2 G2 | F2 G4 F2 | E6- E F/2 E/2 |
+D4 C4 | G8 | A6 D2 | d4 c2 B A- |
+A4 B2 c2 | B4 A2 G2 | F2 G4 F2 | F2 G4 A2 | B4 A4 |
+G6 z2 | G3 G G2 G2 | F2 G4 G2 | F2 G4 A2 | B4 A4 |
+G2 G4 G2 | F2 G2- G3 G | D8 | z8 |
+G3 G G3 G | F2 G4 G2 | F2 G4 A2 | B4 A4 |
+G3 G G2 G2 | F2 G4 G2 | D8 | z8 | G8 | A6 D2 |
+d4 c2 B2 | A4 B2 c2 | B4 A2 G2 | F2 G4 F2 | E8 |
+D4 C4 | G8 | A6 D2 | d4 c2 B A- | A4 B2 c2 | B4 A2 G2 |]`
   }
 ];

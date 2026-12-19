@@ -250,7 +250,7 @@
   <!-- 애창곡 탭 -->
   <section id="viewSong" class="hide">
     <div class="songs" id="songList"></div>
-    <div class="songs"><div class="note">※ 전체 악보에서 단선율로 옮긴 <b>18곡</b>(Nella Fantasia, Il Silenzio, Old Folks At Home, Minuet In G, Amazing Grace (1), Early One Morning, Santa Lucia, Poor Little Buttercup, 홀로 아리랑, 섬집 아기, 국기에 대한 경례, 기쁘다 구주 오셨네, Amazing Grace (2), Besame Mucho (베사메 무초), 어느 60대 노부부의 이야기, Libertango, Woman in Love, When a Child Is Born)은 벡터 악보·연주·운지법이 바로 동작합니다. 나머지 곡은 전체 악보가 추가되면 하나씩 채워지며, 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
+    <div class="songs"><div class="note">※ 전체 악보에서 단선율로 옮긴 <b>19곡</b>(Nella Fantasia, Il Silenzio, Old Folks At Home, Minuet In G, Amazing Grace (1), Early One Morning, Santa Lucia, Poor Little Buttercup, 홀로 아리랑, 섬집 아기, 국기에 대한 경례, 기쁘다 구주 오셨네, Amazing Grace (2), Besame Mucho (베사메 무초), 어느 60대 노부부의 이야기, Libertango, Woman in Love, When a Child Is Born, My Heart Will Go On)은 벡터 악보·연주·운지법이 바로 동작합니다. 나머지 곡은 전체 악보가 추가되면 하나씩 채워지며, 잘린 사진만으로 악보를 추측해 만들지 않습니다.</div></div>
   </section>
 
   <!-- 루틴곡 탭 -->
@@ -1004,6 +1004,21 @@
         scale: 1.0
       });
       state.visualObj = vo && vo[0];
+      // 제목(T:) 자동 맞춤 — 기본 글자를 18px로 낮추고, 그래도 SVG 폭의 90%를 넘으면 잘리지 않게 비례 축소(중앙 정렬 유지)
+      try{
+        const svgEl = el.querySelector('svg');
+        const tEl = svgEl && svgEl.querySelector('text.abcjs-title');
+        if(svgEl && tEl){
+          const svgW = parseFloat(svgEl.getAttribute('width')) || svgEl.getBoundingClientRect().width || staffwidth;
+          const TITLE_BASE = 18;               // 기존 abcjs 기본(약 24~27px)보다 작고 여유 있게
+          tEl.setAttribute('font-size', TITLE_BASE);
+          const maxW = svgW * 0.90;            // 좌우 여백 포함 SVG 폭의 90% 안에
+          const tw = tEl.getBBox().width;
+          if(tw > maxW) tEl.setAttribute('font-size', Math.max(9, Math.floor(TITLE_BASE * maxW / tw * 10) / 10));
+          tEl.setAttribute('text-anchor', 'middle');
+          if(tEl.getAttribute('x') == null) tEl.setAttribute('x', String(svgW / 2));
+        }
+      }catch(_){}
     }catch(err){
       el.innerHTML = '<p style="color:#b00;padding:12px;font-size:13px;">악보를 그리는 중 문제가 있었습니다: '+err+'</p>';
     }
