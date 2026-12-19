@@ -153,5 +153,46 @@ D3 D D4 | z4 (3D2E2F2 | G4 G4 | z8 | (3G2G2G2 (3A2A2A2 | (3B2B2B2 (3^c2d2e2 | A8
     m: '4/4', l: '1/8', k: 'D', t: 'C 트럼펫 원보 → Bb 이조(D조) · Cantabile · 앞 15마디·뒤 16마디 쉼표는 1마디씩으로 간결화',
     base: 152,
     b: `z8 | z4 z2 z d/2 c/2 | f8 | f F3 e d c B- | B6 z2 | c8 | e F3 d c B ^A | d8 | B6 B c | d8 | d B3 d c d B | c8 | B6 z D | c- c7 | c c c2 c d c B | c8 | z _b g f e d c F | B7 =c,/2 B,/2 | ^A, B, F A G/2 F/2 E2 F | G8 | G4 z4 | (3GFG G6 | B A G A A G/2 F/2- F E | F8 | z4 z F d c | f8 | f F z F e d c B | c8 | c4 z4 | e8 | e F2 F d c B ^A | B8 | B4 z2 B c | d8 | d B2 B d c d B | c8 | B6 z c, | f8 | c E2 c c d c B | c8 | z c,/2 D/2 E/2 F/2 G/2 ^G/2 A/2 ^A/2 B/2 c/2 d/2 e/2 f/2 g/2 | a6 z =c/2 B/2 | ^A B f a g/2 f/2 f2 f | d6 z2 | z8 | g f f6 | a g a a g f/2 f/2 f e | f6 z2 | z8 | z8 |]`
+  },
+  {
+    slug: 'woman-in-love',
+    name: 'Woman in Love',
+    m: '4/4', l: '1/8', k: 'Bb', t: '♩=90 · 원보 2♭(Bb조) 그대로 · 원보 53마디 완곡(앞 1~4·끝 52~53 멀티쉼표는 1마디 z8로 간결화 → 47마디 수록, 중간 2/4 변박 4곳, 셋잇단음표 포함)',
+    base: 90,
+    b: `z8 | z D D D C B A G- | G2 z B A2 F D- | D2 z G F G F D- | D6 z2 | z ^G G G G c B =G- |
+G2 z G G A2 B- | B B2 B B d c A- | A6 z2 | z d d d c B A G- | G2 z B A2 F D- |
+D2 z G F G F D- | D6 z2 | z c c c c d e d- | d/2 c/2 B z B c d e d- | d/2 c/2 B- B2 z4 |
+z8 | z G G G F G A B | B2 z B A B A G- | G B2 B A B c d- | d4 z4
+M:2/4
+| z2 (3zcd
+M:4/4
+| f6- (3fed | f8 | (3e2d2c2 (3e2d2c2 | d6 z2 | (3cde d6 | z8
+M:2/4
+| z4
+M:4/4
+| z d d d c B c d | d2 z d c d c d- | d4 z4 | z8
+M:2/4
+| z2 (3zcd
+M:4/4
+| f6- (3fed | e8 | (3e2d2c2 (3e2d2c2 | d8 | z8 | z B B B A B c d- | d4 z4
+M:2/4
+| z2 (3zcd
+M:4/4
+| f6- (3fed | e8 | (3e2d2c2 (3e2d2c2 | A8 | z8 |]`
+  },
+  {
+    slug: 'when-a-child-is-born',
+    name: 'When a child is born',
+    m: '4/4', l: '1/8', k: 'F', t: '원보 1♭(F조) 4/4 그대로 · 37마디 완곡(1~3·36~37마디 온쉼표 포함, 앞 4마디 픽업)',
+    base: 80,
+    b: `z8 | z8 | z8 | z4 z C F/2 G/2 A- | A2 z2 G A/2 B/2- B e | F2 z2 z C F A/2 c/2- |
+c2 z2 d e d A | G2 z2 z2 z d/2 c/2 | d c/2 B/2- B2 e f g e/2 c/2- | c2 z2 A3/2 G/2- G F |
+c2 z2 G A/2 B/2- B e | F2 z2 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B e/2 f/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
+c2 z2 d e d A/2 A/2 | G2 z2 z2 z d/2 c/2 | d c/2 B/2- B2 e f/2 f/2 g e/2 c/2- | c2 z2 A3/2 G/2- G F/2 c/2- |
+c2 z2 G A/2 B/2- B e | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G3/2 A/2 B e/2 f/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
+c2 z2 d e- e/2 d/2 A/2 A/2- | A G- G2 z2 z d/2 c/2 | d c/2 B/2- B2 e f g3/2 e/2 | c2 z2 A3/2 G/2- G F/2 c/2- |
+c2 z2 G A/2 B/2- B e | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B3/2 e/2 | F4 z C F A/2 c/2- |
+c2 z2 d e d/2 A A/2- | A/2 G3/2 z2 z3/2 d/2- d d/2 c/2 | d f/2 B/2- B2 e f g3/2 e/2 | c4 A3/2 G/2- G F/2 d/2- |
+d c- c2 G A/2 B/2- B e | z8 | z8 |]`
   }
 ];
