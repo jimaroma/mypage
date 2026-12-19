@@ -138,11 +138,14 @@
   .ctl-val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .dir-row { display: flex; gap: 8px; margin-top: 6px; }
   .dir-btn {
-    flex: 1; min-height: 40px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3);
+    flex: 1; min-height: 42px; border-radius: 11px; border: 1px solid rgba(255,255,255,.3);
     background: rgba(255,255,255,.1); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
+    font-family: inherit; padding: 0; line-height: 1;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    transition: background .08s ease, opacity .12s ease, transform .06s ease;
   }
-  .dir-btn:active { background: #14b8a6; }
-  input[type="range"] { width: 100%; height: 40px; margin: 2px 0 0; accent-color: #ffb020; cursor: pointer; }
+  .dir-btn:active, .dir-btn.pressing { background: #14b8a6; color: #fff; transform: scale(.96); }
+  .dir-btn.at-limit { opacity: .32; }
   #throwBtn {
     flex: 0 0 132px; border: none; border-radius: 16px; cursor: pointer;
     background: linear-gradient(180deg, #ff9a3d, #f2600c); color: #fff;
@@ -277,19 +280,25 @@
   <p id="hint">테이블에 <b>한 번 튕긴 뒤</b> 컵에 넣으세요 · <b>드래그 = 조준</b>, <b>[던지기]</b> 또는 위로 <b>빠르게 튕기기</b> = 던지기</p>
   <div id="controlsInner">
     <div class="ctl-group">
-      <div class="ctl-head"><span class="ctl-name">방향</span><span class="ctl-val" id="dirVal">0°</span></div>
+      <div class="ctl-head"><span class="ctl-name">방향</span><span class="ctl-val" id="dirVal">0.0°</span></div>
       <div class="dir-row">
-        <button class="dir-btn" id="dirLeft" type="button" aria-label="왼쪽으로 조준">◀</button>
-        <button class="dir-btn" id="dirRight" type="button" aria-label="오른쪽으로 조준">▶</button>
+        <button class="dir-btn" id="dirLeft" type="button" aria-label="방향 왼쪽으로 0.5도">◀</button>
+        <button class="dir-btn" id="dirRight" type="button" aria-label="방향 오른쪽으로 0.5도">▶</button>
       </div>
     </div>
     <div class="ctl-group">
       <div class="ctl-head"><span class="ctl-name">힘</span><span class="ctl-val" id="powerVal">36%</span></div>
-      <input type="range" id="power" min="0" max="100" value="36" aria-label="던지는 힘" />
+      <div class="dir-row">
+        <button class="dir-btn" id="powerDown" type="button" aria-label="힘 1퍼센트 줄이기">◀</button>
+        <button class="dir-btn" id="powerUp" type="button" aria-label="힘 1퍼센트 올리기">▶</button>
+      </div>
     </div>
     <div class="ctl-group">
       <div class="ctl-head"><span class="ctl-name">높이</span><span class="ctl-val" id="arcVal">42°</span></div>
-      <input type="range" id="arc" min="20" max="82" value="42" aria-label="던지는 높이 각도" />
+      <div class="dir-row">
+        <button class="dir-btn" id="arcDown" type="button" aria-label="높이 1도 낮추기">◀</button>
+        <button class="dir-btn" id="arcUp" type="button" aria-label="높이 1도 높이기">▶</button>
+      </div>
     </div>
     <button id="throwBtn" type="button">던지기</button>
   </div>
@@ -358,6 +367,7 @@
   function startPos() { return new THREE.Vector3(START.x, startY(level), START.z); }
   function cupBaseY(level) { return (level - 1) * (CUP_H + 0.045); } // 쌓인 높이
   function rimY(level) { return cupBaseY(level) + CUP_H; }
+  function normDir(v) { var r = Math.round(v * 2) / 2; return r === 0 ? 0 : r; }   // 방향 0.5° 단위 스냅(-0 방지)
 
   /* ================= 상태 ================= */
   var state = "title"; // title | ready | flying | success | over
@@ -813,7 +823,7 @@
   /* ================= HUD ================= */
   var el = {};
   ["pips", "levelText", "timerText", "timerBox", "scoreText", "ballsText", "toast",
-   "dirVal", "powerVal", "arcVal", "power", "arc", "throwBtn", "hint",
+   "dirVal", "powerVal", "arcVal", "dirLeft", "dirRight", "powerDown", "powerUp", "arcDown", "arcUp", "throwBtn", "hint",
    "muteBtn", "startOverlay", "endOverlay", "endTitle", "endDesc", "endScore"].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
@@ -830,10 +840,17 @@
     for (var i = 0; i < pips.length; i++) {
       pips[i].className = "pip" + (i < level - 1 ? " on" : (i === level - 1 && state !== "over" ? " now" : ""));
     }
-    el.dirVal.textContent = (aim.dir > 0 ? "+" : "") + aim.dir + "°";
+    var dv = aim.dir === 0 ? 0 : aim.dir;
+    el.dirVal.textContent = (dv > 0 ? "+" : "") + dv.toFixed(1) + "°";
     el.powerVal.textContent = aim.power + "%";
     el.arcVal.textContent = aim.arc + "°";
     el.throwBtn.disabled = (state !== "ready");
+    el.dirLeft.classList.toggle("at-limit", aim.dir <= -14);
+    el.dirRight.classList.toggle("at-limit", aim.dir >= 14);
+    el.powerDown.classList.toggle("at-limit", aim.power <= 0);
+    el.powerUp.classList.toggle("at-limit", aim.power >= 100);
+    el.arcDown.classList.toggle("at-limit", aim.arc <= ARC_MIN);
+    el.arcUp.classList.toggle("at-limit", aim.arc >= ARC_MAX);
   }
   function toast(msg, kind) {
     el.toast.textContent = msg;
@@ -855,8 +872,8 @@
   function startGame() {
     finalLevel = false;
     level = 1; ballsLeft = TOTAL_BALLS; score = 0; timeLeft = TOTAL_TIME;
+    if (activeHoldStop) activeHoldStop();
     aim = { dir: 0, power: 36, arc: 42 };
-    el.power.value = 36; el.arc.value = 42;
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     clearConfetti(); towerMove = []; animPaper = null; animCup = null;
     rebuildTower(); resetBall();
@@ -1099,16 +1116,85 @@
   document.getElementById("startBtn").addEventListener("click", function () { ensureAudio(); startGame(); });
   document.getElementById("againBtn").addEventListener("click", function () { ensureAudio(); startGame(); });
   el.throwBtn.addEventListener("click", throwBall);
-  document.getElementById("dirLeft").addEventListener("click", function () {
-    aim.dir = Math.max(-14, aim.dir - 2); ensureAudio(); tone(700, 0.06, "triangle", 0.07);
-    updatePreview(); updateHUD();
-  });
-  document.getElementById("dirRight").addEventListener("click", function () {
-    aim.dir = Math.min(14, aim.dir + 2); ensureAudio(); tone(700, 0.06, "triangle", 0.07);
-    updatePreview(); updateHUD();
-  });
-  el.power.addEventListener("input", function () { aim.power = +el.power.value; updatePreview(); updateHUD(); });
-  el.arc.addEventListener("input", function () { aim.arc = +el.arc.value; updatePreview(); updateHUD(); });
+
+  /* ---- 화살표 스텝 버튼: 짧은 탭 = 1스텝(방향 0.5°·힘 1%·높이 1°), 꾹 누르면 180ms 후 연속 가속 ---- */
+  var HOLD_DELAY = 180;        // 꾹 누르기 인식 대기(ms)
+  var HOLD_FIRST_GAP = 85;     // 반복 시작 간격(ms)
+  var HOLD_MIN_GAP = 28;       // 가속 후 최소 간격(ms)
+  var HOLD_ACCEL_EVERY = 7;    // 이 횟수마다 한 번에 넘기는 양 +1배
+  var activeHoldStop = null;
+  function bindStepButton(id, cfg) {
+    // cfg: { get, set, min, max, unit, step(+1/-1), maxMult, tone }
+    var btn = document.getElementById(id);
+    if (!btn) return;
+    var timer = null, holding = false, count = 0, lastTone = 0;
+    function clampStep(v) { return Math.max(cfg.min, Math.min(cfg.max, v)); }
+    function snap(v) {
+      if (cfg.unit < 1) { var r = Math.round(v * 2) / 2; return r === 0 ? 0 : r; }
+      return Math.round(v);
+    }
+    function applyDelta(delta) {
+      var cur = cfg.get();
+      var next = snap(clampStep(cur + delta));
+      if (next === cur) return false;
+      cfg.set(next);
+      var now = performance.now();
+      if (now - lastTone >= 50) {
+        lastTone = now;
+        tone(cfg.tone || 700, 0.045, "triangle", 0.055);
+      }
+      updatePreview(); updateHUD();
+      return true;
+    }
+    function stopHold() {
+      holding = false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      btn.classList.remove("pressing");
+      if (activeHoldStop === stopHold) activeHoldStop = null;
+    }
+    function repeat() {
+      if (!holding) return;
+      count++;
+      var mult = Math.min(cfg.maxMult || 5, 1 + Math.floor(count / HOLD_ACCEL_EVERY));
+      applyDelta(cfg.step * cfg.unit * mult);
+      var gap = Math.max(HOLD_MIN_GAP, Math.round(HOLD_FIRST_GAP * Math.pow(0.86, count)));
+      timer = setTimeout(repeat, gap);
+    }
+    function inside(e) {
+      var r = btn.getBoundingClientRect(), pad = 6;
+      return e.clientX >= r.left - pad && e.clientX <= r.right + pad &&
+             e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+    }
+    btn.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      ensureAudio();
+      if (activeHoldStop) activeHoldStop();
+      stopHold();
+      btn.classList.add("pressing");
+      activeHoldStop = stopHold;
+      applyDelta(cfg.step * cfg.unit);
+      holding = true; count = 0;
+      timer = setTimeout(repeat, HOLD_DELAY);
+    });
+    btn.addEventListener("pointermove", function (e) {
+      if (holding && !inside(e)) stopHold();       // 손가락이 버튼 밖으로 벗어나면 즉시 정지
+    });
+    ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"].forEach(function (evt) {
+      btn.addEventListener(evt, function () { if (holding) stopHold(); });
+    });
+    btn.addEventListener("click", function (e) {
+      // 포인터 조작은 pointerdown에서 처리했으므로 키보드(Enter/Space, detail=0)만 한 번 반영
+      if (e.detail === 0) { ensureAudio(); applyDelta(cfg.step * cfg.unit); }
+    });
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  bindStepButton("dirLeft",   { get: function () { return aim.dir; },   set: function (v) { aim.dir = v; },   min: -14, max: 14, unit: 0.5, step: -1, maxMult: 4, tone: 700 });
+  bindStepButton("dirRight",  { get: function () { return aim.dir; },   set: function (v) { aim.dir = v; },   min: -14, max: 14, unit: 0.5, step: 1,  maxMult: 4, tone: 700 });
+  bindStepButton("powerDown", { get: function () { return aim.power; }, set: function (v) { aim.power = v; }, min: 0, max: 100, unit: 1, step: -1, maxMult: 5, tone: 620 });
+  bindStepButton("powerUp",   { get: function () { return aim.power; }, set: function (v) { aim.power = v; }, min: 0, max: 100, unit: 1, step: 1,  maxMult: 5, tone: 620 });
+  bindStepButton("arcDown",   { get: function () { return aim.arc; },   set: function (v) { aim.arc = v; },   min: ARC_MIN, max: ARC_MAX, unit: 1, step: -1, maxMult: 4, tone: 780 });
+  bindStepButton("arcUp",     { get: function () { return aim.arc; },   set: function (v) { aim.arc = v; },   min: ARC_MIN, max: ARC_MAX, unit: 1, step: 1,  maxMult: 4, tone: 780 });
   el.muteBtn.addEventListener("click", function () {
     ensureAudio(); setMuted(!muted); toast(muted ? "음소거 🔇" : "소리 켬 🔊");
   });
@@ -1127,9 +1213,8 @@
     var dx = e.clientX - drag.x, dy = drag.y - e.clientY;
     drag.moved = Math.max(drag.moved, Math.sqrt(dx * dx + dy * dy));
     if (drag.moved < 5) return;
-    aim.dir = Math.round(THREE.MathUtils.clamp(drag.dir + dx / 14, -14, 14));
+    aim.dir = normDir(THREE.MathUtils.clamp(drag.dir + dx / 14, -14, 14));
     aim.power = Math.round(THREE.MathUtils.clamp(drag.power + dy / 3.2, 0, 100));
-    el.power.value = aim.power;
     updatePreview(); updateHUD();
   });
   function endDrag(e) {
@@ -1149,12 +1234,12 @@
     if (state === "title" && (e.key === " " || e.key === "Enter")) { ensureAudio(); startGame(); return; }
     if (state === "over" && (e.key === " " || e.key === "Enter")) { ensureAudio(); startGame(); return; }
     if (state !== "ready") return;
-    if (e.key === "ArrowLeft") aim.dir = Math.max(-14, aim.dir - 2);
-    else if (e.key === "ArrowRight") aim.dir = Math.min(14, aim.dir + 2);
-    else if (e.key === "ArrowUp") { aim.power = Math.min(100, aim.power + 3); el.power.value = aim.power; }
-    else if (e.key === "ArrowDown") { aim.power = Math.max(0, aim.power - 3); el.power.value = aim.power; }
-    else if (e.key === "w" || e.key === "W") { aim.arc = Math.min(ARC_MAX, aim.arc + 2); el.arc.value = aim.arc; }
-    else if (e.key === "s" || e.key === "S") { aim.arc = Math.max(ARC_MIN, aim.arc - 2); el.arc.value = aim.arc; }
+    if (e.key === "ArrowLeft") aim.dir = Math.max(-14, normDir(aim.dir - 0.5));
+    else if (e.key === "ArrowRight") aim.dir = Math.min(14, normDir(aim.dir + 0.5));
+    else if (e.key === "ArrowUp") aim.power = Math.min(100, aim.power + 3);
+    else if (e.key === "ArrowDown") aim.power = Math.max(0, aim.power - 3);
+    else if (e.key === "w" || e.key === "W") aim.arc = Math.min(ARC_MAX, aim.arc + 2);
+    else if (e.key === "s" || e.key === "S") aim.arc = Math.max(ARC_MIN, aim.arc - 2);
     else if (e.key === " ") { e.preventDefault(); throwBall(); return; }
     else return;
     e.preventDefault();
