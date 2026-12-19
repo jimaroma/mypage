@@ -213,5 +213,20 @@ G3 G G3 G | F2 G4 G2 | F2 G4 A2 | B4 A4 |
 G3 G G2 G2 | F2 G4 G2 | D8 | z8 | G8 | A6 D2 |
 d4 c2 B2 | A4 B2 c2 | B4 A2 G2 | F2 G4 F2 | E8 |
 D4 C4 | G8 | A6 D2 | d4 c2 B A- | A4 B2 c2 | B4 A2 G2 |]`
+  },
+  {
+    slug: 'sweet-dreams',
+    name: 'Sweet Dreams',
+    m: '4/4', l: '1/8', k: 'F', t: '원보 1♭(F조) 4/4 · 1페이지 보이는 73마디까지 수록 · 앞 8마디 멀티쉼표는 1마디(z8)로 간결화 · 중간 2마디·6마디·끝 7마디(73~79) 멀티쉼표도 각각 z8 1마디로 간결화 · 2/4·3/4 변박 2곳 · 임시표 E♭·C♯ 포함',
+    base: 88,
+    b: `z8 | z2 F2 F2 D2 | F F2 E E2 z2 | F F D F F2 D F | F G2 E E2 z2 | F F D F F2 D F | F F2 E E4 | F2 D F F D z2 | F F G F F E E2 | F F D2 F2 D F | F F E6 | F F D F F2 D F | F F G2 E4 | F F D F F2 D F | F F2 E E4 | z F2 F _E D F F
+M:2/4
+| D2 z2
+M:4/4
+| F F G F F D2 z | d8 | d4 ^c4 | F6 A2 | B8 | z8 | z2 F2 F2 D2 | F F2 E E2 z2 | F F D F F2 D F | F F2 E E4 | F2 D F F2 D F | F G2 E E2 z2 | F D F F D2 z2 | F F G F F E E2 | F F D2 F2 D F | F D E4 z2 | F F D2 F2 D F | F G3 E4 | F F D2 F2 D F | F E E2 z4 | F F D2 F2 D F | F G3 F2 E2 | D6 z2 | z8 | z2 z2 z2 c/2 f/2 d/2 c/2 | d8 | d4 B2 c2 | c B A D D4 | D4 z A c d | d8 | B4 a g f d | B8 | B8 | z2 F2 F2 E2 | F F2 E E2 z2
+M:3/4
+| F F D F D F
+M:4/4
+| F F G2 E2 z2 | F F D F F2 D2 | F F2 E E2 z2 | F2 D F F D z2 | F F G F F E E2 | F2 D4 z2 | z8 |]`
   }
 ];
