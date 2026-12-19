@@ -142,6 +142,37 @@
   .tg{display:inline-flex;align-items:center;gap:5px;padding:8px 10px;border-radius:10px;border:1px solid #3a56a0;background:#132451;color:#cfd9f5;font-weight:800;font-size:12.5px;cursor:pointer;}
   .tg.on{background:#2f8f5b;border-color:#47c283;color:#fff;}
 
+  /* 악보 상단 플레이어 바 (▶ 재생 · 반복 진행 · ⚙ 재생옵션 토글) */
+  .playbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px;margin:0 0 4px;background:linear-gradient(180deg,#1b3066,#152655);border:1px solid var(--line);border-radius:11px;}
+  .playbar .play{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:108px;padding:0 16px;height:46px;font-size:17px;}
+  .playbar .play .plbl{font-size:14px;font-weight:900;letter-spacing:-.01em;}
+  .playbar .play[aria-label="재생 중"]{box-shadow:none;transform:translateY(2px);}
+  .playbar .passbox{margin-left:0;padding:5px 9px;font-size:12.5px;line-height:1.15;}
+  .playbar .passbox small{font-size:9.5px;}
+  .optbtn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 12px;border-radius:11px;border:1px solid #3a56a0;background:#22376e;color:#fff;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;}
+  .optbtn:active{transform:translateY(1px);}
+  .optbtn[aria-expanded="true"]{background:#1E3A8A;border-color:var(--gold);box-shadow:inset 0 0 0 1px rgba(242,193,78,.4);}
+  .optbtn .optmain{display:inline-flex;align-items:center;gap:4px;font-weight:900;flex:0 0 auto;}
+  .optbtn .optcar{display:inline-block;font-size:11px;transition:transform .25s ease;}
+  .optbtn[aria-expanded="true"] .optcar{transform:rotate(180deg);}
+  .optbtn .optsum{font-size:11px;font-weight:800;color:var(--gold-lt);background:#0f1f4a;border:1px solid #33509a;border-radius:999px;padding:3px 8px;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:560px){
+    .playbar{gap:5px;}
+    .playbar .play{flex:1 1 0;min-width:0;padding:0 10px;}
+    .playbar .optbtn{flex:1 1 0;min-width:0;padding:0 10px;justify-content:center;}
+    .playbar .optbtn .optsum{display:none;}
+  }
+  @media (max-width:360px){
+    .playbar .play .plbl{font-size:13px;}
+    .playbar .optbtn{font-size:12px;padding:0 6px;}
+  }
+  /* 옵션 패널 여닫기 */
+  .optwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease;}
+  .optwrap.open{grid-template-rows:1fr;}
+  .optwrap > .optinner{min-height:0;overflow:hidden;}
+  .optwrap .ctl{margin:8px 8px 0;opacity:0;transform:translateY(-4px);visibility:hidden;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .28s;}
+  .optwrap.open .ctl{opacity:1;transform:none;visibility:visible;transition:opacity .22s ease .04s,transform .28s ease,visibility 0s;}
+
   /* song tab */
   .songs{padding:10px 8px 0;display:flex;flex-direction:column;gap:8px;}
   .songcard{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;}
@@ -200,6 +231,14 @@
     </div>
 
     <div class="scorecard">
+      <div class="playbar" role="group" aria-label="재생 컨트롤">
+        <button class="play" id="playBtn" type="button" aria-label="재생">▶ <span class="plbl">재생</span></button>
+        <div class="passbox" id="passBox">0 / 1회<small>반복 진행</small></div>
+        <button class="optbtn" id="optToggle" type="button" aria-expanded="false" aria-controls="optPanel" title="재생옵션(반복·템포·메트로놈·카운트인) 여닫기">
+          <span class="optmain">⚙ 재생옵션 <span class="optcar">▾</span></span>
+          <span class="optsum" id="optSummary">96 BPM · 1회</span>
+        </button>
+      </div>
       <div class="scoretools">
         <span class="lbl">한 줄 마디 수</span>
         <button class="mpb" data-mpl="auto" type="button">자동</button>
@@ -234,13 +273,9 @@
       </div>
     </div>
 
-    <div class="ctl">
-      <div class="row">
-        <button class="play" id="playBtn" type="button" aria-label="재생">▶</button>
-        <button class="ibtn" id="pauseBtn" type="button" aria-label="일시정지">⏸</button>
-        <button class="ibtn" id="stopBtn" type="button" aria-label="정지">⏹</button>
-        <div class="passbox" id="passBox">0 / 1회<small>반복 진행</small></div>
-      </div>
+    <div class="optwrap" id="optWrap" aria-hidden="true">
+      <div class="optinner">
+      <div class="ctl" id="optPanel">
       <div class="row">
         <span class="lab2">반복</span>
         <div class="seg" id="repSeg">
@@ -269,6 +304,8 @@
       <div class="row toggles">
         <button class="tg" id="metBtn" type="button" aria-pressed="false">🥁 메트로놈</button>
         <button class="tg on" id="ciBtn" type="button" aria-pressed="true">🔔 카운트인 4박</button>
+      </div>
+      </div>
       </div>
     </div>
   </section>
@@ -315,7 +352,7 @@
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
-    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering'
+    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering', opt: 'tl71.optOpen'
   };
   const $ = id => document.getElementById(id);
   const store = {
@@ -335,6 +372,7 @@
     ci: store.get(LS.ci, true),
     follow: store.get(LS.follow, true) !== false,
     tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
+    optOpen: store.get(LS.opt, false) === true,
     playing: false, paused: false, pass: 0,
     visualObj: null, noteEls: [], events: [], bars: [],
     curWI: -1, nowNote: ''
@@ -1206,6 +1244,7 @@
       $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`;
     }
     renderScore();
+    updateOptSummary();
     const yb = $('ytBtn');
     if(L.yt){ yb.href = L.yt; yb.style.display = ''; }
     else { yb.removeAttribute('href'); yb.style.display = 'none'; }
@@ -1271,14 +1310,41 @@
     startPlayback(0,0);
     setPlayBtn(true);
   });
-  $('pauseBtn').addEventListener('click', () => { if(state.playing) { pausePlayback(); } });
-  $('stopBtn').addEventListener('click', () => { stopPlayback(); showLessonIntro(); });
-  function setPlayBtn(on){ $('playBtn').textContent = on ? '▶' : '▶'; $('playBtn').style.opacity = on ? '.6' : '1'; }
+  // 상단에는 ▶ 재생 버튼만 두고, 재생·일시정지 중의 ⏸/⏹은 하단 플로팅 컨트롤(#floatCtrl)이 담당한다
+  const pauseBtnEl = $('pauseBtn'); if(pauseBtnEl) pauseBtnEl.addEventListener('click', () => { if(state.playing) { pausePlayback(); } });
+  const stopBtnEl = $('stopBtn'); if(stopBtnEl) stopBtnEl.addEventListener('click', () => { stopPlayback(); showLessonIntro(); });
+  function setPlayBtn(on){
+    const b = $('playBtn'); if(!b) return;
+    if(on){ b.innerHTML = '▶ <span class="plbl">재생 중</span>'; b.style.opacity = '.6'; b.setAttribute('aria-label', '재생 중'); }
+    else if(state.paused){ b.innerHTML = '▶ <span class="plbl">이어 재생</span>'; b.style.opacity = '1'; b.setAttribute('aria-label', '이어서 재생'); }
+    else { b.innerHTML = '▶ <span class="plbl">재생</span>'; b.style.opacity = '1'; b.setAttribute('aria-label', '재생'); }
+  }
+
+  /* 옵션 패널(반복·템포·메트로놈·카운트인) 여닫기 + 요약 표시 */
+  function applyOptUI(){
+    const w = $('optWrap'), b = $('optToggle');
+    if(w){ w.classList.toggle('open', !!state.optOpen); w.setAttribute('aria-hidden', state.optOpen ? 'false' : 'true'); }
+    if(b){ b.setAttribute('aria-expanded', state.optOpen ? 'true' : 'false'); }
+  }
+  function updateOptSummary(){
+    const el = $('optSummary'); if(!el) return;
+    const rep = state.rep === 'inf' ? '∞ 반복' : `${state.rep}회`;
+    const bits = [`${state.bpm} BPM`, rep];
+    if(state.met) bits.push('🥁 메트');
+    if(state.ci) bits.push('🔔 카운트인');
+    el.textContent = bits.join(' · ');
+  }
+  $('optToggle').addEventListener('click', () => {
+    state.optOpen = !state.optOpen;
+    store.set(LS.opt, state.optOpen);
+    applyOptUI();
+  });
 
   document.querySelectorAll('#repSeg button').forEach(b => b.addEventListener('click', () => {
     state.rep = b.dataset.rep; store.set(LS.rep, state.rep);
     document.querySelectorAll('#repSeg button').forEach(x => x.classList.toggle('on', x===b));
     updatePassBox();
+    updateOptSummary();
   }));
   const bpmRange = $('bpmRange');
   function setBpm(v, fromSlider){
@@ -1291,6 +1357,7 @@
     store.set(LS.bpm, state.bpm);
     if(fromSlider) state.userBpmTouched = true;
     updatePresetHighlight();
+    updateOptSummary();
     if(playing){ // 템포 변경은 정지 후 반영 안내 대신 현재 위치부터 새 템포로 즉시 재시작
       if(fromSlider){
         // 슬라이더를 끄는 동안에는 잠깐 멈췄을 때 한 번만 재시작(드래그 중 음이 계속 끊기지 않게)
@@ -1325,6 +1392,7 @@
     state.met = !state.met; store.set(LS.met, state.met);
     $('metBtn').classList.toggle('on', state.met);
     $('metBtn').setAttribute('aria-pressed', state.met);
+    updateOptSummary();
   });
   $('followBtn').addEventListener('click', () => {
     state.follow = !state.follow; store.set(LS.follow, state.follow);
@@ -1334,6 +1402,7 @@
     state.ci = !state.ci; store.set(LS.ci, state.ci);
     $('ciBtn').classList.toggle('on', state.ci);
     $('ciBtn').setAttribute('aria-pressed', state.ci);
+    updateOptSummary();
   });
 
   // 악보 음표 탭 → 운지법 보기
@@ -1470,9 +1539,11 @@
   refreshLesson();
   updatePresetHighlight();
   updatePassBox();
+  applyOptUI();
+  updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary };
 })();
 </script>
 </body>
