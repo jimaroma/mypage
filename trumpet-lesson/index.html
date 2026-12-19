@@ -107,10 +107,16 @@
   .acchint .ah-v{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;font-size:10px;font-weight:800;line-height:1;color:#a6aecb;}
   .acchint .ah-v.on{background:linear-gradient(180deg,#ffd978,#e7b23a);border:1px solid #b98a1e;color:#3a2a00;font-weight:900;box-shadow:0 1px 2px rgba(120,84,0,.28);}
 
-  /* 음표를 따라 떠다니는 운지 아이콘 */
-  #floatFingering{position:absolute;left:0;top:0;z-index:20;pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 8px;border-radius:999px;background:rgba(15,27,61,.9);border:1.5px solid rgba(242,193,78,.9);box-shadow:0 4px 12px rgba(0,0,0,.38),0 0 0 2px rgba(242,193,78,.14);opacity:0;white-space:nowrap;transition:left .13s ease-out, top .13s ease-out, opacity .15s ease;will-change:left,top,opacity;}
+  /* 마디 단위로 고정되는 운지 아이콘 (재생 중엔 마디가 바뀔 때만 이동 · 일시정지·대기 중엔 눌러서 그 마디 재생) */
+  #floatFingering{position:absolute;left:0;top:0;z-index:20;pointer-events:none;display:inline-flex;align-items:center;gap:5px;padding:4px 5px 4px 6px;border-radius:999px;background:rgba(15,27,61,.92);border:1.5px solid rgba(242,193,78,.9);box-shadow:0 4px 12px rgba(0,0,0,.38),0 0 0 2px rgba(242,193,78,.14);opacity:0;white-space:nowrap;transition:left .22s ease-out, top .22s ease-out, opacity .15s ease, box-shadow .15s ease;will-change:left,top,opacity;}
   #floatFingering.on{opacity:1;}
-  #floatFingering .ff-name{display:inline-flex;align-items:baseline;gap:3px;font-size:13px;font-weight:900;line-height:1;color:var(--gold-lt);}
+  #floatFingering.canplay{pointer-events:auto;cursor:pointer;border-color:#ffe29a;box-shadow:0 4px 12px rgba(0,0,0,.42),0 0 0 2px rgba(242,193,78,.3);}
+  #floatFingering.canplay:hover,#floatFingering.canplay:focus-visible{background:rgba(24,42,90,.97);box-shadow:0 5px 14px rgba(0,0,0,.46),0 0 0 3px rgba(242,193,78,.55);outline:none;}
+  #floatFingering.canplay:active{transform:scale(.96);}
+  #floatFingering .ff-bar{display:inline-flex;align-items:center;justify-content:center;height:19px;min-width:50px;padding:0 6px;border-radius:999px;background:#243c7c;border:1px solid #4867b4;color:#dfe7ff;font-size:10.5px;font-weight:900;letter-spacing:-.02em;line-height:1;}
+  #floatFingering .ff-hint{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;border-radius:50%;background:linear-gradient(180deg,#ffd978,#e7b23a);color:#3a2a00;font-size:10px;font-weight:900;line-height:1;padding-left:1px;visibility:hidden;opacity:0;transition:opacity .15s ease,visibility .15s ease;}
+  #floatFingering.canplay .ff-hint{visibility:visible;opacity:1;}
+  #floatFingering .ff-name{display:inline-flex;align-items:baseline;justify-content:center;gap:3px;min-width:54px;font-size:13px;font-weight:900;line-height:1;color:var(--gold-lt);}
   #floatFingering .ff-name small{font-size:9.5px;font-weight:800;color:#c9d6f7;letter-spacing:.01em;}
   #floatFingering .ff-valves{display:inline-flex;gap:3px;}
   #floatFingering .ff-v{width:19px;height:27px;border-radius:6px;background:#0e1c44;border:1.5px solid #3a56a0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;line-height:1;color:#9fb2e0;}
@@ -303,13 +309,15 @@
       </div>
       <div id="accHint" class="acchint" role="note" aria-label="조표 올림·내림 음 운지 안내" hidden></div>
       <div id="score" aria-label="악보"></div>
-      <div id="floatFingering" aria-hidden="true">
+      <div id="floatFingering" role="button" tabindex="-1" aria-hidden="true" aria-label="이 마디 재생" title="누르면 이 마디를 처음부터 연속 재생">
+        <span class="ff-bar" id="ffBar">마디 1</span>
         <span class="ff-name"><span id="ffSol">–</span><small id="ffNote"></small></span>
         <span class="ff-valves">
           <span class="ff-v" data-v="1">1<i></i></span>
           <span class="ff-v" data-v="2">2<i></i></span>
           <span class="ff-v" data-v="3">3<i></i></span>
         </span>
+        <span class="ff-hint" id="ffHint" aria-hidden="true">▶</span>
       </div>
     </div>
 
@@ -392,6 +400,7 @@
     optOpen: false,   // 재생옵션 패널은 항상 닫힘(OFF)으로 시작 — 열림 상태는 저장·복원하지 않음
     playing: false, paused: false, pass: 0,
     visualObj: null, noteEls: [], events: [], bars: [],
+    wiBar: [], barEls: [], barWIs: [],   // 음표 인덱스 → 악보 마디 번호 / 마디별 음표 요소·인덱스
     curWI: -1, nowNote: ''
   };
 
@@ -974,9 +983,11 @@
   function startPlayback(fromPass=0, fromBeatPos=0){
     ensureCtx();
     stopAllNodes();
+    audio.measure = null;   // 전체 재생은 마디 재생 모드를 끈다
     const items = buildTimeline();
     playTokens = items;
     state.playing = true; state.paused = false;
+    if(FF.wi >= 0) renderFloat();   // 재생 중에는 운지 아이콘의 ▶ 힌트를 거둔다
     const ctx = audio.ctx;
     const beatSec = 60 / bpmNow();
     let t0 = ctx.currentTime + 0.08;
@@ -1019,6 +1030,31 @@
     s.passesTotal = state.rep === 'inf' ? Infinity : (parseInt(state.rep, 10) || 1);
     const horizon = ctx.currentTime + LOOKAHEAD_SEC;
     let guard = 0;
+    if(s.measure){
+      // 마디 재생: 이 마디 구간(run)의 음표만 예약한다(그 마디의 첫 음표부터 마지막 음표까지 1회)
+      while(s.cursorIdx <= s.cursorEnd && guard++ < 4000){
+        const it = s.items[s.cursorIdx];
+        const startT = s.cursorPassStart + it.t * s.beatSec;
+        if(startT > horizon) break;
+        // 다음 마디로 이어지는 붙임줄 연장은 마디 끝에서 자른다
+        const effEndQ = Math.min(it.t + it.sndDur, s.measureEnd);
+        const durSec = Math.max(0.05, effEndQ - it.t) * s.beatSec;
+        playItem(it, startT, durSec, 0, s.cursorPassStart, ctx);
+        if(state.met && !it.rest){
+          for(let b = Math.ceil(it.t - 1e-6); b < it.t + it.dur - 1e-6; b++){
+            if((b % meterBeats) === 0){
+              const ct = s.cursorPassStart + b * s.beatSec;
+              if(ct > ctx.currentTime - 0.01) playClick(Math.max(ct, ctx.currentTime + 0.004), true);
+            }
+          }
+        }
+        s.cursorIdx++;
+      }
+      const nowM = ctx.currentTime;
+      if(audio.envs.length) audio.envs = audio.envs.filter(g => !(g._end && g._end < nowM - 0.2));
+      if(audio.nodes.length) audio.nodes = audio.nodes.filter(nd => !(nd._end && nd._end < nowM - 0.2));
+      return;
+    }
     while(!s.done && guard++ < 4000){
       if(s.cursorIdx >= s.items.length){
         if(s.cursorPass + 1 >= s.passesTotal){ s.done = true; break; }
@@ -1056,7 +1092,7 @@
     clearTimeout(bpmRestartT);
     stopAllNodes();
     state.playing = false; state.paused = false; state.pass = 0;
-    audio.sched = null;
+    audio.sched = null; audio.measure = null;
     clearHighlight(); updatePassBox(); setPlayBtn(false);
     state.nowNote = ''; updateFloatCtrl();
   }
@@ -1070,15 +1106,19 @@
     clearTimeout(bpmRestartT);
     stopAllNodes();
     audio.sched = null;
+    audio.measure = null;
     state.playing = false; state.paused = true;
     setPlayBtn(false);
+    renderFloat();   // 일시정지 상태 → 운지 아이콘에 ▶ 힌트를 띄워 눌러서 그 마디를 재생할 수 있게
     updateFloatCtrl();
   }
   // 곡 시작부터 경과한 박(pos, 패스 누적)에서 새로 스케줄을 시작한다(일시정지 재개·템포 변경 공용)
   function startAtBeatPos(pos){
     ensureCtx();
     stopAllNodes();
+    audio.measure = null;   // 이어 재생·템포 변경은 마디 재생 모드를 끈다
     state.playing = true; state.paused = false;
+    if(FF.wi >= 0) renderFloat();
     const ctx = audio.ctx; const beatSec = 60/bpmNow();
     const items = buildTimeline();
     playTokens = items;
@@ -1099,13 +1139,154 @@
     startAtBeatPos(pos);
   }
 
+  /* ---------- 마디 재생: 일시정지·대기 중 #floatFingering 클릭 → 그 마디만 처음부터 끝까지 연속 재생 ---------- */
+  // 악보 마디(인쇄된 barIdx)에 속한 음표들이 실제 타임라인에서 차지하는 구간(run)을 찾는다.
+  // 반복(:|) 구간의 마디는 타임라인에 여러 번 나타나므로 run이 여러 개일 수 있고, nearQ가 속한 구간을 고른다.
+  function measureRunsFor(barIdx, items){
+    const parsed = parseLesson(PIECES[state.cur-1]);
+    const bar = parsed.bars[barIdx];
+    if(!bar) return [];
+    const set = new Set(bar.idx);
+    const runs = [];
+    let cur = null;
+    for(let i=0;i<items.length;i++){
+      const it = items[i];
+      if(set.has(it.wi)){
+        if(!cur) cur = { startIdx:i, endIdx:i, startQ:it.t, endQ:it.t + it.dur };
+        else { cur.endIdx = i; cur.endQ = it.t + it.dur; }
+      } else if(cur){ runs.push(cur); cur = null; }
+    }
+    if(cur) runs.push(cur);
+    return runs;
+  }
+  // 한 마디만 따로 연주할 타임라인: 그 마디에 인쇄된 음표(bar.idx) 순서대로.
+  // 앞마디에서 넘어온 붙임줄은 이 마디 첫 음을 새 음으로 독립시켜 소리내고, 마디 끝의 붙임줄은 마디 끝에서 끝난다.
+  function buildMeasureTimeline(barIdx){
+    const parsed = parseLesson(PIECES[state.cur-1]);
+    const bar = parsed.bars[barIdx];
+    if(!bar) return { items: [], lenQ: 0 };
+    const ev = parsed.events;
+    const items = [];
+    let t = 0, chain = null;
+    for(const wi of bar.idx){
+      const e = ev[wi]; if(!e) continue;
+      const d = e.dur * (e.fermata ? FERMATA_MUL : 1);
+      const it = {
+        k: items.length, t, dur:d, sndDur:d, hlDur:d, wi, midi:e.midi, rest:!!e.rest,
+        tieStart:false, skipSound:false,
+        slurIn:!!e.slurIn, slurOut:!!e.slurOut, fermata:!!e.fermata,
+        barPos:e.barPos || 0, beatUnit:e.beatUnit || 1, barTotal:e.barTotal || 4, compound:!!e.compound
+      };
+      if(!e.rest && chain && chain.midi === e.midi && chain._openTie){
+        // 같은 마디 안 붙임줄: 앞 음의 소리·하이라이트 길이를 합치고 이 음은 건너뛴다(전체 재생과 같은 방식)
+        chain.sndDur += d; chain.hlDur += d;
+        it.skipSound = true;
+        chain._openTie = !!e.tie;
+      } else if(!e.rest && e.tie){
+        it.tieStart = true; it._openTie = true; chain = it;
+      } else {
+        chain = null;
+      }
+      items.push(it);
+      if(e.rest) chain = null;
+      t += d;
+    }
+    return { items, lenQ: t };
+  }
+  function startMeasurePlayback(barIdx, nearQ){
+    const L = PIECES[state.cur-1];
+    if(!L || !(barIdx >= 0)) return false;
+    ensureCtx();
+    stopAllNodes();
+    clearTimeout(bpmRestartT);
+    const items = buildTimeline();   // 전체 타임라인: 반복 구간에서 이 마디가 놓이는 위치(startQ)를 찾기 위해
+    const runs = measureRunsFor(barIdx, items);
+    if(!runs.length) return false;
+    let run = runs[0];
+    if(nearQ != null && isFinite(nearQ)){
+      // 지금 멈춘 위치(nearQ)에서 가장 가까운 구간을 고른다. 반복 구간이면 멈춘 회차의 마디를,
+      // 앞마디 붙임줄이 이 마디로 넘어온 직후에 멈춰 nearQ가 구간 밖이어도 그 직전 마디를 고른다.
+      let bestD = Infinity;
+      for(const r of runs){
+        const d = nearQ < r.startQ ? r.startQ - nearQ : (nearQ >= r.endQ ? nearQ - r.endQ : 0);
+        if(d < bestD - 1e-9){ bestD = d; run = r; }
+      }
+    }
+    const barTl = buildMeasureTimeline(barIdx);
+    if(!barTl.items.length) return false;
+    playTokens = items;
+    const ctx = audio.ctx;
+    const beatSec = 60 / bpmNow();
+    const t0 = ctx.currentTime + 0.06;
+    const endQ = run.startQ + barTl.lenQ;
+    state.playing = true; state.paused = false;
+    state.pass = Math.floor(run.startQ / (passLen || 1)) + 1;
+    state.minNowQ = run.startQ;
+    audio.t0 = t0 - run.startQ * beatSec;
+    audio.measure = { bar: barIdx, startQ: run.startQ, endQ, lenQ: barTl.lenQ, items: barTl.items };
+    audio.sched = {
+      items: barTl.items, beatSec, totalQ: passLen, passesTotal: Infinity,
+      cursorPass: 0, cursorIdx: 0, cursorEnd: barTl.items.length - 1,
+      cursorPassStart: t0, fromBeatPos: 0,
+      measure: true, measureEnd: barTl.lenQ, done: false
+    };
+    pumpSchedule();
+    if(audio.timer) clearInterval(audio.timer);
+    audio.timer = setInterval(pumpSchedule, SCHED_TICK_MS);
+    loopUI();
+    setPlayBtn(true);
+    if(FF.wi >= 0) renderFloat();
+    updatePassBox();
+    updateFloatCtrl();
+    return true;
+  }
+  // 마디 끝까지 연주하면 전체 재생으로 이어가지 않고 일시정지 상태로 깔끔히 멈춘다.
+  function finishMeasurePlayback(){
+    const m = audio.measure;
+    if(!m) return;
+    state.pausedPos = m.endQ;
+    state.pausedPass = 0;
+    clearTimeout(bpmRestartT);
+    stopAllNodes();
+    audio.sched = null; audio.measure = null;
+    if(audio.raf){ cancelAnimationFrame(audio.raf); audio.raf = 0; }
+    state.playing = false; state.paused = true;
+    state.minNowQ = m.endQ;
+    setPlayBtn(false);
+    // 마디가 쉼표로 끝났으면 운지 아이콘이 사라져 다시 누를 수 없으니, 그 마디의 마지막 음표로 돌려 둔다
+    if(FF.rest || FF.wi < 0){
+      try{
+        const evs = parseLesson(PIECES[state.cur-1]).events;
+        const wl = (state.barWIs && state.barWIs[m.bar]) || [];
+        for(let k = wl.length - 1; k >= 0; k--){
+          const ev = evs[wl[k]];
+          if(ev && !ev.rest){ highlightWI(wl[k]); showHUD(ev.midi, false); break; }
+        }
+      }catch(_){}
+    }
+    updatePassBox();
+    renderFloat();   // 일시정지 상태 → ▶ 힌트를 다시 보여, 눌러서 그 마디를 반복 재생할 수 있다
+    updateFloatCtrl();
+  }
+  // #floatFingering 클릭(또는 Enter/Space): 대기·일시정지 중이면 그 마디를 처음부터 연속 재생, 마디 재생 중이면 처음부터 다시 재생
+  function activateFloatMeasure(){
+    if(!state.follow || FF.rest || FF.wi < 0) return;
+    const bar = (state.wiBar && state.wiBar[FF.wi] != null) ? state.wiBar[FF.wi] : -1;
+    if(bar < 0) return;
+    if(state.playing){
+      if(audio.measure) startMeasurePlayback(audio.measure.bar, null);   // 마디 재생 중 다시 클릭 → 그 마디 처음부터
+      return;                                                           // 전체 재생 중 클릭은 상태를 건드리지 않는다
+    }
+    startMeasurePlayback(bar, state.paused ? (state.pausedPos || 0) : null);
+  }
+
   /* UI loop: 현재 음표 하이라이트 */
   let lastHi = null;
   function clearHighlight(){
     if(lastHi){ lastHi.classList.remove('hl-el'); lastHi = null; }
     document.querySelectorAll('#score .hl-el').forEach(el => el.classList.remove('hl-el'));
     state.curWI = -1;
-    FF.wi = -1; FF.rest = false; hideFloatFingering();
+    FF.wi = -1; FF.rest = false; FF.bar = -1; hideFloatFingering();
   }
   function loopUI(){
     if(!state.playing) return;
@@ -1113,19 +1294,29 @@
     const beatSec = (audio.sched && audio.sched.beatSec) || 60/bpmNow();
     const rawQ = (ctx.currentTime - audio.t0)/beatSec;   // quarters since piece start (may exceed)
     const nowQ = rawQ < state.minNowQ ? state.minNowQ : rawQ;
-    // 정해진 반복 횟수를 모두 연주했으면 자동으로 멈춘다(무한 반복은 계속)
-    const passesTotal = state.rep === 'inf' ? Infinity : parseInt(state.rep,10);
-    if(Number.isFinite(passesTotal) && nowQ >= (passLen||1) * passesTotal - 1e-6){
-      stopPlayback(); showLessonIntro(); return;
+    if(audio.measure){
+      // 마디 재생: 그 마디의 끝에 닿으면 일시정지 상태로 멈춘다(전체 반복 횟수·자동 정지 판정보다 먼저)
+      if(nowQ >= audio.measure.endQ - 1e-6){ finishMeasurePlayback(); return; }
+    } else {
+      // 정해진 반복 횟수를 모두 연주했으면 자동으로 멈춘다(무한 반복은 계속)
+      const passesTotal = state.rep === 'inf' ? Infinity : parseInt(state.rep,10);
+      if(Number.isFinite(passesTotal) && nowQ >= (passLen||1) * passesTotal - 1e-6){
+        stopPlayback(); showLessonIntro(); return;
+      }
     }
     if(nowQ >= 0 && playTokens.length){
       const p = passLen || 1;
-      const inPass = ((nowQ % p) + p) % p;
       const passNow = Math.floor(nowQ / p) + 1;
       state.pass = passNow;
-      // 현재 이벤트
+      // 현재 이벤트 (마디 재생 중에는 그 마디 타임라인 안에서 찾는다)
       let cur = null;
-      for(const it of playTokens){ const hd = it.hlDur || it.dur; if(inPass >= it.t - 1e-6 && inPass < it.t + hd - 1e-6){ cur = it; break; } }
+      if(audio.measure){
+        const inBar = nowQ - audio.measure.startQ;
+        for(const it of audio.measure.items){ const hd = it.hlDur || it.dur; if(inBar >= it.t - 1e-6 && inBar < it.t + hd - 1e-6){ cur = it; break; } }
+      } else {
+        const inPass = ((nowQ % p) + p) % p;
+        for(const it of playTokens){ const hd = it.hlDur || it.dur; if(inPass >= it.t - 1e-6 && inPass < it.t + hd - 1e-6){ cur = it; break; } }
+      }
       if(cur){
         if(cur.wi !== state.curWI){
           state.curWI = cur.wi;
@@ -1175,39 +1366,76 @@
     updateFloatCtrl();
   }
 
-  /* ---------- 음표를 따라 떠다니는 운지 아이콘 (#floatFingering) ---------- */
-  const FF = { wi: -1, midi: 0, rest: false, combo: '' };
-  function hideFloatFingering(){ const f = $('floatFingering'); if(f) f.classList.remove('on'); }
+  /* ---------- 마디 단위로 고정되는 운지 아이콘 (#floatFingering) ---------- */
+  const FF = { wi: -1, midi: 0, rest: false, combo: '', bar: -1 };
+  function hideFloatFingering(){
+    const f = $('floatFingering');
+    if(f){ f.classList.remove('on','canplay'); f.setAttribute('aria-hidden','true'); f.setAttribute('tabindex','-1'); }
+  }
+  // 한 마디에 속한 음표들(음표·쉼표) 전체의 bounding box
+  function barRectFor(bar){
+    const els = (state.barEls && state.barEls[bar]) || [];
+    let l=Infinity, t=Infinity, r=-Infinity, b=-Infinity, n=0;
+    for(const el of els){
+      const x = el.getBoundingClientRect();
+      if(!x.width && !x.height) continue;
+      if(x.left < l) l = x.left;
+      if(x.top < t) t = x.top;
+      if(x.right > r) r = x.right;
+      if(x.bottom > b) b = x.bottom;
+      n++;
+    }
+    return n ? {left:l, top:t, right:r, bottom:b} : null;
+  }
+  // wi(음표 인덱스)가 속한 마디의 음표 묶음 기준으로 아이콘을 배치한다.
+  // 같은 마디 안에서는 매번 같은 좌표가 나와 위치가 고정되고, 마디가 바뀔 때만 그 마디 위치로 이동한다.
+  // 반환값: 배치한 마디 번호(없으면 -1)
   function positionFloatFingering(wi){
-    const f = $('floatFingering'); if(!f) return;
+    const f = $('floatFingering'); if(!f) return -1;
     const card = f.closest('.scorecard');
     const e = state.noteEls[wi];
-    if(!card || !e){ hideFloatFingering(); return; }
-    const cr = card.getBoundingClientRect(), nr = e.getBoundingClientRect();
-    const sr = $('score').getBoundingClientRect();
+    const bar = (state.wiBar && state.wiBar[wi] != null) ? state.wiBar[wi] : -1;
+    const br = bar >= 0 ? barRectFor(bar) : null;
+    if(!card || !e){ hideFloatFingering(); return -1; }
+    const cr = card.getBoundingClientRect(), sr = $('score').getBoundingClientRect();
     const bw = f.offsetWidth, bh = f.offsetHeight;
-    if(!bw || !bh || (!nr.width && !nr.height)){ hideFloatFingering(); return; }
+    if(!bw || !bh){ hideFloatFingering(); return -1; }
+    const box = br || e.getBoundingClientRect();
+    if(!(box.right - box.left) && !(box.bottom - box.top)){ hideFloatFingering(); return -1; }
     const cardW = cr.width, cardH = cr.height;
     const minTop = Math.max(4, (sr.top - cr.top) + 4);   // 악보 도구 줄(한 줄 마디 수 등)을 가리지 않도록
-    const noteTop = nr.top - cr.top, noteBottom = nr.bottom - cr.top;
-    let top = noteTop - bh - 8;                          // 기본: 음표 바로 위
-    if(top < minTop){                                    // 위쪽 공간이 부족하면 음표 바로 아래로
-      const below = noteBottom + 8;
+    const boxTop = box.top - cr.top, boxBottom = box.bottom - cr.top;
+    let top = boxTop - bh - 8;                           // 기본: 마디 음표 묶음 바로 위(상단 여백)
+    if(top < minTop){                                    // 위쪽 공간이 부족하면 묶음 바로 아래로
+      const below = boxBottom + 8;
       top = (below + bh <= cardH - 2) ? below : minTop;
     }
-    let left = (nr.left - cr.left) + nr.width / 2 - bw / 2;
-    left = Math.max(4, Math.min(cardW - bw - 4, left)); // 컨테이너 좌우 끝 클램핑
+    let left = (box.left - cr.left) + (box.right - box.left) / 2 - bw / 2;   // 마디 음표 묶음의 가로 중앙
+    left = Math.max(4, Math.min(cardW - bw - 4, left));  // 컨테이너 좌우 끝 클램핑
     f.style.left = Math.round(left) + 'px';
     f.style.top = Math.round(top) + 'px';
+    return bar;
   }
   function renderFloat(){
     const f = $('floatFingering'); if(!f) return;
-    if(!state.follow || FF.rest || FF.wi < 0 || !state.noteEls[FF.wi]){ f.classList.remove('on'); return; }
+    if(!state.follow || FF.rest || FF.wi < 0 || !state.noteEls[FF.wi]){ hideFloatFingering(); return; }
     $('ffSol').textContent = toKoreanSol(FF.midi);
     $('ffNote').textContent = pcName(FF.midi);
     f.querySelectorAll('.ff-v').forEach(v => v.classList.toggle('on', (FF.combo || '').includes(v.dataset.v)));
-    positionFloatFingering(FF.wi);
+    const wasOn = f.classList.contains('on');
+    if(!wasOn) f.style.transition = 'none';   // 숨겨져 있던 아이콘은 옛 위치에서 미끄러져 오지 않고 바로 그 자리에 나타난다
+    // 일시정지·대기 중(재생 중이 아닐 때)에만 눌러서 그 마디를 연속 재생할 수 있다 (▶ 힌트가 폭에 들어가도록 배치 전에 켠다)
+    const canPlay = !state.playing;
+    f.classList.toggle('canplay', canPlay);
+    const bar = positionFloatFingering(FF.wi);
+    FF.bar = bar;
+    const fb = $('ffBar');
+    if(fb){ fb.textContent = bar >= 0 ? ('마디 ' + (bar + 1)) : ''; fb.style.display = bar >= 0 ? '' : 'none'; }
+    if(!wasOn){ void f.offsetWidth; f.style.transition = ''; }
+    f.setAttribute('tabindex', canPlay ? '0' : '-1');
+    f.setAttribute('aria-label', bar >= 0 ? `마디 ${bar + 1} 재생` : '이 마디 재생');
     f.classList.add('on');
+    f.setAttribute('aria-hidden', 'false');
   }
   function applyFollowUI(){
     const btn = $('followBtn'); if(!btn) return;
@@ -1275,6 +1503,18 @@
       el.innerHTML = '<p style="color:#b00;padding:12px;font-size:13px;">악보를 그리는 중 문제가 있었습니다: '+err+'</p>';
     }
     state.noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
+    // 마디별 음표 묶음 지도: 떠다니는 운지 아이콘을 마디 안에서 고정하고 마디가 바뀔 때만 움직이기 위한 것
+    try{
+      const parsed = parseLesson(L);
+      const wiBar = new Array(parsed.events.length).fill(-1);
+      state.barWIs = parsed.bars.map(b => b.idx.slice());
+      state.barEls = parsed.bars.map((b, bi) => {
+        const arr = [];
+        b.idx.forEach(wi => { wiBar[wi] = bi; if(state.noteEls[wi]) arr.push(state.noteEls[wi]); });
+        return arr;
+      });
+      state.wiBar = wiBar;
+    }catch(_){ state.wiBar = []; state.barEls = []; state.barWIs = []; }
     try{ renderAccHint(L); }catch(_){ const ah = $('accHint'); if(ah){ ah.hidden = true; ah.innerHTML = ''; } }
     const isSongLike = !!(L.song || L.routine);
     $('scoreMeta').textContent = `${isSongLike ? (L.routine ? '🎺 ' : '🎵 ') + L.name + ' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
@@ -1419,7 +1659,7 @@
       $('hudSub').textContent = '재생을 누르거나 악보의 음표를 눌러 운지법을 확인하세요';
     }
     setHUDValves('');
-    FF.wi = -1; FF.rest = false; hideFloatFingering();
+    FF.wi = -1; FF.rest = false; FF.bar = -1; hideFloatFingering();
     state.nowNote = '';
     updateFloatCtrl();
   }
@@ -1505,15 +1745,18 @@
       if(fromSlider){
         // 슬라이더를 끄는 동안에는 잠깐 멈췄을 때 한 번만 재시작(드래그 중 음이 계속 끊기지 않게)
         clearTimeout(bpmRestartT);
-        bpmRestartT = setTimeout(() => {
-          if(state.playing && audio.ctx && audio.sched)
-            startAtBeatPos(Math.max(0, (audio.ctx.currentTime - audio.t0)/audio.sched.beatSec));
-        }, 150);
+        bpmRestartT = setTimeout(restartPlayingAtTempo, 150);
       } else {
         clearTimeout(bpmRestartT);
-        startAtBeatPos(posNow);
+        restartPlayingAtTempo();
       }
     }
+  }
+  // 현재 재생 위치(또는 마디 재생 중이면 그 마디)에서 새 템포로 다시 시작
+  function restartPlayingAtTempo(){
+    if(!(state.playing && audio.ctx && audio.sched)) return;
+    if(audio.measure){ const m = audio.measure; startMeasurePlayback(m.bar, m.startQ); }
+    else startAtBeatPos(Math.max(0, (audio.ctx.currentTime - audio.t0)/audio.sched.beatSec));
   }
   bpmRange.addEventListener('input', e => { state.speed = 1; store.set(LS.speed,1); setBpm(parseInt(e.target.value,10), true); });
   $('bpmDown').addEventListener('click', () => { state.userBpmTouched = true; state.speed=1; setBpm(state.bpm-5); });
@@ -1633,6 +1876,11 @@
     else if(state.paused){ resumePlayback(); setPlayBtn(true); }
   });
   $('floatStop').addEventListener('click', () => { stopPlayback(); showLessonIntro(); });
+  // 마디 재생 버튼 (일시정지·대기 중 운지 아이콘 클릭 → 그 마디를 처음부터 끝까지 연속 재생)
+  $('floatFingering').addEventListener('click', e => { e.stopPropagation(); activateFloatMeasure(); });
+  $('floatFingering').addEventListener('keydown', e => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); activateFloatMeasure(); }
+  });
 
   // 애창곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
   const SONGS = ['My Heart Will Go On','Havana (Feat. Young Thug)','섬집 아기','Amazing Grace (1) (F조 · Bb 이조판)','Amazing Grace (2) (G조 · 운지 표기판)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)','Old Folks At Home (스와니 강)','Minuet In G (G장조 미뉴엣)','Early One Morning (이른 아침에)','Poor Little Buttercup (가련한 버터컵)','기쁘다 구주 오셨네 (찬송가 115장)'];
@@ -1697,7 +1945,7 @@
   updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor };
 })();
 </script>
 </body>
