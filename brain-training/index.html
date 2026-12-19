@@ -149,8 +149,11 @@
     padding:3px 7px;pointer-events:none;}
   .cand-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
   .cand{position:relative;background:#0a1524;border:2px solid #23415f;border-radius:12px;
-    padding:0;cursor:pointer;overflow:hidden;display:block;width:100%;}
+    padding:0;cursor:grab;overflow:hidden;display:block;width:100%;touch-action:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
   .cand canvas{display:block;width:100%;}
+  .cand.drag{cursor:grabbing;border-color:#22d3ee;}
+  .cand .tag{pointer-events:none;}
   .cand .tag{position:absolute;left:5px;top:4px;font-size:10px;font-weight:900;color:#9fc4e6;
     background:rgba(6,14,26,.8);border-radius:6px;padding:1px 6px;}
   .cand.ok{border-color:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.25);}
@@ -361,7 +364,7 @@
         <div class="h"><span>점수</span><b id="m1-score">0</b></div>
         <div class="h"><span>남은 시간</span><b id="m1-time">--</b></div>
       </div>
-      <div class="rule">목표 도형을 <b>손가락으로 돌려</b> 살펴보고, <b>같은 모양</b>을 고르세요. 거울에 비친 모양은 <b>오답</b>!</div>
+      <div class="rule">목표와 보기를 <b>모두 손가락으로 돌려</b> 보고, 목표와 <b>같은 모양</b>을 <b>탭</b>하세요. 거울에 비친 모양은 <b>오답</b>!</div>
       <div class="stage-wrap">
         <canvas id="m1-target"></canvas>
         <div class="stage-hint" id="m1-hint">▶ 시작을 누르면 6문제가 시작돼요</div>
@@ -776,7 +779,7 @@ var MODES = {
     heroTitle:'오늘 3분, 기억을 지켜요',
     heroDesc:'인지력·기억력·공간지각 유지. 큰 글씨와 넉넉한 시간으로 진행합니다.',
     routine:[3,1,2],
-    m1:{cubes:5, opts:3, time:120},
+    m1:{cubes:5, opts:4, time:150},
     m2:{dur:60, speed:62},
     m3:{span:3, show:1150, gap:340, levels:4},
     m4:{dur:60, speed:0.24, tol:0.115, spawn:2.0},
@@ -1305,7 +1308,8 @@ window.BT.fit = fitCanvas;
 'use strict';
 var B = window.BT;
 var cv, ctx, W=0, H=0;
-var view = {yaw:-0.62, pitch:0.44};
+var CAND_YAW = -0.62, CAND_PITCH = 0.44;
+var view = {yaw:CAND_YAW, pitch:CAND_PITCH};
 var drag = null;
 var item = null, idx = 0, TOTAL = 6, score = 0;
 var sessionShapes = [];
@@ -1670,7 +1674,7 @@ function layout(){
   paintHud();
   if(!item){
     newItem();
-    setHint(running ? '👆 목표 도형을 드래그해 돌려 보세요' : '▶ 시작을 누르면 6문제가 시작돼요');
+    setHint(running ? '👆 목표와 보기를 모두 드래그해 돌려 보세요' : '▶ 시작을 누르면 6문제가 시작돼요');
   }
 }
 function drawTarget(){
@@ -1694,7 +1698,8 @@ function drawCand(o){
   if(!o.ctx) return;
   o.ctx.clearRect(0,0,o.w,o.h);
   var scale = fitScale(o.vox, o.w, o.h);
-  drawShape(o.ctx, o.vox, o.w/2, o.h*0.5, scale, view.yaw, view.pitch, false);
+  drawShape(o.ctx, o.vox, o.w/2, o.h*0.5, scale,
+    (o.yaw===undefined?CAND_YAW:o.yaw), (o.pitch===undefined?CAND_PITCH:o.pitch), false);
   if(o.state === 'ok'){
     o.ctx.strokeStyle = 'rgba(52,211,153,.9)';
     o.ctx.lineWidth = 6; o.ctx.strokeRect(3,3,o.w-6,o.h-6);
@@ -1741,20 +1746,65 @@ function buildCands(){
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cand';
-    btn.setAttribute('aria-label','보기 '+(i+1));
+    btn.setAttribute('aria-label','보기 '+(i+1)+' — 드래그해 돌리기, 탭해서 선택');
     var tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = marks[i]||('#'+(i+1));
     var c2 = document.createElement('canvas');
     btn.appendChild(tag);
     btn.appendChild(c2);
-    btn.addEventListener('click', function(){ pick(i, btn); });
     box.appendChild(btn);
     var f = B.fitCanvas(c2, CAND_H);
-    var o = {cv:c2, ctx:f.ctx, w:f.w, h:f.h, vox:cd.vox, ok:cd.ok, state:'', btn:btn};
+    // 보기마다 독립된 회전 각도 — 새 문제가 나오면 초기 자세로 돌아간다
+    var o = {cv:c2, ctx:f.ctx, w:f.w, h:f.h, vox:cd.vox, ok:cd.ok, state:'',
+             yaw:CAND_YAW, pitch:CAND_PITCH, drag:null, btn:btn, idx:i};
     candCanvases.push(o);
+    bindCandDrag(o, i, btn);
     drawCand(o);
   });
+}
+/* ── 보기 카드 3D 드래그 회전 ──
+   · 8px 이상 끌면 그 보기만 회전(선택 안 됨)
+   · 8px 미만 짧은 탭/클릭이면 정답 선택 pick(i)
+   · touch-action:none(CSS)으로 스크롤과 겹치지 않게 한다 */
+var CAND_MOVE_MIN = 8;
+function bindCandDrag(o, i, btn){
+  function down(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    o.drag = {sx:e.clientX, sy:e.clientY, lx:e.clientX, ly:e.clientY, moved:false, id:e.pointerId};
+    try{ if(btn.setPointerCapture) btn.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  function move(e){
+    var d = o.drag;
+    if(!d || e.pointerId !== d.id) return;
+    var dx = e.clientX - d.lx, dy = e.clientY - d.ly;
+    d.lx = e.clientX; d.ly = e.clientY;
+    if(!d.moved){
+      var tx = e.clientX - d.sx, ty = e.clientY - d.sy;
+      if(tx*tx + ty*ty < CAND_MOVE_MIN*CAND_MOVE_MIN) return;
+      d.moved = true;
+      btn.classList.add('drag');
+    }
+    o.yaw += dx * 0.016;
+    o.pitch += dy * 0.014;
+    o.pitch = Math.max(-1.15, Math.min(1.15, o.pitch));
+    if(e.cancelable) e.preventDefault();
+    drawCand(o);
+  }
+  function up(e){
+    var d = o.drag;
+    if(!d || (e.pointerId !== undefined && e.pointerId !== d.id)) return;
+    o.drag = null;
+    btn.classList.remove('drag');
+    try{ if(btn.releasePointerCapture) btn.releasePointerCapture(e.pointerId); }catch(err){}
+    if(!d.moved && e.type === 'pointerup') pick(i, btn);
+  }
+  btn.addEventListener('pointerdown', down);
+  btn.addEventListener('pointermove', move);
+  btn.addEventListener('pointerup', up);
+  btn.addEventListener('pointercancel', up);
+  // 키보드(Enter/Space) 선택은 click(detail 0)으로 처리하고, 포인터 클릭은 위 up에서 처리한다
+  btn.addEventListener('click', function(e){ if(e.detail === 0) pick(i, btn); });
 }
 
 /* ── 진행 ── */
@@ -1870,7 +1920,7 @@ function start(){
   clearInterval(tickId);
   tickId = setInterval(tick, 100);
   newItem();
-  setHint('👆 목표 도형을 드래그해 돌려 보세요');
+  setHint('👆 목표와 보기를 모두 드래그해 돌려 보세요');
   B.setRun(1, 'run');
   B.flash(1, '▶ 시작! 지금부터 1/6 문제예요', '#67e8f9');
 }
@@ -1945,14 +1995,11 @@ function bindDrag(){
     view.pitch = Math.max(-1.15, Math.min(1.15, view.pitch));
     drag = p;
     drawTarget();
-    candCanvases.forEach(drawCand);
     if(e.cancelable) e.preventDefault();
   }
   function up(){
     drag = null;
     el.style.cursor = 'grab';
-    // 후보 보기도 같은 각도로 맞춰 비교할 수 있게
-    candCanvases.forEach(drawCand);
   }
   el.style.cursor = 'grab';
   el.style.touchAction = 'none';
