@@ -77,7 +77,7 @@ window.TRUMPET_SONGS = [
     m: '3/4', l: '1/8', k: 'Bb', t: 'Moderato · 원본 Bb조(2♭) 그대로',
     base: 100,
     b: `G2 G3 c | (c B) B2 z2 | F2 F3 A | (A G) G2 z2 | E2 A2 G2 | (G ^F) =F2 z2 | F2 E2 D2 | A2 G2 z2 |
-        e2 d2 c2 | (B A) d2 z2 | d2 c2 A2 | (^F G) c2 z2 | (e c) (c G) (G E) | (F d) d2 z2 | d2 e3 d | d2 c2 z2 |]`
+        e2 d2 c2 | (B A) d2 z2 | d2 c2 A2 | (^F G) c2 z2 | e c c G (G E) | (F d) d2 z2 | d2 e3 d | d2 c2 z2 |]`
   },
   {
     slug: 'poor-little-buttercup',
@@ -113,7 +113,7 @@ window.TRUMPET_SONGS = [
     name: '국기에 대한 경례',
     m: '4/4', l: '1/8', k: 'C', t: 'Bb 트럼펫 3전조 교본 · ①개방음 C조 → ②1번 피스톤 Bb조(2♭) → ③1·2번 피스톤 A조(3♯) · 스타카토·페르마타',
     base: 88,
-    b: `[K:C] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 || [K:Bb] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 || [K:A] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 (.g3/2 .e/2) (c G) .G2 | .e2 (.g3/2 .e/2) (c g e c) | .G2 (.G3/2 .G/2) G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 (.g3/2 .g/2) (g e c e) | .g2 (.g3/2 .g/2) .g2 (e c) | .G2 (.G3/2 .G/2) .G2 .e2 | !fermata!c8 |]`
+    b: `[K:C] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 .g3/2 .e/2 c G .G2 | .e2 .g3/2 .e/2 c g e c | .G2 .G3/2 .G/2 G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 .g3/2 .g/2 g e c e | .g2 .g3/2 .g/2 .g2 e c | .G2 .G3/2 .G/2 .G2 .e2 | !fermata!c8 || [K:Bb] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 .g3/2 .e/2 c G .G2 | .e2 .g3/2 .e/2 c g e c | .G2 .G3/2 .G/2 G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 .g3/2 .g/2 g e c e | .g2 .g3/2 .g/2 .g2 e c | .G2 .G3/2 .G/2 .G2 .e2 | !fermata!c8 || [K:A] C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .e2 .g3/2 .e/2 c G .G2 | .e2 .g3/2 .e/2 c g e c | .G2 .G3/2 .G/2 G4 | C4 G4 | G3 c e4 | G4 c4 | c3 e g4 | .g2 .g3/2 .g/2 g e c e | .g2 .g3/2 .g/2 .g2 e c | .G2 .G3/2 .G/2 .G2 .e2 | !fermata!c8 |]`
   },
   {
     slug: 'gibbeuda-guju',
