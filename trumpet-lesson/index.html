@@ -369,7 +369,7 @@
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
-    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering', opt: 'tl71.optOpen'
+    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering'
   };
   const $ = id => document.getElementById(id);
   const store = {
@@ -389,7 +389,7 @@
     ci: store.get(LS.ci, true),
     follow: store.get(LS.follow, true) !== false,
     tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
-    optOpen: store.get(LS.opt, false) === true,
+    optOpen: false,   // 재생옵션 패널은 항상 닫힘(OFF)으로 시작 — 열림 상태는 저장·복원하지 않음
     playing: false, paused: false, pass: 0,
     visualObj: null, noteEls: [], events: [], bars: [],
     curWI: -1, nowNote: ''
@@ -1314,45 +1314,65 @@
   }
 
   /* ---------- 레슨 선택 & 진행 ---------- */
+  // 메뉴(탭)별 곡 번호 범위: 🎼 레슨곡 1~71 · 🎵 애창곡 72~93 · 🎺 루틴곡 94~100
+  function catRange(cat){
+    if(cat === 'song')    return [N + 1, N + SONGS_DATA.length];
+    if(cat === 'routine') return [NR0, NT];
+    return [1, N];
+  }
+  // 지금 보고 있는 메뉴: 목록 탭이면 그 탭, 악보 화면(레슨 탭 상태)이면 현재 곡의 종류
+  function activeCat(){
+    if(state.tab === 'song' || state.tab === 'routine') return state.tab;
+    return pieceKind(PIECES[state.cur - 1]);
+  }
+  const CAT_META = {
+    lesson:  { label: '🎼 레슨곡 (1~' + N + ')', short: '레슨' },
+    song:    { label: '🎵 애창곡', short: '애창곡' },
+    routine: { label: '🎺 루틴곡', short: '루틴곡' }
+  };
+  // 드롭다운에는 지금 보고 있는 메뉴에 속한 곡 목록만 넣는다(다른 메뉴의 곡은 노출하지 않음)
   function buildSelect(){
     const sel = $('lessonSel');
     sel.innerHTML = '';
     const d = doneSet();
-    const gL = document.createElement('optgroup'); gL.label = '🎼 레슨곡 (1~' + N + ')';
-    LESSONS.forEach(L => {
+    const cat = activeCat();
+    const items = cat === 'song' ? SONGS_DATA : (cat === 'routine' ? ROUTINES_DATA : LESSONS);
+    const meta = CAT_META[cat] || CAT_META.lesson;
+    sel.setAttribute('aria-label', meta.short + ' 선택');
+    if(!items.length) return;
+    const g = document.createElement('optgroup'); g.label = meta.label;
+    items.forEach(L => {
       const o = document.createElement('option');
       o.value = L.n;
-      o.textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '') + (d.has(L.n) ? ' ✓' : '');
-      gL.appendChild(o);
+      if(cat === 'song') o.textContent = `🎵 ${L.name}`;
+      else if(cat === 'routine') o.textContent = `🎺 ${L.name}`;
+      else o.textContent = `Lesson ${L.n}` + (L.t ? ` · ${L.t}` : '') + (d.has(L.n) ? ' ✓' : '');
+      g.appendChild(o);
     });
-    sel.appendChild(gL);
-    if(SONGS_DATA.length){
-      const gS = document.createElement('optgroup'); gS.label = '🎵 애창곡';
-      SONGS_DATA.forEach(S => {
-        const o = document.createElement('option');
-        o.value = S.n;
-        o.textContent = `🎵 ${S.name}`;
-        gS.appendChild(o);
-      });
-      sel.appendChild(gS);
-    }
-    if(ROUTINES_DATA.length){
-      const gR = document.createElement('optgroup'); gR.label = '🎺 루틴곡';
-      ROUTINES_DATA.forEach(R => {
-        const o = document.createElement('option');
-        o.value = R.n;
-        o.textContent = `🎺 ${R.name}`;
-        gR.appendChild(o);
-      });
-      sel.appendChild(gR);
-    }
+    sel.appendChild(g);
     sel.value = state.cur;
   }
-  function refreshLesson(){
+  // 드롭다운 목록과 이전/다음 버튼 상태를 지금 보고 있는 메뉴 기준으로 맞춘다
+  function refreshNav(){
     buildSelect();
+    const cat = activeCat();
+    const [lo, hi] = catRange(cat);
+    const meta = CAT_META[cat] || CAT_META.lesson;
     $('lessonSel').value = state.cur;
-    $('prevBtn').disabled = state.cur <= 1;
-    $('nextBtn').disabled = state.cur >= NT;
+    $('prevBtn').disabled = state.cur <= lo;
+    $('nextBtn').disabled = state.cur >= hi;
+    $('prevBtn').setAttribute('aria-label', '이전 ' + meta.short);
+    $('nextBtn').setAttribute('aria-label', '다음 ' + meta.short);
+  }
+  // 이전/다음은 같은 메뉴의 목록 안에서만 이동한다(메뉴 경계를 넘지 않음)
+  function stepPiece(dir){
+    const [lo, hi] = catRange(activeCat());
+    const n = state.cur + dir;
+    if(n < lo || n > hi) return;
+    selectLesson(n);
+  }
+  function refreshLesson(){
+    refreshNav();
     const L = PIECES[state.cur-1];
     const kind = pieceKind(L);
     updateTabGlow();
@@ -1414,8 +1434,8 @@
 
   /* ---------- 이벤트 바인딩 ---------- */
   $('lessonSel').addEventListener('change', e => selectLesson(parseInt(e.target.value,10)));
-  $('prevBtn').addEventListener('click', () => selectLesson(state.cur-1));
-  $('nextBtn').addEventListener('click', () => selectLesson(state.cur+1));
+  $('prevBtn').addEventListener('click', () => stepPiece(-1));
+  $('nextBtn').addEventListener('click', () => stepPiece(1));
   $('doneBtn').addEventListener('click', () => {
     const d = doneSet(); const on = !d.has(state.cur);
     setDone(state.cur, on);
@@ -1459,8 +1479,7 @@
     el.textContent = bits.join(' · ');
   }
   $('optToggle').addEventListener('click', () => {
-    state.optOpen = !state.optOpen;
-    store.set(LS.opt, state.optOpen);
+    state.optOpen = !state.optOpen;   // 화면을 열어 둔 동안만 유지하고 저장하지 않음(새로 열면 항상 닫힘)
     applyOptUI();
   });
 
@@ -1572,8 +1591,17 @@
     $('tabRoutine').setAttribute('aria-selected', litRoutine);
   }
   function switchTab(tab){
-    state.tab = (tab === 'song' || tab === 'routine') ? tab : 'lesson';
+    const next = (tab === 'song' || tab === 'routine') ? tab : 'lesson';
+    // 목록 화면(애창곡·루틴곡 탭)으로 나가면 악보 재생은 멈춘다(보이지 않는 곳에서 계속 울리지 않게)
+    if(next !== 'lesson' && (state.playing || state.paused)) stopPlayback();
+    state.tab = next;
     store.set(LS.tab, state.tab);
+    // 현재 곡이 지금 보고 있는 메뉴의 목록에 없으면 그 메뉴의 첫 곡으로 맞춘다(탭·현재 곡·드롭다운 일치)
+    if(state.tab !== 'lesson'){
+      const [lo, hi] = catRange(state.tab);
+      if(state.cur < lo || state.cur > hi) selectLesson(lo);
+    }
+    refreshNav();
     updateTabGlow();
     updateFloatCtrl();
     if(state.tab === 'lesson') setTimeout(renderScore, 30);
@@ -1663,11 +1691,13 @@
   refreshLesson();
   updatePresetHighlight();
   updatePassBox();
+  try{ localStorage.removeItem('tl71.optOpen'); }catch(_){}   // 예전에 저장된 재생옵션 열림 상태는 버린다(기본 OFF)
+  state.optOpen = false;
   applyOptUI();
   updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary };
 })();
 </script>
 </body>
