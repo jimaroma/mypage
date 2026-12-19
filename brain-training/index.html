@@ -116,6 +116,39 @@
   #week{width:100%;display:block;}
   .mod-list{display:flex;flex-direction:column;gap:7px;}
   .mod-line{display:flex;align-items:center;gap:8px;}
+  button.mod-line{width:100%;border:0;background:transparent;padding:3px 2px;margin:0;cursor:pointer;
+    font-family:inherit;color:inherit;text-align:left;border-radius:8px;}
+  button.mod-line:active{background:#13253c;transform:scale(.99);}
+  button.mod-line .go-mark{margin-left:2px;font-size:10px;font-weight:900;color:#4d7aa8;flex-shrink:0;}
+  /* ── 10종 훈련 바로 선택 (홈 2열 카드) ── */
+  .pick-card{border-color:#24507a;background:linear-gradient(165deg,#0c1c30 0%,#0b1728 60%,#0a1422 100%);}
+  .pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .pick{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;
+    border:1px solid #24425f;border-left:3px solid var(--c,#22d3ee);border-radius:13px;
+    padding:8px 9px 8px;background:linear-gradient(150deg,rgba(255,255,255,.045),rgba(255,255,255,0) 55%),#0d1b2e;
+    color:#e6f3ff;cursor:pointer;text-align:left;min-height:94px;overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .08s, border-color .12s, background .12s;}
+  .pick:active{transform:scale(.97);border-color:var(--c,#22d3ee);}
+  .pick:focus-visible{outline:2px solid var(--c,#22d3ee);outline-offset:1px;}
+  .pick-top{display:flex;align-items:center;gap:5px;width:100%;}
+  .pick-ic{font-size:20px;line-height:1;flex-shrink:0;}
+  .pick-no{font-size:9px;font-weight:900;color:var(--c,#22d3ee);border:1px solid rgba(255,255,255,.16);
+    border-radius:999px;padding:1px 6px;line-height:1.35;flex-shrink:0;background:rgba(0,0,0,.25);}
+  .pick-badge{margin-left:auto;font-size:9px;font-weight:900;border-radius:999px;padding:2px 6px;
+    white-space:nowrap;line-height:1.3;background:#102a40;border:1px solid #2a5a78;color:#9fe8ff;}
+  .pick-badge.none{background:#141f31;border-color:#2a3d58;color:#7d94b3;}
+  .pick-name{font-size:12.5px;font-weight:900;color:#f1f8ff;letter-spacing:-.02em;line-height:1.3;
+    margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pick-tag{font-size:9px;font-weight:800;color:#93b7d9;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pick-go{font-size:8.5px;font-weight:900;color:var(--c,#22d3ee);line-height:1.3;margin-top:auto;opacity:.9;}
+  .pick-note{margin:8px 2px 0;font-size:9.5px;font-weight:800;color:#6f8cae;line-height:1.5;}
+  .pick-note b{color:#9dd7f5;}
+  body[data-mode="senior"] .pick{min-height:98px;}
+  body[data-mode="senior"] .pick-name{font-size:13.5px;}
+  body[data-mode="senior"] .pick-tag{font-size:9.5px;}
+  body[data-mode="senior"] .pick-badge{font-size:9.5px;}
+  body[data-mode="senior"] .pick-go{font-size:9px;}
+  body[data-mode="senior"] .pick-note{font-size:10.5px;}
   .mod-line .nm{font-size:10.5px;font-weight:800;color:#c6dbf2;width:126px;flex-shrink:0;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis;}
   .bar{flex:1;height:9px;border-radius:6px;background:#132338;overflow:hidden;}
@@ -315,6 +348,15 @@
         <h2 id="hero-title">3분이면 뇌가 깨어나요</h2>
         <p id="hero-desc">선택한 모드에 맞춰 3개 모듈을 차례로 안내합니다.</p>
         <button class="btn-primary" id="btn-routine">▶ 3분 코스 시작</button>
+      </div>
+
+      <div class="card pick-card" id="pick-card">
+        <div class="card-hd">
+          <h2>🎯 10가지 두뇌 훈련 바로 선택</h2>
+          <span class="chip">탭하면 바로 이동</span>
+        </div>
+        <div class="pick-grid" id="pick-grid" role="list" aria-label="10가지 두뇌 훈련 바로 선택"></div>
+        <p class="pick-note">카드를 탭하면 그 훈련 화면으로 이동해요. 화면의 <b>▶ 시작</b>을 누르면 시작되고, 아래 <b>탭 바</b>를 좌우로 밀어도 고를 수 있어요.</p>
       </div>
 
       <div class="card">
@@ -730,16 +772,16 @@ var AXES = [
 ];
 var AXIS_KEYS = ['space','inhibit','memory','sync','calm','flex','nav','attention','auditory','tracking'];
 var MODULES = {
-  1:{icon:'🧊', name:'3D 공간 회전', axis:'space'},
-  2:{icon:'🎯', name:'전두엽 브레이크', axis:'inhibit'},
-  3:{icon:'🔮', name:'3D 기억력 큐브', axis:'memory'},
-  4:{icon:'⚡', name:'3D 터널 협응', axis:'sync'},
-  5:{icon:'🌿', name:'알파파 호흡', axis:'calm'},
-  6:{icon:'🔀', name:'규칙 전환 카드', axis:'flex'},
-  7:{icon:'🧭', name:'3D 미로 기억', axis:'nav'},
-  8:{icon:'🔢', name:'3D 노드 잇기', axis:'attention'},
-  9:{icon:'👂', name:'소리 패턴 역순', axis:'auditory'},
-  10:{icon:'👁️', name:'3D 공 추적', axis:'tracking'}
+  1:{icon:'🧊', name:'3D 공간 회전', tag:'공간지각 · 도형 돌리기', axis:'space'},
+  2:{icon:'🎯', name:'전두엽 브레이크', tag:'억제조절 · 충동 멈추기', axis:'inhibit'},
+  3:{icon:'🔮', name:'3D 기억력 큐브', tag:'작업기억 · 해마', axis:'memory'},
+  4:{icon:'⚡', name:'3D 터널 협응', tag:'반응협응 · 처리속도', axis:'sync'},
+  5:{icon:'🌿', name:'알파파 호흡', tag:'정서안정 · 이완', axis:'calm'},
+  6:{icon:'🔀', name:'규칙 전환 카드', tag:'인지유연성 · 규칙 전환', axis:'flex'},
+  7:{icon:'🧭', name:'3D 미로 기억', tag:'공간기억 · 랜드마크', axis:'nav'},
+  8:{icon:'🔢', name:'3D 노드 잇기', tag:'주의전환 · TMT-B', axis:'attention'},
+  9:{icon:'👂', name:'소리 패턴 역순', tag:'청각기억 · 측두엽', axis:'auditory'},
+  10:{icon:'👁️', name:'3D 공 추적', tag:'다중추적 · 주의력', axis:'tracking'}
 };
 var MODES = {
   kid:{
@@ -1031,6 +1073,10 @@ function drawWeek(){
 }
 
 /* ── 홈 렌더 ── */
+function lastSessionOf(id){
+  for(var i=state.sessions.length-1;i>=0;i--){ if(state.sessions[i].m===+id){ return state.sessions[i]; } }
+  return null;
+}
 function renderHome(){
   drawRadar();
   drawWeek();
@@ -1046,17 +1092,34 @@ function renderHome(){
   document.getElementById('stat-today').textContent = state.sessions.filter(function(s){return todayStr(new Date(s.t))===t;}).length;
   var bestAll = Math.max(0, Object.keys(state.best).reduce(function(m,k){ return Math.max(m, state.best[k]||0); }, 0));
   document.getElementById('stat-best').textContent = bestAll;
-  // 모듈별 최근 점수
+  // 10가지 두뇌 훈련 바로 선택 (2열 카드 그리드)
+  var pg = document.getElementById('pick-grid');
+  if(pg){
+    pg.innerHTML = Object.keys(MODULES).map(function(id){
+      var m = MODULES[id];
+      var last = lastSessionOf(id);
+      var col = AXES.find(function(a){return a.k===m.axis;}).color;
+      var badge = last ? '<span class="pick-badge">최근 '+last.s+'점</span>'
+                       : '<span class="pick-badge none">첫 도전</span>';
+      return '<button class="pick" type="button" role="listitem" data-go="'+id+'" style="--c:'+col+'" '+
+        'aria-label="'+id+'번 '+m.name+' · '+(last? '최근 '+last.s+'점' : '기록 없음')+' · 탭하면 이동">'+
+        '<span class="pick-top"><span class="pick-ic">'+m.icon+'</span><span class="pick-no">'+id+'번</span>'+badge+'</span>'+
+        '<span class="pick-name">'+m.name+'</span>'+
+        '<span class="pick-tag">'+m.tag+'</span>'+
+        '<span class="pick-go">바로 가기 →</span></button>';
+    }).join('');
+  }
+  // 모듈별 최근 점수 (행을 탭하면 해당 훈련으로 이동)
   var ml = document.getElementById('mod-list');
   ml.innerHTML = Object.keys(MODULES).map(function(id){
     var m = MODULES[id];
-    var last = null;
-    for(var i=state.sessions.length-1;i>=0;i--){ if(state.sessions[i].m===+id){ last = state.sessions[i]; break; } }
+    var last = lastSessionOf(id);
     var v = last? last.s : 0;
     var col = AXES.find(function(a){return a.k===m.axis;}).color;
-    return '<div class="mod-line"><span class="nm">'+m.icon+' '+m.name+'</span>'+
+    return '<button class="mod-line" type="button" data-go="'+id+'" aria-label="'+m.name+' — 탭하면 이동">'+
+      '<span class="nm">'+m.icon+' '+m.name+'</span>'+
       '<span class="bar"><i style="width:'+v+'%;background:linear-gradient(90deg,'+col+','+hexA(col,.45)+')"></i></span>'+
-      '<span class="vl">'+(last? v : '-')+'</span></div>';
+      '<span class="vl">'+(last? v : '-')+'</span><span class="go-mark">›</span></button>';
   }).join('');
   // 오늘의 팁
   var tip = TIPS[Math.floor(Date.now()/86400000) % TIPS.length];
@@ -1217,6 +1280,16 @@ function bind(){
   });
   document.querySelectorAll('.tab').forEach(function(t){
     t.addEventListener('click', function(){ go(t.dataset.tab); });
+  });
+  // 홈 10종 선택 카드 · 모듈별 최근 점수 행 → 해당 훈련 화면으로 이동
+  ['pick-grid','mod-list'].forEach(function(boxId){
+    var box = document.getElementById(boxId);
+    if(!box) return;
+    box.addEventListener('click', function(e){
+      var el = e.target.closest ? e.target.closest('[data-go]') : null;
+      if(!el) return;
+      go(String(el.dataset.go));
+    });
   });
   document.getElementById('btn-routine').addEventListener('click', startRoutine);
   var sheet = document.getElementById('info-sheet');
