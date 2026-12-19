@@ -170,8 +170,10 @@
   .optwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease;}
   .optwrap.open{grid-template-rows:1fr;}
   .optwrap > .optinner{min-height:0;overflow:hidden;}
-  .optwrap .ctl{margin:8px 8px 0;opacity:0;transform:translateY(-4px);visibility:hidden;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .28s;}
+  /* .scorecard(흰 종이) 안, .playbar 바로 아래에서 여닫는 옵션 패널 — 플레이바와 같은 네이비 톤·모서리로 이어 붙인다 */
+  .optwrap .ctl{margin:6px 0 6px;padding:10px 10px 9px;background:linear-gradient(180deg,#1b3066,#152655);border:1px solid var(--line);border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px rgba(11,23,52,.18);opacity:0;transform:translateY(-4px);visibility:hidden;transition:opacity .2s ease,transform .25s ease,visibility 0s linear .28s;}
   .optwrap.open .ctl{opacity:1;transform:none;visibility:visible;transition:opacity .22s ease .04s,transform .28s ease,visibility 0s;}
+  .optwrap .ctl .row+.row{margin-top:9px;padding-top:9px;border-top:1px solid rgba(120,150,220,.18);}
 
   /* song tab */
   .songs{padding:10px 8px 0;display:flex;flex-direction:column;gap:8px;}
@@ -239,6 +241,42 @@
           <span class="optsum" id="optSummary">96 BPM · 1회</span>
         </button>
       </div>
+      <!-- 재생옵션 패널: ⚙ 재생옵션 버튼 바로 밑(playbar 아래·scoretools 위)에서 열고 닫힘 -->
+      <div class="optwrap" id="optWrap" aria-hidden="true">
+        <div class="optinner">
+        <div class="ctl" id="optPanel">
+        <div class="row">
+          <span class="lab2">반복</span>
+          <div class="seg" id="repSeg">
+            <button data-rep="1" class="on" type="button">1회</button>
+            <button data-rep="2" type="button">2회</button>
+            <button data-rep="3" type="button">3회</button>
+            <button data-rep="5" type="button">5회</button>
+            <button data-rep="inf" type="button">∞ 무한</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="lab2">템포</span>
+          <div class="temprow" style="flex:1 1 100%;">
+            <button class="ibtn" id="bpmDown" type="button" style="height:40px;min-width:40px;">−</button>
+            <input id="bpmRange" type="range" min="40" max="180" step="1" value="96" aria-label="템포 BPM" />
+            <button class="ibtn" id="bpmUp" type="button" style="height:40px;min-width:40px;">＋</button>
+            <div class="bpm" id="bpmTxt">96<small> BPM</small></div>
+          </div>
+        </div>
+        <div class="row presets" id="presetRow">
+          <button data-sp="0.6" type="button">🐢 0.6x 아주 느리게</button>
+          <button data-sp="0.8" type="button">🐢 0.8x 느리게</button>
+          <button data-sp="1" class="on" type="button">1.0x 보통</button>
+          <button data-sp="1.2" type="button">🐇 1.2x 빠르게</button>
+        </div>
+        <div class="row toggles">
+          <button class="tg" id="metBtn" type="button" aria-pressed="false">🥁 메트로놈</button>
+          <button class="tg on" id="ciBtn" type="button" aria-pressed="true">🔔 카운트인 4박</button>
+        </div>
+        </div>
+        </div>
+      </div>
       <div class="scoretools">
         <span class="lbl">한 줄 마디 수</span>
         <button class="mpb" data-mpl="auto" type="button">자동</button>
@@ -270,42 +308,6 @@
         <div class="valve" data-v="1">1<span class="dot"></span></div>
         <div class="valve" data-v="2">2<span class="dot"></span></div>
         <div class="valve" data-v="3">3<span class="dot"></span></div>
-      </div>
-    </div>
-
-    <div class="optwrap" id="optWrap" aria-hidden="true">
-      <div class="optinner">
-      <div class="ctl" id="optPanel">
-      <div class="row">
-        <span class="lab2">반복</span>
-        <div class="seg" id="repSeg">
-          <button data-rep="1" class="on" type="button">1회</button>
-          <button data-rep="2" type="button">2회</button>
-          <button data-rep="3" type="button">3회</button>
-          <button data-rep="5" type="button">5회</button>
-          <button data-rep="inf" type="button">∞ 무한</button>
-        </div>
-      </div>
-      <div class="row">
-        <span class="lab2">템포</span>
-        <div class="temprow" style="flex:1 1 100%;">
-          <button class="ibtn" id="bpmDown" type="button" style="height:40px;min-width:40px;">−</button>
-          <input id="bpmRange" type="range" min="40" max="180" step="1" value="96" aria-label="템포 BPM" />
-          <button class="ibtn" id="bpmUp" type="button" style="height:40px;min-width:40px;">＋</button>
-          <div class="bpm" id="bpmTxt">96<small> BPM</small></div>
-        </div>
-      </div>
-      <div class="row presets" id="presetRow">
-        <button data-sp="0.6" type="button">🐢 0.6x 아주 느리게</button>
-        <button data-sp="0.8" type="button">🐢 0.8x 느리게</button>
-        <button data-sp="1" class="on" type="button">1.0x 보통</button>
-        <button data-sp="1.2" type="button">🐇 1.2x 빠르게</button>
-      </div>
-      <div class="row toggles">
-        <button class="tg" id="metBtn" type="button" aria-pressed="false">🥁 메트로놈</button>
-        <button class="tg on" id="ciBtn" type="button" aria-pressed="true">🔔 카운트인 4박</button>
-      </div>
-      </div>
       </div>
     </div>
   </section>
@@ -1099,6 +1101,13 @@
     btn.setAttribute('aria-pressed', state.follow ? 'true' : 'false');
     $('followState').textContent = state.follow ? 'ON' : 'OFF';
     if(state.follow) renderFloat(); else hideFloatFingering();
+  }
+  // 재생옵션 패널 여닫기 등으로 .scorecard 높이가 변해도 떠다니는 운지 아이콘이 음표 위/아래에 계속 붙어 있도록 재배치
+  if(typeof ResizeObserver !== 'undefined'){
+    const ffCard = document.querySelector('.scorecard');
+    if(ffCard) new ResizeObserver(() => {
+      if(state.follow && !FF.rest && FF.wi >= 0 && state.noteEls[FF.wi]) renderFloat();
+    }).observe(ffCard);
   }
 
   /* ---------- 악보 렌더 ---------- */
