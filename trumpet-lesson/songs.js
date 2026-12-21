@@ -269,5 +269,24 @@ M:4/4
     base: 132,
     yt: 'https://www.youtube.com/watch?v=hpSfagmd6EU',
     b: `G G/2 G/2 B G | B G/2 B/2 d z | B B/2 B/2 d B | d B/2 d/2 f z | z d/2 d/2 g d | f d/2 d/2 d g | f d g d | f d z2 | G z c z | e z g2 | f/2 f/2 f/2 f/2 f f | f e d c | G z B z | d z f2 | e/2 e/2 e/2 e/2 e d | c z z2 | G z c z | e z g2 | f/2 f/2 f/2 f/2 f f | f e d c | A/2 A/2 A/2 A/2 A2 | G A B d | c z z2 | z4 | G c f g | f/2 f/2 f/2 f/2 f f | f e d c | G2 A2 | d2 f2 | f/2 f/2 f/2 f/2 f d | c z z2 | G2 c2 | e2 g2 | f/2 f/2 f/2 f/2 f f | f e d c | G/2 G/2 G/2 G/2 G2 | G A B d | c z z2 | z2 d d | g2 c3/2 c/2 | e2 G3/2 G/2 | B4 | B g/2 g/2 g f | d/2 d/2 e d c/2 c/2 |]`
+  },
+  {
+    slug: 'you-raise-me-up',
+    name: 'You Raise Me Up',
+    m: '4/4', l: '1/8', k: 'E', t: '트럼펫정현지 연주 · 원보 E조(♯4) 그대로 · 20마디부터 [K:F#] F♯조(♯6) → 48마디 E조 복귀 → 49마디 [K:D] D조(♯2) → 53마디 [K:G] G조(♯1) · 원보 인쇄 마디 1~30·48~69(중간 31~47은 빠진 판본) · 인쇄 52·60마디는 3박, 59마디는 3.75박, 끝 69마디는 2박으로 인쇄되어 원보 그대로 수록',
+    base: 66,
+    yt: 'https://youtu.be/jZInx9U7Ido',
+    b: `z8 | z4 z3/2 B,/2 B E | G2 z3/2 F/2 F3/2 E/2 E3/2 C/2 | B,/2 E3/2 z2 z3/2 E/2 E/2 G3/2 |
+        B2 z3/2 E/2 c B B/2 B/2 G | F4 z3/2 B/2 B d | e2 z3/2 d/2 d3/2 c/2 (3BAB | B2 G2 z3/2 E/2 B A |
+        G2 z3/2 G/2 G F/2 E/2 D D | E E3 z3/2 B/2 c d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 B/2 f e/2 e/2- |
+        e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B4 z2 B d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 E/2 B A/2 A/2 |
+        G2 z3/2 G/2 G F/2 E/2 D2 | E E3 z4 | z8 | [K:F#] z8 | z8 | z4 z3/2 c/2 d e |
+        f2 z3/2 f/2 e3/2 d/2- d c/2 B/2 | c3/2 A/2 F2 z3/2 c/2 g f/2 g/2 | f2 z3/2 e/2 e3/2 d/2- d c/2 B/2 | c4 z2 c B/2 A/2 |
+        A2 z3/2 A/2 B A B/2 B/2 d | c2 f2 z3/2 C/2 c3/2 B/2 | A2 z3/2 A/2 A3/2 G/2 F =E/2 F/2 | F4 z4 |
+        [K:E] z4 z =d e f | [K:D] g3 f f/2 e/2 e d/2 c/2 d | d2 B2 z3/2 d/2 a/2 g g/2 | a/2 g3/2 g f f/2 e/2 e d c/2 d/2 |
+        d2 z3/2 b/2- b/2 a/2- a/2 g/2 | [K:G] g3 f f/2 e/2 e d/2 c/2 d | d2 g2 z3/2 D/2 d/2 c c/2 | B2 z3/2 B/2 c3/2 B/2 A/2 G G/2- |
+        G/2 G3 z z d/2 e f | g3 f f/2 e/2 e d/2 c/2 d | d2 e2 z3/2 d/2 a2 | g/2 g3/2 z f/2 f/2 e/2 e d/2 c/2 d- |
+        d/2 d3/2 z/2 z3/2 d f | g3 f f/2 e/2 e/2 d/2 c3/2 d/2 | d2 g2 z3/2 D/2 d/2 c/2 c | B2 z3/2 B/2 B A/2 G/2 F G- |
+        G G3- G4 | z4 z3/2 D/2 G B | B4 B3 c | B3/2 A/2 A/2 G/2 G/2 F/2- F3 G- | G G3- G4- | G4 |]`
   }
 ];
