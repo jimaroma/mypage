@@ -133,14 +133,6 @@ window.TRUMPET_SONGS = [
     b: `C2 B3/2 A/2 | G3 F | E2 D2 | C3 G | A3 A | B2 z A | C3 C | c B A G | G3/2 F/2 E c | c B A G | G3/2 F/2 E E | E E E E/2 F/2 | G3 F/2 E/2 | D D D D/2 E/2 | F3 E/2 D/2 | E c2 A | G3/2 F/2 E F | E2 D2 | C4 |]`
   },
   {
-    slug: 'amazing-grace-g',
-    name: 'Amazing Grace (2) (G조 · 운지 표기판)',
-    m: '3/4', l: '1/8', k: 'G', t: '느리게 · 원보 G조(1♯) 3/4 · 3음 슬러 장식·1·2번 괄호(2절 반복)',
-    base: 72,
-    yt: 'https://www.youtube.com/watch?v=fP3A0z0c5U8',
-    b: `(D G) |: G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | d4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G2 z2 (B A/2 G/2) | B2 z2 A2 | G6- | G2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | G4 (B A/2 G/2) | B2 z2 (A B) | d6- | d2 z2 (B d) | G4 (B A/2 G/2) | B2 z2 (B A) | G4 E2 | D2 z2 (D G) | E2 z2 (B A/2 G/2) | G4 A2 | [1 G6- | G2 z2 (D G) :| [2 G6- | G4 |]`
-  },
-  {
     slug: 'besame-mucho',
     name: 'Besame Mucho (베사메 무초)',
     m: '4/4', l: '1/8', k: 'F', t: 'Moderato · 원보 1♭(Dm) 그대로 · 20마디(세뇨는 14마디~)',
