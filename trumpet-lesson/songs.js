@@ -249,10 +249,29 @@ M:4/4
   {
     slug: 'my-way',
     name: 'My Way',
-    m: '4/4', l: '1/8', k: 'D', t: '원곡 C → Bb 이조(D조) · 1·2번 괄호 포함 완곡(도입 8분 픽업 + 1~43마디 + 1번 괄호 44 + 2번 괄호 45 = 반복 포함 72마디 재생) · ♩=76 · 14·30마디 I did it 4분 트리플렛, 32마디 Yes there were 8분 트리플렛 · 원보 24마디(3박 인쇄)는 점2분음표로 4/4 보정 · 23마디 화음(D+G)은 멜로디 G만 수록',
+    m: '4/4', l: '1/8', k: 'F', t: '유튜브 My Way by Frank Sinatra (Trumpet Cover) — Mr.B\'s Covers 영상의 악보를 1~83마디 1:1 전사 · 원보 조표 1♭ 기보 F조(Bb 트럼펫 기준, 실음 E♭조 — 프랭크 시나트라 원곡보다 반음↑) · 4/4 ♩=76 · 전 83마디 모두 4/4(변칙 박자 없음) · 셋잇단음표 12곳(34·40·44·49·57·60·62·63·64·65·66·68마디, 34·62·66마디는 4분 셋잇단) · 임시표 F♯(6·22·50마디), B♮(11·12·27·35·36·55·63·64마디) · 표기 slower(72)·a little faster(75)·slower(78), mp(2마디 픽업)·mf(18·46마디 픽업)·f(34·62마디), 악센트(41·64·66마디), 스타카토(11마디 C5 두 음) · 72~77·78~83마디는 한 줄 6마디 · 도돌이표·1·2번 괄호 없음',
     base: 76,
-    yt: 'https://www.youtube.com/watch?v=LJlySPDETg8',
-    b: `z4 z2 z A, | F4 z A, F E | F4 z A, F E | F4 z E F E | E2 ^D4 z B, | G4 z B, G F | G4 z B, G F | G4 z A E E | G2 F4 z ^G | A4 z ^G A B | A4 z B F A | G4 z G G F | A2 G4 z G | F4 z A, G F | E4 (3C2 D2 E2 | E8 | D6 z A, |: F4 z A, F E | F4 z A, F E | F4 z E F E | E2 ^D4 z B, | G4 B, B, G F | G4 z B, G F | G4 z A A F | F6 z ^G | A4 z ^G A B | A4 z B A A | G4 z G G F | A2 G4 z G | F4 z A, G F | E4 (3C2 D2 E2 | E8 | D4 F2 (3F G A | A4- A B A ^G | A4- A ^G A B | B4 A A B A | B4- B B c d | d4- d B d B | c4- c c d e | e4- e f c e | d4- d B c d | d4- d B d B | c4- c c d e | !fermata!e8 | [1 d6 z A, :| [2 d6 z2 |]`
+    yt: 'https://youtu.be/Esf5t7z1YgA',
+    b: `z8 | z4 z2 z C | A4 z3/2 C/2 A3/2 C/2 | A4 z3/2 C/2 A/2 G3/2 | A4 z3/2 C/2 A G |
+        G ^F- F2 z2 z D | B4 z D B/2 A B/2- | B4 z D B A |
+        B2 z2 z3/2 C/2 c G | B A- A2 z2 z F | c4 z3/2 =B/2 c c | c2- c z z =B2 c/2 d/2 |
+        c2 z B- B2 B A | c B- B2 z2 c2 | A4 z C B3/2 A/2 | G2 z2 E2 F/2 G3/2 |
+        z G- G6 | F4 z2 z C | A2 z2 z c- c A/2 G/2 | A4 z3/2 C/2 A/2 G/2 A- |
+        A2 z2 z G A3/2 G/2 | G ^F- F2 z2 z D | B2 z2 B/2 A3/2 B3/2 A/2 | B2 z2 z3/2 D/2 B A |
+        B2 z2 z c/2 c/2- c3/2 G/2 | B A- A2 z2 z F | c4- c =B- B c/2 B/2 |
+        c2 z2 z D A c | B2 z2 z3/2 G/2 B3/2 A/2 | c B- B2 z2 z B | A4 z B B3/2 A/2 |
+        G2 z2 E2 F/2 G/2 z | z G- G6 | F4 (3A2B2c2 | c4 z d c3/2 =B/2 |
+        c2 z2 z =B c3/2 d/2 | d2 z2 e3/2 e/2 d3/2 c/2 | c4 z d e f | d4 z3/2 d/2 f d |
+        e4 z2 (3e f g | g2 z2 z a- a e/2 g/2 | f2- f z z f f3/2 d/2 | d4 z d g3/2 f/2 |
+        e4 z2 (3e f g | g8 | f4 z2 z C | A4- A3/2 C/2 A3/2 G/2 |
+        A4- A3/2 C/2 A3/2 G/2 | A2- A z2 z (3C A G | G ^F- F4 z D | B4 z3/2 D/2 B3/2 A/2 |
+        B4- B3/2 D/2 B3/2 A/2 | B4- B c- c3/2 G/2 | B2 A2 z2 z F | c2 z2 z =B c/2 B3/2 |
+        c2 z2 z2 d A/2 c/2 | B4 z2 (3B B A | c B- B2 z2 z c | A4 z C B A |
+        G4 z2 (3E F G | z2 G6 | F3 A (3A2B2c2 | c4 z2 (3d c =B |
+        c2 z2 z2 (3=B c d | d4 z2 (3e d c | d2 z2 (3d2e2f2 | f4 z2 f g/2 f/2 |
+        e4 z2 (3e f g | g4 z g a g | f4 z2 z/2 f/2 f/2 f/2 | f4- f z f f/2 g/2 |
+        e2 z2 z e f/2 g/2 z | g8 | f6 z2 | z8 | z8 | z8 |
+        z8 | z8 | z4 E2 F/2 G3/2 | G8 | F4- F z z2 | z8 |]`
   },
   {
     slug: 'buglers-holiday',
