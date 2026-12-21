@@ -61,7 +61,7 @@ window.TRUMPET_SONGS = [
   },
   {
     slug: 'amazing-grace-f',
-    name: 'Amazing Grace (1) (F조 · Bb 이조판)',
+    name: 'Amazing Grace (F조 · Bb 이조판)',
     m: '3/4', l: '1/8', k: 'F', t: '느리게 · 원곡 F조(1♭) Bb 트럼펫용 이조 악보 그대로(실음 Eb조)',
     base: 72,
     yt: 'https://www.youtube.com/watch?v=pH8p-8DMTE4',
