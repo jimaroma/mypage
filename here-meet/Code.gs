@@ -22,7 +22,7 @@ var T_GREET  = 'Greetings';
 var T_MSG    = 'Messages';
 
 var H_SPACES = ['code','name','place','em','created'];
-var H_CHECK  = ['id','code','clientId','nick','gender','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
+var H_CHECK  = ['id','code','clientId','nick','gender','pref','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
 var H_GREET  = ['id','code','fromClient','fromCheckin','toClient','toCheckin','text','status','createdAt','updatedAt'];
 var H_MSG    = ['id','greetingId','code','fromClient','toClient','text','createdAt'];
 
@@ -31,33 +31,33 @@ var WRITE_ACTIONS = ['createSpace','registerCheckin','leaveCheckin','sendGreetin
 /* ---------- 샘플 공간 시드 (새 기기에서도 동일하게 보이도록) ---------- */
 var SEED = [
   { code:'1024', name:'성수 북카페 「페이지 24」', place:'서울 성동구 성수동 · 2층 창가', em:'☕', people:[
-    {nick:'필름한장', gender:'F', age:'20대', emoji:'📷', hint:'창가 두 번째 테이블, 베이지 가디건', hi:'책 읽다가 고개를 들었어요. 그 책, 재미있나요?', tags:'필름카메라,소설,말차'},
-    {nick:'원두봉투', gender:'M', age:'30대', emoji:'☕', hint:'바리스타 옆, 검은 앞치마에 원두 봉투', hi:'오늘 원두 향이 좋아서 들어왔어요. 커피 좋아하세요?', tags:'핸드드립,재즈,러닝'},
-    {nick:'오후세시', gender:'F', age:'20대', emoji:'📖', hint:'계단 옆 혼자 노트북, 흰 니트', hi:'여기 조용해서 좋네요. 저는 세 시쯤 자주 와요.', tags:'글쓰기,인디음악,산책'},
-    {nick:'모카포트', gender:'M', age:'20대', emoji:'🎞️', hint:'창가 쪽 카메라 가방, 회색 후드', hi:'사진 찍으러 왔다가 커피만 마시고 있어요 ㅎㅎ', tags:'사진,전시,등산'},
-    {nick:'책갈피', gender:'F', age:'30대', emoji:'🌿', hint:'2층 난간 쪽, 남색 니트에 안경', hi:'이 카페 책장에 꽂힌 시집이 좋아요. 시 좋아하세요?', tags:'시집,클래식,베이킹'}
+    {nick:'필름한장', gender:'F', pref:'opp', age:'20대', emoji:'📷', hint:'창가 두 번째 테이블, 베이지 가디건', hi:'책 읽다가 고개를 들었어요. 그 책, 재미있나요?', tags:'필름카메라,소설,말차'},
+    {nick:'원두봉투', gender:'M', pref:'any', age:'30대', emoji:'☕', hint:'바리스타 옆, 검은 앞치마에 원두 봉투', hi:'오늘 원두 향이 좋아서 들어왔어요. 커피 좋아하세요?', tags:'핸드드립,재즈,러닝'},
+    {nick:'오후세시', gender:'F', pref:'same', age:'20대', emoji:'📖', hint:'계단 옆 혼자 노트북, 흰 니트', hi:'여기 조용해서 좋네요. 저는 세 시쯤 자주 와요.', tags:'글쓰기,인디음악,산책'},
+    {nick:'모카포트', gender:'M', pref:'any', age:'20대', emoji:'🎞️', hint:'창가 쪽 카메라 가방, 회색 후드', hi:'사진 찍으러 왔다가 커피만 마시고 있어요 ㅎㅎ', tags:'사진,전시,등산'},
+    {nick:'책갈피', gender:'F', pref:'any', age:'30대', emoji:'🌿', hint:'2층 난간 쪽, 남색 니트에 안경', hi:'이 카페 책장에 꽂힌 시집이 좋아요. 시 좋아하세요?', tags:'시집,클래식,베이킹'}
   ]},
   { code:'2026', name:'연말 싱글 파티 2026', place:'강남 라운지 · 12월 24일 저녁 8시', em:'🥂', people:[
-    {nick:'샴페인한잔', gender:'F', age:'30대', emoji:'🥂', hint:'바 옆, 반짝이는 블랙 원피스', hi:'여기 처음인데, 같이 어색함 나눠요 ㅎㅎ', tags:'와인,여행,뮤지컬'},
-    {nick:'재즈바', gender:'M', age:'30대', emoji:'🎷', hint:'입구 쪽, 네이비 재킷', hi:'음악 좋네요. 이 곡 아세요?', tags:'재즈,위스키,자전거'},
-    {nick:'겨울라떼', gender:'F', age:'20대', emoji:'❄️', hint:'창가 부스, 크림 니트에 머리핀', hi:'오늘 파티 기대했어요. 저는 첨이라 조금 떨려요.', tags:'카페투어,댄스,여행'},
-    {nick:'등산화', gender:'M', age:'40대', emoji:'🥾', hint:'테이블 끝, 카키 셔츠', hi:'주말에 산 좋아하세요? 요즘 등산에 빠졌어요.', tags:'등산,캠핑,드라이브'},
-    {nick:'필름처럼', gender:'F', age:'40대', emoji:'🎶', hint:'DJ 옆, 와인색 니트', hi:'노래가 좋아서 한참 서 있었어요. 한 곡 같이 들어요.', tags:'록,독립서점,요리'}
+    {nick:'샴페인한잔', gender:'F', pref:'opp', age:'30대', emoji:'🥂', hint:'바 옆, 반짝이는 블랙 원피스', hi:'여기 처음인데, 같이 어색함 나눠요 ㅎㅎ', tags:'와인,여행,뮤지컬'},
+    {nick:'재즈바', gender:'M', pref:'any', age:'30대', emoji:'🎷', hint:'입구 쪽, 네이비 재킷', hi:'음악 좋네요. 이 곡 아세요?', tags:'재즈,위스키,자전거'},
+    {nick:'겨울라떼', gender:'F', pref:'any', age:'20대', emoji:'❄️', hint:'창가 부스, 크림 니트에 머리핀', hi:'오늘 파티 기대했어요. 저는 첨이라 조금 떨려요.', tags:'카페투어,댄스,여행'},
+    {nick:'등산화', gender:'M', pref:'same', age:'40대', emoji:'🥾', hint:'테이블 끝, 카키 셔츠', hi:'주말에 산 좋아하세요? 요즘 등산에 빠졌어요.', tags:'등산,캠핑,드라이브'},
+    {nick:'필름처럼', gender:'F', pref:'same', age:'40대', emoji:'🎶', hint:'DJ 옆, 와인색 니트', hi:'노래가 좋아서 한참 서 있었어요. 한 곡 같이 들어요.', tags:'록,독립서점,요리'}
   ]},
   { code:'7777', name:'동호회 정모 · 등산 크루', place:'북한산 입구 카페 · 토요일 오전', em:'⛰️', people:[
-    {nick:'킥보드', gender:'F', age:'30대', emoji:'🛴', hint:'입구 계단, 민트색 바람막이', hi:'오늘 처음 나왔어요. 같이 걸어요?', tags:'보드게임,자전거,커피'},
-    {nick:'백패커', gender:'M', age:'30대', emoji:'🎒', hint:'테이블 가운데, 검은 백팩', hi:'정모는 처음인데 분위기 좋네요.', tags:'캠핑,사진,맥주'},
-    {nick:'라켓걸', gender:'F', age:'20대', emoji:'🏸', hint:'창가, 흰 반팔에 라켓 가방', hi:'운동 좋아하세요? 저는 요즘 배드민턴에 빠졌어요.', tags:'배드민턴,필라테스,베이킹'},
-    {nick:'주말농부', gender:'M', age:'40대', emoji:'🌱', hint:'구석 자리, 베이지 모자', hi:'주말에 텃밭 하세요? 저는 상추 키우는 재미로 살아요.', tags:'텃밭,등산,바둑'},
-    {nick:'책수다', gender:'F', age:'30대', emoji:'📚', hint:'2층 소파, 연보라 셔츠', hi:'여기서 책 얘기할 사람 찾고 있었어요 ㅎㅎ', tags:'독서,영화,와인'}
+    {nick:'킥보드', gender:'F', pref:'any', age:'30대', emoji:'🛴', hint:'입구 계단, 민트색 바람막이', hi:'오늘 처음 나왔어요. 같이 걸어요?', tags:'보드게임,자전거,커피'},
+    {nick:'백패커', gender:'M', pref:'same', age:'30대', emoji:'🎒', hint:'테이블 가운데, 검은 백팩', hi:'정모는 처음인데 분위기 좋네요.', tags:'캠핑,사진,맥주'},
+    {nick:'라켓걸', gender:'F', pref:'same', age:'20대', emoji:'🏸', hint:'창가, 흰 반팔에 라켓 가방', hi:'운동 좋아하세요? 저는 요즘 배드민턴에 빠졌어요.', tags:'배드민턴,필라테스,베이킹'},
+    {nick:'주말농부', gender:'M', pref:'opp', age:'40대', emoji:'🌱', hint:'구석 자리, 베이지 모자', hi:'주말에 텃밭 하세요? 저는 상추 키우는 재미로 살아요.', tags:'텃밭,등산,바둑'},
+    {nick:'책수다', gender:'F', pref:'opp', age:'30대', emoji:'📚', hint:'2층 소파, 연보라 셔츠', hi:'여기서 책 얘기할 사람 찾고 있었어요 ㅎㅎ', tags:'독서,영화,와인'}
   ]}
 ];
 
 /* 새 공간을 만들 때 채워 넣는 체험용 샘플 대기자 */
 var DEMO_PEOPLE = [
-  {nick:'창가자리', gender:'F', age:'20대', emoji:'📷', hint:'창가 쪽, 베이지 가디건', hi:'여기 조용해서 좋네요. 같이 커피 한 잔 어때요?', tags:'카페,사진,산책'},
-  {nick:'오후의책', gender:'M', age:'30대', emoji:'📖', hint:'안쪽 테이블, 남색 셔츠', hi:'책 읽다가 잠깐 쉬는 중이에요. 인사해요 :)', tags:'독서,재즈,러닝'},
-  {nick:'커피한잔', gender:'F', age:'30대', emoji:'☕', hint:'입구 쪽, 흰 니트에 머리핀', hi:'오늘 처음 왔는데 분위기 좋아서 한참 있었어요.', tags:'카페투어,여행,베이킹'}
+  {nick:'창가자리', gender:'F', pref:'opp', age:'20대', emoji:'📷', hint:'창가 쪽, 베이지 가디건', hi:'여기 조용해서 좋네요. 같이 커피 한 잔 어때요?', tags:'카페,사진,산책'},
+  {nick:'오후의책', gender:'M', pref:'any', age:'30대', emoji:'📖', hint:'안쪽 테이블, 남색 셔츠', hi:'책 읽다가 잠깐 쉬는 중이에요. 인사해요 :)', tags:'독서,재즈,러닝'},
+  {nick:'커피한잔', gender:'F', pref:'same', age:'30대', emoji:'☕', hint:'입구 쪽, 흰 니트에 머리핀', hi:'오늘 처음 왔는데 분위기 좋아서 한참 있었어요.', tags:'카페투어,여행,베이킹'}
 ];
 
 /* ============================ 입구 ============================ */
@@ -95,7 +95,7 @@ function handle_(action, p){
   if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
   try {
     switch (action) {
-      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-1' };
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-2' };
       case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
       case 'getSpace':        return getSpace_(p);
       case 'createSpace':     return createSpace_(p);
@@ -137,6 +137,10 @@ function ensure_(){
     if (sh.getLastRow() === 0) {
       sh.getRange(1, 1, 1, head.length).setValues([head]);
       try { sh.setFrozenRows(1); } catch (e) {}
+    } else {
+      var added = ensureHead_(name, head);
+      /* 2026-12-22: 선호(pref) 칸이 새로 생겼을 때 — 기존 샘플·대기 행에 기본 선호를 채운다 */
+      if (added.indexOf('pref') >= 0) migratePref_();
     }
   }
   /* 처음 만들어질 때 생기는 빈 기본 시트 정리 */
@@ -150,6 +154,52 @@ function ensure_(){
   seed_();
 }
 
+/* 기존 시트 머리글에 빠진 칸을 오른쪽 끝에 덧붙인다 (기존 열 순서·데이터는 그대로) */
+function ensureHead_(name, head){
+  var cur = head_(name);
+  var missing = [];
+  for (var i = 0; i < head.length; i++) { if (cur.indexOf(head[i]) < 0) missing.push(head[i]); }
+  if (!missing.length) return [];
+  var sh = ss_().getSheetByName(name);
+  sh.getRange(1, cur.length + 1, 1, missing.length).setValues([missing]);
+  return missing;
+}
+
+/* 선호 코드: opp(이성) · same(동성) · any(프리). 비어 있으면 any(예전처럼 모두에게 열림) */
+function normPref_(v){ v = S_(v); return (v === 'opp' || v === 'same' || v === 'any') ? v : 'any'; }
+
+/* 내 선호가 상대 성별을 받아들이는가 */
+function prefAccepts_(pref, targetGender, myGender){
+  if (pref === 'opp')  return targetGender !== myGender;
+  if (pref === 'same') return targetGender === myGender;
+  return true;
+}
+function genderOf_(v){ return S_(v) === 'M' ? 'M' : 'F'; }
+
+/* 첫 배포 때 pref 칸이 없던 시절의 샘플 대기자에게 어울리는 선호를 나눠 준다 */
+var NICK_PREF = {
+  '필름한장':'opp', '원두봉투':'any', '오후세시':'same', '모카포트':'any', '책갈피':'any',
+  '샴페인한잔':'opp', '재즈바':'any', '겨울라떼':'any', '등산화':'same', '필름처럼':'same',
+  '킥보드':'any', '백패커':'same', '라켓걸':'same', '주말농부':'opp', '책수다':'opp',
+  '창가자리':'opp', '오후의책':'any', '커피한잔':'same'
+};
+function migratePref_(){
+  var sh = ss_().getSheetByName(T_CHECK);
+  if (!sh) return;
+  var vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return;
+  var head = vals[0].map(S_);
+  var pi = head.indexOf('pref'), vi = head.indexOf('virtual'), ni = head.indexOf('nick'), ci = head.indexOf('code');
+  if (pi < 0 || ni < 0) return;
+  for (var r = 1; r < vals.length; r++) {
+    if (!S_(vals[r][ci]) || !S_(vals[r][ni])) continue;
+    if (S_(vals[r][pi]) !== '') continue;
+    var isV = vi >= 0 && (S_(vals[r][vi]) === '1' || vals[r][vi] === true);
+    var v = isV ? (NICK_PREF[S_(vals[r][ni])] || 'any') : 'any';
+    sh.getRange(r + 1, pi + 1).setValue(v);
+  }
+}
+
 function seed_(){
   if (rows_(T_SPACES).length) return;
   var t = nowMs_();
@@ -160,7 +210,7 @@ function seed_(){
       var p = s.people[j];
       append_(T_CHECK, {
         id: s.code + '-v' + j, code: s.code, clientId: 'virtual',
-        nick: p.nick, gender: p.gender, age: p.age, emoji: p.emoji,
+        nick: p.nick, gender: p.gender, pref: p.pref, age: p.age, emoji: p.emoji,
         hint: p.hint, hi: p.hi, tags: p.tags,
         status: 'available', virtual: 1, createdAt: t, updatedAt: t
       });
@@ -242,7 +292,7 @@ function createSpace_(p){
       var d = DEMO_PEOPLE[j];
       append_(T_CHECK, {
         id: code + '-d' + j, code: code, clientId: 'virtual',
-        nick: d.nick, gender: d.gender, age: d.age, emoji: d.emoji,
+        nick: d.nick, gender: d.gender, pref: d.pref, age: d.age, emoji: d.emoji,
         hint: d.hint, hi: d.hi, tags: d.tags,
         status: 'available', virtual: 1, createdAt: t, updatedAt: t
       });
@@ -262,6 +312,7 @@ function findSpace_(code){
 function ckPub_(r){
   return {
     id: S_(r.id), nick: S_(r.nick), gender: S_(r.gender) === 'M' ? 'M' : 'F',
+    pref: normPref_(r.pref),
     age: S_(r.age), emoji: S_(r.emoji || '🙂'), hint: S_(r.hint), hi: S_(r.hi),
     tags: S_(r.tags), status: S_(r.status) || 'available',
     virtual: S_(r.virtual) === '1' || r.virtual === true || r.virtual === 1
@@ -375,12 +426,15 @@ function registerCheckin_(p){
     tags: S_(p.tags).slice(0, 80),
     updatedAt: t
   };
+  /* 선호는 보낸 경우에만 바꾼다 — 예전 화면(캐시)이 보내지 않아도 기존 선호를 덮지 않게 */
+  if (p.pref !== undefined && p.pref !== null && p.pref !== '') data.pref = normPref_(p.pref);
   if (mine) {
     for (var k in data) mine[k] = data[k];
     save_(T_CHECK, mine);
     return { ok:true, checkinId:S_(mine.id), updated:true, status:S_(mine.status) };
   }
   var id = uid_('ck');
+  if (!data.pref) data.pref = normPref_(p.pref);
   var obj = { id:id, code:code, clientId:cid, status:'available', virtual:0, createdAt:t };
   for (var k2 in data) obj[k2] = data[k2];
   append_(T_CHECK, obj);
@@ -440,6 +494,11 @@ function sendGreeting_(p){
   }
   if (!target) return { ok:false, error:'no-target' };
   if (S_(target.clientId) === cid) return { ok:false, error:'self' };
+  /* 서로의 선호가 맞을 때만 첫인사를 전할 수 있다 (이성·동성·프리) */
+  var myG = genderOf_(mine.gender), tg = genderOf_(target.gender);
+  if (!prefAccepts_(normPref_(mine.pref), tg, myG) || !prefAccepts_(normPref_(target.pref), myG, tg)) {
+    return { ok:false, error:'pref-mismatch' };
+  }
 
   var greets = rows_(T_GREET);
   for (var g = 0; g < greets.length; g++) {
