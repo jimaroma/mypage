@@ -20,6 +20,17 @@ function uid(p){return (p||'x')+now().toString(36)+Math.random().toString(36).sl
 function hhmm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}
 var PIN='<svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" fill="#ffc46b"/></svg>';
 
+/* 선호: opp(이성) · same(동성) · any(프리). 서로의 선호가 맞을 때만 보이고 첫인사를 주고받을 수 있다 */
+var PREF={
+  opp:{em:'💞', label:'이성', hint:'이성에게만 첫인사를 주고받아요'},
+  same:{em:'🤝', label:'동성', hint:'같은 성별끼리 — 운동·취미 파트너 찾기에도 좋아요'},
+  any:{em:'🌈', label:'프리', hint:'남녀 모두에게 열려 있어요'}
+};
+var PREF_KEYS=['opp','same','any'];
+function normPref(p){ return (p==='opp'||p==='same'||p==='any') ? p : 'any'; }
+function prefEm(p){ var k=normPref(p); return PREF[k].em+' '+PREF[k].label; }
+function prefAccepts(pref, targetG, myG){ if(pref==='opp') return targetG!==myG; if(pref==='same') return targetG===myG; return true; }
+
 /* ---------------- 체험용 샘플 상대의 대화 대사 (닉네임으로 찾음) ---------------- */
 var DEMO_LINES={
  '필름한장':['반가워요 :) 저는 창가 자리에서 필름 카메라 만지작거리고 있었어요.','여기 말차라떼 진짜 맛있어요. 다음엔 그거 드셔 보세요.','오늘 빛이 예뻐서 사진 몇 장 찍었는데, 보여드려도 돼요?','이 근처에 작은 독립서점도 있어요. 같이 한 바퀴 돌까요?'],
@@ -57,6 +68,8 @@ var ERRMSG={
  'bad-code':'코드는 숫자·영문 4자리로 정해 주세요',
  'name-too-short':'공간 이름을 2자 이상 적어 주세요',
  'no-greeting':'신청을 찾지 못했어요',
+ 'self':'자기 자신에게는 첫인사를 보낼 수 없어요',
+ 'pref-mismatch':'서로의 선호가 지금은 맞지 않아요',
  'offline':'서버에 연결하지 못했어요'
 };
 function errMsg(code){ return ERRMSG[code]||'처리하지 못했어요 ('+esc(code)+')'; }
@@ -88,9 +101,36 @@ function savedProfile(){
   try{ var p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null'); return (p&&p.nick)?p:null; }catch(e){ return null; }
 }
 function saveProfile(p){ try{ localStorage.setItem(PROFILE_KEY,JSON.stringify(p)); }catch(e){} }
+var PREF_KEY='heremeet.pref.v1';
+function savedPref(){
+  try{ var v=localStorage.getItem(PREF_KEY); if(v==='opp'||v==='same'||v==='any') return v; }catch(e){}
+  var sp=savedProfile();
+  if(sp && (sp.pref==='opp'||sp.pref==='same'||sp.pref==='any')) return sp.pref;
+  return 'opp';   /* 처음 오는 사람의 기본 선호 — 이성 */
+}
+function savePref(p){ try{ localStorage.setItem(PREF_KEY,p); }catch(e){} }
+var localPref=savedPref();
+/* 입구(공간 코드 입력)에서 고른 내 성별 — 세션·기기에 기억해 두고, 보드 필터와 대기 등록에 미리 채운다 */
+var GENDER_KEY='heremeet.gender.v1';
+function savedGender(){
+  try{ var v=localStorage.getItem(GENDER_KEY); if(v==='F'||v==='M') return v; }catch(e){}
+  var sp=savedProfile();
+  return (sp && (sp.gender==='F'||sp.gender==='M')) ? sp.gender : '';
+}
+function saveGender(g){ try{ localStorage.setItem(GENDER_KEY,g); }catch(e){} }
+var localGender=savedGender();
+/* 입구에서 적은 닉네임 — 대기 등록·첫인사에 미리 채운다 */
+var NICK_KEY='heremeet.nick.v1';
+function savedNick(){
+  try{ var v=localStorage.getItem(NICK_KEY); if(v) return v; }catch(e){}
+  var sp=savedProfile();
+  return (sp && sp.nick) ? sp.nick : '';
+}
+function saveNick(n){ try{ localStorage.setItem(NICK_KEY,n); }catch(e){} }
+var localNick=savedNick();
 function profileOf(me){
   if(!me) return null;
-  return {nick:me.nick,gender:me.gender,age:me.age,hint:me.hint,hi:me.hi,tags:String(me.tags||'').split(',').map(function(t){return t.trim();}).filter(Boolean)};
+  return {nick:me.nick,gender:me.gender,pref:normPref(me.pref),age:me.age,hint:me.hint,hi:me.hi,tags:String(me.tags||'').split(',').map(function(t){return t.trim();}).filter(Boolean)};
 }
 
 /* ---------------- 서버 통신 (JSONP: CORS 걱정 없이 어디서나) ---------------- */
@@ -133,8 +173,9 @@ function api(action,payload){
 var R={status:'connecting', space:null, checkins:[], meId:null, me:null,
   outgoing:{}, incoming:[], history:[], threads:[], spaces:[], at:0};
 var wantCode='';   /* 지금 화면이 보여야 하는 공간 코드 — 늦게 온 다른 공간 응답을 걸러냄 */
-var view='home', filter='all', onlyAvail=false, curThread=null, typingFor=null;
+var view='home', onlyAvail=false, curThread=null, typingFor=null;
 var seen={incoming:0, threads:{}, space:''};
+var prefHold=null;   /* 선호를 바꾼 직후, 늦게 도착한 예전 서버 응답이 되돌리지 않게 잠시 지켜 준다 */
 
 function hasVirtual(){ return R.checkins.some(function(c){return c.virtual;}); }
 function myThreads(){ return R.threads; }
@@ -151,6 +192,40 @@ function checkinById(id){
   for(var i=0;i<R.checkins.length;i++){ if(R.checkins[i].id===id) return R.checkins[i]; }
   if(R.me && R.me.id===id) return R.me;
   return null;
+}
+/* ---------------- 선호(이성·동성·프리) ---------------- */
+function meGender(){
+  if(R.me) return R.me.gender==='M'?'M':'F';
+  if(localGender) return localGender;
+  var sp=savedProfile();
+  return (sp && sp.gender) ? (sp.gender==='M'?'M':'F') : null;
+}
+/* 입구 화면의 내 성별 버튼에 표시할 값 ('' 이면 아직 안 고름) */
+function entryGender(){ return R.me ? (R.me.gender==='M'?'M':'F') : localGender; }
+function entryNickValue(){
+  var ni=$('#entryNick');
+  if(ni && document.activeElement===ni && ni.value.trim()) return ni.value.trim();
+  if(R.me && R.me.nick) return R.me.nick;
+  return localNick || '';
+}
+function renderEntryPref(){
+  var eg=$('#entryGender'), ep=$('#entryPref'); if(!eg && !ep) return;
+  var g=entryGender(), p=myPref();
+  var ni=$('#entryNick');
+  if(ni && document.activeElement!==ni){ var nv=entryNickValue(); if(nv) ni.value=nv; }
+  if(eg){ $$('#entryGender button').forEach(function(b){ var on=b.getAttribute('data-g')===g; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
+  if(ep){ $$('#entryPref button').forEach(function(b){ var on=b.getAttribute('data-p')===p; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
+}
+function myPref(){ return R.me ? normPref(R.me.pref) : normPref(localPref); }
+/* 상대가 내 선호에 맞고, 내가 상대의 선호에도 맞는지 (서로 맞을 때만 보인다) */
+function compatibleWithMe(m){
+  var g=meGender(); if(!g) return true;
+  var mg=(m.gender==='M'?'M':'F'), p=myPref();
+  return prefAccepts(p, mg, g) && prefAccepts(normPref(m.pref), g, mg);
+}
+function prefBadge(pref){
+  var k=normPref(pref);
+  return '<span class="badge pref-'+k+'">'+PREF[k].em+' '+PREF[k].label+'</span>';
 }
 /* 이 사람과 이미 열린 대화방(서버/체험) */
 function threadWith(cid_){
@@ -230,6 +305,7 @@ function loadSpaces(){
 }
 function renderHome(){
   renderStatus();
+  renderEntryPref();
   var list=R.spaces||[];
   $('#spaceList').innerHTML=list.map(function(s){
     return '<button class="space-card" data-enter="'+esc(s.code)+'">'+
@@ -247,6 +323,7 @@ function renderBoard(){
   $('#bPlace').textContent=(R.space.place||'')+' · 코드 '+R.space.code;
   renderStatus();
   renderMyPanel();
+  renderPrefBar();
   renderList();
   var pend=incomingPending().length;
   var fab=$('#inboxFab');
@@ -272,7 +349,7 @@ function renderMyPanel(){
   var el=$('#myPanel'), me=R.me;
   if(!me){
     el.innerHTML='<div class="my-cta">'+
-      '<div><b>🙋 대시 기다리는 중?</b><p>지금 이 공간에 대기 등록을 하면, 사람들이 당신의 힌트를 보고 첫인사를 보낼 수 있어요. 먼저 다가가지 않아도 됩니다.</p></div>'+
+      '<div><b>🙋 대시 기다리는 중?</b><p>지금 이 공간에 대기 등록을 하면, 사람들이 당신의 힌트를 보고 첫인사를 보낼 수 있어요. 먼저 다가가지 않아도 됩니다. <b style="color:#ffd9e4">찾는 사람(💞 이성 · 🤝 동성 · 🌈 프리)</b>도 고를 수 있어요.</p></div>'+
       '<button class="btn primary wide" data-act="register">대기 등록하고 첫인사 받기</button></div>';
     return;
   }
@@ -280,10 +357,10 @@ function renderMyPanel(){
   var busy=me.status==='busy';
   el.innerHTML='<div class="my-card">'+
     '<div class="my-top"><div class="ava">'+(me.emoji||'🙋')+'</div><div style="flex:1;min-width:0">'+
-      '<div class="mc-name">'+esc(me.nick)+' <span class="badge mine">내 카드</span> '+
+      '<div class="mc-name">'+esc(me.nick)+' <span class="badge mine">내 카드</span> '+prefBadge(me.pref)+' '+
         (busy?'<span class="badge busy"><i class="dot"></i>대화 중</span>':'<span class="badge avail"><i class="dot"></i>대시 기다리는 중</span>')+
       '</div>'+
-      '<div class="mc-meta">'+(me.gender==='F'?'여성':'남성')+' · '+esc(me.age)+'</div></div></div>'+
+      '<div class="mc-meta">'+(me.gender==='F'?'여성':'남성')+' · '+esc(me.age)+' · '+prefEm(me.pref)+' 선호</div></div></div>'+
     '<div class="mc-hint">'+PIN+esc(me.hint)+'</div>'+
     '<p class="mc-hi">“'+esc(me.hi)+'”</p>'+
     '<div class="mc-tags">'+String(me.tags||'').split(',').filter(Boolean).map(function(t){return '<span class="tag">#'+esc(t.trim())+'</span>';}).join('')+'</div>'+
@@ -296,18 +373,53 @@ function renderMyPanel(){
 
 function filteredMembers(){
   return (R.checkins||[]).filter(function(m){
-    if(filter!=='all' && m.gender!==filter) return false;
+    if(!compatibleWithMe(m)) return false;
     if(onlyAvail && m.status!=='available') return false;
     return true;
   });
+}
+function renderPrefBar(){
+  var box=$('#prefChips'); if(!box) return;
+  var p=myPref(), g=meGender();
+  $$('#prefChips .pchip').forEach(function(b){
+    var on=b.getAttribute('data-p')===p;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on?'true':'false');
+  });
+  var hint=$('#prefHint'); if(!hint) return;
+  if(!g){ hint.textContent='대기 등록을 하면 내 성별에 맞춰 선호가 적용돼요'; }
+  else if(R.me){ hint.textContent=PREF[p].hint+' · 바꾸면 내 카드에 바로 반영돼요'; }
+  else { hint.textContent=PREF[p].hint; }
+}
+function setPref(p){
+  p=normPref(p);
+  if(p===myPref()){ localPref=p; savePref(p); renderPrefBar(); renderList(); return; }
+  localPref=p; savePref(p);
+  if(!R.me){ renderPrefBar(); renderList(); return; }
+  var prev=normPref(R.me.pref), me=R.me;
+  prefHold={pref:p, until:now()+15000};
+  me.pref=p; renderPrefBar(); renderList(); renderMyPanel();   /* 낙관적 반영 */
+  api('registerCheckin',{code:R.space.code, clientId:CID, nick:me.nick, gender:me.gender, age:me.age,
+    emoji:me.emoji||'🙋', hint:me.hint, hi:me.hi, tags:me.tags||'', pref:p}).then(function(r){
+      if(!r||!r.ok){ if(prefHold && prefHold.pref===p) prefHold=null; me.pref=prev; toast(errMsg((r&&r.error)||'error')); renderBoard(); return; }
+      prefHold={pref:p, until:now()+8000};
+      toast('찾는 사람을 '+PREF[p].em+' '+PREF[p].label+(p==='any'?'로':'으로')+' 바꿨어요');
+      syncSpace(R.space.code);
+    },function(){
+      if(prefHold && prefHold.pref===p) prefHold=null;
+      me.pref=prev; toast('선호를 바꾸지 못했어요 — 연결을 확인해 주세요'); renderBoard();
+    });
 }
 function renderList(){
   var arr=filteredMembers().sort(function(a,c){
     return (a.status==='available'?0:1)-(c.status==='available'?0:1) || (a.virtual?1:0)-(c.virtual?1:0);
   });
-  $('#listCount').textContent='대시 기다리는 중 · '+arr.length+'명';
+  var g=meGender(), mp=myPref();
+  $('#listCount').textContent=g ? (PREF[mp].em+' '+PREF[mp].label+' · 서로 맞는 대기자 '+arr.length+'명') : ('대시 기다리는 중 · '+arr.length+'명');
   if(!arr.length){
-    $('#memberList').innerHTML='<div class="empty">아직 이 필터에 맞는 대기자가 없어요.<br>대화 가능한 사람이 들어오면 여기에 나타납니다.</div>';
+    $('#memberList').innerHTML='<div class="empty">'+(g
+      ? '지금은 내 선호( '+PREF[mp].em+' '+PREF[mp].label+' )와 서로 맞는 대기자가 없어요.<br>위에서 다른 선호를 골라 보거나, 맞는 사람이 들어오면 여기에 나타납니다.'
+      : '아직 이 필터에 맞는 대기자가 없어요.<br>대화 가능한 사람이 들어오면 여기에 나타납니다.')+'</div>';
     return;
   }
   $('#memberList').innerHTML=arr.map(function(m,idx){
@@ -330,7 +442,7 @@ function renderList(){
       '<div class="mc-top">'+
         '<div class="ava" style="background:linear-gradient(150deg,'+col+')">'+esc(m.emoji||'🙂')+'</div>'+
         '<div style="flex:1;min-width:0">'+
-          '<div class="mc-name">'+esc(m.nick)+' '+
+          '<div class="mc-name">'+esc(m.nick)+' '+prefBadge(m.pref)+' '+
             (m.virtual?'<span class="badge wait">샘플</span>':'')+
             (busy?'<span class="badge busy"><i class="dot"></i>대화 중</span>':'<span class="badge avail"><i class="dot"></i>대화 가능</span>')+
           '</div>'+
@@ -358,7 +470,7 @@ function renderInbox(){
     var m=r.peer||{nick:'알 수 없음',gender:'F',age:'',emoji:'🙂',hint:''};
     return '<div class="req-card">'+
       '<div class="mc-top"><div class="ava">'+esc(m.emoji||'🙂')+'</div>'+
-        '<div style="flex:1;min-width:0"><div class="mc-name">'+esc(m.nick)+' <span class="badge wait">첫인사 도착</span>'+
+        '<div style="flex:1;min-width:0"><div class="mc-name">'+esc(m.nick)+' '+prefBadge(m.pref)+' <span class="badge wait">첫인사 도착</span>'+
           (r.kind==='demo'?' <span class="badge">체험</span>':'')+'</div>'+
         '<div class="mc-meta">'+(m.gender==='F'?'여성':'남성')+' · '+esc(m.age||'')+' · '+hhmm(r.at)+'</div></div></div>'+
       (m.hint?'<div class="mc-hint">'+PIN+esc(m.hint)+'</div>':'')+
@@ -405,7 +517,7 @@ function renderChat(forceBottom){
   var m=t.peer||{nick:'상대',gender:'F',age:'',emoji:'🙂',hint:''};
   $('#chatAva').textContent=m.emoji||'🙂';
   $('#chatName').textContent=m.nick;
-  $('#chatMeta').textContent=(m.gender==='F'?'여성':'남성')+' · '+(m.age||'')+' · '+(m.hint||'')+(t.kind==='demo'?' · 체험 대화':'');
+  $('#chatMeta').textContent=(m.gender==='F'?'여성':'남성')+' · '+prefEm(m.pref)+' · '+(m.age||'')+' · '+(m.hint||'')+(t.kind==='demo'?' · 체험 대화':'');
   var body='<div class="chat-note">'+(t.kind==='demo'
       ? '체험용 샘플 상대와의 연습 대화예요. 실제 상대와의 대화는 서버로 실시간 전달됩니다.'
       : '상대가 수락해서 열린 1:1 대화예요.<br>새 메시지는 새로고침 없이 자동으로 도착해요. [기록 비우기]를 누르면 완전히 사라져요.')+'</div>';
@@ -465,13 +577,19 @@ function applyRemote(r){
   (R.threads||[]).forEach(function(t){ prevThreads[t.greetingId]=t.msgs.length; });
   R.space=r.space; R.checkins=r.checkins||[]; R.meId=r.meId||null; R.me=r.me||null;
   wantCode=r.space.code;
+  if(prefHold && R.me){
+    if(normPref(R.me.pref)===prefHold.pref) prefHold=null;      /* 서버가 새 선호를 확인해 줬다 */
+    else if(now()<prefHold.until) R.me.pref=prefHold.pref;      /* 늦게 도착한 예전 응답은 무시 */
+    else prefHold=null;
+  }
   R.outgoing=r.outgoing||{}; R.incoming=r.incoming||[]; R.history=r.history||[]; R.threads=r.threads||[];
   renderStatus();
 
   /* 내용이 그대로면 다시 그리지 않는다 — 3.5초마다 화면을 갈아끼우면 누르던 버튼이 씹힐 수 있음 */
   var sig=JSON.stringify([
     R.meId,
-    R.checkins.map(function(c){ return [c.id,c.nick,c.status,c.hint,c.hi,c.tags,c.virtual?1:0].join('|'); }),
+    R.me?[R.me.nick,R.me.status,R.me.gender,R.me.pref,R.me.age,R.me.hint,R.me.hi,R.me.tags].join('|'):'',
+    R.checkins.map(function(c){ return [c.id,c.nick,c.status,c.gender,c.pref,c.hint,c.hi,c.tags,c.virtual?1:0].join('|'); }),
     R.incoming.map(function(x){ return x.greetingId+'/'+(x.peer?x.peer.id:''); }),
     R.outgoing,
     R.threads.map(function(t){ return t.greetingId+':'+t.msgs.length; })
@@ -526,14 +644,21 @@ function demoTick(){
   if(!code) return;
   if(d.dashAt && now()>=d.dashAt){
     d.dashAt=0;
-    var myG=R.me?R.me.gender:null;
-    var pool=R.checkins.filter(function(m){return m.virtual && m.status==='available' && (!myG || m.gender!==myG);});
-    if(!pool.length) pool=R.checkins.filter(function(m){return m.virtual && m.status==='available';});
+    var myG=meGender();
+    /* 내 선호와 상대의 선호가 서로 맞는 샘플 대기자만 첫인사를 건넨다 */
+    var pool=R.checkins.filter(function(m){
+      if(!(m.virtual && m.status==='available')) return false;
+      if(!myG) return true;
+      var mg=(m.gender==='M'?'M':'F'), p=myPref();
+      return prefAccepts(p, mg, myG) && prefAccepts(normPref(m.pref), myG, mg);
+    });
     if(pool.length){
       var m=pool[rnd(0,pool.length-1)];
       d.reqs.unshift({id:uid('dr'),fromId:m.id,text:m.hi,at:now(),status:'pending'});
       if(view==='board'||view==='inbox') toast('💌 '+m.nick+'님이 첫인사를 보냈어요');
       changed=true;
+    } else {
+      toast('지금은 내 선호('+prefEm(myPref())+')에 맞는 샘플 대기자가 없어요');
     }
   }
   Object.keys(d.sent).forEach(function(id){
@@ -563,12 +688,20 @@ function genderChips(sel){
     '<button type="button" data-g="F" class="'+(sel==='F'?'on':'')+'">여성</button>'+
     '<button type="button" data-g="M" class="'+(sel==='M'?'on':'')+'">남성</button></div>';
 }
+function prefChips(sel){
+  sel=normPref(sel);
+  return '<div class="gchips pchips" id="pChips">'+
+    PREF_KEYS.map(function(k){
+      return '<button type="button" data-p="'+k+'" class="'+(sel===k?'on':'')+'">'+PREF[k].em+' '+PREF[k].label+'</button>';
+    }).join('')+'</div>';
+}
 function profileFields(p){
   p=p||{};
   var ages=['20대','30대','40대','50대 이상'];
   return '<div class="form">'+
     '<label>닉네임<input id="fNick" maxlength="12" value="'+esc(p.nick||'')+'" placeholder="예: 창가의 모카"></label>'+
     '<label>성별'+genderChips(p.gender||'F')+'</label>'+
+    '<label>찾는 사람 <span>(누구에게 첫인사를 주고받을지 — 서로 맞아야 보여요)</span>'+prefChips(p.pref||'opp')+'</label>'+
     '<label>연령대<select id="fAge">'+ages.map(function(a){
       return '<option value="'+a+'"'+(p.age===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
     '<label>인상·착장 힌트 <em>가장 중요</em><input id="fHint" maxlength="40" value="'+esc(p.hint||'')+'" placeholder="예: 창가 쪽 베이지 가디건"></label>'+
@@ -587,14 +720,25 @@ function wireGender(sel){
   });
   return function(){ return g; };
 }
-function readProfile(getG){
+function wirePref(sel){
+  var pf=normPref(sel);
+  $$('#sheet #pChips button').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      pf=btn.getAttribute('data-p');
+      btn.parentNode.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});
+      btn.classList.add('on');
+    });
+  });
+  return function(){ return pf; };
+}
+function readProfile(getG,getP){
   var nick=($('#fNick')||{}).value||'';
   var hint=($('#fHint')||{}).value||'';
   var hi=($('#fHi')||{}).value||'';
   var tags=($('#fTags')||{}).value||'';
   return {
     nick:nick.trim(), hint:hint.trim(), hi:hi.trim(),
-    gender:getG(), age:($('#fAge')||{}).value||'20대',
+    gender:getG(), pref:(getP?getP():'opp'), age:($('#fAge')||{}).value||'20대',
     tags:tags.split(/[,·\/]/).map(function(t){return t.trim();}).filter(Boolean).slice(0,4)
   };
 }
@@ -610,20 +754,31 @@ function openRegister(edit){
   if(!R.space){ toast('먼저 공간에 입장해 주세요'); return; }
   var me=R.me;
   var p=edit&&me?profileOf(me):(me?profileOf(me):(savedProfile()||{gender:'F'}));
+  p=Object.assign({},p);
+  if(!edit && !me){
+    /* 입구에서 적은 닉네임·성별·찾는 사람을 그대로 미리 채운다 (바꾸고 싶으면 여기서 바꾸면 됨) */
+    var ev=entryNickValue(); if(ev) p.nick=ev;
+    if(entryGender()) p.gender=entryGender();
+    p.pref=myPref();
+  }
+  if(!p.pref) p.pref=myPref();
   sheet('<div class="sh-head"><h3>'+(edit?'내 카드 수정':'🙋 대기 등록')+'</h3>'+
     '<p>지금 이 공간에서 나를 알아볼 수 있는 <b>힌트</b>가 가장 중요해요. 실명·연락처는 받지 않습니다.</p></div>'+
     profileFields(p)+
     '<button class="btn primary wide" id="fSave">'+(edit?'저장하기':'보드에 올리기')+'</button>'+
-    '<p class="rule">🔒 적은 내용은 이 공간의 실시간 보드에 올라가 같은 공간의 사람들에게만 보입니다. 대기 취소를 누르면 보드에서 내려갑니다.</p>');
+    '<p class="rule">🔒 적은 내용은 이 공간의 실시간 보드에 올라가 같은 공간의 사람들에게만 보입니다. 대기 취소를 누르면 보드에서 내려갑니다.<br>💞 이성은 반대 성별, 🤝 동성은 같은 성별, 🌈 프리는 남녀 모두 — <b>내 선호와 상대의 선호가 서로 맞을 때만</b> 보드에 나타나고 첫인사를 주고받을 수 있어요.</p>');
   var getG=wireGender(p.gender||'F');
+  var getP=wirePref(p.pref);
   $('#fSave').addEventListener('click',function(){
-    var np=readProfile(getG);
+    var np=readProfile(getG,getP);
     if(!validProfile(np)) return;
     var btn=$('#fSave'); btn.disabled=true; btn.textContent='올리는 중…';
-    api('registerCheckin',{code:R.space.code, clientId:CID, nick:np.nick, gender:np.gender,
-      age:np.age, emoji:'🙋', hint:np.hint, hi:np.hi, tags:np.tags.join(',')}).then(function(r){
+    api('registerCheckin',{code:R.space.code, clientId:CID, nick:np.nick, gender:np.gender, pref:np.pref,
+      age:np.age, emoji:(edit&&me&&me.emoji)?me.emoji:'🙋', hint:np.hint, hi:np.hi, tags:np.tags.join(',')}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent=edit?'저장하기':'보드에 올리기'; toast(errMsg((r&&r.error)||'error')); return; }
-      saveProfile(np);
+      saveProfile(np); localPref=np.pref; savePref(np.pref); localGender=np.gender; saveGender(np.gender);
+      localNick=np.nick; saveNick(np.nick);
+      renderEntryPref();
       closeSheet();
       toast(edit?'내 카드를 수정했어요':'보드에 올라갔어요 — 첫인사를 기다려 볼까요?');
       syncSpace(R.space.code);
@@ -637,11 +792,12 @@ function openRegister(edit){
 /* ---------------- 동작: 첫인사 ---------------- */
 function openAsk(target){
   if(!R.me){ toast('먼저 대기 등록을 해 주세요'); openRegister(false); return; }
-  var p={nick:R.me.nick,gender:R.me.gender,age:R.me.age,hint:R.me.hint};
+  if(!compatibleWithMe(target)){ toast('서로의 선호가 지금은 맞지 않아요'); syncSpace(R.space.code); return; }
+  var p={nick:R.me.nick,gender:R.me.gender,pref:R.me.pref,age:R.me.age,hint:R.me.hint};
   sheet('<div class="sh-head"><h3>첫인사 보내기</h3><p>첫인사는 <b>상대 한 사람당 딱 1통</b>만 전달돼요. 상대가 수락하면 1:1 대화가 열립니다.</p></div>'+
     '<div class="ask-who"><div class="ava">'+esc(target.emoji||'🙂')+'</div>'+
-      '<div style="flex:1;min-width:0"><b>'+esc(target.nick)+'</b><span>'+(target.gender==='F'?'여성':'남성')+' · '+esc(target.age)+' · '+PIN+esc(target.hint)+'</span></div></div>'+
-    '<div class="prof-chip">내 소개 · <b>'+esc(p.nick)+'</b> ('+(p.gender==='F'?'여성':'남성')+' '+esc(p.age)+')<br>'+PIN+esc(p.hint||'-')+'</div>'+
+      '<div style="flex:1;min-width:0"><b>'+esc(target.nick)+'</b> '+prefBadge(target.pref)+'<span>'+(target.gender==='F'?'여성':'남성')+' · '+esc(target.age)+' · '+PIN+esc(target.hint)+'</span></div></div>'+
+    '<div class="prof-chip">내 소개 · <b>'+esc(p.nick)+'</b> ('+(p.gender==='F'?'여성':'남성')+' '+esc(p.age)+' · '+prefEm(p.pref)+' 선호)<br>'+PIN+esc(p.hint||'-')+'</div>'+
     '<label style="display:block;font-size:11.5px;font-weight:700;color:#d9c8df">첫인사 1통'+
       '<textarea id="askGreet" maxlength="80" placeholder="예) 안녕하세요, 창가에서 책 읽고 계셨죠? 저도 그 책 좋아해요 :)" style="margin-top:6px"></textarea></label>'+
     '<div class="countline"><span id="askCount">0</span>/80</div>'+
@@ -1116,7 +1272,7 @@ function onScanText(text){
   stopScanCamera();
   var inp=$('#codeInput'); if(inp) inp.value=code;
   closeSheet();
-  enterSpace(code,true);
+  enterOrFill(code);
 }
 function onScanFile(e){
   var f=e.target.files && e.target.files[0];
@@ -1242,13 +1398,40 @@ function go(v){
     if(el) el.classList.toggle('hidden', k!==v);
   });
   window.scrollTo({top:0,behavior:'auto'});
-  if(v==='home'){ renderHome(); loadSpaces(); }
+  if(v==='home'){ renderEntryPref(); renderHome(); loadSpaces(); }
   if(v==='board') renderBoard();
   if(v==='inbox') renderInbox();
+}
+/* QR·?space=·공간 카드로 들어올 때: 닉네임·성별을 이미 아는 기기면 바로 입장, 아니면 코드를 채워 입구에서 한 번에 받는다 */
+function enterOrFill(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code) return;
+  if(entryGender() && entryNickValue().length>=2){ enterSpace(code,true); return; }
+  var ci=$('#codeInput'); if(ci) ci.value=code;
+  if(view!=='home') go('home'); else renderEntryPref();
+  toast('공간 코드 '+code+' 를 불러왔어요 — 닉네임·성별·찾는 사람을 고르고 [입장]을 눌러 주세요');
+  var ni=$('#entryNick'); if(ni && !entryNickValue()){ try{ ni.focus(); }catch(e){} }
 }
 function enterSpace(code,fromScan){
   code=String(code||'').trim().toUpperCase();
   if(!code){ toast('공간 코드를 입력해 주세요'); return; }
+  if(!fromScan){
+    /* 입구에서 닉네임·성별을 함께 받는다 — 입장하자마자 선호에 맞는 사람만 보여주기 위해 */
+    var ni=$('#entryNick'), nv=ni ? ni.value.trim() : '';
+    if(nv.length<2){
+      toast('닉네임을 2자 이상 적어 주세요');
+      if(ni){ ni.classList.remove('need'); void ni.offsetWidth; ni.classList.add('need'); ni.focus(); }
+      return;
+    }
+    localNick=nv; saveNick(nv);
+    if(!entryGender()){
+      toast('내 성별을 먼저 골라 주세요 — 여성 / 남성');
+      var eg=$('#entryGender');
+      if(eg){ eg.classList.remove('need'); void eg.offsetWidth; eg.classList.add('need'); }
+      var gl=$('#entryGlbl'); if(gl){ gl.style.color='#ffd98c'; setTimeout(function(){ gl.style.color=''; },1800); }
+      return;
+    }
+  }
   if(!fromScan) toast('공간을 확인하는 중…');
   wantCode=code;
   gasCall('getSpace',{code:code, clientId:CID}).then(function(r){
@@ -1281,21 +1464,35 @@ setInterval(demoTick, 1000);
 
 /* ---------------- 이벤트 연결 ---------------- */
 $('#brandHome').addEventListener('click',function(){ go('home'); });
+$('#entryNick').addEventListener('input',function(){
+  localNick=this.value.trim(); saveNick(localNick); this.classList.remove('need');
+});
+$('#entryGender').addEventListener('click',function(e){
+  var b=e.target.closest('[data-g]'); if(!b) return;
+  localGender=b.getAttribute('data-g'); saveGender(localGender);
+  $('#entryGender').classList.remove('need');
+  var gl=$('#entryGlbl'); if(gl) gl.style.color='';
+  renderEntryPref();
+});
+$('#entryPref').addEventListener('click',function(e){
+  var b=e.target.closest('[data-p]'); if(!b) return;
+  if(R.me && R.space){ setPref(b.getAttribute('data-p')); }
+  else { localPref=normPref(b.getAttribute('data-p')); savePref(localPref); }
+  renderEntryPref();
+});
 $('#btnEnter').addEventListener('click',function(){ enterSpace($('#codeInput').value); });
 $('#codeInput').addEventListener('keydown',function(e){ if(e.key==='Enter') enterSpace(this.value); });
 $('#btnScan').addEventListener('click',openScan);
 $('#spaceList').addEventListener('click',function(e){
-  var el=e.target.closest('[data-enter]'); if(el) enterSpace(el.getAttribute('data-enter'));
+  var el=e.target.closest('[data-enter]'); if(el) enterOrFill(el.getAttribute('data-enter'));
 });
 $('#btnNew').addEventListener('click',openNewSpace);
 $('#btnBack').addEventListener('click',function(){ go('home'); });
 $('#btnQR').addEventListener('click',function(){ if(R.space) openQR(R.space); else toast('공간 정보를 먼저 불러와 주세요'); });
 
-$('#filters').addEventListener('click',function(e){
-  var chip=e.target.closest('[data-f]'); if(!chip) return;
-  filter=chip.getAttribute('data-f');
-  $$('#filters .chip').forEach(function(c){ c.classList.toggle('on',c===chip); });
-  renderList();
+$('#prefChips').addEventListener('click',function(e){
+  var chip=e.target.closest('[data-p]'); if(!chip) return;
+  setPref(chip.getAttribute('data-p'));
 });
 $('#onlyAvail').addEventListener('change',function(){ onlyAvail=this.checked; renderList(); });
 
@@ -1351,12 +1548,13 @@ $('#linkReset').addEventListener('click',function(e){
 
 /* ---------------- 시작 ---------------- */
 renderStatus();
+renderEntryPref();
 loadSpaces().then(function(){
   var q=new URLSearchParams(location.search).get('space');
   var last=null;
   try{ last=localStorage.getItem(LAST_KEY); }catch(e){}
   var target=q||null;
-  if(target){ enterSpace(target); }
+  if(target){ enterOrFill(target); }
   else { renderHome(); }
 });
 startPoll();
