@@ -115,6 +115,20 @@ user-select: none;
   background: #C99A6B;
   border-radius: 999px;
 }
+
+/* 동요 오선 악보 모달: 계이름·가사 색과 지금 부를 차례 하이라이트 */
+.sheet-note .note-solfege { fill: #B45309; }
+.sheet-note .note-lyric { fill: #1E3A8A; }
+.sheet-note.is-current .note-solfege,
+.sheet-note.is-current .note-lyric { fill: #7C2D12; }
+.sheet-note.is-current .note-head { fill: #B45309; }
+.sheet-note.is-current .note-head.hollow { fill: #FEF3C7; stroke: #B45309; }
+.sheet-note.is-current .note-stem { stroke: #B45309; }
+.sheet-note.is-current .note-beam,
+.sheet-note.is-current .note-flag { fill: #B45309; }
+#song-sheet-body {
+  -webkit-overflow-scrolling: touch;
+}
 </style>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "🪈 교실 리코더 · 계이름 연습기", "description": "화면의 구멍을 눌러 운지하면 그 음이 소리로 납니다. 계이름을 보며 동요를 따라 연주하고, 메트로놈에 맞춰 박자를 익혀요. 리코더를 처음 잡는 3~4학년 음악 수업에 맞췄습니다.", "applicationCategory": "EducationalApplication", "operatingSystem": "All", "inLanguage": "ko", "author": {"@type": "Person", "name": "서병태", "alternateName": "정암 서병태", "url": "https://jimaroma.github.io/mypage/"}, "url": "https://jimaroma.github.io/mypage/recorder/", "educationalLevel": "초등 3~4학년 음악 '리코더' 단원"}</script>
 </head>
@@ -445,6 +459,12 @@ user-select: none;
           <span>⏹</span>
           <span>처음부터</span>
         </button>
+
+        <button id="btn-song-sheet" type="button"
+          class="btn-3d px-3.5 py-2.5 rounded-2xl font-jua text-base bg-amber-500 text-white border-b-4 border-amber-700 shadow flex items-center gap-1.5">
+          <span>🎼</span>
+          <span>악보보기</span>
+        </button>
       </div>
 
       <!-- 힌트 토글 & 진행률 표시 -->
@@ -715,6 +735,44 @@ class="w-10 h-10 rounded-full bg-white border border-stone-300 hover:bg-rose-50 
   <!-- 모달 하단 팁 -->
   <div class="px-5 py-3 bg-amber-50 border-t border-amber-200 text-center text-xs sm:text-sm font-bold text-[#6B3E26]">
     💡 팁: <span class="text-rose-600">파(F5)</span>는 5번 구멍을 열고 6·7번을 막아요! <span class="text-sky-700">높은 레(D6)</span>는 뒤 엄지(0번)를 떼고 2번만 막아요!
+  </div>
+</div>
+</div>
+<!-- ==================== 모달: 동요 오선 악보 보기 ==================== -->
+<div id="song-sheet-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-5">
+<div class="bg-[#FFFDF7] rounded-3xl border-2 border-[#DFC9A6] shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+  <!-- 모달 헤더 -->
+  <div class="px-4 sm:px-5 py-3 sm:py-4 bg-[#FAF3E3] border-b border-[#E5D2B5] flex items-center justify-between gap-2">
+    <div class="min-w-0">
+      <h3 id="song-sheet-title" class="font-jua text-lg sm:text-2xl text-[#5D331A] truncate">🎼 오선 악보</h3>
+      <p id="song-sheet-subtitle" class="text-[11px] sm:text-sm text-[#8C5A3C] font-medium">4/4박자 · 계이름과 가사를 보며 따라 불러 보세요!</p>
+    </div>
+    <button id="btn-close-sheet" type="button" aria-label="악보 닫기"
+      class="w-10 h-10 shrink-0 rounded-full bg-white border border-stone-300 hover:bg-rose-50 hover:text-rose-600 font-bold text-xl flex items-center justify-center shadow-xs">
+      ✕
+    </button>
+  </div>
+
+  <!-- 곡 선택 칩 (모달을 연 채로 다른 동요 악보로 바꿔 볼 수 있어요) -->
+  <div id="song-sheet-song-tabs" class="px-3 sm:px-5 pt-2.5 pb-2 flex flex-wrap items-center justify-center gap-1.5 bg-[#FFFDF7] border-b border-amber-100">
+    <!-- JS에서 5곡 버튼 렌더링 -->
+  </div>
+
+  <!-- 오선 악보 본문 -->
+  <div id="song-sheet-body" class="px-2 sm:px-5 py-3 overflow-y-auto flex-1 bg-[#FFFDF7] space-y-2 sm:space-y-3">
+    <!-- JS로 오선 악보 SVG 렌더링 -->
+  </div>
+
+  <!-- 모달 하단: 지금 부를 차례 안내 & 닫기 -->
+  <div class="px-3 sm:px-5 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-bold text-[#6B3E26]">
+    <span class="inline-flex items-center gap-1.5">
+      <span class="w-3.5 h-3.5 rounded-md bg-amber-200 border-2 border-amber-500 inline-block"></span>
+      <span id="song-sheet-now">지금 부를 차례</span>
+    </span>
+    <button id="btn-close-sheet-bottom" type="button"
+      class="btn-3d px-4 py-1.5 rounded-xl font-jua text-sm bg-[#5D331A] text-white border-b-4 border-[#361C0D]">
+      ✕ 닫기
+    </button>
   </div>
 </div>
 </div>
@@ -1711,6 +1769,25 @@ function initSongMode() {
     resetSongProgress();
   });
 
+  // 악보보기 버튼 → 동요 오선 악보 모달
+  const sheetModalEl = document.getElementById('song-sheet-modal');
+  document.getElementById('btn-song-sheet').addEventListener('click', openSongSheetModal);
+  document.getElementById('btn-close-sheet').addEventListener('click', closeSongSheetModal);
+  document.getElementById('btn-close-sheet-bottom').addEventListener('click', closeSongSheetModal);
+  sheetModalEl.addEventListener('click', (e) => {
+    if (e.target === sheetModalEl) closeSongSheetModal();
+  });
+  // 화면 폭이 바뀌면 한 줄 마디 수(2 ↔ 4)를 다시 계산해 렌더링
+  window.addEventListener('resize', () => {
+    if (sheetModalEl.classList.contains('hidden')) return;
+    clearTimeout(sheetResizeTimer);
+    sheetResizeTimer = setTimeout(() => {
+      if (sheetModalEl.classList.contains('hidden')) return;
+      renderSongSheet();
+      updateSongSheetHighlight();
+    }, 150);
+  });
+
   // 완주 축하 화면 다시 연주 버튼
   document.getElementById('btn-celebration-replay').addEventListener('click', () => {
     document.getElementById('song-celebration-overlay').classList.add('hidden');
@@ -1746,6 +1823,353 @@ function initSongMode() {
 
 function getCurrentSong() {
   return SONGS_DATA.find((s) => s.id === state.selectedSongId) || SONGS_DATA[0];
+}
+
+/**
+ * 8-1. 동요 오선 악보 모달 (5곡 전체)
+ * - SONGS_DATA의 notes(noteId·beats·lyric)를 4/4박자 마디로 나누어 오선 5줄·높은음자리표·
+ *   음표(4분·2분·점2분·8분/이음줄)·쉼표·마디선·계이름·가사를 자체 SVG로 정밀 렌더링한다.
+ * - 외부 악보 라이브러리 없이 오프라인에서 100% 동일하게 보인다.
+ */
+
+// 높은음자리표 벡터 패스 (트럼펫 앱과 같은 정밀한 글리프, 302.625 높이 기준 · G선 y=315)
+const SHEET_CLEF_PATH = 'M57.9375 421.875 Q50.3438 421.875 44.7188 418.2188 Q39.0938 414.5625 36.2812 407.6719 Q33.4688 400.7812 33.4688 393.75 Q33.4688 387.2812 35.7188 381.7969 Q37.9688 376.3125 42.75 373.2188 Q47.5312 370.125 53.7188 370.125 Q59.625 370.4062 63.8438 372.5156 Q68.0625 374.625 70.7344 378.7031 Q73.4062 382.7812 73.4062 389.8125 Q73.4062 397.125 70.7344 401.2031 Q68.0625 405.2812 64.2656 407.3906 Q60.4688 409.5 54.8438 409.5 Q52.0312 409.5 50.0625 408.6562 Q48.0938 407.8125 45.8438 405.5625 Q46.9688 409.7812 50.2031 412.1719 Q53.4375 414.5625 57.9375 414.5625 Q65.3906 414.5625 71.0859 409.6406 Q76.7812 404.7188 80.3672 391.5 Q83.9531 378.2812 84.7969 360 L81 360 Q60.1875 360 46.4062 355.7812 Q32.625 351.5625 24.1875 339.4688 Q15.75 327.375 15.75 309.9375 Q15.75 296.4375 20.8125 279 Q27 264.375 36.2812 252 Q45.5625 239.625 59.625 226.6875 L67.9219 217.9688 L64.125 204.1875 Q57.9375 182.25 55.9688 172.9688 Q54 163.6875 54 157.5 Q54 149.625 56.5312 139.2188 Q59.0625 128.8125 66.9375 124.0312 Q74.8125 119.25 80.4375 119.25 Q87.1875 119.25 93.6562 125.1562 Q100.125 131.0625 103.2188 142.5938 Q106.3125 154.125 106.3125 165.375 Q106.3125 174.375 104.625 184.7812 Q102.9375 195.1875 98.0156 205.0312 Q93.0938 214.875 85.7812 223.3125 L83.5312 225.9844 Q86.0625 241.1719 88.875 258.75 L90.8438 272.9531 L95.0625 272.8125 Q105.1875 272.8125 113.3438 277.6641 Q121.5 282.5156 125.4375 292.0078 Q129.375 301.5 129.375 314.4375 Q129.375 327.9375 126.2812 336.5156 Q123.1875 345.0938 115.6641 351 Q108.1406 356.9062 96.0469 358.875 Q94.9219 378.8438 90.2812 394.1719 Q85.6406 409.5 77.4141 415.6875 Q69.1875 421.875 57.9375 421.875 Z M80.4375 344.8125 L84.9375 344.6719 L84.9375 336.0938 Q84.9375 327.2344 84.0234 316.3359 Q83.1094 305.4375 80.8594 288.8438 Q77.3438 290.25 74.25 293.4141 Q71.1562 296.5781 69.3281 300.5859 Q67.5 304.5938 67.5 307.9688 Q67.5 317.5312 69.6094 323.5781 Q71.7188 329.625 77.625 335.25 L73.125 336.9375 Q67.2188 333.8438 63.7031 330.0469 Q60.1875 326.25 58.5 320.7656 Q56.8125 315.2812 56.8125 306.5625 Q56.8125 300.0938 59.5547 293.625 Q62.2969 287.1562 66.9375 282.375 Q71.5781 277.5938 78.8906 275.2031 L77.0625 264.375 Q74.5312 249.0469 72.7031 239.4844 Q63.2812 251.0156 56.8125 260.1562 Q52.3125 267.1875 48.6562 275.625 Q45 284.0625 43.875 292.2188 Q42.75 300.375 42.75 308.8125 Q42.75 318.9375 46.9688 328.5 Q51.1875 338.0625 60.1875 341.4375 Q69.1875 344.8125 80.4375 344.8125 Z M96.1875 343.125 Q103.5 340.5938 106.875 336.2344 Q110.25 331.875 111.6562 326.4609 Q113.0625 321.0469 113.0625 314.4375 Q113.0625 307.125 111.0938 300.375 Q109.125 293.625 104.7656 290.25 Q100.4062 286.875 92.8125 286.875 L92.5312 286.875 Q94.5 302.4844 95.3438 313.9453 Q96.1875 325.4062 96.1875 334.6875 L96.1875 343.125 Z M79.4531 206.4375 Q86.9062 198.9844 90.7031 192.9375 Q94.5 186.8906 96.75 179.3672 Q99 171.8438 99 165.375 Q99 157.5 97.5938 152.4375 Q96.1875 147.375 92.8125 143.1562 Q89.4375 138.9375 84.9375 138.9375 Q81.5625 139.2188 78.1875 141.6094 Q74.8125 144 73.2656 147.7969 Q71.7188 151.5938 71.7188 154.9688 Q71.7188 159.4688 72.5625 169.7344 Q73.4062 180 77.625 198.5625 L79.4531 206.4375 Z';
+
+// 오선 한 칸 12 기준 음높이별 y좌표 (RECORDER_NOTES.staffY를 0.75배 축척으로 변환)
+// 5째줄 40(F6) · 4째줄 52(D6) · 3째줄 64(B5) · 2째줄 76(G5) · 1째줄 88(E5), 아래덧줄 100(C5)
+const SHEET_NOTE_Y = (() => {
+  const map = {};
+  RECORDER_NOTES.forEach((n) => { map[n.id] = 88 - (100 - n.staffY) * 0.75; });
+  return map;
+})();
+
+const SHEET_GEOM = {
+  lineGap: 12,
+  staffTop: 40,
+  staffBottom: 88,
+  middleLine: 64,   // 3째줄 (B5)
+  beatPx: 38,       // 4분음표 한 박의 가로 폭
+  measurePad: 16,   // 마디 좌우 여백
+  solfegeY: 125,    // 계이름 글자 기준선
+  lyricY: 146,      // 가사 글자 기준선
+  svgH: 156
+};
+
+let sheetRenderedSongId = null;
+let sheetResizeTimer = null;
+
+function escapeSheetText(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * notes 배열을 4/4박자 마디로 나눈다.
+ * - 박자가 4박에 닿으면 마디를 닫고,
+ * - 긴 음(2·3박)이 마디 끝 전에 끝나면(예: 학교종 '레 3박', 비행기 마지막 '도 3박')
+ *   남은 박은 쉼표로 채워 다음 마디가 새로 시작되게 한다.
+ */
+function buildSongMeasures(song) {
+  const BEATS = 4;
+  const measures = [];
+  let cur = { notes: [], restBeats: 0 };
+  let pos = 0;
+  song.notes.forEach((item, idx) => {
+    cur.notes.push({ item, idx, offset: pos });
+    pos += item.beats;
+    const full = pos >= BEATS - 1e-9;
+    const phraseEnd = item.beats >= 2 && pos < BEATS - 1e-9;
+    if (full || phraseEnd) {
+      cur.restBeats = Math.max(0, BEATS - pos);
+      measures.push(cur);
+      cur = { notes: [], restBeats: 0 };
+      pos = 0;
+    }
+  });
+  if (cur.notes.length) {
+    cur.restBeats = Math.max(0, BEATS - pos);
+    measures.push(cur);
+  }
+  return measures;
+}
+
+/**
+ * 한 마디 SVG (음표·이음줄·쉼표·마디선·계이름·가사)
+ */
+function renderSheetMeasureSVG(measure, mx, isFinal) {
+  const G = SHEET_GEOM;
+  const pad = G.measurePad;
+  const mw = 4 * G.beatPx + pad * 2;
+  const barX = mx + mw;
+  const f = (v) => (Math.round(v * 10) / 10).toString();
+  let s = '';
+
+  // 1) 음표 배치 계산
+  const placed = measure.notes.map((n) => {
+    const note = getNoteById(n.item.noteId);
+    const beats = n.item.beats;
+    const x = mx + pad + (n.offset + beats / 2) * G.beatPx;
+    const y = SHEET_NOTE_Y[n.item.noteId] ?? G.staffBottom - G.lineGap;
+    const base = beats >= 4 ? 'whole' : beats >= 2 ? 'half' : beats >= 1 ? 'quarter' : 'eighth';
+    const dotted = Math.abs(beats - 3) < 1e-9 || Math.abs(beats - 1.5) < 1e-9;
+    return { ...n, note, beats, base, dotted, x, y, stemUp: y > G.middleLine, stemLen: 34 };
+  });
+
+  // 2) 8분음표 두 개씩 이음줄(빔)로 묶기 (기둥이 위로 향할 때)
+  const beams = [];
+  for (let i = 0; i + 1 < placed.length; i++) {
+    const a = placed[i];
+    const b = placed[i + 1];
+    if (a.base === 'eighth' && b.base === 'eighth' && !a.beamed && !b.beamed && a.stemUp && b.stemUp) {
+      const sxA = a.x + 6.6;
+      const sxB = b.x + 6.6;
+      const topA = a.y - a.stemLen;
+      const topB = b.y - b.stemLen;
+      a.beamed = true;
+      b.beamed = true;
+      a.beamTop = topA;
+      b.beamTop = topB;
+      a.beamSvg = `<polygon class="note-beam" points="${f(sxA)},${f(topA)} ${f(sxB)},${f(topB)} ${f(sxB)},${f(topB + 4.4)} ${f(sxA)},${f(topA + 4.4)}" fill="#3E2723"/>`;
+      beams.push(a.beamSvg);
+      i += 1;
+    }
+  }
+
+  // 3) 음표 그룹들
+  placed.forEach((p) => {
+    const { x, y, note, item, idx, base, dotted } = p;
+    const hollow = base === 'half' || base === 'whole';
+    let g = `<g class="sheet-note" data-note-idx="${idx}" data-x="${f(x)}" data-y="${f(y)}" data-slotw="${f(p.beats * G.beatPx)}">`;
+
+    // 덧줄 (C5 = 아래덧줄 100, 높은 음은 위쪽 덧줄)
+    if (y >= 100) {
+      g += `<line x1="${f(x - 11)}" y1="100" x2="${f(x + 11)}" y2="100" stroke="#78716C" stroke-width="1.5"/>`;
+    }
+    if (y <= 40) {
+      for (let ly = 28; ly >= y - 0.01; ly -= 12) {
+        g += `<line x1="${f(x - 11)}" y1="${ly}" x2="${f(x + 11)}" y2="${ly}" stroke="#78716C" stroke-width="1.5"/>`;
+      }
+    }
+
+    // 음표 머리
+    const rot = `rotate(-20 ${f(x)} ${f(y)})`;
+    if (base === 'whole') {
+      g += `<ellipse class="note-head hollow" cx="${f(x)}" cy="${f(y)}" rx="8.8" ry="5.8" transform="${rot}" fill="#FFFDF7" stroke="#3E2723" stroke-width="2.6"/>`;
+    } else if (hollow) {
+      g += `<ellipse class="note-head hollow" cx="${f(x)}" cy="${f(y)}" rx="8" ry="5.6" transform="${rot}" fill="#FFFDF7" stroke="#3E2723" stroke-width="2.2"/>`;
+    } else {
+      g += `<ellipse class="note-head" cx="${f(x)}" cy="${f(y)}" rx="7.8" ry="5.4" transform="${rot}" fill="#3E2723"/>`;
+    }
+
+    // 기둥 · 깃발
+    if (base !== 'whole') {
+      if (p.stemUp) {
+        const sx = x + 6.6;
+        const topY = p.beamed ? p.beamTop : y - p.stemLen;
+        g += `<line class="note-stem" x1="${f(sx)}" y1="${f(y - 1)}" x2="${f(sx)}" y2="${f(topY)}" stroke="#3E2723" stroke-width="1.9" stroke-linecap="round"/>`;
+        if (base === 'eighth' && !p.beamed) {
+          g += `<path class="note-flag" d="M ${f(sx)} ${f(topY)} C ${f(sx + 9)} ${f(topY + 3)} ${f(sx + 11)} ${f(topY + 11)} ${f(sx + 2.5)} ${f(topY + 19)} C ${f(sx + 7.5)} ${f(topY + 11)} ${f(sx + 4.5)} ${f(topY + 7)} ${f(sx)} ${f(topY + 5)} Z" fill="#3E2723"/>`;
+        }
+      } else {
+        const sx = x - 6.6;
+        const botY = p.beamed ? p.beamTop : y + p.stemLen;
+        g += `<line class="note-stem" x1="${f(sx)}" y1="${f(y + 1)}" x2="${f(sx)}" y2="${f(botY)}" stroke="#3E2723" stroke-width="1.9" stroke-linecap="round"/>`;
+        if (base === 'eighth' && !p.beamed) {
+          g += `<path class="note-flag" d="M ${f(sx)} ${f(botY)} C ${f(sx - 9)} ${f(botY - 3)} ${f(sx - 11)} ${f(botY - 11)} ${f(sx - 2.5)} ${f(botY - 19)} C ${f(sx - 7.5)} ${f(botY - 11)} ${f(sx - 4.5)} ${f(botY - 7)} ${f(sx)} ${f(botY - 5)} Z" fill="#3E2723"/>`;
+        }
+      }
+      if (p.beamSvg) g += p.beamSvg;
+    }
+
+    // 점음표의 점 (줄 위의 음은 바로 위 칸에 찍는다)
+    if (dotted) {
+      const onLine = Math.abs(((y - 40) % 12 + 12) % 12) < 0.01;
+      const dy = onLine ? -6 : 0;
+      g += `<circle cx="${f(x + 12.5)}" cy="${f(y + dy)}" r="2.2" fill="#3E2723"/>`;
+    }
+
+    // 계이름 & 가사 (8분음표는 음표 간격이 좁아 글자를 살짝 작게)
+    const solSize = base === 'eighth' ? 12.5 : 15;
+    const lyrSize = base === 'eighth' ? 12.5 : 15.5;
+    g += `<text class="note-solfege" x="${f(x)}" y="${G.solfegeY}" text-anchor="middle" font-family="Jua, 'Noto Sans KR', sans-serif" font-size="${solSize}" font-weight="bold">${note.name}</text>`;
+    g += `<text class="note-lyric" x="${f(x)}" y="${G.lyricY}" text-anchor="middle" font-family="Jua, 'Noto Sans KR', sans-serif" font-size="${lyrSize}" font-weight="bold">${escapeSheetText(item.lyric || '')}</text>`;
+    g += '</g>';
+    s += g;
+  });
+
+  // 4) 남은 박의 쉼표
+  if (measure.restBeats > 1e-9) {
+    const rb = measure.restBeats;
+    const rx = mx + pad + (4 - rb + rb / 2) * G.beatPx;
+    if (rb >= 3.9) {
+      // 온쉼표: 4째줄 아래에 매달림
+      s += `<rect x="${f(rx - 6)}" y="52" width="12" height="4.2" fill="#3E2723"/>`;
+    } else if (rb >= 1.9) {
+      // 2분쉼표: 3째줄 위에 얹힘
+      s += `<rect x="${f(rx - 6)}" y="59.8" width="12" height="4.2" fill="#3E2723"/>`;
+      if (rb >= 2.9) s += `<circle cx="${f(rx + 11)}" cy="62" r="2.2" fill="#3E2723"/>`;
+    } else {
+      // 4분쉼표 (표준 4분쉼표 모양: 왼쪽 위로 올라가 꺾이며 내려오는 지그재그)
+      s += `<path d="M ${f(rx + 1.5)} 54 L ${f(rx - 3.5)} 62 Q ${f(rx + 4)} 65.5 ${f(rx + 4)} 69.5 Q ${f(rx + 4)} 73 ${f(rx - 2.5)} 77.5 Q ${f(rx + 4.5)} 80.5 ${f(rx + 2)} 86" fill="none" stroke="#3E2723" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+  }
+
+  // 5) 마디선 (마지막 마디는 겹세로줄)
+  if (isFinal) {
+    s += `<line x1="${f(barX - 5)}" y1="40" x2="${f(barX - 5)}" y2="88" stroke="#3E2723" stroke-width="1.4"/>`;
+    s += `<line x1="${f(barX)}" y1="40" x2="${f(barX)}" y2="88" stroke="#3E2723" stroke-width="3.8"/>`;
+  } else {
+    s += `<line x1="${f(barX)}" y1="40" x2="${f(barX)}" y2="88" stroke="#3E2723" stroke-width="1.8"/>`;
+  }
+  return s;
+}
+
+/**
+ * 현재 동요의 오선 악보 전체(여러 줄 system)를 모달에 렌더링
+ */
+function renderSongSheet() {
+  const song = getCurrentSong();
+  const measures = buildSongMeasures(song);
+  const G = SHEET_GEOM;
+  // 휴대폰(640px 미만)은 한 줄에 2마디, 태블릿·PC는 4마디
+  const perSystem = window.innerWidth >= 640 ? 4 : 2;
+  const mw = 4 * G.beatPx + G.measurePad * 2;
+  const k = (6.9 * G.lineGap) / 302.625;
+  const clefW = 113.6 * k;
+  const clefEnd = 6 + clefW;
+  const gLineY = G.staffBottom - G.lineGap; // 2째줄(G선) y=76
+  const f = (v) => (Math.round(v * 10) / 10).toString();
+
+  const systems = [];
+  for (let i = 0; i < measures.length; i += perSystem) {
+    const first = i === 0;
+    systems.push({
+      first,
+      startMeasure: i,
+      items: measures.slice(i, i + perSystem),
+      startX: first ? clefEnd + 24 : clefEnd + 6
+    });
+  }
+  const maxW = Math.max(...systems.map((sys) => sys.startX + sys.items.length * mw + 10));
+
+  let html = '';
+  systems.forEach((sys, si) => {
+    const endX = sys.startX + sys.items.length * mw;
+    const lineEndX = Math.min(maxW - 8, endX + 4);
+    let s = `<svg class="sheet-system" data-system-idx="${si}" viewBox="0 0 ${f(maxW)} ${G.svgH}" width="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeSheetText(song.title.replace(/^[^\w가-힣]+\s*/, ''))} 오선 악보 ${si + 1}번째 줄">`;
+    // 오선 5줄
+    for (let i = 0; i < 5; i++) {
+      const y = G.staffTop + i * G.lineGap;
+      s += `<line x1="6" y1="${y}" x2="${f(lineEndX)}" y2="${y}" stroke="#78716C" stroke-width="1.4"/>`;
+    }
+    // 높은음자리표 (매 줄 왼쪽)
+    s += `<path d="${SHEET_CLEF_PATH}" transform="translate(${f(6 - 15.75 * k)}, ${f(gLineY - 315 * k)}) scale(${k.toFixed(4)})" fill="#5D331A"/>`;
+    // 박자표 4/4 (첫 줄만)
+    if (sys.first) {
+      const tsx = clefEnd + 12;
+      s += `<text x="${f(tsx)}" y="59" text-anchor="middle" font-family="Jua, 'Noto Sans KR', sans-serif" font-size="19" font-weight="900" fill="#5D331A">4</text>`;
+      s += `<text x="${f(tsx)}" y="83.5" text-anchor="middle" font-family="Jua, 'Noto Sans KR', sans-serif" font-size="19" font-weight="900" fill="#5D331A">4</text>`;
+    }
+    // 지금 부를 차례 하이라이트 레이어 (음표들 뒤에 깔림)
+    s += '<g class="sheet-hl-layer"></g>';
+    // 마디들
+    sys.items.forEach((measure, mi) => {
+      const mx = sys.startX + mi * mw;
+      const isFinal = (sys.startMeasure + mi) === measures.length - 1;
+      s += renderSheetMeasureSVG(measure, mx, isFinal);
+    });
+    s += '</svg>';
+    html += s;
+  });
+
+  document.getElementById('song-sheet-title').textContent = `🎼 ${song.title} 오선 악보`;
+  document.getElementById('song-sheet-subtitle').textContent =
+    `4/4박자 · ♩ = ${song.bpm} · ${measures.length}마디 · 계이름과 가사를 보며 불러 보세요`;
+  document.getElementById('song-sheet-body').innerHTML = html;
+
+  // 모달 안 곡 선택 칩
+  const tabs = document.getElementById('song-sheet-song-tabs');
+  tabs.innerHTML = SONGS_DATA.map((sg) => `
+    <button type="button" data-sheet-song-id="${sg.id}"
+      class="btn-3d px-3 py-1.5 rounded-xl font-jua text-sm sm:text-base border-2 transition ${sg.id === song.id ? 'bg-amber-500 text-white border-amber-600 shadow' : 'bg-[#FAF3E3] text-[#6B3E26] border-[#E5D2B5] hover:bg-amber-100'}">
+      ${sg.title}
+    </button>
+  `).join('');
+  tabs.querySelectorAll('[data-sheet-song-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectSong(btn.dataset.sheetSongId);
+      renderSongSheet();
+      updateSongSheetHighlight();
+      document.getElementById('song-sheet-body').scrollTop = 0;
+    });
+  });
+
+  sheetRenderedSongId = song.id;
+}
+
+/**
+ * 악보에서 지금 부를 차례(state.songStepIndex) 음표를 노랗게 강조
+ */
+function updateSongSheetHighlight() {
+  const modal = document.getElementById('song-sheet-modal');
+  const body = document.getElementById('song-sheet-body');
+  const nowEl = document.getElementById('song-sheet-now');
+  if (!modal || !body || !nowEl) return;
+  body.querySelectorAll('.sheet-hl-layer').forEach((layer) => { layer.innerHTML = ''; });
+  body.querySelectorAll('.sheet-note.is-current').forEach((el) => el.classList.remove('is-current'));
+
+  const song = getCurrentSong();
+  const idx = state.songStepIndex;
+  if (idx >= song.notes.length) {
+    nowEl.textContent = '🎉 이 곡을 끝까지 다 불렀어요!';
+    return;
+  }
+  const el = body.querySelector(`.sheet-note[data-note-idx="${idx}"]`);
+  if (!el) return;
+  const svg = el.closest('svg');
+  const layer = svg ? svg.querySelector('.sheet-hl-layer') : null;
+  const x = parseFloat(el.dataset.x);
+  const y = parseFloat(el.dataset.y);
+  const boxW = Math.max(24, parseFloat(el.dataset.slotw || '24') + 4);
+  if (layer) {
+    layer.innerHTML =
+      `<rect x="${(x - boxW / 2).toFixed(1)}" y="110" width="${boxW.toFixed(1)}" height="44" rx="9" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.8"/>` +
+      `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="12.5" ry="9.5" fill="#FDE68A" opacity="0.9"/>`;
+  }
+  el.classList.add('is-current');
+  const item = song.notes[idx];
+  const note = getNoteById(item.noteId);
+  nowEl.textContent = `지금 부를 차례: ${idx + 1} / ${song.notes.length} · ${note.name}(${note.id}) 「${item.lyric}」`;
+  scrollSheetToNote(svg);
+}
+
+/**
+ * 강조된 음표가 화면 밖이면 모달 본문을 부드럽게 스크롤해 보이게 한다
+ */
+function scrollSheetToNote(svg) {
+  const body = document.getElementById('song-sheet-body');
+  if (!svg || !body) return;
+  const svgRect = svg.getBoundingClientRect();
+  const bodyRect = body.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  if (!vb || !vb.width) return;
+  const scale = svgRect.width / vb.width;
+  const noteTop = svgRect.top + 100 * scale;
+  const noteBottom = svgRect.top + 154 * scale;
+  if (noteTop < bodyRect.top + 4 || noteBottom > bodyRect.bottom - 4) {
+    const delta = (noteTop - bodyRect.top) - bodyRect.height * 0.32;
+    body.scrollTop += delta;
+  }
+}
+
+function openSongSheetModal() {
+  const modal = document.getElementById('song-sheet-modal');
+  renderSongSheet();
+  modal.classList.remove('hidden');
+  updateSongSheetHighlight();
+}
+
+function closeSongSheetModal() {
+  document.getElementById('song-sheet-modal').classList.add('hidden');
 }
 
 function selectSong(songId) {
@@ -1986,6 +2410,13 @@ function updateSongVisuals() {
   } else {
     updateMiniRecorderHoles([], '힌트 숨김 (?)');
     document.getElementById('song-finger-hint-text').textContent = '운지 힌트가 숨겨져 있어요! 기억해서 불어보세요!';
+  }
+
+  // 악보 모달이 열려 있으면 현재 곡·차례에 맞춰 악보와 하이라이트를 갱신
+  const sheetModalEl = document.getElementById('song-sheet-modal');
+  if (sheetModalEl && !sheetModalEl.classList.contains('hidden')) {
+    if (sheetRenderedSongId !== song.id) renderSongSheet();
+    updateSongSheetHighlight();
   }
 }
 
@@ -2267,6 +2698,11 @@ function initKeyboardShortcuts() {
 
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
+    const sheetModal = document.getElementById('song-sheet-modal');
+    if (sheetModal && !sheetModal.classList.contains('hidden')) {
+      if (e.key === 'Escape') closeSongSheetModal();
+      return;
+    }
     const keyChar = e.key.toUpperCase();
     const note = RECORDER_NOTES.find((n) => n.key === keyChar);
     if (!note) return;
