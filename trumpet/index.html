@@ -3199,25 +3199,26 @@
   /* ══════════════════ 8. 👄 앙부셔(입모양) 시뮬레이터 — 3D 360° 뷰어 ══════════════════ */
   /* 음역별 입술 두께·틈(애퍼처)·입꼬리 모음·진동(버징)과 공기 흐름을 Three.js 3D 로 그린다.
      마우스피스는 기본이 투명 아크릴/유리 재질이라 정면·측면·360° 어느 각도에서도
-     윗입술 2/3 · 아랫입술 1/3 위치와 입술 틈·진동이 그대로 비쳐 보인다. */
+     입술 전체의 수직 중심(윗입술~아랫입술 중앙)과 마우스피스 원의 중심이 일치하고,
+     입술 틈·진동이 그대로 비쳐 보인다. 저음·중음·고음 모두 입술은 거의 맞닫힌 미세한 슬릿만 남긴다. */
   const EMB_RANGES = [
     {
       id: 'low', name: '저음', note: 'C4', breathIdx: 0, breathRange: '호흡 1~2', accent: 0x4aa3ff,
       force: 3, forceLabel: '약하게 · Light', airSpeed: 0.30, airWidth: 0.95,
       desc: '<b>입술을 편안하게 풀고</b> 입술을 <b>두껍게</b> 유지합니다. 공기를 <b>넓고 느긋하게</b> 사용하세요. (Relax your lips · Keep lips thick · Use broad airflow)',
-      h: 0.190, gap: 0.052, width: 0.94, cornerIn: 0.05, proj: 0.085, buzzAmp: 0.026, buzzHz: 5.0
+      h: 0.190, gap: 0.015, width: 0.94, cornerIn: 0.05, proj: 0.085, buzzAmp: 0.040, buzzHz: 4.5
     },
     {
       id: 'mid', name: '중음', note: 'G4', breathIdx: 1, breathRange: '호흡 3~4', accent: 0x48d17a,
       force: 6, forceLabel: '중간 · Medium', airSpeed: 0.60, airWidth: 0.60,
       desc: '<b>입술을 약간 조이고</b> <b>중간 두께</b>를 유지합니다. <b>공기와 입술의 균형</b>을 유지하세요. (Slightly tighten lips · Keep medium thickness · Balance air and lips)',
-      h: 0.145, gap: 0.030, width: 0.87, cornerIn: 0.38, proj: 0.090, buzzAmp: 0.016, buzzHz: 7.5
+      h: 0.145, gap: 0.012, width: 0.87, cornerIn: 0.38, proj: 0.090, buzzAmp: 0.018, buzzHz: 7.5
     },
     {
       id: 'high', name: '고음', note: 'E5', breathIdx: 3, breathRange: '호흡 5~6', accent: 0xff9a3c,
       force: 9, forceLabel: '강하게 · Strong', airSpeed: 0.95, airWidth: 0.24,
       desc: '<b>입술을 단단히 조이고</b> 입술을 <b>얇게</b> 만듭니다. 입꼬리를 모아 고정하고 <b>빠르고 집중된 공기</b>를 사용하세요. (Firmly tighten lips · Make lips thin · Use fast, focused air)',
-      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.095, buzzAmp: 0.008, buzzHz: 11.0
+      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.095, buzzAmp: 0.007, buzzHz: 12.0
     }
   ];
   const EMB_VIEWS = {
@@ -3256,7 +3257,7 @@
     const p = { h: R.h, gap: R.gap, width: R.width, cornerIn: R.cornerIn, proj: R.proj, buzzAmp: R.buzzAmp, buzzHz: R.buzzHz, airSpeed: R.airSpeed, airWidth: R.airWidth };
     p.zRim = p.proj + p.h * 0.92 - 0.03;   // 림 면이 입술 앞면에 살짝 맞닿는 깊이
     p.lift = p.proj + p.h * 0.92 - 0.075;  // 입술이 피부 위로 솟는 높이 — 입술 앞면이 림보다 살짝 앞으로 나온다
-    p.yM = -(p.gap + 2 * p.h) / 3;          // 윗입술 2/3 · 아랫입술 1/3 이 되도록 마우스피스 축을 아래로
+    p.yM = p.h * 0.112;                     // 입술 전체(윗입술 큐피드 보우 꼭짓점 ~ 아랫입술 아래 경계)의 수직 중심 — 입술이 마우스피스 원의 정중앙에 온다
     return p;
   }
 
@@ -3936,7 +3937,7 @@
     const gapVis = Math.max(0.004, P.gap - 0.085 * P.h);         // 윗입술 결절 아래로 보이는 틈
     const tDrop = Math.min(0.022, gapVis * 0.5);
     eTeeth.position.set(0, gapVis - tDrop + 0.07, 0.045 - 0.54);
-    eGlow.position.set(0, 0, P.zRim - 0.06);
+    eGlow.position.set(0, P.yM, P.zRim - 0.06);
     eGlow.material.opacity = 0.14 + 0.16 * (0.5 + 0.5 * buzz);
 
     const pos = ePts.geometry.attributes.position.array;
@@ -4284,12 +4285,41 @@
         geoVersion: emb.geoVersion,
         params: emb.cur ? {
           h: +emb.cur.h.toFixed(4), gap: +emb.cur.gap.toFixed(4), width: +emb.cur.width.toFixed(3),
-          cornerIn: +emb.cur.cornerIn.toFixed(3), airSpeed: +emb.cur.airSpeed.toFixed(2), airWidth: +emb.cur.airWidth.toFixed(2), yM: +emb.cur.yM.toFixed(4), lift: +emb.cur.lift.toFixed(4)
+          cornerIn: +emb.cur.cornerIn.toFixed(3), airSpeed: +emb.cur.airSpeed.toFixed(2), airWidth: +emb.cur.airWidth.toFixed(2), yM: +emb.cur.yM.toFixed(4), lift: +emb.cur.lift.toFixed(4),
+          buzzAmp: +emb.cur.buzzAmp.toFixed(4), buzzHz: +emb.cur.buzzHz.toFixed(1)
         } : null,
         sounding: playing, breath: state.breath
       };
     },
     embSetView: function (n) { embSetView(n); return emb.preset; },
+    /* 피스 내부(컵, dist < EMB_CUP_R) 입술의 실제 진동 최대 변위를 ms 동안 샘플링 */
+    embBuzzStats: function (ms) {
+      return new Promise(function (resolve) {
+        if (!emb.open || !eFace || !embFaceBase || !emb.cur) { resolve(null); return; }
+        const P = emb.cur, cupR = EMB_CUP_R, yM = P.yM;
+        const rows = EMB_F.NR + 1, dur = ms || 400, t0 = performance.now();
+        let maxY = 0, maxZ = 0, maxDisp = 0, maxOutside = 0, verts = 0;
+        (function tick() {
+          const pos = eFace.geometry.attributes.position.array, base = embFaceBase;
+          for (let i = 0; i <= EMB_F.NU; i++) {
+            for (let r = EMB_F.NLIN + 1; r < EMB_F.R0; r++) {
+              const k = (i * rows + r) * 3;
+              const dx = base[k], dy = base[k + 1] - yM;
+              const ddy = Math.abs(pos[k + 1] - base[k + 1]), ddz = Math.abs(pos[k + 2] - base[k + 2]);
+              if (dx * dx + dy * dy >= cupR * cupR) {
+                if (ddy > maxOutside) maxOutside = ddy; if (ddz > maxOutside) maxOutside = ddz;
+                continue;
+              }
+              const dn = Math.sqrt(ddy * ddy + ddz * ddz);
+              if (ddy > maxY) maxY = ddy; if (ddz > maxZ) maxZ = ddz; if (dn > maxDisp) maxDisp = dn;
+              verts++;
+            }
+          }
+          if (performance.now() - t0 < dur) requestAnimationFrame(tick);
+          else resolve({ amp: +P.buzzAmp.toFixed(4), hz: +P.buzzHz.toFixed(1), maxY: +maxY.toFixed(4), maxZ: +maxZ.toFixed(4), maxDisp: +maxDisp.toFixed(4), maxOutside: +maxOutside.toFixed(4), verts: verts });
+        })();
+      });
+    },
     mode: function () { return sc.mode; },
     range: function () { return sc.range; },
     dir: function () { return sc.dir; },
