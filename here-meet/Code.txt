@@ -115,7 +115,7 @@ function handle_(action, p){
   if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
   try {
     switch (action) {
-      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-5' };
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-7' };
       case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
       case 'getSpace':        return getSpace_(p);
       case 'requestSpace':    return requestSpace_(p);
@@ -732,6 +732,8 @@ function sendGreeting_(p){
 
   var mine = activeCheckin_(code, cid);
   if (!mine) return { ok:false, error:'need-checkin' };
+  /* 이미 1:1 대화 중(대화 중)이면 새 첫인사를 보낼 수 없다 */
+  if (S_(mine.status) === 'busy') return { ok:false, error:'sender-busy' };
 
   var target = null, rows = rows_(T_CHECK);
   for (var i = 0; i < rows.length; i++) {
@@ -740,6 +742,8 @@ function sendGreeting_(p){
   }
   if (!target) return { ok:false, error:'no-target' };
   if (S_(target.clientId) === cid) return { ok:false, error:'self' };
+  /* 다른 사람과 대화 중인 상대에게는 보낼 수 없다 (동시 요청 경쟁에서도 pending 이 생기지 않게) */
+  if (S_(target.status) === 'busy') return { ok:false, error:'busy' };
   /* 서로의 선호가 맞을 때만 첫인사를 전할 수 있다 (이성·동성·프리) —
      공간 성격(이성 전용·동성 전용)이 정해진 공간은 참여자 모두를 그 성격으로 맞춰 본다 */
   var myG = genderOf_(mine.gender), tg = genderOf_(target.gender);
@@ -751,6 +755,7 @@ function sendGreeting_(p){
   for (var g = 0; g < greets.length; g++) {
     var gr = greets[g];
     if (S_(gr.code).toUpperCase() !== code) continue;
+    /* closed(상대가 나감)만 다시 보낼 수 있고, matched_other(다른 분과 매칭으로 자동 마감)는 그대로 막는다 */
     if (S_(gr.fromClient) === cid && S_(gr.toCheckin) === toId && S_(gr.status) !== 'closed') {
       return { ok:false, error:'already', status:S_(gr.status) };
     }
@@ -781,17 +786,36 @@ function respondGreeting_(p){
   gr.updatedAt = t;
   save_(T_GREET, gr);
 
+  var autoClosed = 0;
   if (act === 'accept') {
+    var code = S_(gr.code).toUpperCase();
     var rows = rows_(T_CHECK);
     for (var j = 0; j < rows.length; j++) {
       var r = rows[j];
-      if (S_(r.code).toUpperCase() !== S_(gr.code).toUpperCase()) continue;
+      if (S_(r.code).toUpperCase() !== code) continue;
+      if (S_(r.status) === 'left') continue;
       if (S_(r.id) === S_(gr.fromCheckin) || S_(r.id) === S_(gr.toCheckin)) {
         r.status = 'busy'; r.updatedAt = t; save_(T_CHECK, r);
       }
     }
+    /* 1:1 매칭이 성립하면 두 사람(수락한 사람·수락된 사람)을 기다리던 다른 pending 첫인사는
+       모두 'matched_other'로 자동 마감한다. 보낸 사람들의 대기 카드(Checkins)는 건드리지 않는다 —
+       그들은 여전히 available 이라 다른 사람에게 첫인사를 보낼 수 있다.
+       ※ 'virtual'(샘플 대기자)은 여러 카드가 같은 clientId 를 쓰므로 자동 마감 대상에서 뺀다 */
+    var pair = {}, a = S_(gr.fromClient), b = S_(gr.toClient);
+    if (a && a !== 'virtual') pair['c:' + a] = 1;
+    if (b && b !== 'virtual') pair['c:' + b] = 1;
+    for (var g = 0; g < greets.length; g++) {
+      var o = greets[g];
+      if (S_(o.id) === id) continue;
+      if (S_(o.code).toUpperCase() !== code) continue;
+      if (S_(o.status) !== 'pending') continue;
+      if (pair['c:' + S_(o.fromClient)] || pair['c:' + S_(o.toClient)]) {
+        o.status = 'matched_other'; o.updatedAt = t; save_(T_GREET, o); autoClosed++;
+      }
+    }
   }
-  return { ok:true, greetingId:id, status:gr.status };
+  return { ok:true, greetingId:id, status:gr.status, autoClosed:autoClosed };
 }
 
 /* ============================ 대화 ============================ */

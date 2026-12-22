@@ -133,6 +133,8 @@ var ERRMSG={
  'no-greeting':'신청을 찾지 못했어요',
  'self':'자기 자신에게는 첫인사를 보낼 수 없어요',
  'pref-mismatch':'서로의 선호가 지금은 맞지 않아요',
+ 'busy':'지금 다른 사람과 대화 중이에요',
+ 'sender-busy':'대화 중에는 첫인사를 보낼 수 없어요 — 대화를 정리한 뒤 다시 보내 주세요',
  'bad-pin':'운영자 PIN이 맞지 않아요',
  'place-too-short':'장소·주소를 2자 이상 적어 주세요',
  'dup-request':'같은 이름의 개설 신청이 이미 접수됐어요 — 운영자 확인을 기다려 주세요',
@@ -522,12 +524,13 @@ function renderList(){
     var dSent=D().sent[m.id];
     var act='';
     if(th){ act='<button class="btn sm ok" data-chat="'+esc(th.kind)+':'+esc(th.id)+'">💬 대화 열기</button>'; }
+    else if(out && (out.status==='matched_other' || (out.status==='pending' && busy))){ act='<button class="btn sm soft" disabled>다른 분과 매칭됨</button>'; }
     else if(out && out.status==='pending'){ act='<button class="btn sm soft" disabled>답을 기다리는 중…</button>'; }
     else if(out && out.status==='passed'){ act='<button class="btn sm soft" disabled>정중히 거절됨</button>'; }
     else if(out && out.status==='cleared'){ act='<button class="btn sm soft" disabled>기록을 비운 상대</button>'; }
     else if(dSent && dSent.status==='pending'){ act='<button class="btn sm soft" disabled>답을 기다리는 중…</button>'; }
     else if(dSent && dSent.status==='passed'){ act='<button class="btn sm soft" disabled>정중히 거절됨</button>'; }
-    else if(busy){ act='<button class="btn sm soft" disabled>대화 중</button>'; }
+    else if(busy || (R.me && R.me.status==='busy')){ act='<button class="btn sm soft" disabled>대화 중</button>'; }
     else { act='<button class="btn sm primary" data-ask="'+esc(m.id)+'">첫인사 신청</button>'; }
     var col=V_COLORS[idx%V_COLORS.length];
     var tags=String(m.tags||'').split(',').filter(function(t){return t.trim();}).slice(0,4);
@@ -577,7 +580,7 @@ function renderInbox(){
     html+='<div class="sec-head" style="margin-top:20px"><h2>지난 신청</h2><span>'+hist.length+'건</span></div>';
     html+=hist.map(function(r){
       var m=r.peer||{nick:'알 수 없음'};
-      var label=r.status==='passed'?'정중히 패스함':(r.status==='accepted'?'수락함':'종료');
+      var label=r.status==='passed'?'정중히 패스함':(r.status==='accepted'?'수락함':(r.status==='matched_other'?'다른 분과 매칭':'종료'));
       return '<div class="hist"><span style="flex:1">'+esc(m.nick)+' · “'+esc(String(r.text).slice(0,22))+(String(r.text).length>22?'…':'')+'”</span><span>'+label+'</span></div>';
     }).join('');
   }
