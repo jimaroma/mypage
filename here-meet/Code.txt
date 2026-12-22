@@ -37,9 +37,9 @@ var H_SPACES = ['code','name','place','em','created'];
 var H_CHECK  = ['id','code','clientId','nick','gender','pref','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
 var H_GREET  = ['id','code','fromClient','fromCheckin','toClient','toCheckin','text','status','createdAt','updatedAt'];
 var H_MSG    = ['id','greetingId','code','fromClient','toClient','text','createdAt'];
-var H_REQ    = ['id','name','place','code','note','status','createdAt','updatedAt'];
+var H_REQ    = ['id','name','place','code','note','applicant','phone','status','createdAt','updatedAt'];
 
-var WRITE_ACTIONS = ['requestSpace','adminCreateSpace','createSpace','approveRequest','rejectRequest','deleteSpace',
+var WRITE_ACTIONS = ['requestSpace','adminCreateSpace','createSpace','approveRequest','rejectRequest','deleteSpace','dismissRequest',
                      'registerCheckin','leaveCheckin','sendGreeting','respondGreeting','sendMessage','clearThread'];
 
 /* ---------- 샘플 공간 시드 (새 기기에서도 동일하게 보이도록) ---------- */
@@ -109,10 +109,12 @@ function handle_(action, p){
   if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
   try {
     switch (action) {
-      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-3' };
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-4' };
       case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
       case 'getSpace':        return getSpace_(p);
       case 'requestSpace':    return requestSpace_(p);
+      case 'checkMyRequests': return checkMyRequests_(p);
+      case 'dismissRequest':  return dismissRequest_(p);
       case 'adminSpaces':     return adminSpaces_(p);
       case 'listRequests':    return listRequests_(p);
       case 'approveRequest':  return approveRequest_(p);
@@ -346,7 +348,9 @@ function requestSpace_(p){
   var name = S_(p.name).trim().slice(0, 40);
   var place = S_(p.place).trim().slice(0, 60);
   var code = S_(p.code).trim().toUpperCase();
-  var note = S_(p.note).trim().slice(0, 80);
+  var applicant = S_(p.applicant).trim().slice(0, 30);
+  var phone = S_(p.phone).trim().slice(0, 30);
+  var note = S_(p.note).trim().slice(0, 120);
   if (name.length < 2) return { ok:false, error:'name-too-short' };
   if (place.length < 2) return { ok:false, error:'place-too-short' };
   if (code && !/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
@@ -359,8 +363,42 @@ function requestSpace_(p){
     if (code && S_(reqs[i].code).toUpperCase() === code) return { ok:false, error:'exists', code:code };
   }
   var t = nowMs_(), id = uid_('sr');
-  append_(T_REQ, { id:id, name:name, place:place, code:code, note:note, status:'pending', createdAt:t, updatedAt:t });
+  append_(T_REQ, { id:id, name:name, place:place, code:code, applicant:applicant, phone:phone, note:note,
+                   status:'pending', createdAt:t, updatedAt:t });
   return { ok:true, request:{ id:id, name:name, place:place, code:code } };
+}
+
+/* 신청한 기기(신청 id 를 아는 쪽)만 그 신청의 상태를 물어볼 수 있다 — 전체 신청 목록은 절대 내보내지 않음 */
+function checkMyRequests_(p){
+  var raw = S_(p.ids).split(',');
+  var ids = [];
+  for (var k = 0; k < raw.length && ids.length < 10; k++) {
+    var v = raw[k].trim();
+    if (/^[A-Za-z0-9_-]{4,40}$/.test(v)) ids.push(v);
+  }
+  if (!ids.length) return { ok:true, requests:[] };
+  var rows = rows_(T_REQ), byId = {};
+  for (var i = 0; i < rows.length; i++) byId[S_(rows[i].id)] = rows[i];
+  var out = [];
+  for (var j = 0; j < ids.length; j++) {
+    var r = byId[ids[j]];
+    if (!r) continue;
+    out.push({ id:S_(r.id), status:S_(r.status) || 'pending', name:S_(r.name), place:S_(r.place),
+               code:S_(r.code), createdAt:num_(r.createdAt), updatedAt:num_(r.updatedAt) });
+  }
+  return { ok:true, requests:out };
+}
+
+/* 신청한 기기가 승인/거절 안내를 확인하고 닫을 때 — 그 신청 행을 지운다 (대기 중인 신청은 못 지움) */
+function dismissRequest_(p){
+  var id = S_(p.id);
+  if (!id) return { ok:false, error:'no-request' };
+  var rows = rows_(T_REQ), r = null;
+  for (var i = 0; i < rows.length; i++) { if (S_(rows[i].id) === id) { r = rows[i]; break; } }
+  if (!r) return { ok:true, removed:0 };
+  if (S_(r.status) === 'pending') return { ok:false, error:'still-pending' };
+  var n = deleteRowsWhere_(T_REQ, function(x){ return S_(x.id) === id; });
+  return { ok:true, removed:n };
 }
 
 function pendingRequests_(){
@@ -370,6 +408,7 @@ function pendingRequests_(){
     var r = reqs[i];
     if (S_(r.status) !== 'pending') continue;
     out.push({ id:S_(r.id), name:S_(r.name), place:S_(r.place), code:S_(r.code), note:S_(r.note),
+               applicant:S_(r.applicant), phone:S_(r.phone),
                status:'pending', createdAt:num_(r.createdAt) });
   }
   out.sort(function(a, b){ return b.createdAt - a.createdAt; });
@@ -448,7 +487,9 @@ function approveRequest_(p){
   var t = nowMs_();
   append_(T_SPACES, { code:code, name:name, place:place, em:em, created:t });
   if (truthy_(p.demo)) addDemoPeople_(code, t);
-  deleteRowsWhere_(T_REQ, function(r){ return S_(r.id) === id; });
+  /* 신청 행은 status=approved · 최종 코드로 남겨 두어, 신청한 기기가 승인 결과를 확인할 수 있게 한다 */
+  req.name = name; req.place = place; req.code = code; req.status = 'approved'; req.updatedAt = t;
+  save_(T_REQ, req);
   return { ok:true, space:{ code:code, name:name, place:place, em:em, waiting:0 }, approved:id };
 }
 
@@ -456,9 +497,12 @@ function approveRequest_(p){
 function rejectRequest_(p){
   if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
   var id = S_(p.id);
-  var n = deleteRowsWhere_(T_REQ, function(r){ return S_(r.id) === id; });
-  if (!n) return { ok:false, error:'no-request' };
-  return { ok:true, rejected:id, removed:n };
+  var rows = rows_(T_REQ), r = null;
+  for (var i = 0; i < rows.length; i++) { if (S_(rows[i].id) === id) { r = rows[i]; break; } }
+  if (!r) return { ok:false, error:'no-request' };
+  /* 거절도 status=rejected 로 남겨 두어 신청한 기기에 부드러운 안내가 뜨게 한다 (기기가 닫으면 삭제) */
+  r.status = 'rejected'; r.updatedAt = nowMs_(); save_(T_REQ, r);
+  return { ok:true, rejected:id };
 }
 
 /* 공간 삭제 — Spaces 행 + 그 공간의 대기·첫인사·대화·신청 행까지 정리 */

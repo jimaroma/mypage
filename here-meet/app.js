@@ -75,6 +75,7 @@ var ERRMSG={
  'dup-request':'같은 이름의 개설 신청이 이미 접수됐어요 — 운영자 확인을 기다려 주세요',
  'no-request':'신청을 찾지 못했어요 — 이미 처리됐을 수 있어요',
  'no-code':'공간 코드를 만들지 못했어요 — 다른 코드를 적어 주세요',
+ 'still-pending':'운영자 확인을 기다리는 신청이에요',
  'offline':'서버에 연결하지 못했어요'
 };
 function errMsg(code){ return ERRMSG[code]||'처리하지 못했어요 ('+esc(code)+')'; }
@@ -1363,29 +1364,99 @@ function openRequestSpace(){
       '<label>공간 이름 <em>필수</em><input id="sName" maxlength="30" placeholder="예: 연남 골목 카페 「오후」"></label>'+
       '<label>장소·주소 <em>필수</em><input id="sPlace" maxlength="50" placeholder="예: 인천 연수구 · 인천중앙초 체육관"></label>'+
       '<label>희망 공간 코드 <span>(4자리 · 비워 두면 운영자가 자동으로 정해요)</span><input id="sCode" maxlength="4" placeholder="예: 1234 (선택)" style="letter-spacing:.3em;font-weight:800"></label>'+
-      '<label>신청자 닉네임 · 연락처 또는 메모 <span>(선택 — 운영자만 확인)</span><input id="sNote" maxlength="80" placeholder="예: 연수피클볼클럽 운영진 · 카톡 ooo"></label>'+
+      '<label>신청자 이름 · 닉네임 <span>(선택)</span><input id="sApplicant" maxlength="30" placeholder="예: 연수피클볼클럽 운영진"></label>'+
+      '<label>연락처 (전화번호 등) <span>(선택 — 승인되면 문자로 안내할 수 있어요)</span><input id="sPhone" maxlength="30" inputmode="tel" placeholder="예: 010-1234-5678"></label>'+
+      '<label>메모 <span>(선택 — 운영자만 확인)</span><input id="sNote" maxlength="120" placeholder="예: 토요일 오전 위주로 운영해요"></label>'+
     '</div>'+
     '<button class="btn primary wide" id="sRequest">개설 신청 보내기</button>'+
-    '<p class="rule">🔒 연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드립니다.</p>');
+    '<p class="rule">🔒 이름·연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드리며, 이 기기 첫 화면에 <b>승인 알림</b>이 떠요.</p>');
   $('#sRequest').addEventListener('click',function(){
     var name=($('#sName').value||'').trim();
     var place=($('#sPlace').value||'').trim();
     var cd=($('#sCode').value||'').trim().toUpperCase();
+    var applicant=($('#sApplicant').value||'').trim();
+    var phone=($('#sPhone').value||'').trim();
     var note=($('#sNote').value||'').trim();
     if(name.length<2){ toast('공간 이름을 2자 이상 적어 주세요'); return; }
     if(place.length<2){ toast('장소·주소를 2자 이상 적어 주세요'); return; }
     if(cd && !/^[0-9A-Z]{4}$/.test(cd)){ toast('코드는 숫자·영문 4자리로 정해 주세요 (비워 두면 자동)'); return; }
     var btn=$('#sRequest'); btn.disabled=true; btn.textContent='신청을 보내는 중…';
-    api('requestSpace',{name:name, place:place, code:cd, note:note}).then(function(r){
+    api('requestSpace',{name:name, place:place, code:cd, applicant:applicant, phone:phone, note:note}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='개설 신청 보내기'; toast(errMsg((r&&r.error)||'error')); return; }
+      var id=r.request&&r.request.id;
+      if(id){
+        var list=myRequests();
+        list.push({id:id, name:name, at:now()});
+        saveMyRequests(list);
+        checkMyRequests();
+      }
       closeSheet();
-      toast('개설 신청을 보냈어요 — 운영자가 확인하면 공간이 열려요');
+      toast('개설 신청을 보냈어요 — 운영자가 확인하면 첫 화면에서 알려 드릴게요');
       loadSpaces();
     },function(){
       btn.disabled=false; btn.textContent='개설 신청 보내기';
       toast('신청을 보내지 못했어요 — 연결을 확인해 주세요');
     });
   });
+}
+
+/* ---------------- 내 개설 신청 상태 (신청한 기기에서만) ---------------- */
+var MYREQ_KEY='heremeet.myRequests.v1';
+var myReqStatus=[];
+function myRequests(){
+  try{ var a=JSON.parse(localStorage.getItem(MYREQ_KEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function saveMyRequests(a){ try{ localStorage.setItem(MYREQ_KEY, JSON.stringify((a||[]).slice(-10))); }catch(e){} }
+function checkMyRequests(){
+  var list=myRequests();
+  if(!list.length){ myReqStatus=[]; renderMyReqBanner(); return Promise.resolve(); }
+  var ids=list.map(function(x){ return x.id; }).filter(Boolean).join(',');
+  return api('checkMyRequests',{ids:ids}).then(function(r){
+    if(!r||!r.ok) return;
+    myReqStatus=r.requests||[];
+    if(view==='home') renderMyReqBanner();
+  },function(){});
+}
+function renderMyReqBanner(){
+  var el=$('#myReqBanner'); if(!el) return;
+  var st=myReqStatus||[];
+  if(!st.length){ el.innerHTML=''; return; }
+  var html='';
+  st.forEach(function(q){
+    if(q.status==='approved'){
+      html+='<div class="reqbanner ok" data-req-card="'+esc(q.id)+'">'+
+        '<div class="rb-top"><span class="rb-em">🎉</span><div>'+
+          '<b>신청하신 「'+esc(q.name)+'」 공간이 승인되었어요!</b>'+
+          '<span>공간 코드 <b style="color:#9ff5e4">'+esc(q.code)+'</b> · 지금 바로 입장할 수 있어요.</span>'+
+        '</div></div>'+
+        '<div class="rb-acts">'+
+          '<button class="btn sm primary" data-req-enter="'+esc(q.code)+'">바로 입장</button>'+
+          '<button class="btn sm soft" data-req-qr="'+esc(q.id)+'">QR 보기</button>'+
+          '<button class="btn sm ghost" data-req-dismiss="'+esc(q.id)+'">닫기</button>'+
+        '</div></div>';
+    } else if(q.status==='rejected'){
+      html+='<div class="reqbanner no" data-req-card="'+esc(q.id)+'">'+
+        '<div class="rb-top"><span class="rb-em">🙏</span><div>'+
+          '<b>신청하신 「'+esc(q.name)+'」 개설 신청이 이번에는 어려웠어요</b>'+
+          '<span>운영자가 확인 후 거절했어요. 다른 이름·코드로 다시 신청할 수 있어요.</span>'+
+        '</div></div>'+
+        '<div class="rb-acts"><button class="btn sm ghost" data-req-dismiss="'+esc(q.id)+'">확인 · 닫기</button></div></div>';
+    } else if(q.status==='pending'){
+      html+='<div class="reqbanner wait" data-req-card="'+esc(q.id)+'">'+
+        '<div class="rb-top"><span class="rb-em">⏳</span><div>'+
+          '<b>「'+esc(q.name)+'」 개설 신청을 운영자가 확인 중이에요</b>'+
+          '<span>승인되면 이곳에서 바로 알려 드릴게요.</span>'+
+        '</div></div></div>';
+    }
+  });
+  el.innerHTML=html;
+}
+function dismissMyRequest(id){
+  var list=myRequests().filter(function(x){ return x.id!==id; });
+  saveMyRequests(list);
+  myReqStatus=(myReqStatus||[]).filter(function(x){ return x.id!==id; });
+  renderMyReqBanner();
+  api('dismissRequest',{id:id}).then(function(){},function(){});
 }
 
 /* ---------------- 운영자 모드 (PIN 0000) ---------------- */
@@ -1451,6 +1522,7 @@ function renderAdmin(){
             '<div class="areq-name">'+esc(q.name)+'</div>'+
             '<div class="areq-meta">'+esc(q.place)+'<br>희망 코드 · '+(q.code?'<b style="color:#ffd9e4">'+esc(q.code)+'</b>':'자동 (비워 둠)')+' · '+hhmm(q.createdAt)+' 접수</div>'+
           '</div></div>'+
+          (q.applicant||q.phone?'<div class="areq-meta" style="margin-top:7px">👤 '+esc(q.applicant||'이름 미기재')+(q.phone?' · 📞 <b style="color:#ffd9e4">'+esc(q.phone)+'</b>':'')+'</div>':'')+
           (q.note?'<div class="areq-note">📝 '+esc(q.note)+'</div>':'')+
           '<div class="areq-acts">'+
             '<button class="btn sm primary" data-approve="'+esc(q.id)+'">✅ 승인 · 개설 + QR</button>'+
@@ -1500,25 +1572,76 @@ function adminApproveSheet(id){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='승인 · 개설 + QR'; toast(errMsg((r&&r.error)||'error')); return; }
       closeSheet();
       var sp=r.space;
-      toast('공간을 열었어요 — QR을 저장하거나 프린트해 붙여 보세요');
+      toast('공간을 열었어요 — 승인 안내를 보내 보세요');
       loadSpaces(); adminRefresh();
-      setTimeout(function(){ openQR(sp); },260);
+      setTimeout(function(){ adminApprovedSheet(sp, q); },220);
     },function(){
       btn.disabled=false; btn.textContent='승인 · 개설 + QR';
       toast('승인하지 못했어요 — 연결을 확인해 주세요');
     });
   });
 }
+function joinURL(code){
+  return 'https://jimaroma.github.io/mypage/here-meet/?space='+encodeURIComponent(code);
+}
+function approvalMessage(sp){
+  return '안녕하세요! 「여기, 잠깐」 공간 개설 신청이 승인되어 공간이 열렸어요 🎉\n'+
+    '· 공간명: '+sp.name+'\n'+
+    '· 공간 코드: '+sp.code+'\n'+
+    '· 바로 입장 링크: '+joinURL(sp.code)+'\n\n'+
+    'QR을 스캔하거나 위 링크를 누르면 바로 입장돼요. 매장·입구에 QR을 붙여 사용해 주세요!';
+}
+function copyText(txt,okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ toast(okMsg||'복사했어요'); },function(){ fallbackCopy(txt,okMsg); });
+  } else { fallbackCopy(txt,okMsg); }
+}
+function fallbackCopy(txt,okMsg){
+  try{
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.style.position='fixed'; ta.style.left='-9999px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    var ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(ok?(okMsg||'복사했어요'):'복사가 안 돼요 — 안내 문구를 길게 눌러 복사해 주세요');
+  }catch(e){ toast('복사가 안 돼요 — 안내 문구를 길게 눌러 복사해 주세요'); }
+}
+function openApprovedInfo(sp, req){
+  sp=sp||{}; req=req||{};
+  var url=joinURL(sp.code);
+  var msg=approvalMessage(sp);
+  var data;
+  try{ data=qrDataURL(url,620); }catch(e){ data=''; }
+  var phone=String(req.phone||'').replace(/[^0-9+]/g,'');
+  var smsHref=phone ? ('sms:'+phone+'?body='+encodeURIComponent(msg)) : '';
+  sheet('<div class="sh-head"><h3>🎉 승인 완료 — 공간이 열렸어요</h3><p><b>'+esc(sp.name)+'</b> · 공간 코드 <b style="color:#9ff5e4">'+esc(sp.code)+'</b><br>아래 안내 문구를 신청자에게 보내거나, QR을 저장·프린트해 붙여 주세요.</p></div>'+
+    (data?'<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드" style="max-width:188px">'+
+      '<div class="qname">'+esc(sp.name)+'</div><div class="qcode">'+esc(sp.code)+'</div>'+
+      '<div class="qhelp">QR을 찍거나 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>':'')+
+    '<p class="qr-hint" style="margin-top:10px">'+esc(url)+'</p>'+
+    (req.applicant||req.phone?'<div class="req-info" style="margin-top:12px">신청자 · '+esc(req.applicant||'이름 미기재')+(req.phone?' · 📞 '+esc(req.phone):'')+'</div>':'')+
+    '<div class="msg-box" id="apMsg">'+esc(msg)+'</div>'+
+    '<button class="btn primary wide" id="apCopy">📋 안내 문구 복사</button>'+
+    (smsHref?'<a class="btn ok wide" id="apSms" href="'+esc(smsHref)+'" style="margin-top:8px;text-decoration:none">📱 문자 보내기'+(req.phone?' · '+esc(req.phone):'')+'</a>':
+      '<p class="rule" style="text-align:center">연락처가 없어 문자 보내기를 건너뛰었어요. [📋 안내 문구 복사]로 직접 보내 주세요.</p>')+
+    '<div class="row2" style="margin-top:8px"><button class="btn soft" id="apQR">QR 저장 · 프린트</button>'+
+    '<button class="btn ghost" id="apClose">닫기</button></div>');
+  $('#apCopy').addEventListener('click',function(){ copyText(msg,'안내 문구를 복사했어요 — 문자·카톡에 붙여 넣어 보내세요'); });
+  $('#apQR').addEventListener('click',function(){ closeSheet(); setTimeout(function(){ openQR(sp); },220); });
+  $('#apClose').addEventListener('click',closeSheet);
+}
+function adminApprovedSheet(sp, req){ openApprovedInfo(sp, req); }
+
 function adminRejectSheet(id){
   var q=adminFindReq(id); if(!q){ toast('신청을 찾지 못했어요'); adminRefresh(); return; }
-  sheet('<div class="sh-head"><h3>🗑 신청을 거절·삭제할까요?</h3><p><b>'+esc(q.name)+'</b> · '+esc(q.place)+'<br>신청 내용이 신청함에서 완전히 지워지고 되돌릴 수 없어요.</p></div>'+
+  sheet('<div class="sh-head"><h3>🗑 신청을 거절할까요?</h3><p><b>'+esc(q.name)+'</b> · '+esc(q.place)+'<br>신청함에서 사라지고, 신청한 기기 첫 화면에 <b>거절 안내</b>가 조용히 표시돼요.</p></div>'+
     '<div class="row2"><button class="btn ghost" id="rjNo">취소</button><button class="btn danger" id="rjYes">거절 · 삭제</button></div>');
   $('#rjNo').addEventListener('click',closeSheet);
   $('#rjYes').addEventListener('click',function(){
     var btn=$('#rjYes'); btn.disabled=true; btn.textContent='지우는 중…';
     api('rejectRequest',{pin:adminPin, id:id}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='거절 · 삭제'; toast(errMsg((r&&r.error)||'error')); return; }
-      closeSheet(); toast('신청을 거절하고 삭제했어요'); adminRefresh();
+      closeSheet(); toast('신청을 거절했어요 — 신청자 기기에 거절 안내가 표시돼요'); adminRefresh();
     },function(){
       btn.disabled=false; btn.textContent='거절 · 삭제';
       toast('연결을 확인해 주세요');
@@ -1589,7 +1712,7 @@ function go(v){
     if(el) el.classList.toggle('hidden', k!==v);
   });
   window.scrollTo({top:0,behavior:'auto'});
-  if(v==='home'){ renderEntryPref(); renderHome(); loadSpaces(); }
+  if(v==='home'){ renderEntryPref(); renderHome(); loadSpaces(); checkMyRequests(); }
   if(v==='board') renderBoard();
   if(v==='inbox') renderInbox();
   if(v==='admin') renderAdmin();
@@ -1646,7 +1769,10 @@ function pollOnce(){
     return;
   }
   if(!R.space){
-    if(view==='home' && R.status==='ok'){ polling=true; loadSpaces().then(function(){polling=false;},function(){polling=false;}); }
+    if(view==='home' && R.status==='ok'){
+      polling=true;
+      loadSpaces().then(function(){ return checkMyRequests(); }).then(function(){polling=false;},function(){polling=false;});
+    }
     return;
   }
   polling=true;
@@ -1687,6 +1813,16 @@ $('#spaceList').addEventListener('click',function(e){
   var el=e.target.closest('[data-enter]'); if(el) enterOrFill(el.getAttribute('data-enter'));
 });
 $('#btnNew').addEventListener('click',openRequestSpace);
+$('#myReqBanner').addEventListener('click',function(e){
+  var en=e.target.closest('[data-req-enter]');
+  if(en){ enterOrFill(en.getAttribute('data-req-enter')); return; }
+  var qr=e.target.closest('[data-req-qr]');
+  if(qr){ var id=qr.getAttribute('data-req-qr'), q=null;
+    (myReqStatus||[]).forEach(function(x){ if(x.id===id) q=x; });
+    if(q) openQR({code:q.code, name:q.name, place:q.place||''}); return; }
+  var ds=e.target.closest('[data-req-dismiss]');
+  if(ds){ dismissMyRequest(ds.getAttribute('data-req-dismiss')); toast('신청 알림을 닫았어요'); return; }
+});
 $('#btnBack').addEventListener('click',function(){ go('home'); });
 $('#btnAdmin').addEventListener('click',function(){
   if(adminPin){ go('admin'); adminRefresh(); } else openAdminPin();
@@ -1765,6 +1901,7 @@ $('#linkReset').addEventListener('click',function(e){
 renderStatus();
 renderEntryPref();
 loadSpaces().then(function(){
+  checkMyRequests();
   var q=new URLSearchParams(location.search).get('space');
   var last=null;
   try{ last=localStorage.getItem(LAST_KEY); }catch(e){}
