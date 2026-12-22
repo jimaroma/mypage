@@ -1,5 +1,5 @@
 /* =========================================================
-   여기, 잠깐 (HereMeet) — 실시간 서버 연동판
+   지금, 여기 (HereNow) — 실시간 서버 연동판
    서버: Google Apps Script + Google 시트 (Spaces/Checkins/Greetings/Messages)
    · 여러 기기가 같은 공간을 함께 봄 (3.5초 자동 동기화, 화면이 보일 때만)
    · 체험용 샘플 대기자와의 대화만 이 기기(브라우저) 안에서 흘러감
@@ -30,6 +30,35 @@ var PREF_KEYS=['opp','same','any'];
 function normPref(p){ return (p==='opp'||p==='same'||p==='any') ? p : 'any'; }
 function prefEm(p){ var k=normPref(p); return PREF[k].em+' '+PREF[k].label; }
 function prefAccepts(pref, targetG, myG){ if(pref==='opp') return targetG!==myG; if(pref==='same') return targetG===myG; return true; }
+
+/* 공간 성격(mode): free(🌈 자유·기본) · opp(💞 이성 전용) · same(🤝 동성 전용). 비어 있으면 free */
+var SPACE_MODE={
+  free:{em:'🌈', label:'자유', chip:'🌈 자유 (기본)', desc:'개인이 찾는 사람(이성·동성·프리)을 직접 골라요'},
+  opp:{em:'💞', label:'이성 전용', chip:'💞 이성 전용', desc:'이 공간에서는 반대 성별(이성)에게만 첫인사가 오가요'},
+  same:{em:'🤝', label:'동성 전용', chip:'🤝 동성 전용', desc:'이 공간에서는 같은 성별(동성)끼리만 첫인사가 오가요'}
+};
+var MODE_KEYS=['free','opp','same'];
+function normMode(m){ return (m==='opp'||m==='same') ? m : 'free'; }
+function roomMode(){ return (R && R.space) ? normMode(R.space.mode) : 'free'; }
+function modeBadge(m){ var k=normMode(m); return '<span class="badge mode-'+k+'">'+SPACE_MODE[k].em+' '+SPACE_MODE[k].label+'</span>'; }
+function modeChips(sel){
+  sel=normMode(sel);
+  return '<div class="gchips pchips mchips" id="mChips" role="group" aria-label="공간 성격">'+
+    MODE_KEYS.map(function(k){
+      return '<button type="button" data-m="'+k+'" class="'+(sel===k?'on':'')+'" aria-pressed="'+(sel===k?'true':'false')+'">'+SPACE_MODE[k].chip+'</button>';
+    }).join('')+'</div>';
+}
+function wireMode(sel){
+  var md=normMode(sel);
+  $$('#sheet #mChips button').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      md=btn.getAttribute('data-m');
+      btn.parentNode.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); x.setAttribute('aria-pressed','false'); });
+      btn.classList.add('on'); btn.setAttribute('aria-pressed','true');
+    });
+  });
+  return function(){ return md; };
+}
 
 /* ---------------- 체험용 샘플 상대의 대화 대사 (닉네임으로 찾음) ---------------- */
 var DEMO_LINES={
@@ -222,7 +251,11 @@ function renderEntryPref(){
   if(eg){ $$('#entryGender button').forEach(function(b){ var on=b.getAttribute('data-g')===g; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
   if(ep){ $$('#entryPref button').forEach(function(b){ var on=b.getAttribute('data-p')===p; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
 }
-function myPref(){ return R.me ? normPref(R.me.pref) : normPref(localPref); }
+function myPref(){
+  /* 이성 전용·동성 전용 공간(보드)에서는 찾는 사람이 그 공간 성격으로 고정된다 */
+  if(R && R.space && view!=='home'){ var rm=normMode(R.space.mode); if(rm!=='free') return rm; }
+  return R.me ? normPref(R.me.pref) : normPref(localPref);
+}
 /* 상대가 내 선호에 맞고, 내가 상대의 선호에도 맞는지 (서로 맞을 때만 보인다) */
 function compatibleWithMe(m){
   var g=meGender(); if(!g) return true;
@@ -316,7 +349,7 @@ function renderHome(){
   $('#spaceList').innerHTML=list.map(function(s){
     return '<button class="space-card" data-enter="'+esc(s.code)+'">'+
       '<span class="sp-em">'+esc(s.em||'📍')+'</span>'+
-      '<span class="sp-txt"><b>'+esc(s.name)+'</b><i>'+esc(s.place||'')+'</i></span>'+
+      '<span class="sp-txt"><b>'+esc(s.name)+'</b><i>'+modeBadge(s.mode)+' '+esc(s.place||'')+'</i></span>'+
       '<span class="sp-live"><b>'+(s.waiting||0)+'</b>명 대기</span>'+
       '<span class="chev">›</span></button>';
   }).join('') || '<div class="empty">'+(R.status==='ok'?'아직 열린 공간이 없어요. 아래 <b>＋ 공간 개설 신청하기</b>로 신청해 보세요.':'공간 목록을 불러오는 중이에요…')+'</div>';
@@ -386,19 +419,39 @@ function filteredMembers(){
 }
 function renderPrefBar(){
   var box=$('#prefChips'); if(!box) return;
-  var p=myPref(), g=meGender();
+  var mode=roomMode(), locked=(mode!=='free');
+  var p=locked?mode:myPref(), g=meGender();
   $$('#prefChips .pchip').forEach(function(b){
     var on=b.getAttribute('data-p')===p;
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on?'true':'false');
+    b.disabled=locked;
+    b.setAttribute('aria-disabled', locked?'true':'false');
   });
+  var badge=$('#roomModeBadge');
+  if(badge){
+    if(locked){
+      badge.innerHTML='<div class="roommode '+mode+'" role="status"><span class="rm-em">'+SPACE_MODE[mode].em+'</span><div>'+
+        '<b>'+SPACE_MODE[mode].em+' '+SPACE_MODE[mode].label+' 공간</b>'+
+        '<span class="rm-desc">'+SPACE_MODE[mode].desc+'. 찾는 사람은 「'+PREF[mode].em+' '+PREF[mode].label+'」으로 자동 고정되고 바꿀 수 없어요.</span></div></div>';
+      badge.classList.remove('hidden');
+    } else { badge.innerHTML=''; badge.classList.add('hidden'); }
+  }
+  var lbl=$('#prefLbl');
+  if(lbl) lbl.textContent = locked ? ('내가 찾는 사람 · '+SPACE_MODE[mode].em+' '+SPACE_MODE[mode].label+' 고정 🔒') : '내가 찾는 사람';
   var hint=$('#prefHint'); if(!hint) return;
-  if(!g){ hint.textContent='대기 등록을 하면 내 성별에 맞춰 선호가 적용돼요'; }
+  if(locked){ hint.textContent=SPACE_MODE[mode].em+' '+SPACE_MODE[mode].label+' 공간 — '+PREF[mode].em+' '+PREF[mode].label+'에게만 첫인사가 오가요'; }
+  else if(!g){ hint.textContent='대기 등록을 하면 내 성별에 맞춰 선호가 적용돼요'; }
   else if(R.me){ hint.textContent=PREF[p].hint+' · 바꾸면 내 카드에 바로 반영돼요'; }
   else { hint.textContent=PREF[p].hint; }
 }
 function setPref(p){
   p=normPref(p);
+  if(R.space && roomMode()!=='free'){
+    var rm=roomMode();
+    toast(SPACE_MODE[rm].em+' '+SPACE_MODE[rm].label+' 공간이라 찾는 사람은 '+PREF[rm].em+' '+PREF[rm].label+'으로 고정돼 있어요');
+    renderPrefBar(); return;
+  }
   if(p===myPref()){ localPref=p; savePref(p); renderPrefBar(); renderList(); return; }
   localPref=p; savePref(p);
   if(!R.me){ renderPrefBar(); renderList(); return; }
@@ -594,6 +647,7 @@ function applyRemote(r){
   /* 내용이 그대로면 다시 그리지 않는다 — 3.5초마다 화면을 갈아끼우면 누르던 버튼이 씹힐 수 있음 */
   var sig=JSON.stringify([
     R.meId,
+    R.space?R.space.mode:'',
     R.me?[R.me.nick,R.me.status,R.me.gender,R.me.pref,R.me.age,R.me.hint,R.me.hi,R.me.tags].join('|'):'',
     R.checkins.map(function(c){ return [c.id,c.nick,c.status,c.gender,c.pref,c.hint,c.hi,c.tags,c.virtual?1:0].join('|'); }),
     R.incoming.map(function(x){ return x.greetingId+'/'+(x.peer?x.peer.id:''); }),
@@ -694,20 +748,22 @@ function genderChips(sel){
     '<button type="button" data-g="F" class="'+(sel==='F'?'on':'')+'">여성</button>'+
     '<button type="button" data-g="M" class="'+(sel==='M'?'on':'')+'">남성</button></div>';
 }
-function prefChips(sel){
+function prefChips(sel, locked){
   sel=normPref(sel);
   return '<div class="gchips pchips" id="pChips">'+
     PREF_KEYS.map(function(k){
-      return '<button type="button" data-p="'+k+'" class="'+(sel===k?'on':'')+'">'+PREF[k].em+' '+PREF[k].label+'</button>';
+      return '<button type="button" data-p="'+k+'" class="'+(sel===k?'on':'')+'"'+(locked?' disabled aria-disabled="true"':'')+'>'+PREF[k].em+' '+PREF[k].label+'</button>';
     }).join('')+'</div>';
 }
 function profileFields(p){
   p=p||{};
   var ages=['20대','30대','40대','50대 이상'];
+  var rm=roomMode(), locked=(rm!=='free');
   return '<div class="form">'+
     '<label>닉네임<input id="fNick" maxlength="12" value="'+esc(p.nick||'')+'" placeholder="예: 창가의 모카"></label>'+
     '<label>성별'+genderChips(p.gender||'F')+'</label>'+
-    '<label>찾는 사람 <span>(누구에게 첫인사를 주고받을지 — 서로 맞아야 보여요)</span>'+prefChips(p.pref||'opp')+'</label>'+
+    '<label>찾는 사람 <span>(누구에게 첫인사를 주고받을지 — 서로 맞아야 보여요)</span>'+prefChips(locked?rm:(p.pref||'opp'), locked)+
+      (locked?'<span style="display:block;margin-top:7px;font-size:11px;line-height:1.55;color:#ffd9e4;font-weight:600">'+SPACE_MODE[rm].em+' '+SPACE_MODE[rm].label+' 공간 — 찾는 사람이 「'+PREF[rm].em+' '+PREF[rm].label+'」으로 고정되어 있어요.</span>':'')+'</label>'+
     '<label>연령대<select id="fAge">'+ages.map(function(a){
       return '<option value="'+a+'"'+(p.age===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
     '<label>인상·착장 힌트 <em>가장 중요</em><input id="fHint" maxlength="40" value="'+esc(p.hint||'')+'" placeholder="예: 창가 쪽 베이지 가디건"></label>'+
@@ -767,7 +823,8 @@ function openRegister(edit){
     if(entryGender()) p.gender=entryGender();
     p.pref=myPref();
   }
-  if(!p.pref) p.pref=myPref();
+  if(roomMode()!=='free') p.pref=roomMode();
+  else if(!p.pref) p.pref=myPref();
   sheet('<div class="sh-head"><h3>'+(edit?'내 카드 수정':'🙋 대기 등록')+'</h3>'+
     '<p>지금 이 공간에서 나를 알아볼 수 있는 <b>힌트</b>가 가장 중요해요. 실명·연락처는 받지 않습니다.</p></div>'+
     profileFields(p)+
@@ -983,7 +1040,7 @@ function loadImageAsset(src){
 function qrPosterCanvas(sp){
   if(!sp) return Promise.reject(new Error('no-space'));
   var url=spaceURL(sp.code), W=1080, H=1350;
-  var FAM="'HereMeet','Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  var FAM="'HereNow','Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
   var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   var ctx=cv.getContext('2d');
   var ready=(document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function(){}) : Promise.resolve();
@@ -1010,9 +1067,9 @@ function qrPosterCanvas(sp){
     }
     ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.fillStyle='#f8eff6'; ctx.font='800 50px '+FAM;
-    ctx.fillText('여기, 잠깐', 208, 130);
+    ctx.fillText('지금, 여기', 208, 130);
     ctx.fillStyle='#c2aec8'; ctx.font='500 19px '+FAM;
-    ctx.fillText('HEREMEET · SPACE CHECK-IN', 211, 166);
+    ctx.fillText('HERENOW · SPACE CHECK-IN', 211, 166);
     ctx.textAlign='center';
     var nameSize=fitCanvasFont(ctx,sp.name,880,48,'800',FAM);
     ctx.fillStyle='#ffffff'; ctx.font='800 '+nameSize+'px '+FAM;
@@ -1045,7 +1102,7 @@ function qrPosterCanvas(sp){
     ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(170,1226); ctx.lineTo(W-170,1226); ctx.stroke();
     ctx.fillStyle='#ffd9e4'; ctx.font='700 23px '+FAM;
-    ctx.fillText('여기, 잠깐 · © 2026 JIMAROMA',W/2,1278);
+    ctx.fillText('지금, 여기 · © 2026 JIMAROMA',W/2,1278);
     ctx.fillStyle='#8d7796'; ctx.font='400 18px '+FAM;
     ctx.fillText('jimaroma.github.io/mypage/here-meet/',W/2,1312);
     return cv;
@@ -1069,7 +1126,7 @@ function saveQRImage(sp){
   var reset=function(){ if(btn){ btn.disabled=false; btn.textContent='📥 QR 이미지 저장'; } };
   qrPosterBlob(sp).then(function(blob){
     if(!blob) throw new Error('blob');
-    var name='여기잠깐-공간QR-'+sp.code+'.png';
+    var name='지금여기-공간QR-'+sp.code+'.png';
     var a=document.createElement('a');
     if('download' in a){
       var objURL=URL.createObjectURL(blob);
@@ -1089,7 +1146,7 @@ function saveQRImage(sp){
         if(sb){
           sb.classList.remove('hidden');
           sb.onclick=function(){
-            navigator.share({files:[file],title:'여기, 잠깐 · 공간 '+sp.code,text:'QR을 스캔하면 바로 체크인돼요!'}).catch(function(){});
+            navigator.share({files:[file],title:'지금, 여기 · 공간 '+sp.code,text:'QR을 스캔하면 바로 체크인돼요!'}).catch(function(){});
           };
         }
       }
@@ -1109,7 +1166,7 @@ function openQR(sp){
   sheet('<div class="sh-head"><h3>공간 QR · 공유</h3><p>매장 테이블이나 입구에 붙여 두면, 손님이 찍고 바로 입장할 수 있어요. 카톡·밴드에는 <b>이미지 저장</b>으로 바로 보내세요.</p></div>'+
     '<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드" style="max-width:228px">'+
       '<div class="qname">'+esc(sp.name)+'</div><div class="qcode">'+esc(sp.code)+'</div>'+
-      '<div class="qhelp">QR을 찍거나 <b>여기, 잠깐</b>에서 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>'+
+      '<div class="qhelp">QR을 찍거나 <b>지금, 여기</b>에서 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>'+
     '<p class="qr-hint">'+esc(url)+'</p>'+
     '<button class="btn primary wide" id="qrSave" style="margin-top:12px">📥 QR 이미지 저장</button>'+
     '<div class="row2" style="margin-top:8px"><button class="btn soft" id="qrCopy">링크 복사</button>'+
@@ -1124,10 +1181,10 @@ function openQR(sp){
   $('#qrSave').addEventListener('click',function(){ saveQRImage(sp); });
   $('#qrPrint').addEventListener('click',function(){
     var pa=$('#printArea');
-    pa.innerHTML='<h1>여기, 잠깐</h1><div style="font-size:11pt;letter-spacing:.2em;color:#888">HEREMEET · SPACE CHECK-IN</div>'+
+    pa.innerHTML='<h1>지금, 여기</h1><div style="font-size:11pt;letter-spacing:.2em;color:#888">HERENOW · SPACE CHECK-IN</div>'+
       '<div class="pname">'+esc(sp.name)+'</div><img class="qr" src="'+data+'" alt="QR">'+
       '<div class="pcode">'+esc(sp.code)+'</div>'+
-      '<div class="phelp">QR을 찍거나, <b>여기, 잠깐</b>에서 위 코드를 입력하면<br>이 공간의 대기 보드로 들어옵니다.</div>'+
+      '<div class="phelp">QR을 찍거나, <b>지금, 여기</b>에서 위 코드를 입력하면<br>이 공간의 대기 보드로 들어옵니다.</div>'+
       '<div class="pmade">© 2026 JIMAROMA · jimaroma.github.io/mypage/here-meet/</div>';
     setTimeout(function(){ window.print(); },80);
   });
@@ -1363,13 +1420,15 @@ function openRequestSpace(){
     '<div class="form">'+
       '<label>공간 이름 <em>필수</em><input id="sName" maxlength="30" placeholder="예: 연남 골목 카페 「오후」"></label>'+
       '<label>장소·주소 <em>필수</em><input id="sPlace" maxlength="50" placeholder="예: 인천 연수구 · 인천중앙초 체육관"></label>'+
+      '<label>공간 성격 <span>(이 공간에서 누구를 찾을 수 있는지 — 기본은 🌈 자유)</span>'+modeChips('free')+'</label>'+
       '<label>희망 공간 코드 <span>(4자리 · 비워 두면 운영자가 자동으로 정해요)</span><input id="sCode" maxlength="4" placeholder="예: 1234 (선택)" style="letter-spacing:.3em;font-weight:800"></label>'+
       '<label>신청자 이름 · 닉네임 <span>(선택)</span><input id="sApplicant" maxlength="30" placeholder="예: 연수피클볼클럽 운영진"></label>'+
       '<label>연락처 (전화번호 등) <span>(선택 — 승인되면 문자로 안내할 수 있어요)</span><input id="sPhone" maxlength="30" inputmode="tel" placeholder="예: 010-1234-5678"></label>'+
       '<label>메모 <span>(선택 — 운영자만 확인)</span><input id="sNote" maxlength="120" placeholder="예: 토요일 오전 위주로 운영해요"></label>'+
     '</div>'+
     '<button class="btn primary wide" id="sRequest">개설 신청 보내기</button>'+
-    '<p class="rule">🔒 이름·연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드리며, 이 기기 첫 화면에 <b>승인 알림</b>이 떠요.</p>');
+    '<p class="rule">🔒 이름·연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드리며, 이 기기 첫 화면에 <b>승인 알림</b>이 떠요.<br>🌈 <b>자유</b>는 들어온 사람이 찾는 사람(이성·동성·프리)을 직접 고르고, 💞 <b>이성 전용</b>·🤝 <b>동성 전용</b>은 공간의 모든 사람에게 그 성격으로 고정돼요.</p>');
+  var getM=wireMode('free');
   $('#sRequest').addEventListener('click',function(){
     var name=($('#sName').value||'').trim();
     var place=($('#sPlace').value||'').trim();
@@ -1377,11 +1436,12 @@ function openRequestSpace(){
     var applicant=($('#sApplicant').value||'').trim();
     var phone=($('#sPhone').value||'').trim();
     var note=($('#sNote').value||'').trim();
+    var mode=getM();
     if(name.length<2){ toast('공간 이름을 2자 이상 적어 주세요'); return; }
     if(place.length<2){ toast('장소·주소를 2자 이상 적어 주세요'); return; }
     if(cd && !/^[0-9A-Z]{4}$/.test(cd)){ toast('코드는 숫자·영문 4자리로 정해 주세요 (비워 두면 자동)'); return; }
     var btn=$('#sRequest'); btn.disabled=true; btn.textContent='신청을 보내는 중…';
-    api('requestSpace',{name:name, place:place, code:cd, applicant:applicant, phone:phone, note:note}).then(function(r){
+    api('requestSpace',{name:name, place:place, code:cd, applicant:applicant, phone:phone, note:note, mode:mode}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='개설 신청 보내기'; toast(errMsg((r&&r.error)||'error')); return; }
       var id=r.request&&r.request.id;
       if(id){
@@ -1426,7 +1486,7 @@ function renderMyReqBanner(){
     if(q.status==='approved'){
       html+='<div class="reqbanner ok" data-req-card="'+esc(q.id)+'">'+
         '<div class="rb-top"><span class="rb-em">🎉</span><div>'+
-          '<b>신청하신 「'+esc(q.name)+'」 공간이 승인되었어요!</b>'+
+          '<b>신청하신 「'+esc(q.name)+'」 공간이 승인되었어요!</b> '+modeBadge(q.mode)+
           '<span>공간 코드 <b style="color:#9ff5e4">'+esc(q.code)+'</b> · 지금 바로 입장할 수 있어요.</span>'+
         '</div></div>'+
         '<div class="rb-acts">'+
@@ -1521,6 +1581,7 @@ function renderAdmin(){
           '<div class="areq-top"><div class="ava">🆕</div><div style="flex:1;min-width:0">'+
             '<div class="areq-name">'+esc(q.name)+'</div>'+
             '<div class="areq-meta">'+esc(q.place)+'<br>희망 코드 · '+(q.code?'<b style="color:#ffd9e4">'+esc(q.code)+'</b>':'자동 (비워 둠)')+' · '+hhmm(q.createdAt)+' 접수</div>'+
+            '<div class="areq-meta" style="margin-top:4px">공간 성격 · '+modeBadge(q.mode)+'</div>'+
           '</div></div>'+
           (q.applicant||q.phone?'<div class="areq-meta" style="margin-top:7px">👤 '+esc(q.applicant||'이름 미기재')+(q.phone?' · 📞 <b style="color:#ffd9e4">'+esc(q.phone)+'</b>':'')+'</div>':'')+
           (q.note?'<div class="areq-note">📝 '+esc(q.note)+'</div>':'')+
@@ -1535,7 +1596,7 @@ function renderAdmin(){
     html+=sps.map(function(sp){
       return '<div class="aspace">'+
         '<span class="sp-em">'+esc(sp.em||'📍')+'</span>'+
-        '<span class="sp-txt"><b>'+esc(sp.name)+'</b><i>'+esc(sp.place||'')+'<br>코드 '+esc(sp.code)+' · 대기 '+(sp.waiting||0)+' · 첫인사 '+(sp.greetings||0)+'</i></span>'+
+        '<span class="sp-txt"><b>'+esc(sp.name)+'</b><i>'+modeBadge(sp.mode)+' '+esc(sp.place||'')+'<br>코드 '+esc(sp.code)+' · 대기 '+(sp.waiting||0)+' · 첫인사 '+(sp.greetings||0)+'</i></span>'+
         '<span class="aspace-btns">'+
           '<button class="btn soft" data-adminqr="'+esc(sp.code)+'">QR</button>'+
           '<button class="btn danger" data-delspace="'+esc(sp.code)+'">삭제</button>'+
@@ -1556,19 +1617,22 @@ function adminApproveSheet(id){
     '<div class="form">'+
       '<label>공간 이름<input id="apName" maxlength="30" value="'+esc(q.name)+'"></label>'+
       '<label>장소·설명<input id="apPlace" maxlength="50" value="'+esc(q.place)+'"></label>'+
+      '<label>공간 성격 <span>(신청에 적힌 성격이에요 — 승인하면서 바꿀 수 있어요)</span>'+modeChips(q.mode)+'</label>'+
       '<label>공간 코드 <span>(4자리 · 비워 두면 자동)</span><input id="apCode" maxlength="4" value="'+esc(sug)+'" style="letter-spacing:.3em;font-weight:800"></label>'+
       '<label>대표 이모지<input id="apEm" maxlength="4" value="✨" style="width:90px"></label>'+
     '</div>'+
     '<label class="only-avail" style="margin:0 0 12px;font-size:12px;gap:8px"><input type="checkbox" id="apDemo"> 체험용 샘플 대기자 3명 채우기 (데모)</label>'+
     '<div class="row2"><button class="btn ghost" id="apNo">취소</button><button class="btn primary" id="apYes">승인 · 개설 + QR</button></div>');
+  var getM=wireMode(q.mode);
   $('#apNo').addEventListener('click',closeSheet);
   $('#apYes').addEventListener('click',function(){
     var name=($('#apName').value||'').trim(), place=($('#apPlace').value||'').trim();
     var cd=($('#apCode').value||'').trim().toUpperCase(), em=($('#apEm').value||'✨').trim()||'✨';
+    var mode=getM();
     if(name.length<2){ toast('공간 이름을 2자 이상 적어 주세요'); return; }
     if(cd && !/^[0-9A-Z]{4}$/.test(cd)){ toast('코드는 숫자·영문 4자리로 정해 주세요'); return; }
     var btn=$('#apYes'); btn.disabled=true; btn.textContent='개설하는 중…';
-    api('approveRequest',{pin:adminPin, id:id, name:name, place:place, code:cd, em:em, demo:$('#apDemo').checked?1:''}).then(function(r){
+    api('approveRequest',{pin:adminPin, id:id, name:name, place:place, code:cd, em:em, mode:mode, demo:$('#apDemo').checked?1:''}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='승인 · 개설 + QR'; toast(errMsg((r&&r.error)||'error')); return; }
       closeSheet();
       var sp=r.space;
@@ -1585,9 +1649,11 @@ function joinURL(code){
   return 'https://jimaroma.github.io/mypage/here-meet/?space='+encodeURIComponent(code);
 }
 function approvalMessage(sp){
-  return '안녕하세요! 「여기, 잠깐」 공간 개설 신청이 승인되어 공간이 열렸어요 🎉\n'+
+  var mode=normMode(sp.mode);
+  return '안녕하세요! 「지금, 여기」 공간 개설 신청이 승인되어 공간이 열렸어요 🎉\n'+
     '· 공간명: '+sp.name+'\n'+
     '· 공간 코드: '+sp.code+'\n'+
+    (mode!=='free' ? ('· 공간 성격: '+SPACE_MODE[mode].em+' '+SPACE_MODE[mode].label+' (이 공간에서는 '+(mode==='opp'?'이성':'동성')+'에게만 첫인사가 오가요)\n') : '')+
     '· 바로 입장 링크: '+joinURL(sp.code)+'\n\n'+
     'QR을 스캔하거나 위 링크를 누르면 바로 입장돼요. 매장·입구에 QR을 붙여 사용해 주세요!';
 }
@@ -1614,7 +1680,7 @@ function openApprovedInfo(sp, req){
   try{ data=qrDataURL(url,620); }catch(e){ data=''; }
   var phone=String(req.phone||'').replace(/[^0-9+]/g,'');
   var smsHref=phone ? ('sms:'+phone+'?body='+encodeURIComponent(msg)) : '';
-  sheet('<div class="sh-head"><h3>🎉 승인 완료 — 공간이 열렸어요</h3><p><b>'+esc(sp.name)+'</b> · 공간 코드 <b style="color:#9ff5e4">'+esc(sp.code)+'</b><br>아래 안내 문구를 신청자에게 보내거나, QR을 저장·프린트해 붙여 주세요.</p></div>'+
+  sheet('<div class="sh-head"><h3>🎉 승인 완료 — 공간이 열렸어요</h3><p><b>'+esc(sp.name)+'</b> · 공간 코드 <b style="color:#9ff5e4">'+esc(sp.code)+'</b> '+modeBadge(sp.mode)+'<br>아래 안내 문구를 신청자에게 보내거나, QR을 저장·프린트해 붙여 주세요.</p></div>'+
     (data?'<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드" style="max-width:188px">'+
       '<div class="qname">'+esc(sp.name)+'</div><div class="qcode">'+esc(sp.code)+'</div>'+
       '<div class="qhelp">QR을 찍거나 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>':'')+
@@ -1672,18 +1738,21 @@ function adminNewSpaceSheet(){
     '<div class="form">'+
       '<label>공간 이름<input id="sName" maxlength="30" placeholder="예: 연수피클볼클럽"></label>'+
       '<label>장소·설명<input id="sPlace" maxlength="50" placeholder="예: 인천중앙초등학교 체육관"></label>'+
+      '<label>공간 성격 <span>(기본은 🌈 자유 — 이성 전용·동성 전용도 고를 수 있어요)</span>'+modeChips('free')+'</label>'+
       '<label>공간 코드 <span>(4자리 · 비워 두면 자동)</span><input id="sCode" maxlength="4" value="'+code+'" style="letter-spacing:.3em;font-weight:800"></label>'+
       '<label>대표 이모지<input id="sEm" maxlength="4" value="✨" style="width:90px"></label>'+
     '</div>'+
     '<label class="only-avail" style="margin:0 0 12px;font-size:12px;gap:8px"><input type="checkbox" id="sDemo"> 체험용 샘플 대기자 3명 채우기 (데모)</label>'+
     '<button class="btn primary wide" id="sCreate">공간 바로 개설 + QR</button>');
+  var getM=wireMode('free');
   $('#sCreate').addEventListener('click',function(){
     var name=($('#sName').value||'').trim(), place=($('#sPlace').value||'').trim();
     var cd=($('#sCode').value||'').trim().toUpperCase(), em=($('#sEm').value||'✨').trim()||'✨';
+    var mode=getM();
     if(name.length<2){ toast('공간 이름을 2자 이상 적어 주세요'); return; }
     if(cd && !/^[0-9A-Z]{4}$/.test(cd)){ toast('코드는 숫자·영문 4자리로 정해 주세요'); return; }
     var btn=$('#sCreate'); btn.disabled=true; btn.textContent='만드는 중…';
-    api('adminCreateSpace',{pin:adminPin, name:name, place:place, code:cd, em:em, demo:$('#sDemo').checked?1:''}).then(function(r){
+    api('adminCreateSpace',{pin:adminPin, name:name, place:place, code:cd, em:em, mode:mode, demo:$('#sDemo').checked?1:''}).then(function(r){
       if(!r||!r.ok){ btn.disabled=false; btn.textContent='바로 개설 + QR'; toast(errMsg((r&&r.error)||'error')); return; }
       var sp=r.space;
       closeSheet(); toast('공간이 열렸어요 — QR을 저장하거나 프린트해 붙여 보세요');

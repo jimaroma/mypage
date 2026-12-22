@@ -1,5 +1,5 @@
 /************************************************************
- * 여기, 잠깐 (HereMeet) — 실시간 서버 API
+ * 지금, 여기 (HereNow) — 실시간 서버 API
  * Google Apps Script · Google 시트(Spaces / Checkins / Greetings / Messages / SpaceRequests)
  *
  * 배포 방법
@@ -18,11 +18,17 @@
  * 운영자 모드 (pin=0000 검증)
  *   GET  ?action=adminSpaces&pin=0000      공간 목록 + 개설 신청함
  *   GET  ?action=listRequests&pin=0000     개설 신청함만
- *   POST {action:'approveRequest', pin:'0000', id:'sr..', code:'1234', em:'✨', demo:0}
+ *   POST {action:'approveRequest', pin:'0000', id:'sr..', code:'1234', em:'✨', mode:'free|opp|same', demo:0}
  *   POST {action:'rejectRequest',  pin:'0000', id:'sr..'}
  *   POST {action:'deleteSpace',    pin:'0000', code:'1234'}   공간+대기·첫인사·대화 정리 삭제
- *   POST {action:'adminCreateSpace', pin:'0000', name:'..', place:'..', code:'', em:'✨', demo:1}
- *   일반 공개: requestSpace {name, place, code(선택), note(선택)} → SpaceRequests 에 접수
+ *   POST {action:'adminCreateSpace', pin:'0000', name:'..', place:'..', code:'', em:'✨', mode:'free|opp|same', demo:1}
+ *   일반 공개: requestSpace {name, place, code(선택), note(선택), mode(선택)} → SpaceRequests 에 접수
+ *
+ * 공간 성격(mode) — 공간마다 정하는 선택 설정
+ *   'free'(기본) : 자유 — 개인이 찾는 사람(이성·동성·프리)을 고른다 (예전과 똑같이 동작)
+ *   'opp'        : 💞 이성 전용 — 그 공간의 모든 참여자를 '이성' 선호로 본다
+ *   'same'       : 🤝 동성 전용 — 그 공간의 모든 참여자를 '동성' 선호로 본다
+ *   비어 있는 옛 행·값은 모두 'free' 로 읽는다.
  ************************************************************/
 
 var T_SPACES = 'Spaces';
@@ -33,11 +39,11 @@ var T_REQ    = 'SpaceRequests';
 
 var ADMIN_PIN = '0000';   /* 운영자 모드 PIN — 서버에서 매번 검증한다 */
 
-var H_SPACES = ['code','name','place','em','created'];
+var H_SPACES = ['code','name','place','em','created','mode'];
 var H_CHECK  = ['id','code','clientId','nick','gender','pref','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
 var H_GREET  = ['id','code','fromClient','fromCheckin','toClient','toCheckin','text','status','createdAt','updatedAt'];
 var H_MSG    = ['id','greetingId','code','fromClient','toClient','text','createdAt'];
-var H_REQ    = ['id','name','place','code','note','applicant','phone','status','createdAt','updatedAt'];
+var H_REQ    = ['id','name','place','code','note','applicant','phone','status','createdAt','updatedAt','mode'];
 
 var WRITE_ACTIONS = ['requestSpace','adminCreateSpace','createSpace','approveRequest','rejectRequest','deleteSpace','dismissRequest',
                      'registerCheckin','leaveCheckin','sendGreeting','respondGreeting','sendMessage','clearThread'];
@@ -109,7 +115,7 @@ function handle_(action, p){
   if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
   try {
     switch (action) {
-      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-4' };
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-5' };
       case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
       case 'getSpace':        return getSpace_(p);
       case 'requestSpace':    return requestSpace_(p);
@@ -191,6 +197,14 @@ function ensureHead_(name, head){
 /* 선호 코드: opp(이성) · same(동성) · any(프리). 비어 있으면 any(예전처럼 모두에게 열림) */
 function normPref_(v){ v = S_(v); return (v === 'opp' || v === 'same' || v === 'any') ? v : 'any'; }
 
+/* 공간 성격(공간 모드): free(자유·기본) · opp(이성 전용) · same(동성 전용). 비어 있으면 free */
+function normMode_(v){ v = S_(v); return (v === 'opp' || v === 'same') ? v : 'free'; }
+/* 그 공간에서 실제로 적용되는 선호 — 이성·동성 전용 공간이면 모든 참여자를 그 성격으로 맞춰 본다 */
+function effPref_(roomMode, storedPref){
+  var m = normMode_(roomMode);
+  return (m === 'opp' || m === 'same') ? m : normPref_(storedPref);
+}
+
 /* 내 선호가 상대 성별을 받아들이는가 */
 function prefAccepts_(pref, targetGender, myGender){
   if (pref === 'opp')  return targetGender !== myGender;
@@ -228,7 +242,7 @@ function seed_(){
   var t = nowMs_();
   for (var i = 0; i < SEED.length; i++) {
     var s = SEED[i];
-    append_(T_SPACES, { code:s.code, name:s.name, place:s.place, em:s.em, created:t });
+    append_(T_SPACES, { code:s.code, name:s.name, place:s.place, em:s.em, mode:'free', created:t });
     for (var j = 0; j < s.people.length; j++) {
       var p = s.people[j];
       append_(T_CHECK, {
@@ -293,7 +307,7 @@ function listSpaces_(){
   }
   return spaces.map(function(s){
     var code = S_(s.code).toUpperCase();
-    return { code:code, name:S_(s.name), place:S_(s.place), em:S_(s.em || '📍'), waiting: count[code] || 0 };
+    return { code:code, name:S_(s.name), place:S_(s.place), em:S_(s.em || '📍'), mode:normMode_(s.mode), waiting: count[code] || 0 };
   }).sort(function(a, b){ return num_(a.created) - num_(b.created); });
 }
 
@@ -362,10 +376,11 @@ function requestSpace_(p){
     if (S_(reqs[i].name) === name) return { ok:false, error:'dup-request' };
     if (code && S_(reqs[i].code).toUpperCase() === code) return { ok:false, error:'exists', code:code };
   }
+  var mode = normMode_(p.mode);
   var t = nowMs_(), id = uid_('sr');
   append_(T_REQ, { id:id, name:name, place:place, code:code, applicant:applicant, phone:phone, note:note,
-                   status:'pending', createdAt:t, updatedAt:t });
-  return { ok:true, request:{ id:id, name:name, place:place, code:code } };
+                   mode:mode, status:'pending', createdAt:t, updatedAt:t });
+  return { ok:true, request:{ id:id, name:name, place:place, code:code, mode:mode } };
 }
 
 /* 신청한 기기(신청 id 를 아는 쪽)만 그 신청의 상태를 물어볼 수 있다 — 전체 신청 목록은 절대 내보내지 않음 */
@@ -384,7 +399,7 @@ function checkMyRequests_(p){
     var r = byId[ids[j]];
     if (!r) continue;
     out.push({ id:S_(r.id), status:S_(r.status) || 'pending', name:S_(r.name), place:S_(r.place),
-               code:S_(r.code), createdAt:num_(r.createdAt), updatedAt:num_(r.updatedAt) });
+               code:S_(r.code), mode:normMode_(r.mode), createdAt:num_(r.createdAt), updatedAt:num_(r.updatedAt) });
   }
   return { ok:true, requests:out };
 }
@@ -408,7 +423,7 @@ function pendingRequests_(){
     var r = reqs[i];
     if (S_(r.status) !== 'pending') continue;
     out.push({ id:S_(r.id), name:S_(r.name), place:S_(r.place), code:S_(r.code), note:S_(r.note),
-               applicant:S_(r.applicant), phone:S_(r.phone),
+               applicant:S_(r.applicant), phone:S_(r.phone), mode:normMode_(r.mode),
                status:'pending', createdAt:num_(r.createdAt) });
   }
   out.sort(function(a, b){ return b.createdAt - a.createdAt; });
@@ -439,6 +454,7 @@ function adminSpaces_(p){
   var list = spaces.map(function(sp){
     var code = S_(sp.code).toUpperCase();
     return { code:code, name:S_(sp.name), place:S_(sp.place), em:S_(sp.em || '📍'), created:num_(sp.created),
+             mode:normMode_(sp.mode),
              waiting: waiting[code] || 0, checkins: total[code] || 0, greetings: greet[code] || 0,
              sample: seedCodes[code] ? 1 : 0 };
   }).sort(function(a, b){ return a.created - b.created; });
@@ -452,15 +468,16 @@ function adminCreateSpace_(p){
   var place = S_(p.place).trim().slice(0, 60);
   var code = S_(p.code).trim().toUpperCase();
   var em = S_(p.em || '✨').slice(0, 4) || '✨';
+  var mode = normMode_(p.mode);
   if (name.length < 2) return { ok:false, error:'name-too-short' };
   if (code && !/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
   if (code && findSpace_(code)) return { ok:false, error:'exists', code:code };
   if (!code) code = freeCode_();
   if (!code) return { ok:false, error:'no-code' };
   var t = nowMs_();
-  append_(T_SPACES, { code:code, name:name, place:place || '장소 미지정', em:em, created:t });
+  append_(T_SPACES, { code:code, name:name, place:place || '장소 미지정', em:em, mode:mode, created:t });
   if (truthy_(p.demo)) addDemoPeople_(code, t);
-  return { ok:true, space:{ code:code, name:name, place:place || '장소 미지정', em:em, waiting:0 } };
+  return { ok:true, space:{ code:code, name:name, place:place || '장소 미지정', em:em, mode:mode, waiting:0 } };
 }
 
 /* 개설 신청 승인 → 공간 생성(+QR은 앱에서) → 신청 행 삭제 */
@@ -484,13 +501,15 @@ function approveRequest_(p){
   }
   if (!code) return { ok:false, error:'no-code' };
   var em = S_(p.em || '✨').slice(0, 4) || '✨';
+  /* 운영자가 승인하면서 공간 성격을 확인·변경할 수 있다. 안 보내면 신청에 적힌 성격을 그대로 쓴다 */
+  var mode = (p.mode !== undefined && p.mode !== null && S_(p.mode) !== '') ? normMode_(p.mode) : normMode_(req.mode);
   var t = nowMs_();
-  append_(T_SPACES, { code:code, name:name, place:place, em:em, created:t });
+  append_(T_SPACES, { code:code, name:name, place:place, em:em, mode:mode, created:t });
   if (truthy_(p.demo)) addDemoPeople_(code, t);
   /* 신청 행은 status=approved · 최종 코드로 남겨 두어, 신청한 기기가 승인 결과를 확인할 수 있게 한다 */
-  req.name = name; req.place = place; req.code = code; req.status = 'approved'; req.updatedAt = t;
+  req.name = name; req.place = place; req.code = code; req.mode = mode; req.status = 'approved'; req.updatedAt = t;
   save_(T_REQ, req);
-  return { ok:true, space:{ code:code, name:name, place:place, em:em, waiting:0 }, approved:id };
+  return { ok:true, space:{ code:code, name:name, place:place, em:em, mode:mode, waiting:0 }, approved:id };
 }
 
 /* 개설 신청 거절/삭제 — 신청 행을 시트에서 지운다 */
@@ -529,10 +548,10 @@ function findSpace_(code){
   return null;
 }
 
-function ckPub_(r){
+function ckPub_(r, roomMode){
   return {
     id: S_(r.id), nick: S_(r.nick), gender: S_(r.gender) === 'M' ? 'M' : 'F',
-    pref: normPref_(r.pref),
+    pref: effPref_(roomMode, r.pref),
     age: S_(r.age), emoji: S_(r.emoji || '🙂'), hint: S_(r.hint), hi: S_(r.hi),
     tags: S_(r.tags), status: S_(r.status) || 'available',
     virtual: S_(r.virtual) === '1' || r.virtual === true || r.virtual === 1
@@ -544,6 +563,7 @@ function getSpace_(p){
   var cid = S_(p.clientId);
   var sp = findSpace_(code);
   if (!sp) return { ok:false, error:'no-space', code:code };
+  var mode = normMode_(sp.mode);
 
   var checks = rows_(T_CHECK), greets = rows_(T_GREET), msgs = rows_(T_MSG);
   var live = [], byId = {}, mine = null, mineRaw = null;
@@ -552,7 +572,7 @@ function getSpace_(p){
     var c = checks[i];
     if (S_(c.code).toUpperCase() !== code) continue;
     if (S_(c.status) === 'left') continue;
-    var pub = ckPub_(c);
+    var pub = ckPub_(c, mode);
     live.push(pub);
     byId[pub.id] = pub;
     if (cid && S_(c.clientId) === cid && S_(c.virtual) !== '1') { mine = pub; mineRaw = c; }
@@ -612,7 +632,7 @@ function getSpace_(p){
   return {
     ok: true,
     now: nowMs_(),
-    space: { code:S_(sp.code), name:S_(sp.name), place:S_(sp.place), em:S_(sp.em || '📍') },
+    space: { code:S_(sp.code), name:S_(sp.name), place:S_(sp.place), em:S_(sp.em || '📍'), mode:mode },
     checkins: live.filter(function(c2){ return c2.id !== (mine ? mine.id : ''); }),
     meId: mine ? mine.id : null,
     me: mine,
@@ -628,7 +648,9 @@ function registerCheckin_(p){
   var code = S_(p.code).trim().toUpperCase();
   var cid = S_(p.clientId);
   if (!cid) return { ok:false, error:'no-client' };
-  if (!findSpace_(code)) return { ok:false, error:'no-space', code:code };
+  var spc = findSpace_(code);
+  if (!spc) return { ok:false, error:'no-space', code:code };
+  var roomMode = normMode_(spc.mode);
 
   var rows = rows_(T_CHECK), mine = null;
   for (var i = 0; i < rows.length; i++) {
@@ -646,15 +668,17 @@ function registerCheckin_(p){
     tags: S_(p.tags).slice(0, 80),
     updatedAt: t
   };
-  /* 선호는 보낸 경우에만 바꾼다 — 예전 화면(캐시)이 보내지 않아도 기존 선호를 덮지 않게 */
-  if (p.pref !== undefined && p.pref !== null && p.pref !== '') data.pref = normPref_(p.pref);
+  /* 선호는 보낸 경우에만 바꾼다 — 예전 화면(캐시)이 보내지 않아도 기존 선호를 덮지 않게.
+     이성 전용·동성 전용 공간에서는 모든 참여자를 그 공간 성격으로 맞춘다 */
+  if (roomMode !== 'free') data.pref = roomMode;
+  else if (p.pref !== undefined && p.pref !== null && p.pref !== '') data.pref = normPref_(p.pref);
   if (mine) {
     for (var k in data) mine[k] = data[k];
     save_(T_CHECK, mine);
-    return { ok:true, checkinId:S_(mine.id), updated:true, status:S_(mine.status) };
+    return { ok:true, checkinId:S_(mine.id), updated:true, status:S_(mine.status), pref:effPref_(roomMode, mine.pref) };
   }
   var id = uid_('ck');
-  if (!data.pref) data.pref = normPref_(p.pref);
+  if (!data.pref) data.pref = (roomMode !== 'free') ? roomMode : normPref_(p.pref);
   var obj = { id:id, code:code, clientId:cid, status:'available', virtual:0, createdAt:t };
   for (var k2 in data) obj[k2] = data[k2];
   append_(T_CHECK, obj);
@@ -702,7 +726,9 @@ function sendGreeting_(p){
   var text = S_(p.text).trim().slice(0, 120);
   if (!cid) return { ok:false, error:'no-client' };
   if (text.length < 2) return { ok:false, error:'text-too-short' };
-  if (!findSpace_(code)) return { ok:false, error:'no-space' };
+  var sp = findSpace_(code);
+  if (!sp) return { ok:false, error:'no-space' };
+  var roomMode = normMode_(sp.mode);
 
   var mine = activeCheckin_(code, cid);
   if (!mine) return { ok:false, error:'need-checkin' };
@@ -714,9 +740,10 @@ function sendGreeting_(p){
   }
   if (!target) return { ok:false, error:'no-target' };
   if (S_(target.clientId) === cid) return { ok:false, error:'self' };
-  /* 서로의 선호가 맞을 때만 첫인사를 전할 수 있다 (이성·동성·프리) */
+  /* 서로의 선호가 맞을 때만 첫인사를 전할 수 있다 (이성·동성·프리) —
+     공간 성격(이성 전용·동성 전용)이 정해진 공간은 참여자 모두를 그 성격으로 맞춰 본다 */
   var myG = genderOf_(mine.gender), tg = genderOf_(target.gender);
-  if (!prefAccepts_(normPref_(mine.pref), tg, myG) || !prefAccepts_(normPref_(target.pref), myG, tg)) {
+  if (!prefAccepts_(effPref_(roomMode, mine.pref), tg, myG) || !prefAccepts_(effPref_(roomMode, target.pref), myG, tg)) {
     return { ok:false, error:'pref-mismatch' };
   }
 
