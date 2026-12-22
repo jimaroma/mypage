@@ -33,7 +33,7 @@ function prefAccepts(pref, targetG, myG){ if(pref==='opp') return targetG!==myG;
 
 /* 공간 성격(mode): free(🌈 자유·기본) · opp(💞 이성 전용) · same(🤝 동성 전용). 비어 있으면 free */
 var SPACE_MODE={
-  free:{em:'🌈', label:'자유', chip:'🌈 자유 (기본)', desc:'개인이 찾는 사람(이성·동성·프리)을 직접 골라요'},
+  free:{em:'🌈', label:'자유', chip:'🌈 자유 (기본)', desc:'들어온 사람이 보드에서 찾는 사람(이성·동성·프리)을 직접 골라요'},
   opp:{em:'💞', label:'이성 전용', chip:'💞 이성 전용', desc:'이 공간에서는 반대 성별(이성)에게만 첫인사가 오가요'},
   same:{em:'🤝', label:'동성 전용', chip:'🤝 동성 전용', desc:'이 공간에서는 같은 성별(동성)끼리만 첫인사가 오가요'}
 };
@@ -141,7 +141,7 @@ function savedPref(){
   try{ var v=localStorage.getItem(PREF_KEY); if(v==='opp'||v==='same'||v==='any') return v; }catch(e){}
   var sp=savedProfile();
   if(sp && (sp.pref==='opp'||sp.pref==='same'||sp.pref==='any')) return sp.pref;
-  return 'opp';   /* 처음 오는 사람의 기본 선호 — 이성 */
+  return 'any';   /* 처음 오는 사람의 기본 선호 — 프리(🌈 자유 공간에서 모두에게 열려 있음) */
 }
 function savePref(p){ try{ localStorage.setItem(PREF_KEY,p); }catch(e){} }
 var localPref=savedPref();
@@ -244,12 +244,11 @@ function entryNickValue(){
   return localNick || '';
 }
 function renderEntryPref(){
-  var eg=$('#entryGender'), ep=$('#entryPref'); if(!eg && !ep) return;
-  var g=entryGender(), p=myPref();
+  var eg=$('#entryGender'); if(!eg) return;
+  var g=entryGender();
   var ni=$('#entryNick');
   if(ni && document.activeElement!==ni){ var nv=entryNickValue(); if(nv) ni.value=nv; }
-  if(eg){ $$('#entryGender button').forEach(function(b){ var on=b.getAttribute('data-g')===g; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
-  if(ep){ $$('#entryPref button').forEach(function(b){ var on=b.getAttribute('data-p')===p; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }); }
+  $$('#entryGender button').forEach(function(b){ var on=b.getAttribute('data-g')===g; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); });
 }
 function myPref(){
   /* 이성 전용·동성 전용 공간(보드)에서는 찾는 사람이 그 공간 성격으로 고정된다 */
@@ -762,7 +761,7 @@ function profileFields(p){
   return '<div class="form">'+
     '<label>닉네임<input id="fNick" maxlength="12" value="'+esc(p.nick||'')+'" placeholder="예: 창가의 모카"></label>'+
     '<label>성별'+genderChips(p.gender||'F')+'</label>'+
-    '<label>찾는 사람 <span>(누구에게 첫인사를 주고받을지 — 서로 맞아야 보여요)</span>'+prefChips(locked?rm:(p.pref||'opp'), locked)+
+    '<label>찾는 사람 <span>(누구에게 첫인사를 주고받을지 — 서로 맞아야 보여요)</span>'+prefChips(locked?rm:(p.pref||'any'), locked)+
       (locked?'<span style="display:block;margin-top:7px;font-size:11px;line-height:1.55;color:#ffd9e4;font-weight:600">'+SPACE_MODE[rm].em+' '+SPACE_MODE[rm].label+' 공간 — 찾는 사람이 「'+PREF[rm].em+' '+PREF[rm].label+'」으로 고정되어 있어요.</span>':'')+'</label>'+
     '<label>연령대<select id="fAge">'+ages.map(function(a){
       return '<option value="'+a+'"'+(p.age===a?' selected':'')+'>'+a+'</option>';}).join('')+'</select></label>'+
@@ -800,7 +799,7 @@ function readProfile(getG,getP){
   var tags=($('#fTags')||{}).value||'';
   return {
     nick:nick.trim(), hint:hint.trim(), hi:hi.trim(),
-    gender:getG(), pref:(getP?getP():'opp'), age:($('#fAge')||{}).value||'20대',
+    gender:getG(), pref:(getP?getP():'any'), age:($('#fAge')||{}).value||'20대',
     tags:tags.split(/[,·\/]/).map(function(t){return t.trim();}).filter(Boolean).slice(0,4)
   };
 }
@@ -818,7 +817,7 @@ function openRegister(edit){
   var p=edit&&me?profileOf(me):(me?profileOf(me):(savedProfile()||{gender:'F'}));
   p=Object.assign({},p);
   if(!edit && !me){
-    /* 입구에서 적은 닉네임·성별·찾는 사람을 그대로 미리 채운다 (바꾸고 싶으면 여기서 바꾸면 됨) */
+    /* 입구에서 적은 닉네임·성별을 그대로 미리 채운다 (바꾸고 싶으면 여기서 바꾸면 됨) */
     var ev=entryNickValue(); if(ev) p.nick=ev;
     if(entryGender()) p.gender=entryGender();
     p.pref=myPref();
@@ -1427,7 +1426,7 @@ function openRequestSpace(){
       '<label>메모 <span>(선택 — 운영자만 확인)</span><input id="sNote" maxlength="120" placeholder="예: 토요일 오전 위주로 운영해요"></label>'+
     '</div>'+
     '<button class="btn primary wide" id="sRequest">개설 신청 보내기</button>'+
-    '<p class="rule">🔒 이름·연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드리며, 이 기기 첫 화면에 <b>승인 알림</b>이 떠요.<br>🌈 <b>자유</b>는 들어온 사람이 찾는 사람(이성·동성·프리)을 직접 고르고, 💞 <b>이성 전용</b>·🤝 <b>동성 전용</b>은 공간의 모든 사람에게 그 성격으로 고정돼요.</p>');
+    '<p class="rule">🔒 이름·연락처·메모는 <b>운영자 확인용</b>이며 다른 사용자에게 공개되지 않아요. 승인되면 운영자가 공간을 열고 QR을 만들어 드리며, 이 기기 첫 화면에 <b>승인 알림</b>이 떠요.<br>🌈 <b>자유</b>는 들어온 사람이 보드에서 찾는 사람(이성·동성·프리)을 직접 고르고, 💞 <b>이성 전용</b>·🤝 <b>동성 전용</b>은 공간의 모든 사람에게 그 성격으로 고정돼요.</p>');
   var getM=wireMode('free');
   $('#sRequest').addEventListener('click',function(){
     var name=($('#sName').value||'').trim();
@@ -1793,7 +1792,7 @@ function enterOrFill(code){
   if(entryGender() && entryNickValue().length>=2){ enterSpace(code,true); return; }
   var ci=$('#codeInput'); if(ci) ci.value=code;
   if(view!=='home') go('home'); else renderEntryPref();
-  toast('공간 코드 '+code+' 를 불러왔어요 — 닉네임·성별·찾는 사람을 고르고 [입장]을 눌러 주세요');
+  toast('공간 코드 '+code+' 를 불러왔어요 — 닉네임·내 성별을 고르고 [입장]을 눌러 주세요');
   var ni=$('#entryNick'); if(ni && !entryNickValue()){ try{ ni.focus(); }catch(e){} }
 }
 function enterSpace(code,fromScan){
@@ -1867,12 +1866,6 @@ $('#entryGender').addEventListener('click',function(e){
   localGender=b.getAttribute('data-g'); saveGender(localGender);
   $('#entryGender').classList.remove('need');
   var gl=$('#entryGlbl'); if(gl) gl.style.color='';
-  renderEntryPref();
-});
-$('#entryPref').addEventListener('click',function(e){
-  var b=e.target.closest('[data-p]'); if(!b) return;
-  if(R.me && R.space){ setPref(b.getAttribute('data-p')); }
-  else { localPref=normPref(b.getAttribute('data-p')); savePref(localPref); }
   renderEntryPref();
 });
 $('#btnEnter').addEventListener('click',function(){ enterSpace($('#codeInput').value); });
