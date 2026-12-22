@@ -130,7 +130,7 @@ window.TRUMPET_SONGS = [
     m: '2/4', l: '1/8', k: 'C', t: 'ANTIOCH · 원보 C조(조표 없음) 그대로 · C4~C5 19마디',
     base: 92,
     yt: 'https://www.youtube.com/watch?v=7nfisM6r1_A',
-    b: `C2 B3/2 A/2 | G3 F | E2 D2 | C3 G | A3 A | B2 z A | C3 C | c B A G | G3/2 F/2 E c | c B A G | G3/2 F/2 E E | E E E E/2 F/2 | G3 F/2 E/2 | D D D D/2 E/2 | F3 E/2 D/2 | E c2 A | G3/2 F/2 E F | E2 D2 | C4 |]`
+    b: `c2 B3/2 A/2 | G3 F | E2 D2 | C3 G | A3 A | B2 z B | c3 c | c B A G | G3/2 F/2 E c | c B A G | G3/2 F/2 E E | E E E E/2 F/2 | G3 F/2 E/2 | D D D D/2 E/2 | F3 E/2 D/2 | C c2 A | G3/2 F/2 E F | E2 D2 | C4 |]`
   },
   {
     slug: 'besame-mucho',
