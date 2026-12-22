@@ -1775,20 +1775,17 @@ function selectSong(songId) {
   const grid = document.getElementById('song-notes-grid');
   grid.innerHTML = usedNotes.map((note) => `
     <button type="button" id="song-used-note-${note.id}" data-note-id="${note.id}"
-      class="song-used-card cursor-pointer rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm hover:bg-amber-50">
+      aria-label="${note.name} (${note.id}) 계이름 연주"
+      class="song-used-card cursor-pointer select-none touch-manipulation active:scale-95 rounded-2xl border-2 border-[#E6D5B8] bg-[#FFFDF7] p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm hover:bg-amber-50">
       <span class="font-jua text-xl sm:text-2xl text-[#5D331A] leading-tight">${note.shortName}</span>
       <span class="text-[11px] sm:text-xs font-bold text-stone-500">${note.id} (${note.key})</span>
     </button>
   `).join('');
 
-  // 사용 계이름 카드를 직접 눌러 소리·운지 미리 확인 가능
+  // 가운데 사용 계이름 카드도 오른쪽 세로 계이름 버튼과 똑같이 연주·판정되도록 handleSongInputNote에 연결
   grid.querySelectorAll('.song-used-card').forEach((card) => {
     card.addEventListener('click', () => {
-      const note = getNoteById(card.dataset.noteId);
-      if (!note) return;
-      audio.playTimedNote(note.freq, 0.5);
-      updateSongRecorderSVG(note.holes);
-      document.getElementById('song-finger-hint-text').textContent = note.fingerText;
+      handleSongInputNote(card.dataset.noteId);
     });
   });
 
@@ -1970,7 +1967,7 @@ function updateSongVisuals() {
   // 사용 계이름 요약 카드 하이라이트 (현재 차례인 음을 노란색으로 강조)
   document.querySelectorAll('.song-used-card').forEach((card) => {
     const isCurrent = card.dataset.noteId === currentItem.noteId;
-    card.className = 'song-used-card cursor-pointer rounded-2xl border-2 p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm';
+    card.className = 'song-used-card cursor-pointer select-none touch-manipulation active:scale-95 rounded-2xl border-2 p-2.5 sm:p-3.5 flex flex-col items-center justify-center gap-1 transition-all shadow-sm';
     if (isCurrent) {
       card.classList.add('bg-amber-100', 'border-amber-500', 'ring-2', 'ring-amber-300');
       if (state.songMode === 'follow') {
