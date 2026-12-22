@@ -242,6 +242,7 @@ function api(action,payload){
 var R={status:'connecting', space:null, checkins:[], meId:null, me:null,
   outgoing:{}, incoming:[], history:[], threads:[], spaces:[], at:0};
 var wantCode='';   /* 지금 화면이 보여야 하는 공간 코드 — 늦게 온 다른 공간 응답을 걸러냄 */
+var spaceEnterStarted=false;   /* 입장 시도를 이미 시작했는지 — ?space= 링크 처리와 겹쳐 다시 입장하지 않게 */
 var view='home', onlyAvail=false, curThread=null, typingFor=null;
 var seen={incoming:0, threads:{}, space:''};
 var prefHold=null;   /* 선호를 바꾼 직후, 늦게 도착한 예전 서버 응답이 되돌리지 않게 잠시 지켜 준다 */
@@ -1836,6 +1837,7 @@ function enterOrFill(code){
 function enterSpace(code,fromScan){
   code=String(code||'').trim().toUpperCase();
   if(!code){ toast('공간 코드를 입력해 주세요'); return; }
+  spaceEnterStarted=true;
   if(!fromScan){
     /* 입구에서 닉네임·성별을 함께 받는다 — 입장하자마자 선호에 맞는 사람만 보여주기 위해 */
     var ni=$('#entryNick'), nv=ni ? ni.value.trim() : '';
@@ -2000,14 +2002,24 @@ $('#linkReset').addEventListener('click',function(e){
 /* ---------------- 시작 ---------------- */
 renderStatus();
 renderEntryPref();
+/* QR·?space=XXXX 링크로 열면 listSpaces 응답을 기다리지 않고 공간 코드를 입력칸에 바로 띄운다 (0ms) */
+var startSpace=(function(){
+  try{
+    var c=String(new URLSearchParams(location.search).get('space')||'').trim().toUpperCase();
+    return /^[0-9A-Z]{1,8}$/.test(c) ? c : '';
+  }catch(e){ return ''; }
+})();
+if(startSpace){ var sci=$('#codeInput'); if(sci) sci.value=startSpace; }
 loadSpaces().then(function(){
   checkMyRequests();
-  var q=new URLSearchParams(location.search).get('space');
-  var last=null;
-  try{ last=localStorage.getItem(LAST_KEY); }catch(e){}
-  var target=q||null;
-  if(target){ enterOrFill(target); }
-  else { renderHome(); }
+  if(!startSpace){ renderHome(); return; }
+  if(spaceEnterStarted || view!=='home' || R.space) return;   /* 그새 사용자가 직접 입장했으면 그대로 둔다 */
+  var exists=(R.spaces||[]).some(function(s){ return String(s.code||'').toUpperCase()===startSpace; });
+  if(R.status==='ok' && !exists){
+    toast('공간 코드 '+startSpace+' 를 찾지 못했어요 — QR·주소를 다시 확인해 주세요');
+    return;
+  }
+  enterOrFill(startSpace);
 });
 startPoll();
 })();
