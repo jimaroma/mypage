@@ -1,6 +1,6 @@
 /************************************************************
  * 여기, 잠깐 (HereMeet) — 실시간 서버 API
- * Google Apps Script · Google 시트(Spaces / Checkins / Greetings / Messages)
+ * Google Apps Script · Google 시트(Spaces / Checkins / Greetings / Messages / SpaceRequests)
  *
  * 배포 방법
  *   1) 이 스크립트는 스프레드시트 [여기잠깐_실시간DB]에 붙어 있는
@@ -14,19 +14,33 @@
  * 통신
  *   GET  ?action=getSpace&code=1024&clientId=...        (JSON / JSONP 지원)
  *   POST {action:'sendMessage', greetingId:'g1', ...}   Content-Type: text/plain
+ *
+ * 운영자 모드 (pin=0000 검증)
+ *   GET  ?action=adminSpaces&pin=0000      공간 목록 + 개설 신청함
+ *   GET  ?action=listRequests&pin=0000     개설 신청함만
+ *   POST {action:'approveRequest', pin:'0000', id:'sr..', code:'1234', em:'✨', demo:0}
+ *   POST {action:'rejectRequest',  pin:'0000', id:'sr..'}
+ *   POST {action:'deleteSpace',    pin:'0000', code:'1234'}   공간+대기·첫인사·대화 정리 삭제
+ *   POST {action:'adminCreateSpace', pin:'0000', name:'..', place:'..', code:'', em:'✨', demo:1}
+ *   일반 공개: requestSpace {name, place, code(선택), note(선택)} → SpaceRequests 에 접수
  ************************************************************/
 
 var T_SPACES = 'Spaces';
 var T_CHECK  = 'Checkins';
 var T_GREET  = 'Greetings';
 var T_MSG    = 'Messages';
+var T_REQ    = 'SpaceRequests';
+
+var ADMIN_PIN = '0000';   /* 운영자 모드 PIN — 서버에서 매번 검증한다 */
 
 var H_SPACES = ['code','name','place','em','created'];
 var H_CHECK  = ['id','code','clientId','nick','gender','pref','age','emoji','hint','hi','tags','status','virtual','createdAt','updatedAt'];
 var H_GREET  = ['id','code','fromClient','fromCheckin','toClient','toCheckin','text','status','createdAt','updatedAt'];
 var H_MSG    = ['id','greetingId','code','fromClient','toClient','text','createdAt'];
+var H_REQ    = ['id','name','place','code','note','status','createdAt','updatedAt'];
 
-var WRITE_ACTIONS = ['createSpace','registerCheckin','leaveCheckin','sendGreeting','respondGreeting','sendMessage','clearThread'];
+var WRITE_ACTIONS = ['requestSpace','adminCreateSpace','createSpace','approveRequest','rejectRequest','deleteSpace',
+                     'registerCheckin','leaveCheckin','sendGreeting','respondGreeting','sendMessage','clearThread'];
 
 /* ---------- 샘플 공간 시드 (새 기기에서도 동일하게 보이도록) ---------- */
 var SEED = [
@@ -95,10 +109,17 @@ function handle_(action, p){
   if (needLock) { lock = LockService.getScriptLock(); lock.waitLock(25000); }
   try {
     switch (action) {
-      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-2' };
+      case 'ping':            return { ok:true, time:nowMs_(), version:'heremeet-3' };
       case 'listSpaces':      return { ok:true, spaces:listSpaces_() };
       case 'getSpace':        return getSpace_(p);
-      case 'createSpace':     return createSpace_(p);
+      case 'requestSpace':    return requestSpace_(p);
+      case 'adminSpaces':     return adminSpaces_(p);
+      case 'listRequests':    return listRequests_(p);
+      case 'approveRequest':  return approveRequest_(p);
+      case 'rejectRequest':   return rejectRequest_(p);
+      case 'deleteSpace':     return deleteSpace_(p);
+      case 'adminCreateSpace':return adminCreateSpace_(p);
+      case 'createSpace':     return adminCreateSpace_(p);   /* 공개 직접 개설은 막고 운영자 PIN 필수 */
       case 'registerCheckin': return registerCheckin_(p);
       case 'leaveCheckin':    return leaveCheckin_(p);
       case 'sendGreeting':    return sendGreeting_(p);
@@ -129,7 +150,7 @@ function cell_(v){
 
 function ensure_(){
   var ss = ss_();
-  var spec = [[T_SPACES, H_SPACES], [T_CHECK, H_CHECK], [T_GREET, H_GREET], [T_MSG, H_MSG]];
+  var spec = [[T_SPACES, H_SPACES], [T_CHECK, H_CHECK], [T_GREET, H_GREET], [T_MSG, H_MSG], [T_REQ, H_REQ]];
   for (var i = 0; i < spec.length; i++) {
     var name = spec[i][0], head = spec[i][1];
     var sh = ss.getSheetByName(name);
@@ -274,31 +295,186 @@ function listSpaces_(){
   }).sort(function(a, b){ return num_(a.created) - num_(b.created); });
 }
 
-function createSpace_(p){
+function truthy_(v){ return v === true || v === 1 || v === '1' || v === 'true'; }
+function isAdmin_(p){ return S_(p.pin) === ADMIN_PIN; }
+
+/* 조건에 맞는 행을 시트에서 실제로 지운다 (아래에서 위로) */
+function deleteRowsWhere_(name, fn){
+  var sh = ss_().getSheetByName(name);
+  if (!sh) return 0;
+  var vals = sh.getDataRange().getValues();
+  if (vals.length < 2) return 0;
+  var head = vals[0].map(S_);
+  var doomed = [];
+  for (var r = 1; r < vals.length; r++) {
+    var o = { _row: r + 1 };
+    for (var c = 0; c < head.length; c++) o[head[c]] = vals[r][c];
+    if (fn(o)) doomed.push(r + 1);
+  }
+  for (var i = doomed.length - 1; i >= 0; i--) sh.deleteRow(doomed[i]);
+  return doomed.length;
+}
+
+function addDemoPeople_(code, t){
+  for (var j = 0; j < DEMO_PEOPLE.length; j++) {
+    var d = DEMO_PEOPLE[j];
+    append_(T_CHECK, {
+      id: code + '-d' + j, code: code, clientId: 'virtual',
+      nick: d.nick, gender: d.gender, pref: d.pref, age: d.age, emoji: d.emoji,
+      hint: d.hint, hi: d.hi, tags: d.tags,
+      status: 'available', virtual: 1, createdAt: t, updatedAt: t
+    });
+  }
+}
+
+/* 쓰지 않는 4자리 숫자 코드를 하나 고른다 (공간·대기 신청에서 쓰는 코드는 피함) */
+function freeCode_(){
+  var used = {};
+  var sp = rows_(T_SPACES), rq = rows_(T_REQ), i;
+  for (i = 0; i < sp.length; i++) used[S_(sp[i].code).toUpperCase()] = 1;
+  for (i = 0; i < rq.length; i++) { if (S_(rq[i].status) === 'pending' && S_(rq[i].code)) used[S_(rq[i].code).toUpperCase()] = 1; }
+  for (i = 0; i < 400; i++) {
+    var c = String(1000 + Math.floor(Math.random() * 9000));
+    if (!used[c]) return c;
+  }
+  for (var n = 1000; n <= 9999; n++) { if (!used[String(n)]) return String(n); }
+  return '';
+}
+
+/* ============================ 공간 개설 신청함 (일반 사용자 → 운영자 승인) ============================ */
+function requestSpace_(p){
+  var name = S_(p.name).trim().slice(0, 40);
+  var place = S_(p.place).trim().slice(0, 60);
+  var code = S_(p.code).trim().toUpperCase();
+  var note = S_(p.note).trim().slice(0, 80);
+  if (name.length < 2) return { ok:false, error:'name-too-short' };
+  if (place.length < 2) return { ok:false, error:'place-too-short' };
+  if (code && !/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
+  if (code && findSpace_(code)) return { ok:false, error:'exists', code:code };
+
+  var reqs = rows_(T_REQ);
+  for (var i = 0; i < reqs.length; i++) {
+    if (S_(reqs[i].status) !== 'pending') continue;
+    if (S_(reqs[i].name) === name) return { ok:false, error:'dup-request' };
+    if (code && S_(reqs[i].code).toUpperCase() === code) return { ok:false, error:'exists', code:code };
+  }
+  var t = nowMs_(), id = uid_('sr');
+  append_(T_REQ, { id:id, name:name, place:place, code:code, note:note, status:'pending', createdAt:t, updatedAt:t });
+  return { ok:true, request:{ id:id, name:name, place:place, code:code } };
+}
+
+function pendingRequests_(){
+  var reqs = rows_(T_REQ);
+  var out = [];
+  for (var i = 0; i < reqs.length; i++) {
+    var r = reqs[i];
+    if (S_(r.status) !== 'pending') continue;
+    out.push({ id:S_(r.id), name:S_(r.name), place:S_(r.place), code:S_(r.code), note:S_(r.note),
+               status:'pending', createdAt:num_(r.createdAt) });
+  }
+  out.sort(function(a, b){ return b.createdAt - a.createdAt; });
+  return out;
+}
+
+function listRequests_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
+  return { ok:true, requests: pendingRequests_() };
+}
+
+function adminSpaces_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
+  var spaces = rows_(T_SPACES), checks = rows_(T_CHECK), greets = rows_(T_GREET);
+  var waiting = {}, total = {}, greet = {};
+  for (var i = 0; i < checks.length; i++) {
+    var c = checks[i], k = S_(c.code).toUpperCase();
+    if (S_(c.status) === 'left') continue;
+    total[k] = (total[k] || 0) + 1;
+    if (S_(c.status) !== 'busy') waiting[k] = (waiting[k] || 0) + 1;
+  }
+  for (var g = 0; g < greets.length; g++) {
+    var gk = S_(greets[g].code).toUpperCase();
+    greet[gk] = (greet[gk] || 0) + 1;
+  }
+  var seedCodes = {};
+  for (var s = 0; s < SEED.length; s++) seedCodes[SEED[s].code] = 1;
+  var list = spaces.map(function(sp){
+    var code = S_(sp.code).toUpperCase();
+    return { code:code, name:S_(sp.name), place:S_(sp.place), em:S_(sp.em || '📍'), created:num_(sp.created),
+             waiting: waiting[code] || 0, checkins: total[code] || 0, greetings: greet[code] || 0,
+             sample: seedCodes[code] ? 1 : 0 };
+  }).sort(function(a, b){ return a.created - b.created; });
+  return { ok:true, spaces:list, requests:pendingRequests_() };
+}
+
+/* 바로 개설 (운영자 전용) — 일반 createSpace 도 이 함수로 들어와 PIN 을 검증한다 */
+function adminCreateSpace_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
   var name = S_(p.name).trim().slice(0, 40);
   var place = S_(p.place).trim().slice(0, 60);
   var code = S_(p.code).trim().toUpperCase();
   var em = S_(p.em || '✨').slice(0, 4) || '✨';
   if (name.length < 2) return { ok:false, error:'name-too-short' };
-  if (!/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
-  var spaces = rows_(T_SPACES);
-  for (var i = 0; i < spaces.length; i++) {
-    if (S_(spaces[i].code).toUpperCase() === code) return { ok:false, error:'exists', code:code };
-  }
+  if (code && !/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
+  if (code && findSpace_(code)) return { ok:false, error:'exists', code:code };
+  if (!code) code = freeCode_();
+  if (!code) return { ok:false, error:'no-code' };
   var t = nowMs_();
   append_(T_SPACES, { code:code, name:name, place:place || '장소 미지정', em:em, created:t });
-  if (p.demo) {
-    for (var j = 0; j < DEMO_PEOPLE.length; j++) {
-      var d = DEMO_PEOPLE[j];
-      append_(T_CHECK, {
-        id: code + '-d' + j, code: code, clientId: 'virtual',
-        nick: d.nick, gender: d.gender, pref: d.pref, age: d.age, emoji: d.emoji,
-        hint: d.hint, hi: d.hi, tags: d.tags,
-        status: 'available', virtual: 1, createdAt: t, updatedAt: t
-      });
-    }
-  }
+  if (truthy_(p.demo)) addDemoPeople_(code, t);
   return { ok:true, space:{ code:code, name:name, place:place || '장소 미지정', em:em, waiting:0 } };
+}
+
+/* 개설 신청 승인 → 공간 생성(+QR은 앱에서) → 신청 행 삭제 */
+function approveRequest_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
+  var id = S_(p.id);
+  var reqs = rows_(T_REQ), req = null;
+  for (var i = 0; i < reqs.length; i++) {
+    if (S_(reqs[i].id) === id && S_(reqs[i].status) === 'pending') { req = reqs[i]; break; }
+  }
+  if (!req) return { ok:false, error:'no-request' };
+  var name = S_(p.name).trim().slice(0, 40) || S_(req.name).trim().slice(0, 40);
+  var place = S_(p.place).trim().slice(0, 60) || S_(req.place).trim().slice(0, 60) || '장소 미지정';
+  if (name.length < 2) return { ok:false, error:'name-too-short' };
+  var code = S_(p.code).trim().toUpperCase() || S_(req.code).trim().toUpperCase();
+  if (code) {
+    if (!/^[0-9A-Z]{4}$/.test(code)) return { ok:false, error:'bad-code' };
+    if (findSpace_(code)) return { ok:false, error:'exists', code:code };
+  } else {
+    code = freeCode_();
+  }
+  if (!code) return { ok:false, error:'no-code' };
+  var em = S_(p.em || '✨').slice(0, 4) || '✨';
+  var t = nowMs_();
+  append_(T_SPACES, { code:code, name:name, place:place, em:em, created:t });
+  if (truthy_(p.demo)) addDemoPeople_(code, t);
+  deleteRowsWhere_(T_REQ, function(r){ return S_(r.id) === id; });
+  return { ok:true, space:{ code:code, name:name, place:place, em:em, waiting:0 }, approved:id };
+}
+
+/* 개설 신청 거절/삭제 — 신청 행을 시트에서 지운다 */
+function rejectRequest_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
+  var id = S_(p.id);
+  var n = deleteRowsWhere_(T_REQ, function(r){ return S_(r.id) === id; });
+  if (!n) return { ok:false, error:'no-request' };
+  return { ok:true, rejected:id, removed:n };
+}
+
+/* 공간 삭제 — Spaces 행 + 그 공간의 대기·첫인사·대화·신청 행까지 정리 */
+function deleteSpace_(p){
+  if (!isAdmin_(p)) return { ok:false, error:'bad-pin' };
+  var code = S_(p.code).trim().toUpperCase();
+  if (!code) return { ok:false, error:'bad-code' };
+  var sp = findSpace_(code);
+  if (!sp) return { ok:false, error:'no-space' };
+  var byCode = function(r){ return S_(r.code).toUpperCase() === code; };
+  var rSpace = deleteRowsWhere_(T_SPACES, byCode);
+  var rCheck = deleteRowsWhere_(T_CHECK, byCode);
+  var rGreet = deleteRowsWhere_(T_GREET, byCode);
+  var rMsg   = deleteRowsWhere_(T_MSG, byCode);
+  var rReq   = deleteRowsWhere_(T_REQ, byCode);
+  return { ok:true, code:code, deleted:{ spaces:rSpace, checkins:rCheck, greetings:rGreet, messages:rMsg, requests:rReq } };
 }
 
 function findSpace_(code){

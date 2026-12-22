@@ -405,6 +405,39 @@
     #printArea .pmade{font-size:9pt;color:#777;margin-top:10mm}
   }
 
+  /* admin */
+  .ghost-btn.op{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.15);color:#e3d2e8}
+  .ghost-btn.op.on{background:rgba(255,196,107,.16);border-color:rgba(255,196,107,.42);color:#ffe1b3}
+  .admin-tabs{display:flex;gap:7px;margin:8px 0 12px}
+  .admin-tab{flex:1;min-height:42px;padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.05);
+    border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .admin-tab b{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:rgba(255,92,138,.22);color:#ffd9e4;font-size:11px;margin-left:2px}
+  .admin-tab.on{background:rgba(255,92,138,.18);border-color:rgba(255,92,138,.5);color:#ffd9e4;font-weight:800}
+  .areq{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+  .areq-top{display:flex;align-items:flex-start;gap:10px}
+  .areq-top .ava{flex:0 0 40px;width:40px;height:40px;font-size:19px}
+  .areq-name{font-size:14px;font-weight:800;line-height:1.35;word-break:break-word}
+  .areq-meta{font-size:11px;color:var(--dim);margin-top:3px;line-height:1.55}
+  .areq-note{margin:10px 0 0;padding:9px 11px;border-radius:11px;background:rgba(255,196,107,.08);
+    border:1px solid rgba(255,196,107,.2);font-size:12px;line-height:1.55;color:#f6dfb6;white-space:pre-wrap;word-break:break-word}
+  .areq-acts{display:flex;gap:7px;margin-top:12px}
+  .areq-acts .btn{flex:1}
+  .aspace{display:flex;align-items:center;gap:10px;padding:12px 13px;border-radius:15px;background:var(--card);
+    border:1px solid var(--line);margin-bottom:9px}
+  .aspace .sp-em{width:40px;height:40px;flex:0 0 40px;font-size:19px}
+  .aspace .sp-txt b{font-size:13px}
+  .aspace .sp-txt i{font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aspace-btns{display:flex;gap:6px;flex:0 0 auto}
+  .btn.danger{background:rgba(255,92,107,.14);border-color:rgba(255,92,107,.42);color:#ffc0c8}
+  .admin-note{font-size:11px;line-height:1.65;color:var(--dim);margin:10px 2px 0}
+  .pin-input{font-size:26px;font-weight:800;letter-spacing:.4em;text-align:center;padding:12px 8px 12px 18px}
+  .ok-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;
+    background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.32);color:#9ff5e4;margin-left:4px;vertical-align:middle}
+  .ok-pill.sample{background:rgba(255,196,107,.12);border-color:rgba(255,196,107,.32);color:#ffd98c}
+  @media(min-width:900px){
+    #v-admin .wrap{max-width:720px}
+  }
+
   /* desktop */
   @media(min-width:900px){
     .wrap{max-width:960px}
@@ -428,6 +461,7 @@
     <span><b>여기, 잠깐</b><i>HereMeet</i></span>
   </button>
   <div class="top-right">
+    <button class="ghost-btn op" id="btnAdmin" type="button" aria-label="운영자 모드">🛡️ 운영자</button>
     <a class="ghost-btn" href="guide.html">사용법</a>
   </div>
 </header>
@@ -484,10 +518,11 @@
         </div>
 
         <div>
-          <div class="sec-head"><h2>지금 열려 있는 공간</h2><span>샘플 공간</span></div>
+          <div class="sec-head"><h2>지금 열려 있는 공간</h2><span>열린 공간</span></div>
           <div class="space-list" id="spaceList"></div>
           <div style="height:12px"></div>
-          <button class="btn dashed wide" id="btnNew">＋ 새 공간 만들기 · QR 만들기</button>
+          <button class="btn dashed wide" id="btnNew">＋ 공간 개설 신청하기</button>
+          <p class="rule" style="text-align:center;margin:8px 2px 0">공간 개설은 <b>운영자 확인·승인</b> 후 열려요. 승인되면 4자리 코드와 QR이 만들어집니다.</p>
         </div>
       </div>
     </div>
@@ -549,6 +584,25 @@
       <div id="inboxBody"></div>
     </div>
   </section>
+
+  <!-- ============ ADMIN (PIN 0000) ============ -->
+  <section class="view hidden" id="v-admin">
+    <div class="wrap">
+      <div class="space-bar">
+        <button class="icon-btn" id="btnAdminBack" aria-label="처음 화면으로">←</button>
+        <div class="space-bar-txt">
+          <b>🛡️ 운영자 모드</b>
+          <span id="adminSub">개설 신청함 · 열린 공간 관리</span>
+        </div>
+        <button class="btn sm ghost" id="btnAdminOut" type="button">나가기</button>
+      </div>
+      <div class="admin-tabs" role="tablist" aria-label="운영자 모드 구역">
+        <button type="button" class="admin-tab on" data-atab="inbox" role="tab">📥 개설 신청함 <b id="aReqCount">0</b></button>
+        <button type="button" class="admin-tab" data-atab="spaces" role="tab">🏛️ 열린 공간 관리 <b id="aSpCount">0</b></button>
+      </div>
+      <div id="adminBody"></div>
+    </div>
+  </section>
 </main>
 
 <footer class="foot">
@@ -581,6 +635,6 @@
 
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/jsQR.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
