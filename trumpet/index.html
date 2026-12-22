@@ -3620,6 +3620,7 @@
     pos.set(base);
     const amp = P.buzzAmp;
     if (amp > 0.00001) {
+      const cupR = EMB_CUP_R, yM = P.yM;
       for (let i = 0; i <= NU; i++) {
         const sign = i <= half ? 1 : -1;
         const b1 = (sign > 0 ? buzz : buzz2) * amp;
@@ -3628,8 +3629,14 @@
           const w = embRowW[r];
           if (w <= 0) continue;
           const k = (i * rows + r) * 3;
-          pos[k + 1] = base[k + 1] + sign * b1 * w;
-          pos[k + 2] = base[k + 2] + sign * b2 * w;
+          // 마우스피스 컵(림 안쪽)에 닿은 중앙 입술만 진동 — 축(0, yM)에서의 거리로 마스크
+          const dx = base[k], dy = base[k + 1] - yM;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist >= cupR) continue;                    // 피스 림 바깥·입꼬리: 완전 고정
+          const t = 1 - dist / cupR;                     // 경계 0 → 중심 1
+          const wm = w * t * t * (3 - 2 * t);            // 경계에서 부드럽게 수렴하는 코사인 감쇠
+          pos[k + 1] = base[k + 1] + sign * b1 * wm;
+          pos[k + 2] = base[k + 2] + sign * b2 * wm;
         }
       }
     }
@@ -3650,6 +3657,7 @@
     [0.225, 0.40], [0.345, 0.29], [0.420, 0.175], [0.455, 0.105],
     [0.470, 0.045], [0.480, 0.00], [0.545, 0.00]
   ];
+  const EMB_CUP_R = 0.480;   // 마우스피스 림 안쪽 테두리(컵 입구) 반경 — EMB_MP_PROFILE 의 [0.480, 0.00] 점과 일치. 입술 진동은 이 안쪽에서만 일어난다
 
   function embInit3D() {
     if (emb.built) return;
