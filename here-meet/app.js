@@ -1,5 +1,5 @@
 /* =========================================================
-   지금, 여기 (HereNow) — 실시간 서버 연동판
+   공간 코드 (SPACE CODE) — 실시간 서버 연동판
    서버: Google Apps Script + Google 시트 (Spaces/Checkins/Greetings/Messages)
    · 여러 기기가 같은 공간을 함께 봄 (3.5초 자동 동기화, 화면이 보일 때만)
    · 체험용 샘플 대기자와의 대화만 이 기기(브라우저) 안에서 흘러감
@@ -1074,7 +1074,7 @@ function loadImageAsset(src){
 function qrPosterCanvas(sp){
   if(!sp) return Promise.reject(new Error('no-space'));
   var url=spaceURL(sp.code), W=1080, H=1350;
-  var FAM="'HereNow','Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  var FAM="'SpaceCode','Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif";
   var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   var ctx=cv.getContext('2d');
   var ready=(document.fonts && document.fonts.ready) ? document.fonts.ready.catch(function(){}) : Promise.resolve();
@@ -1101,9 +1101,9 @@ function qrPosterCanvas(sp){
     }
     ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.fillStyle='#f8eff6'; ctx.font='800 50px '+FAM;
-    ctx.fillText('지금, 여기', 208, 130);
+    ctx.fillText('공간 코드', 208, 130);
     ctx.fillStyle='#c2aec8'; ctx.font='500 19px '+FAM;
-    ctx.fillText('HERENOW · SPACE CHECK-IN', 211, 166);
+    ctx.fillText('SPACE CODE · SPACE CHECK-IN', 211, 166);
     ctx.textAlign='center';
     var nameSize=fitCanvasFont(ctx,sp.name,880,48,'800',FAM);
     ctx.fillStyle='#ffffff'; ctx.font='800 '+nameSize+'px '+FAM;
@@ -1136,7 +1136,7 @@ function qrPosterCanvas(sp){
     ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(170,1226); ctx.lineTo(W-170,1226); ctx.stroke();
     ctx.fillStyle='#ffd9e4'; ctx.font='700 23px '+FAM;
-    ctx.fillText('지금, 여기 · © 2026 JIMAROMA',W/2,1278);
+    ctx.fillText('공간 코드 · © 2026 JIMAROMA',W/2,1278);
     ctx.fillStyle='#8d7796'; ctx.font='400 18px '+FAM;
     ctx.fillText('jimaroma.github.io/mypage/here-meet/',W/2,1312);
     return cv;
@@ -1160,7 +1160,7 @@ function saveQRImage(sp){
   var reset=function(){ if(btn){ btn.disabled=false; btn.textContent='📥 QR 이미지 저장'; } };
   qrPosterBlob(sp).then(function(blob){
     if(!blob) throw new Error('blob');
-    var name='지금여기-공간QR-'+sp.code+'.png';
+    var name='공간코드-QR-'+sp.code+'.png';
     var a=document.createElement('a');
     if('download' in a){
       var objURL=URL.createObjectURL(blob);
@@ -1180,7 +1180,7 @@ function saveQRImage(sp){
         if(sb){
           sb.classList.remove('hidden');
           sb.onclick=function(){
-            navigator.share({files:[file],title:'지금, 여기 · 공간 '+sp.code,text:'QR을 스캔하면 바로 체크인돼요!'}).catch(function(){});
+            navigator.share({files:[file],title:'공간 코드 · 공간 '+sp.code,text:'QR을 스캔하면 바로 체크인돼요!'}).catch(function(){});
           };
         }
       }
@@ -1200,7 +1200,7 @@ function openQR(sp){
   sheet('<div class="sh-head"><h3>공간 QR · 공유</h3><p>매장 테이블이나 입구에 붙여 두면, 손님이 찍고 바로 입장할 수 있어요. 카톡·밴드에는 <b>이미지 저장</b>으로 바로 보내세요.</p></div>'+
     '<div class="qr-card"><img src="'+data+'" alt="공간 QR 코드" style="max-width:228px">'+
       '<div class="qname">'+esc(sp.name)+'</div><div class="qcode">'+esc(sp.code)+'</div>'+
-      '<div class="qhelp">QR을 찍거나 <b>지금, 여기</b>에서 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>'+
+      '<div class="qhelp">QR을 찍거나 <b>공간 코드</b>에서 코드 <b>'+esc(sp.code)+'</b>를 입력하세요</div></div>'+
     '<p class="qr-hint">'+esc(url)+'</p>'+
     '<button class="btn primary wide" id="qrSave" style="margin-top:12px">📥 QR 이미지 저장</button>'+
     '<div class="row2" style="margin-top:8px"><button class="btn soft" id="qrCopy">링크 복사</button>'+
@@ -1215,10 +1215,10 @@ function openQR(sp){
   $('#qrSave').addEventListener('click',function(){ saveQRImage(sp); });
   $('#qrPrint').addEventListener('click',function(){
     var pa=$('#printArea');
-    pa.innerHTML='<h1>지금, 여기</h1><div style="font-size:11pt;letter-spacing:.2em;color:#888">HERENOW · SPACE CHECK-IN</div>'+
+    pa.innerHTML='<h1>공간 코드</h1><div style="font-size:11pt;letter-spacing:.2em;color:#888">SPACE CODE · SPACE CHECK-IN</div>'+
       '<div class="pname">'+esc(sp.name)+'</div><img class="qr" src="'+data+'" alt="QR">'+
       '<div class="pcode">'+esc(sp.code)+'</div>'+
-      '<div class="phelp">QR을 찍거나, <b>지금, 여기</b>에서 위 코드를 입력하면<br>이 공간의 대기 보드로 들어옵니다.</div>'+
+      '<div class="phelp">QR을 찍거나, <b>공간 코드</b>에서 위 코드를 입력하면<br>이 공간의 대기 보드로 들어옵니다.</div>'+
       '<div class="pmade">© 2026 JIMAROMA · jimaroma.github.io/mypage/here-meet/</div>';
     setTimeout(function(){ window.print(); },80);
   });
@@ -1686,7 +1686,7 @@ function joinURL(code){
 }
 function approvalMessage(sp){
   var mode=normMode(sp.mode);
-  return '안녕하세요! 「지금, 여기」 공간 개설 신청이 승인되어 공간이 열렸어요 🎉\n'+
+  return '안녕하세요! 「공간 코드」 공간 개설 신청이 승인되어 공간이 열렸어요 🎉\n'+
     '· 공간명: '+sp.name+'\n'+
     '· 공간 코드: '+sp.code+'\n'+
     (mode!=='free' ? ('· 공간 성격: '+SPACE_MODE[mode].em+' '+SPACE_MODE[mode].label+' (이 공간에서는 '+(mode==='opp'?'이성':'동성')+'에게만 첫인사가 오가요)\n') : '')+
