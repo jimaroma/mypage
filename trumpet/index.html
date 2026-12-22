@@ -3206,19 +3206,19 @@
       id: 'low', name: '저음', note: 'C4', breathIdx: 0, breathRange: '호흡 1~2', accent: 0x4aa3ff,
       force: 3, forceLabel: '약하게 · Light', airSpeed: 0.30, airWidth: 0.95,
       desc: '<b>입술을 편안하게 풀고</b> 입술을 <b>두껍게</b> 유지합니다. 공기를 <b>넓고 느긋하게</b> 사용하세요. (Relax your lips · Keep lips thick · Use broad airflow)',
-      h: 0.190, gap: 0.015, width: 0.94, cornerIn: 0.05, proj: 0.085, buzzAmp: 0.040, buzzHz: 4.5
+      h: 0.190, gap: 0.015, width: 0.94, cornerIn: 0.05, proj: 0.085, rimPress: 0.135, buzzAmp: 0.040, buzzHz: 4.5
     },
     {
       id: 'mid', name: '중음', note: 'G4', breathIdx: 1, breathRange: '호흡 3~4', accent: 0x48d17a,
       force: 6, forceLabel: '중간 · Medium', airSpeed: 0.60, airWidth: 0.60,
       desc: '<b>입술을 약간 조이고</b> <b>중간 두께</b>를 유지합니다. <b>공기와 입술의 균형</b>을 유지하세요. (Slightly tighten lips · Keep medium thickness · Balance air and lips)',
-      h: 0.145, gap: 0.012, width: 0.87, cornerIn: 0.38, proj: 0.090, buzzAmp: 0.018, buzzHz: 7.5
+      h: 0.145, gap: 0.012, width: 0.87, cornerIn: 0.38, proj: 0.090, rimPress: 0.115, buzzAmp: 0.018, buzzHz: 7.5
     },
     {
       id: 'high', name: '고음', note: 'E5', breathIdx: 3, breathRange: '호흡 5~6', accent: 0xff9a3c,
       force: 9, forceLabel: '강하게 · Strong', airSpeed: 0.95, airWidth: 0.24,
       desc: '<b>입술을 단단히 조이고</b> 입술을 <b>얇게</b> 만듭니다. 입꼬리를 모아 고정하고 <b>빠르고 집중된 공기</b>를 사용하세요. (Firmly tighten lips · Make lips thin · Use fast, focused air)',
-      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.095, buzzAmp: 0.007, buzzHz: 12.0
+      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.095, rimPress: 0.100, buzzAmp: 0.007, buzzHz: 12.0
     }
   ];
   const EMB_VIEWS = {
@@ -3254,8 +3254,11 @@
   const embScoreTxt = document.getElementById('embScoreTxt');
 
   function embRangeParams(R) {
-    const p = { h: R.h, gap: R.gap, width: R.width, cornerIn: R.cornerIn, proj: R.proj, buzzAmp: R.buzzAmp, buzzHz: R.buzzHz, airSpeed: R.airSpeed, airWidth: R.airWidth };
-    p.zRim = p.proj + p.h * 0.92 - 0.03;   // 림 면이 입술 앞면에 살짝 맞닿는 깊이
+    const p = { h: R.h, gap: R.gap, width: R.width, cornerIn: R.cornerIn, proj: R.proj, rimPress: R.rimPress, buzzAmp: R.buzzAmp, buzzHz: R.buzzHz, airSpeed: R.airSpeed, airWidth: R.airWidth };
+    // zRim: 마우스피스 림 면(입술 쪽 앞면)의 세계 좌표 z. 입술 앞면(lift 최대)보다 rimPress 만큼 뒤(-z)로 당겨
+    //   림 고리(r 0.48~0.545)는 입술에 파묻혀 눌리고, 컵 안쪽(r<0.48)의 도톰한 입술 중앙부는 림 면을 넘어
+    //   컵 안으로 들어가 묻힌다. 입술이 두꺼운 저음일수록 더 깊이(0.135) → 고음은 얇은 입술에 단단히 밀착(0.100).
+    p.zRim = p.proj + p.h * 0.92 - 0.03 - p.rimPress;
     p.lift = p.proj + p.h * 0.92 - 0.075;  // 입술이 피부 위로 솟는 높이 — 입술 앞면이 림보다 살짝 앞으로 나온다
     p.yM = p.h * 0.112;                     // 입술 전체(윗입술 큐피드 보우 꼭짓점 ~ 아랫입술 아래 경계)의 수직 중심 — 입술이 마우스피스 원의 정중앙에 온다
     return p;
