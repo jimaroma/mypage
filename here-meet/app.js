@@ -60,6 +60,40 @@ function wireMode(sel){
   return function(){ return md; };
 }
 
+/* 대표 이모지 추천 칩 — 누르면 입력칸에 채워지고, 직접 입력하면 그 값에 맞춰 강조가 바뀐다 */
+var EMOJI_PRESETS=['☕','🏓','🎾','🏃','🏔️','🥂','📚','💘','✨'];
+function normEmoji(v){ return String(v==null?'':v).trim().replace(/\uFE0F/g,''); }
+function emojiChips(inputId,val){
+  var cur=normEmoji(val);
+  return '<div class="emj-picks" data-for="'+inputId+'" role="group" aria-label="대표 이모지 추천">'+
+    EMOJI_PRESETS.map(function(e){
+      var on=normEmoji(e)===cur;
+      return '<button type="button" class="emj-chip'+(on?' on':'')+'" data-em="'+e+'" aria-pressed="'+(on?'true':'false')+'" aria-label="대표 이모지 '+e+'">'+e+'</button>';
+    }).join('')+'</div>';
+}
+function wireEmojiChips(inputId){
+  var inp=$('#'+inputId); if(!inp) return;
+  var box=$('#sheet .emj-picks[data-for="'+inputId+'"]'); if(!box) return;
+  var btns=$$('.emj-chip',box);
+  function sync(){
+    var cur=normEmoji(inp.value);
+    btns.forEach(function(b){
+      var on=normEmoji(b.getAttribute('data-em'))===cur;
+      b.classList.toggle('on',on);
+      b.setAttribute('aria-pressed',on?'true':'false');
+    });
+  }
+  box.addEventListener('click',function(ev){
+    var b=ev.target && ev.target.closest ? ev.target.closest('.emj-chip') : null;
+    if(!b || !box.contains(b)) return;
+    inp.value=b.getAttribute('data-em');
+    sync();
+  });
+  inp.addEventListener('input',sync);
+  inp.addEventListener('change',sync);
+  sync();
+}
+
 /* ---------------- 체험용 샘플 상대의 대화 대사 (닉네임으로 찾음) ---------------- */
 var DEMO_LINES={
  '필름한장':['반가워요 :) 저는 창가 자리에서 필름 카메라 만지작거리고 있었어요.','여기 말차라떼 진짜 맛있어요. 다음엔 그거 드셔 보세요.','오늘 빛이 예뻐서 사진 몇 장 찍었는데, 보여드려도 돼요?','이 근처에 작은 독립서점도 있어요. 같이 한 바퀴 돌까요?'],
@@ -1619,10 +1653,12 @@ function adminApproveSheet(id){
       '<label>공간 성격 <span>(신청에 적힌 성격이에요 — 승인하면서 바꿀 수 있어요)</span>'+modeChips(q.mode)+'</label>'+
       '<label>공간 코드 <span>(4자리 · 비워 두면 자동)</span><input id="apCode" maxlength="4" value="'+esc(sug)+'" style="letter-spacing:.3em;font-weight:800"></label>'+
       '<label>대표 이모지<input id="apEm" maxlength="4" value="✨" style="width:90px"></label>'+
+      emojiChips('apEm','✨')+
     '</div>'+
     '<label class="only-avail" style="margin:0 0 12px;font-size:12px;gap:8px"><input type="checkbox" id="apDemo"> 체험용 샘플 대기자 3명 채우기 (데모)</label>'+
     '<div class="row2"><button class="btn ghost" id="apNo">취소</button><button class="btn primary" id="apYes">승인 · 개설 + QR</button></div>');
   var getM=wireMode(q.mode);
+  wireEmojiChips('apEm');
   $('#apNo').addEventListener('click',closeSheet);
   $('#apYes').addEventListener('click',function(){
     var name=($('#apName').value||'').trim(), place=($('#apPlace').value||'').trim();
@@ -1740,10 +1776,12 @@ function adminNewSpaceSheet(){
       '<label>공간 성격 <span>(기본은 🌈 자유 — 이성 전용·동성 전용도 고를 수 있어요)</span>'+modeChips('free')+'</label>'+
       '<label>공간 코드 <span>(4자리 · 비워 두면 자동)</span><input id="sCode" maxlength="4" value="'+code+'" style="letter-spacing:.3em;font-weight:800"></label>'+
       '<label>대표 이모지<input id="sEm" maxlength="4" value="✨" style="width:90px"></label>'+
+      emojiChips('sEm','✨')+
     '</div>'+
     '<label class="only-avail" style="margin:0 0 12px;font-size:12px;gap:8px"><input type="checkbox" id="sDemo"> 체험용 샘플 대기자 3명 채우기 (데모)</label>'+
     '<button class="btn primary wide" id="sCreate">공간 바로 개설 + QR</button>');
   var getM=wireMode('free');
+  wireEmojiChips('sEm');
   $('#sCreate').addEventListener('click',function(){
     var name=($('#sName').value||'').trim(), place=($('#sPlace').value||'').trim();
     var cd=($('#sCode').value||'').trim().toUpperCase(), em=($('#sEm').value||'✨').trim()||'✨';
