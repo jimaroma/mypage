@@ -288,5 +288,39 @@ M:4/4
     base: 66,
     yt: 'https://youtu.be/jZInx9U7Ido',
     b: `z8 | z4 z3/2 B,/2 B, E | G2 z3/2 F/2 F3/2 E/2 E3/2 C/2 | B,/2 E3/2 z2 z3/2 E/2 E/2 G3/2 | B2 z3/2 E/2 c B B/2 B/2 G | F4 z3/2 B/2 B d | e2 z3/2 d/2 d3/2 c/2 (3BAB | B2 G2 z3/2 E/2 B A | G2 z3/2 G/2 G F/2 E/2 D D | E E3 z3/2 B/2 c d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 B/2 f e/2 e/2- | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B4 z2 B d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 E/2 B A/2 A/2 | G2 z3/2 G/2 G F/2 E/2 D2 | E E3 z4 | z8 | [K:F#] z8 | z8 | z4 z3/2 c/2 d e | f2 z3/2 f/2 e3/2 d/2- d c/2 B/2 | c3/2 A/2 F2 z3/2 c/2 g f/2 g/2 | f2 z3/2 e/2 e3/2 d/2- d c/2 B/2 | c4 z2 c B/2 A/2 | A2 z3/2 A/2 B A B/2 B/2 d | c2 f2 z3/2 C/2 c3/2 B/2 | A2 z3/2 A/2 A3/2 G/2 F =E/2 F/2 | F4 z4 | [K:E] z4 z =d e f | [K:D] g3 f f/2 e/2 e d/2 c/2 d | d2 B2 z3/2 d/2 a/2 g g/2 | a/2 g3/2 g f f/2 e/2 e d c/2 d/2 | d2 z3/2 b/2- b/2 a/2- a/2 g/2 | [K:G] g3 f f/2 e/2 e d/2 c/2 d | d2 g2 z3/2 D/2 d/2 c c/2 | B2 z3/2 B/2 c3/2 B/2 A/2 G G/2- | G/2 G3 z z d/2 e f | g3 f f/2 e/2 e d/2 c/2 d | d2 e2 z3/2 d/2 a2 | g/2 g3/2 z f/2 f/2 e/2 e d/2 c/2 d- | d/2 d3/2 z/2 z3/2 d f | g3 f f/2 e/2 e/2 d/2 c3/2 d/2 | d2 g2 z3/2 D/2 d/2 c/2 c | B2 z3/2 B/2 B A/2 G/2 F G- | G G3- G4 | z4 z3/2 D/2 G B | B4 B3 c | B3/2 A/2 A/2 G/2 G/2 F/2- F3 G- | G G3- G4- | G4 |]`
+  },
+  {
+    slug: 'yeotsarang-trumpet',
+    name: '옛사랑을 위한 트럼펫 (꽃피는 봄이 오면 OST)',
+    m: '4/4', l: '1/8', k: 'F', t: '영화 《꽃피는 봄이 오면》 OST · 조성우 작곡 · 나팔나팔 트럼펫(B♭) 반주악보(b1) 56마디 중 트럼펫 멜로디 10~25·34~49마디를 1:1 전사 · 앞 1~9마디(1마디 1/4 픽업 쉼표 포함)·26~33마디·50~56마디의 온쉼표는 각각 z8 1마디로 간결화(35마디 수록) · 원보 1♭ F조(실음 E♭조) 4/4 · ♩≈64 · 반주 가이드(B.G.) 단은 수록하지 않음',
+    base: 64,
+    yt: 'https://www.youtube.com/watch?v=c5SLVFxk3pc',
+    b: `z8 | z2 e f e2- e A | c8 | z2 c d c2- c F | c6 e/2 f/2 e/2 f/2 | d6 d/2 e/2 d/2 e/2 | c6 F d | c6 D2 |
+        F6 F G | A4 z F A d | c6 F E | F4 F E F c- | c2 A4 e/2 f/2 e/2 f/2 | d6 d/2 e/2 d/2 e/2 | c6 F d | c6 D2 | F8 |
+        z8 | z2 e f e2- e A | c8 | z2 c d c2- c F | c6 e/2 f/2 e/2 f/2 | d6 d/2 e/2 d/2 e/2 | c6 F d | c6 D2 |
+        F6 F G | A4 z F A d | c6 F E | F4 F E F c- | c2 A4 e/2 f/2 e/2 f/2 | d6 d/2 e/2 d/2 e/2 | c6 F d | c6 D2 | F8 | z8 |]`
+  },
+  {
+    slug: 'what-a-wonderful-world',
+    name: 'What a Wonderful World',
+    m: '4/4', l: '1/8', k: 'G', t: 'Louis Armstrong · Bob Thiele & George David Weiss · Trumpet Covers 악보 영상 37마디 1:1 전사 · 원보 1♯ G조(실음 F조) 4/4 · ♩=65 · [A] 3마디~, [B] 18마디~ · 1마디 온쉼표, 2마디는 점2분쉼표 뒤 D4 F4 픽업 · 셋잇단음표(8분·4분) 다수, 19·21마디 A♯4(^A), 33마디 페르마타 · 33·34마디 마지막 박은 셋잇단 4분+8분(B·B / G·A)',
+    base: 65,
+    yt: 'https://www.youtube.com/watch?v=BtfnwiOaD1c',
+    b: `z8 | z6 D F | G3 B d4 | z e e e d4 | z c c c B4 | z A A A G2- (3GGG- | G2 (3GGG G4 | z2 G G (3F2G2A2 |
+        B2- (3BcB A2 (3zDF | G3 B d3 d | e3 e d3 z | c2- (3ccc B3 B | A2- (3ABA G2- (3GGG- | G2 (3GGG G4 | z2 G G (3F2G2A2 |
+        G6 z2 | z6 G2 | A A A A A D2 D | c B B ^A B3 G | A A A A A D2 D | c B B ^A B2 B d | e2 e e d3 z | z e e e d4 | z e e e d d3 |
+        c2 B2 A2 (3zDF | G3 B d3 d | e3 e d4 | z c c c B3 B | A3 A G2- (3GGG | G2- (3GGG G4 | z2 G G (3F2G2A2 | B8- |
+        !fermata!B4 z2 (3B-B B | B2 (3G-G A G4 | z2 G G (3F2G2A2 | G8- | G4 z4 |]`
+  },
+  {
+    slug: 'over-the-rainbow',
+    name: 'Over the Rainbow (오즈의 마법사)',
+    m: '4/4', l: '1/8', k: 'C', t: '영화 《오즈의 마법사》 · Harold Arlen · Trumpet Covers 악보 영상 36마디 1:1 전사 · 원보 조표 없음 C조(실음 B♭조) 4/4 · [A] 13마디~, [B] 21마디~, [C] 29마디~ · 앞 1~4마디 4마디 멀티쉼표는 z8 1마디로 간결화(33마디 수록) · 23~24마디 A4 붙임줄, 26마디 F♯4(^F)',
+    base: 96,
+    yt: 'https://www.youtube.com/watch?v=G8rSDQVGrM0',
+    b: `z8 | C4 c4 | B2 G A B2 c2 | C4 A4 | G8 | C4 F4 | E2 C D E2 F2 | D2 B, C D2 E2 | C4 z2 z2 |
+        C4 c4 | B2 G A B2 c2 | C4 A4 | G8 | C4 F4 | E2 C D E2 F2 | D2 B, C D2 E2 | C6 z G |
+        E G E G E G E G | F G F G F G F G | A4- A4- | A6 z G | E G E G E G E G | ^F A ^F A ^F A ^F A | B4 B4 | d4 A4 |
+        C4 c4 | B2 G A B2 c2 | C4 A4 | G8 | C4 F4 | E2 C D E2 F2 | D2 B, C D2 E2 | C8 |]`
   }
 ];
