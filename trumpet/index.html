@@ -3206,19 +3206,19 @@
       id: 'low', name: '저음', note: 'C4', breathIdx: 0, breathRange: '호흡 1~2', accent: 0x4aa3ff,
       force: 3, forceLabel: '약하게 · Light', airSpeed: 0.30, airWidth: 0.95,
       desc: '<b>입술을 편안하게 풀고</b> 입술을 <b>두껍게</b> 유지합니다. 공기를 <b>넓고 느긋하게</b> 사용하세요. (Relax your lips · Keep lips thick · Use broad airflow)',
-      h: 0.190, gap: 0.015, width: 0.94, cornerIn: 0.05, proj: 0.085, rimPress: 0.135, buzzAmp: 0.040, buzzHz: 4.5
+      h: 0.190, gap: 0.015, width: 0.94, cornerIn: 0.05, proj: 0.020, rimPress: 0.010, buzzAmp: 0.040, buzzHz: 4.5
     },
     {
       id: 'mid', name: '중음', note: 'G4', breathIdx: 1, breathRange: '호흡 3~4', accent: 0x48d17a,
       force: 6, forceLabel: '중간 · Medium', airSpeed: 0.60, airWidth: 0.60,
       desc: '<b>입술을 약간 조이고</b> <b>중간 두께</b>를 유지합니다. <b>공기와 입술의 균형</b>을 유지하세요. (Slightly tighten lips · Keep medium thickness · Balance air and lips)',
-      h: 0.145, gap: 0.012, width: 0.87, cornerIn: 0.38, proj: 0.090, rimPress: 0.115, buzzAmp: 0.018, buzzHz: 7.5
+      h: 0.145, gap: 0.012, width: 0.87, cornerIn: 0.38, proj: 0.016, rimPress: 0.008, buzzAmp: 0.018, buzzHz: 7.5
     },
     {
       id: 'high', name: '고음', note: 'E5', breathIdx: 3, breathRange: '호흡 5~6', accent: 0xff9a3c,
       force: 9, forceLabel: '강하게 · Strong', airSpeed: 0.95, airWidth: 0.24,
       desc: '<b>입술을 단단히 조이고</b> 입술을 <b>얇게</b> 만듭니다. 입꼬리를 모아 고정하고 <b>빠르고 집중된 공기</b>를 사용하세요. (Firmly tighten lips · Make lips thin · Use fast, focused air)',
-      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.095, rimPress: 0.100, buzzAmp: 0.007, buzzHz: 12.0
+      h: 0.100, gap: 0.010, width: 0.79, cornerIn: 0.80, proj: 0.012, rimPress: 0.006, buzzAmp: 0.007, buzzHz: 12.0
     }
   ];
   const EMB_VIEWS = {
@@ -3253,14 +3253,56 @@
   const embScoreNum = document.getElementById('embScoreNum');
   const embScoreTxt = document.getElementById('embScoreTxt');
 
+  /* 입술 표면 z(x,y) — embBuildFaceBase 의 입술 단면(안쪽 경계 e=0 ~ 바깥 경계 e=1)을 그대로 계산한다.
+     (x,y)가 입술 띠 밖이면 null. 마우스피스 림 자리를 잴 때 쓴다. */
+  function embLipSurfZ(p, x, y) {
+    const q = x / p.width;
+    if (q <= -1 || q >= 1) return null;
+    const s2 = 1 - q * q, sw = Math.sqrt(s2), qa = Math.abs(q);
+    for (let s = 0; s < 2; s++) {
+      const upper = s === 0, sign = upper ? 1 : -1;
+      const yIn = sign * p.gap * Math.pow(s2, 1.15);
+      let hLip, e, lift;
+      if (upper) {
+        const bow = 1 - 0.17 * Math.exp(-(q / 0.085) * (q / 0.085)) + 0.10 * Math.exp(-((qa - 0.20) / 0.115) * ((qa - 0.20) / 0.115));
+        hLip = p.h * 1.72 * Math.pow(s2, 0.46) * (0.84 + 0.16 * sw) * bow;
+        const tub = 0.085 * p.h * Math.exp(-(q / 0.13) * (q / 0.13));
+        e = (y - (yIn - tub)) / (hLip + tub);
+        lift = p.lift * 1.04 * Math.pow(s2, 0.42) * (1 + 0.07 * Math.exp(-(q / 0.13) * (q / 0.13)));
+      } else {
+        hLip = p.h * 1.55 * Math.pow(s2, 0.44) * (1 + 0.05 * Math.exp(-(q / 0.33) * (q / 0.33)));
+        e = (yIn - y) / hLip;
+        lift = p.lift * 0.97 * Math.pow(s2, 0.42);
+      }
+      if (e >= 0 && e <= 1) return embSkinZ(x, y) + lift * embLipProf(e);
+    }
+    return null;
+  }
+  /* 림 밀착면 z: 마우스피스 림 고리(r 0.480~0.545)가 지나는 입술 표면 높이들의 중앙값에서 rimPress 만큼
+     뒤(-z)로 당긴다. 바뀐 입술 표면을 직접 재므로 림이 납작한 M 입술에 빈틈없이 눌려 파묻히고,
+     컵 안쪽(r<0.480) 입술 중앙부만 림 면을 살짝 넘어 컵 안으로 들어간다. */
+  function embRimSeatZ(p) {
+    const ys = [];
+    for (let rr = 0; rr < 4; rr++) {
+      const R = 0.480 + rr * (0.545 - 0.480) / 3;
+      for (let k = 0; k < 72; k++) {
+        const a = k / 72 * Math.PI * 2;
+        const z = embLipSurfZ(p, R * Math.cos(a), p.yM + R * Math.sin(a));
+        if (z != null) ys.push(z);
+      }
+    }
+    if (!ys.length) return 0.03;
+    ys.sort(function (a, b) { return a - b; });
+    return ys[ys.length >> 1] - p.rimPress;
+  }
   function embRangeParams(R) {
     const p = { h: R.h, gap: R.gap, width: R.width, cornerIn: R.cornerIn, proj: R.proj, rimPress: R.rimPress, buzzAmp: R.buzzAmp, buzzHz: R.buzzHz, airSpeed: R.airSpeed, airWidth: R.airWidth };
-    // zRim: 마우스피스 림 면(입술 쪽 앞면)의 세계 좌표 z. 입술 앞면(lift 최대)보다 rimPress 만큼 뒤(-z)로 당겨
-    //   림 고리(r 0.48~0.545)는 입술에 파묻혀 눌리고, 컵 안쪽(r<0.48)의 도톰한 입술 중앙부는 림 면을 넘어
-    //   컵 안으로 들어가 묻힌다. 입술이 두꺼운 저음일수록 더 깊이(0.135) → 고음은 얇은 입술에 단단히 밀착(0.100).
-    p.zRim = p.proj + p.h * 0.92 - 0.03 - p.rimPress;
-    p.lift = p.proj + p.h * 0.92 - 0.075;  // 입술이 피부 위로 솟는 높이 — 입술 앞면이 림보다 살짝 앞으로 나온다
+    // M 발음 입술: 입술은 피부에서 아주 살짝만(저음 0.045 → 중음 0.035 → 고음 0.025) 솟아
+    //   측면에서 인중 → 윗입술 → 아랫입술 → 턱이 거의 수직선으로 이어지는 납작한 단면이 된다(돌출 없음).
+    //   고음일수록 더 얇고 팽팽하게(더 납작), 저음은 도톰하지만 여전히 돌출되지 않는다.
+    p.lift = p.proj + p.h * 0.13;
     p.yM = p.h * 0.112;                     // 입술 전체(윗입술 큐피드 보우 꼭짓점 ~ 아랫입술 아래 경계)의 수직 중심 — 입술이 마우스피스 원의 정중앙에 온다
+    p.zRim = embRimSeatZ(p);                // 바뀐 납작한 입술 표면에 맞춘 마우스피스 림 면 z
     return p;
   }
 
@@ -3564,7 +3606,12 @@
     return z;
   }
   function embLipProf(e) {
-    return Math.pow(Math.sin(Math.PI * Math.pow(e, 0.82)), 0.88);
+    // M 발음 입술 단면 — 맞닿는 안쪽 선(e=0)도 입술 앞면 높이에 가깝게(0.90) 솟아 깊은 홈 없이 다물리고,
+    // e≈0.10 부근에서 가장 도톰한 뒤 바깥 경계(e=1, 피부)로 완만하게 잦아든다. 예전의 반원통(도톰한 소시지) 모양을 없앤 납작한 단면.
+    if (e <= 0) return 0.90;
+    if (e < 0.10) { const t = e / 0.10; return 0.90 + 0.10 * t * t * (3 - 2 * t); }
+    const f = 1 - embSmooth(0.12, 1.0, e);
+    return Math.pow(Math.max(0, f), 0.8);
   }
   function embBuildFaceBase(P) {
     const NU = EMB_F.NU, NR = EMB_F.NR, R0 = EMB_F.R0, NLIN = EMB_F.NLIN, NLIP = EMB_F.NLIP, NSK = EMB_F.NSK;
@@ -3603,7 +3650,7 @@
           const uu = (NLIN - r) / NLIN;
           const cw2 = Math.pow(s2, 1.15);          // 입꼬리에서는 안쪽 점막이 접혀 사라진다
           fx = x; fy = yInnerEff - sign * 0.055 * uu * cw;
-          fz = zM - (0.012 + 0.26 * uu) * cw2;
+          fz = zM + lift * embLipProf(0) - (0.012 + 0.26 * uu) * cw2;   // 맞닿는 안쪽 선도 입술 앞면 높이에 맞춰 다문 틈이 깊은 홈이 되지 않는다
         } else if (r <= R0) {                  // 입술 — 안쪽 경계(e=0)에서 바깥 경계(e=1)까지 부풀어 오르는 단면
           const e = (r - NLIN) / NLIP;
           fx = x; fy = yInnerEff + sign * (hLip + (upper ? 0.085 * P.h * Math.exp(-(q / 0.13) * (q / 0.13)) : 0)) * e;
@@ -4288,7 +4335,7 @@
         geoVersion: emb.geoVersion,
         params: emb.cur ? {
           h: +emb.cur.h.toFixed(4), gap: +emb.cur.gap.toFixed(4), width: +emb.cur.width.toFixed(3),
-          cornerIn: +emb.cur.cornerIn.toFixed(3), airSpeed: +emb.cur.airSpeed.toFixed(2), airWidth: +emb.cur.airWidth.toFixed(2), yM: +emb.cur.yM.toFixed(4), lift: +emb.cur.lift.toFixed(4),
+          cornerIn: +emb.cur.cornerIn.toFixed(3), airSpeed: +emb.cur.airSpeed.toFixed(2), airWidth: +emb.cur.airWidth.toFixed(2), yM: +emb.cur.yM.toFixed(4), lift: +emb.cur.lift.toFixed(4), zRim: +emb.cur.zRim.toFixed(4),
           buzzAmp: +emb.cur.buzzAmp.toFixed(4), buzzHz: +emb.cur.buzzHz.toFixed(1)
         } : null,
         sounding: playing, breath: state.breath
