@@ -1469,6 +1469,10 @@ $('#entryNick').addEventListener('input',function(){
 });
 $('#entryGender').addEventListener('click',function(e){
   var b=e.target.closest('[data-g]'); if(!b) return;
+  if(R.me){
+    if((R.me.gender==='M'?'M':'F')!==b.getAttribute('data-g')) toast('성별은 보드의 [수정]에서 바꿀 수 있어요');
+    return;
+  }
   localGender=b.getAttribute('data-g'); saveGender(localGender);
   $('#entryGender').classList.remove('need');
   var gl=$('#entryGlbl'); if(gl) gl.style.color='';
