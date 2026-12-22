@@ -763,16 +763,22 @@ class="w-10 h-10 rounded-full bg-white border border-stone-300 hover:bg-rose-50 
     <!-- JS로 오선 악보 SVG 렌더링 -->
   </div>
 
-  <!-- 모달 하단: 지금 부를 차례 안내 & 닫기 -->
-  <div class="px-3 sm:px-5 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs sm:text-sm font-bold text-[#6B3E26]">
-    <span class="inline-flex items-center gap-1.5">
-      <span class="w-3.5 h-3.5 rounded-md bg-amber-200 border-2 border-amber-500 inline-block"></span>
-      <span id="song-sheet-now">지금 부를 차례</span>
+  <!-- 모달 하단: 지금 부를 차례 안내 & 연주듣기 & 닫기 -->
+  <div class="px-3 sm:px-5 py-2.5 bg-amber-50 border-t border-amber-200 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs sm:text-sm font-bold text-[#6B3E26]">
+    <span class="inline-flex items-center gap-1.5 w-full sm:w-auto sm:flex-1 sm:min-w-0 justify-center sm:justify-start">
+      <span class="w-3.5 h-3.5 shrink-0 rounded-md bg-amber-200 border-2 border-amber-500 inline-block"></span>
+      <span id="song-sheet-now" class="truncate">지금 부를 차례</span>
     </span>
-    <button id="btn-close-sheet-bottom" type="button"
-      class="btn-3d px-4 py-1.5 rounded-xl font-jua text-sm bg-[#5D331A] text-white border-b-4 border-[#361C0D]">
-      ✕ 닫기
-    </button>
+    <span class="inline-flex items-center gap-2 shrink-0">
+      <button id="btn-sheet-play" type="button" aria-label="연주듣기" aria-pressed="false"
+        class="btn-3d px-4 py-1.5 rounded-xl font-jua text-sm bg-sky-500 text-white border-b-4 border-sky-700 flex items-center gap-1.5">
+        <span id="sheet-play-icon" aria-hidden="true">▶</span><span id="sheet-play-label">연주듣기</span>
+      </button>
+      <button id="btn-close-sheet-bottom" type="button"
+        class="btn-3d px-4 py-1.5 rounded-xl font-jua text-sm bg-[#5D331A] text-white border-b-4 border-[#361C0D]">
+        ✕ 닫기
+      </button>
+    </span>
   </div>
 </div>
 </div>
@@ -1774,6 +1780,14 @@ function initSongMode() {
   document.getElementById('btn-song-sheet').addEventListener('click', openSongSheetModal);
   document.getElementById('btn-close-sheet').addEventListener('click', closeSongSheetModal);
   document.getElementById('btn-close-sheet-bottom').addEventListener('click', closeSongSheetModal);
+  // 악보 모달 [▶ 연주듣기 / ⏹ 정지] 버튼 → 모달을 연 채로 자동 시범 연주를 듣는다
+  document.getElementById('btn-sheet-play').addEventListener('click', () => {
+    if (state.songMode === 'auto') {
+      stopSongAutoPlay();
+    } else {
+      startSongAutoPlay();
+    }
+  });
   sheetModalEl.addEventListener('click', (e) => {
     if (e.target === sheetModalEl) closeSongSheetModal();
   });
@@ -2166,10 +2180,35 @@ function openSongSheetModal() {
   renderSongSheet();
   modal.classList.remove('hidden');
   updateSongSheetHighlight();
+  syncSheetPlayButton();
 }
 
 function closeSongSheetModal() {
+  const wasAuto = state.songMode === 'auto';
+  if (wasAuto) stopSongAutoPlay();
   document.getElementById('song-sheet-modal').classList.add('hidden');
+  if (wasAuto) updateSongVisuals();
+}
+
+/**
+ * 악보 모달 하단 [▶ 연주듣기 / ⏹ 정지] 버튼을 자동 연주 상태(state.songMode==='auto')와 동기화
+ */
+function syncSheetPlayButton() {
+  const btn = document.getElementById('btn-sheet-play');
+  if (!btn) return;
+  const isAuto = state.songMode === 'auto';
+  const icon = document.getElementById('sheet-play-icon');
+  const label = document.getElementById('sheet-play-label');
+  if (icon) icon.textContent = isAuto ? '⏹' : '▶';
+  if (label) label.textContent = isAuto ? '정지' : '연주듣기';
+  btn.setAttribute('aria-pressed', isAuto ? 'true' : 'false');
+  btn.setAttribute('aria-label', isAuto ? '연주 정지' : '연주듣기');
+  btn.classList.remove('bg-sky-500', 'border-sky-700', 'bg-rose-500', 'border-rose-700');
+  if (isAuto) {
+    btn.classList.add('bg-rose-500', 'border-rose-700');
+  } else {
+    btn.classList.add('bg-sky-500', 'border-sky-700');
+  }
 }
 
 function selectSong(songId) {
@@ -2238,6 +2277,7 @@ function stopSongAutoPlay() {
   document.getElementById('song-auto-label').textContent = '자동 시범 연주';
   autoBtn.classList.remove('bg-rose-500', 'border-rose-700');
   autoBtn.classList.add('bg-sky-500', 'border-sky-700');
+  syncSheetPlayButton();
 }
 
 /**
@@ -2260,6 +2300,7 @@ function startSongAutoPlay() {
   document.getElementById('song-auto-label').textContent = '시범 연주 멈춤';
   autoBtn.classList.remove('bg-sky-500', 'border-sky-700');
   autoBtn.classList.add('bg-rose-500', 'border-rose-700');
+  syncSheetPlayButton();
 
   const playStep = () => {
     if (state.songMode !== 'auto') return;
