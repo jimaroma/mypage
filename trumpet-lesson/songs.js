@@ -46,7 +46,7 @@ window.TRUMPET_SONGS = [
     m: '4/4', l: '1/8', k: 'D', t: 'Andante · 원본 D조(2♯) Bb 트럼펫용 이조 악보 그대로',
     base: 80,
     yt: 'https://www.youtube.com/watch?v=Rmr20GmR6dk',
-    b: `F4 (E D) F E | D2 d2 (B d3) | F4 F2 D2 | E6 z2 | F4 (E D) F E | D2 d2 (B d3) | A2 (F D) E2 E E | D6 z2 |
+    b: `F4 (E D) F E | D2 d2 (B d3) | A4 F2 D2 | E6 z2 | F4 (E D) F E | D2 d2 (B d3) | A2 (F D) E2 E E | D6 z2 |
         c3 d e2 A2 | A3 B A2 d2 | d2 B2 G2 B2 | A6 z2 | F4 (E D) F E | D2 d2 (B d3) | A2 (F D) E2 E E | D8 |]`
   },
   {
@@ -200,15 +200,15 @@ M:4/4
     m: '4/4', l: '1/8', k: 'F', t: '원보 1♭(F조) 4/4 그대로 · 37마디 완곡(1~3·36~37마디 온쉼표 포함, 앞 4마디 픽업)',
     base: 80,
     yt: 'https://www.youtube.com/watch?v=SBqdfigYJdQ',
-    b: `z8 | z8 | z8 | z4 z C F/2 G/2 A- | A2 z2 G A/2 B/2- B e | F2 z2 z C F A/2 c/2- |
+    b: `z8 | z8 | z8 | z4 z C F/2 G/2 A- | A2 z2 G A/2 B/2- B E | F2 z2 z C F A/2 c/2- |
 c2 z2 d e d A | G2 z2 z2 z d/2 c/2 | d c/2 B/2- B2 e f g e/2 c/2- | c2 z2 A3/2 G/2- G F |
-c2 z2 G A/2 B/2- B e | F2 z2 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B e/2 f/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
+c2 z2 G A/2 B/2- B E | F2 z2 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B E/2 F/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
 c2 z2 d e d A/2 A/2 | G2 z2 z2 z d/2 c/2 | d c/2 B/2- B2 e f/2 f/2 g e/2 c/2- | c2 z2 A3/2 G/2- G F/2 c/2- |
-c2 z2 G A/2 B/2- B e | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G3/2 A/2 B e/2 f/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
+c2 z2 G A/2 B/2- B E | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G3/2 A/2 B E/2 F/2- | F2 z2 z C/2 F/2- F A/2 c/2- |
 c2 z2 d e- e/2 d/2 A/2 A/2- | A G- G2 z2 z d/2 c/2 | d c/2 B/2- B2 e f g3/2 e/2 | c2 z2 A3/2 G/2- G F/2 c/2- |
-c2 z2 G A/2 B/2- B e | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B3/2 e/2 | F4 z C F A/2 c/2- |
+c2 z2 G A/2 B/2- B E | F4 z C/2 F/2- F G/2 A/2- | A2 z2 G/2 A3/2 B3/2 E/2 | F4 z C F A/2 c/2- |
 c2 z2 d e d/2 A A/2- | A/2 G3/2 z2 z3/2 d/2- d d/2 c/2 | d f/2 B/2- B2 e f g3/2 e/2 | c4 A3/2 G/2- G F/2 d/2- |
-d c- c2 G A/2 B/2- B e | z8 | z8 |]`
+d c- c2 G A/2 B/2- B E | z8 | z8 |]`
   },
   {
     slug: 'my-heart-will-go-on',
@@ -240,7 +240,7 @@ D4 C4 | G8 | A6 D2 | d4 c2 B A- | A4 B2 c2 | B4 A2 G2 |]`
 M:2/4
 | D2 z2
 M:4/4
-| F F G F F D2 z | d8 | d4 ^c4 | F6 A2 | B8 | z8 | z2 F2 F2 D2 | F F2 E E2 z2 | F F D F F2 D F | F F2 E E4 | F2 D F F2 D F | F G2 E E2 z2 | F D F F D2 z2 | F F G F F E E2 | F F D2 F2 D F | F D E4 z2 | F F D2 F2 D F | F G3 E4 | F F D2 F2 D F | F E E2 z4 | F F D2 F2 D F | F G3 F2 E2 | D6 z2 | z8 | z2 z2 z2 c/2 f/2 d/2 c/2 | d8 | d4 B2 c2 | c B A D D4 | D4 z A c d | d8 | B4 a g f d | B8 | B8 | z2 F2 F2 E2 | F F2 E E2 z2
+| F F G F F D2 z | d8 | d4 ^c4 | F6 A2 | B8 | z8 | z2 F2 F2 D2 | F F2 E E2 z2 | F F D F F2 D F | F F2 E E4 | F2 D F F2 D F | F G2 E E2 z2 | F D F F D2 z2 | F F G F F E E2 | F F D2 F2 D F | F D E4 z2 | F F D2 F2 D F | F G3 E4 | F F D2 F2 D F | F E E2 z4 | F F D2 F2 D F | F G3 F2 E2 | D6 z2 | z8 | z2 z2 z2 c/2 f/2 d/2 c/2 | d8 | d4 B2 c2 | c B A D D4 | D4 z A c d | d8- | d4 _a g f d- | d8- | d8 | z2 F2 F2 E2 | F F2 E E2 z2
 M:3/4
 | F F D F D F
 M:4/4
