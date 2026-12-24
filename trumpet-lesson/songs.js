@@ -322,5 +322,28 @@ M:4/4
         C4 c4 | B2 G A B2 c2 | C4 A4 | G8 | C4 F4 | E2 C D E2 F2 | D2 B, C D2 E2 | C6 z G |
         E G E G E G E G | F G F G F G F G | A4- A4- | A6 z G | E G E G E G E G | ^F A ^F A ^F A ^F A | B4 B4 | d4 A4 |
         C4 c4 | B2 G A B2 c2 | C4 A4 | G8 | C4 F4 | E2 C D E2 F2 | D2 B, C D2 E2 | C8 |]`
+  },
+  {
+    slug: 'we-wish-you-a-merry-christmas',
+    name: 'We Wish You a Merry Christmas',
+    m: '3/4', l: '1/8', k: 'G', t: '크리스마스 캐럴 · 원곡 G조(1♯, 기보음 D4~D5, 실음 F조) 3/4 · ♩≈108 · Best Trumpet Covers 유튜브 쇼츠 악보(2026-12-23)와 같은 G조 표기 · 1절 We wish you a Merry Christmas – 후렴 Good tidings we bring – 2절 Oh, bring us a figgy pudding – 후렴 – 3절 We won\'t go until we get some – 후렴 – 4절 We wish you a Merry Christmas – 후렴 · 픽업 1박 D4 + 64마디(16마디×4절, 후렴 4회)',
+    base: 108,
+    yt: 'https://www.youtube.com/shorts/PU3A_J6z2pM',
+    b: `D2 | G2 G A G F | E2 E2 E2 | A2 A B A G |
+        F2 D2 D2 | B2 B c B A | G2 E2 D D | E2 A2 F2 | G4 D2 |
+        G2 G2 G2 | F4 F2 | G2 F2 E2 | D4 A2 |
+        B2 A2 G2 | d2 D2 D D | E2 A2 F2 | G4 D2 |
+        G2 G A G F | E2 E2 E2 | A2 A B A G |
+        F2 D2 D2 | B2 B c B A | G2 E2 D D | E2 A2 F2 | G4 D2 |
+        G2 G2 G2 | F4 F2 | G2 F2 E2 | D4 A2 |
+        B2 A2 G2 | d2 D2 D D | E2 A2 F2 | G4 D2 |
+        G2 G A G F | E2 E2 E2 | A2 A B A G |
+        F2 D2 D2 | B2 B c B A | G2 E2 D D | E2 A2 F2 | G4 D2 |
+        G2 G2 G2 | F4 F2 | G2 F2 E2 | D4 A2 |
+        B2 A2 G2 | d2 D2 D D | E2 A2 F2 | G4 D2 |
+        G2 G A G F | E2 E2 E2 | A2 A B A G |
+        F2 D2 D2 | B2 B c B A | G2 E2 D D | E2 A2 F2 | G4 D2 |
+        G2 G2 G2 | F4 F2 | G2 F2 E2 | D4 A2 |
+        B2 A2 G2 | d2 D2 D D | E2 A2 F2 | G4 |]`
   }
 ];
