@@ -596,7 +596,7 @@
     const semiIdxMap = { 65: 2, 72: 6, 77: 2, 84: 6 };
 
     const abcStr = ABC_SEMI[writtenMidi] || scaleAbc;
-    ABCJS.renderAbc(box, abcStr, {
+    const vo = ABCJS.renderAbc(box, abcStr, {
       staffwidth: 175,
       paddingtop: 4, paddingbottom: 4, paddingleft: 2, paddingright: 2,
       scale: 0.85
@@ -606,20 +606,26 @@
       ? semiIdxMap[writtenMidi]
       : scaleMidis.indexOf(writtenMidi);
 
-    const noteEls = box.querySelectorAll('.abcjs-note');
-    noteEls.forEach((el, idx) => {
+    let noteIdx = 0;
+    const voice = vo?.[0]?.lines?.[0]?.staff?.[0]?.voices?.[0] || [];
+    voice.forEach(ev => {
+      if (ev.el_type !== 'note' || ev.rest) return;
+      const idx = noteIdx++;
       const m = (idx === activeIdx && writtenMidi in semiIdxMap) ? writtenMidi : scaleMidis[idx];
-      el.style.cursor = 'pointer';
-      el.addEventListener('click', () => { if (m) selectFreeNote(m); });
-      if (idx === activeIdx) {
-        el.classList.add('tw-mini-active');
-        [el, ...el.querySelectorAll('*')].forEach(p => {
-          p.setAttribute('fill', '#e11d48');
-          p.setAttribute('stroke', '#e11d48');
-          p.style.setProperty('fill', '#e11d48', 'important');
-          p.style.setProperty('stroke', '#e11d48', 'important');
-        });
-      }
+      const elems = ev.abselem?.elemset || [];
+      elems.forEach(el => {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', () => { if (m) selectFreeNote(m); });
+        if (idx === activeIdx) {
+          el.classList.add('tw-mini-active');
+          [el, ...el.querySelectorAll('*')].forEach(p => {
+            p.setAttribute('fill', '#e11d48');
+            p.setAttribute('stroke', '#e11d48');
+            p.style.setProperty('fill', '#e11d48', 'important');
+            p.style.setProperty('stroke', '#e11d48', 'important');
+          });
+        }
+      });
     });
   }
 
