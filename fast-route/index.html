@@ -406,6 +406,28 @@
       font-size: 11.5px;
       color: var(--muted);
     }
+    .sort-toggle {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg-soft);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+    }
+    .sort-pill {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .sort-pill.active {
+      background: var(--gold);
+      color: #0b1120;
+    }
     .timeline-list {
       display: flex;
       flex-direction: column;
@@ -647,7 +669,13 @@
       <section class="card">
         <div class="sec-head">
           <h2>📊 시간대별 자가용 소요시간</h2>
-          <span id="carCacheBadge"></span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="carCacheBadge"></span>
+            <div class="sort-toggle">
+              <button type="button" class="sort-pill active" data-sort="fast">⚡ 빠른 순</button>
+              <button type="button" class="sort-pill" data-sort="time">🕒 시간순</button>
+            </div>
+          </div>
         </div>
         <div class="timeline-list" id="timelineList"></div>
       </section>
@@ -699,6 +727,8 @@
       start: null,
       end: null,
       mode: 'departure',
+      sortBy: 'fast',
+      lastCarData: null,
       lastCarBestSec: null
     };
 
@@ -902,6 +932,7 @@
     }
 
     function renderCarResults(data) {
+      state.lastCarData = data;
       const valid = (data.results || []).filter((r) => r.ok && r.totalTime > 0);
       if (valid.length === 0) {
         $('statusMsg').textContent = '해당 경로의 예측 결과를 찾지 못했습니다.';
@@ -929,10 +960,30 @@
         </div>
       `;
 
-      $('carCacheBadge').textContent = data.cached ? '⚡ 캐시 응답' : 'TMAP 실시간 예측';
+      $('carCacheBadge').textContent = data.cached ? '⚡ 캐시' : 'TMAP 예측';
+
+      renderTimelineRows(data.results || [], minSec, maxSec);
+
+      $('transitResults').innerHTML = '';
+      renderExternalMapLinks();
+      $('resultArea').classList.remove('hidden');
+      $('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderTimelineRows(rawResults, minSec, maxSec) {
+      const list = [...rawResults];
+      if (state.sortBy === 'fast') {
+        list.sort((a, b) => {
+          if (!a.ok && !b.ok) return 0;
+          if (!a.ok) return 1;
+          if (!b.ok) return -1;
+          if (a.totalTime !== b.totalTime) return a.totalTime - b.totalTime;
+          return String(a.requestTime).localeCompare(String(b.requestTime));
+        });
+      }
 
       const listEl = $('timelineList');
-      listEl.innerHTML = (data.results || []).map((r) => {
+      listEl.innerHTML = list.map((r, idx) => {
         if (!r.ok) {
           return `<div class="t-row"><div class="t-row-top"><span class="t-time">${fmtClock(r.requestTime)}</span><span style="color:#94a3b8;font-size:12px;">${escapeHtml(r.error || '조회 불가')}</span></div></div>`;
         }
@@ -943,10 +994,11 @@
         const barColor = isBest ? 'var(--emerald)' : (isWorst ? 'var(--coral)' : (ratio > 0.55 ? 'var(--amber)' : 'var(--gold)'));
         const dep = fmtClock(r.departureTime);
         const arr = fmtClock(r.arrivalTime);
+        const rankBadge = state.sortBy === 'fast' ? `<span style="color:var(--gold);font-size:12px;margin-right:4px;">${idx + 1}위</span>` : '';
         return `
           <div class="t-row ${isBest ? 'is-best' : (isWorst ? 'is-worst' : '')}">
             <div class="t-row-top">
-              <div class="t-time">${dep} → ${arr} <small>(${state.mode === 'arrival' ? '도착기준' : '출발기준'})</small></div>
+              <div class="t-time">${rankBadge}${dep} → ${arr} <small>(${state.mode === 'arrival' ? '도착기준' : '출발기준'})</small></div>
               <div class="t-dur" style="color:${barColor};">
                 ${isBest ? '<span class="tag best">최적</span>' : (isWorst ? '<span class="tag worst">혼잡</span>' : '')}
                 <span>${fmtDuration(r.totalTime)}</span>
@@ -960,11 +1012,6 @@
           </div>
         `;
       }).join('');
-
-      $('transitResults').innerHTML = '';
-      renderExternalMapLinks();
-      $('resultArea').classList.remove('hidden');
-      $('resultArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function runTransit() {
@@ -1093,6 +1140,22 @@
           $('startDropdown').classList.remove('open');
           $('endDropdown').classList.remove('open');
         }
+      });
+
+      document.querySelectorAll('.sort-pill[data-sort]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sort-pill').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.sortBy = btn.dataset.sort;
+          if (state.lastCarData) {
+            const valid = (state.lastCarData.results || []).filter((r) => r.ok && r.totalTime > 0);
+            if (valid.length > 0) {
+              const minSec = Math.min(...valid.map((r) => r.totalTime));
+              const maxSec = Math.max(...valid.map((r) => r.totalTime));
+              renderTimelineRows(state.lastCarData.results || [], minSec, maxSec);
+            }
+          }
+        });
       });
 
       $('runBtn').addEventListener('click', runComparison);
