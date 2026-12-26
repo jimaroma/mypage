@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="color-scheme" content="light dark">
+<title>악보 이조 스튜디오 · JIMAROMA</title>
+<meta name="description" content="트럼펫·관악기·피아노 악보를 클릭 한 번으로 원하는 조(Key)와 악기로 이조하고, 오선보·계이름·트럼펫 운지법·미리듣기·PDF 인쇄까지 한 번에 확인하는 웹앱">
+<meta property="og:title" content="악보 이조 스튜디오 · JIMAROMA">
+<meta property="og:description" content="Bb 트럼펫 ↔ C 트럼펫 · Eb 색소폰 · F 호른 · 반음 단위 자유 이조 및 실시간 오선보·운지법·미리듣기">
+<meta property="og:image" content="https://jimaroma.github.io/mypage/transpose/og-preview.jpg">
+<link rel="icon" href="../jr-logo-circle.png">
+<link rel="apple-touch-icon" href="../jr-logo-circle.png">
+<script src="../trumpet-lesson/vendor/abcjs-basic-min.js"></script>
+<script src="../trumpet-lesson/songs.js"></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-2: #1e293b;
+    --border: rgba(250, 204, 21, 0.22);
+    --border-soft: rgba(148, 163, 184, 0.22);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #fde047;
+    --gold-deep: #eab308;
+    --accent: #38bdf8;
+    --paper: #faf8f3;
+    --paper-ink: #0f172a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 14px 40px;
+  }
+
+  /* Header */
+  header.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    flex-shrink: 0;
+  }
+  .brand-text h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-text p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .top-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 11px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn-top:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Card Panels */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  /* Source Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: rgba(253, 224, 71, 0.14);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  select, textarea, input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-soft);
+    background: #0f172a;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  textarea {
+    min-height: 92px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    resize: vertical;
+  }
+
+  /* Transpose Controls */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    background: var(--gold);
+    color: #0f172a;
+    border-color: var(--gold);
+  }
+
+  .semitone-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--panel-2);
+    padding: 10px 12px;
+    border-radius: 11px;
+  }
+  .semi-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-step {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #0f172a;
+    color: var(--gold);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-step:active { transform: scale(0.96); }
+  .semi-badge {
+    min-width: 82px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .key-info {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Playback & Action Bar */
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border-soft);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-action.primary {
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: #0f172a;
+    border-color: transparent;
+  }
+  .btn-action.playing {
+    background: #ef4444;
+    color: #fff;
+    border-color: transparent;
+  }
+  .tempo-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .tempo-box input { width: 88px; }
+
+  /* Note Inspector (Fingering + Solfege) */
+  .inspector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .insp-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .note-pill {
+    padding: 6px 14px;
+    border-radius: 10px;
+    background: rgba(253, 224, 71, 0.14);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .valves {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .valve {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: #94a3b8;
+    background: #0f172a;
+  }
+  .valve.down {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #0f172a;
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
+  }
+  .insp-hint {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Sheet Music Paper */
+  .paper-wrap {
+    background: var(--paper);
+    color: var(--paper-ink);
+    border-radius: 14px;
+    padding: 16px 12px;
+    border: 2px solid #cbd5e1;
+    overflow-x: auto;
+  }
+  .paper-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 8px 8px;
+    border-bottom: 1px solid #cbd5e1;
+    margin-bottom: 8px;
+  }
+  .paper-header h2 {
+    margin: 0;
+    font-size: 18px;
+    color: #0f172a;
+  }
+  .paper-meta {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1e40af;
+  }
+  #score svg {
+    width: 100% !important;
+    height: auto !important;
+  }
+  #score .abcjs-note, #score .abcjs-rest {
+    cursor: pointer;
+    pointer-events: all;
+  }
+  #score .abcjs-note.active-note path {
+    fill: #e11d48 !important;
+  }
+
+  /* Guide Box */
+  .guide-box {
+    display: none;
+    background: #0f172a;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #e2e8f0;
+  }
+  .guide-box.open { display: block; }
+  .guide-box ul { margin: 6px 0 0; padding-left: 18px; }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 18px;
+  }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    header.topbar, .no-print, .inspector, footer { display: none !important; }
+    .wrap { max-width: 100%; padding: 0; }
+    .paper-wrap { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <img src="../jr-logo-circle.png" alt="JR 로고">
+      <div class="brand-text">
+        <h1>🎼 악보 이조 스튜디오</h1>
+        <p>Bb · C · Eb · F 악기별 원클릭 이조 &amp; 운지법</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-top" id="btnGuide">❓ 사용법</button>
+      <a class="btn-top" href="../apps.html">← 목록</a>
+    </div>
+  </header>
+
+  <div class="guide-box" id="guideBox">
+    <strong>💡 악보 이조 스튜디오 사용법</strong>
+    <ul>
+      <li><b>곡 선택</b>: 트럼펫 트레이닝 26곡 중 고르거나, 직접 ABC 악보를 붙여넣을 수 있어요.</li>
+      <li><b>원클릭 이조</b>: 예) <b>Bb → C 트럼펫(-2반음)</b>을 누르면 Bb 악보와 똑같은 실제 음높이(실음)를 C조 트럼펫으로 불 수 있게 조표와 음표가 자동 변환됩니다.</li>
+      <li><b>음표 터치 &amp; 재생</b>: 악보 위 음표를 누르면 <b>이조된 음높이 소리</b>와 <b>계이름 · 트럼펫 밸브 운지법(1·2·3번)</b>을 바로 보여줘요.</li>
+      <li><b>인쇄 / PDF 저장</b>: 악보만 깔끔하게 A4 용지나 PDF로 저장할 수 있어요.</li>
+    </ul>
+  </div>
+
+  <div class="card no-print">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabSongs">🎺 트럼펫 트레이닝 26곡</button>
+      <button class="tab-btn" id="tabCustom">✏️ ABC 악보 직접 입력</button>
+    </div>
+
+    <div id="panelSongs">
+      <select id="songSelect" aria-label="곡 선택"></select>
+    </div>
+
+    <div id="panelCustom" style="display:none;">
+      <div style="display:flex; gap:8px; margin-bottom:8px;">
+        <input type="text" id="customTitle" value="내 악보" placeholder="곡 제목" style="flex:1;">
+        <select id="customKey" style="width:120px;">
+          <option value="C" selected>원곡 C조</option>
+          <option value="F">원곡 F조</option>
+          <option value="G">원곡 G조</option>
+          <option value="Bb">원곡 Bb조</option>
+          <option value="Eb">원곡 Eb조</option>
+          <option value="D">원곡 D조</option>
+          <option value="A">원곡 A조</option>
+        </select>
+        <select id="customMeter" style="width:96px;">
+          <option value="4/4" selected>4/4</option>
+          <option value="3/4">3/4</option>
+          <option value="2/4">2/4</option>
+          <option value="6/8">6/8</option>
+        </select>
+      </div>
+      <textarea id="customAbc" placeholder="ABC 음표를 입력하세요 (예: C D E F | G2 G2 | A A A A | G4 |)">G (3A/2G/2F/2 G3/2 G/2- G2 z G | (3cdc (3BcB A G G2- | G2 z G (3cdc (3BcB | A4- A (c B A) |]</textarea>
+      <div style="margin-top:6px; display:flex; justify-content:flex-end;">
+        <button class="btn-action primary" id="btnApplyCustom">악보 적용하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <div class="card-title">
+      <span>🎛️ 조(Key) 및 악기 이조</span>
+      <span class="key-info" id="keyStatusText">원본 그대로 (0 반음)</span>
+    </div>
+
+    <div class="presets" id="presetBar">
+      <button class="preset-btn active" data-semi="0">원본 그대로 (0)</button>
+      <button class="preset-btn" data-semi="-2">Bb → C 트럼펫 (-2)</button>
+      <button class="preset-btn" data-semi="2">C(피아노) → Bb 트럼펫 (+2)</button>
+      <button class="preset-btn" data-semi="5">Bb → F 호른 (+5)</button>
+      <button class="preset-btn" data-semi="-7">Bb → Eb 알토색소폰 (-7)</button>
+    </div>
+
+    <div class="semitone-bar">
+      <div class="semi-btns">
+        <button class="btn-step" id="btnDown">−1 키</button>
+        <span class="semi-badge" id="semiBadge">0 반음</span>
+        <button class="btn-step" id="btnUp">+1 키</button>
+        <button class="btn-step" id="btnReset" style="font-size:12px; color:#cbd5e1;">초기화</button>
+      </div>
+      <div style="font-size:12px; color:#94a3b8;">반음 단위 −12 ~ +12 자유 조절</div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-action primary" id="btnPlay">▶ 이조 악보 미리듣기</button>
+      <button class="btn-action" id="btnPrint">🖨️ 인쇄 / PDF</button>
+      <button class="btn-action" id="btnCopyAbc">📋 ABC 복사</button>
+      <div class="tempo-box">
+        <span>속도</span>
+        <input type="range" id="tempoSlider" min="50" max="140" value="76">
+        <span id="tempoVal">76</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="inspector">
+    <div class="insp-left">
+      <div class="note-pill" id="inspNote">음표를 눌러 보세요</div>
+      <div class="valves" aria-label="트럼펫 밸브 운지법">
+        <div class="valve" id="v1">1</div>
+        <div class="valve" id="v2">2</div>
+        <div class="valve" id="v3">3</div>
+      </div>
+    </div>
+    <div class="insp-hint" id="inspHint">기보음 기준 운지법 · 탭하면 소리도 나요</div>
+  </div>
+
+  <div class="paper-wrap">
+    <div class="paper-header">
+      <h2 id="paperTitle">Nella Fantasia</h2>
+      <div class="paper-meta" id="paperMeta">원본 C조 · 0 반음</div>
+    </div>
+    <div id="score"></div>
+  </div>
+
+  <footer>© 2026 JIMAROMA · 악보 이조 스튜디오</footer>
+</div>
+
+<script>
+(function() {
+  const SONGS = (window.TRUMPET_SONGS || []).filter(s => s && s.b);
+  let mode = 'songs'; // 'songs' | 'custom'
+  let currentSong = SONGS[0] || { name: '샘플', m: '4/4', l: '1/8', k: 'C', base: 76, b: 'C D E F | G4 |]' };
+  let semitones = 0;
+  let audioCtx = null;
+  let playTimer = null;
+  let isPlaying = false;
+  let renderedEvents = []; // [{ el, midi, durSec }]
+
+  const KEY_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const KEY_INDEX = { 'C':0, 'C#':1, 'Db':1, 'D':2, 'D#':3, 'Eb':3, 'E':4, 'F':5, 'F#':6, 'Gb':6, 'G':7, 'G#':8, 'Ab':8, 'A':9, 'A#':10, 'Bb':10, 'B':11 };
+  const SOLFEGE_KO = ['도', '도♯', '레', '미♭', '미', '파', '파♯', '솔', '솔♯', '라', '시♭', '시'];
+  const NOTE_ENG = ['C', 'C#', 'D', 'Eb', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const NOTE_ENG_12 = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+  // Trumpet fingering by written MIDI note (F#3=54 to C6=84+)
+  const FINGERING = {
+    54: [1,2,3], 55: [1,3], 56: [2,3], 57: [1,2], 58: [1], 59: [2],
+    60: [], 61: [1,2,3], 62: [1,3], 63: [2,3], 64: [1,2], 65: [1], 66: [2],
+    67: [], 68: [2,3], 69: [1,2], 70: [1], 71: [2],
+    72: [], 73: [1,2], 74: [1], 75: [2], 76: [], 77: [1], 78: [2],
+    79: [], 80: [2,3], 81: [1,2], 82: [1], 83: [2], 84: []
+  };
+
+  const songSelect = document.getElementById('songSelect');
+  SONGS.forEach((s, idx) => {
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `${idx + 1}. ${s.name} (원본 ${s.k || 'C'}조)`;
+    songSelect.appendChild(opt);
+  });
+
+  function getActiveSource() {
+    if (mode === 'songs') return currentSong;
+    return {
+      name: document.getElementById('customTitle').value.trim() || '내 악보',
+      k: document.getElementById('customKey').value || 'C',
+      m: document.getElementById('customMeter').value || '4/4',
+      l: '1/8',
+      base: Number(document.getElementById('tempoSlider').value) || 80,
+      b: document.getElementById('customAbc').value.trim() || 'C D E F | G4 |]'
+    };
+  }
+
+  function buildAbcString(src) {
+    return `X:1\nM:${src.m || '4/4'}\nL:${src.l || '1/8'}\nK:${src.k || 'C'}\n${src.b}`;
+  }
+
+  function getTargetKeyLabel(origKey, semi) {
+    const baseKey = (origKey || 'C').replace(/m$/, '');
+    const isMinor = /m$/.test(origKey || '');
+    const idx = KEY_INDEX[baseKey] ?? 0;
+    const newIdx = ((idx + semi) % 12 + 12) % 12;
+    return KEY_NAMES[newIdx] + (isMinor ? 'm' : '');
+  }
+
+  function updateStatusUI(src) {
+    const origKey = src.k || 'C';
+    const newKey = getTargetKeyLabel(origKey, semitones);
+    const sign = semitones > 0 ? `+${semitones}` : `${semitones}`;
+    document.getElementById('semiBadge').textContent = `${sign} 반음`;
+    const desc = semitones === 0
+      ? `원본 ${origKey}조 그대로`
+      : `원본 ${origKey}조 → 이조 후 ${newKey}조 (${sign} 반음)`;
+    document.getElementById('keyStatusText').textContent = desc;
+    document.getElementById('paperTitle').textContent = src.name;
+    document.getElementById('paperMeta').textContent = `${desc} · ${src.m || '4/4'}박자`;
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.semi) === semitones);
+    });
+  }
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playBrassTone(midi, durSec = 0.45) {
+    if (!midi || midi < 40 || midi > 96) return;
+    ensureAudio();
+    const now = audioCtx.currentTime;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.min(3200, freq * 5.2), now);
+    filter.Q.value = 1.8;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + Math.max(0.08, durSec * 0.6));
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + durSec + 0.03);
+    osc2.stop(now + durSec + 0.03);
+  }
+
+  function showInspector(midi) {
+    const pc = ((midi % 12) + 12) % 12;
+    const oct = Math.floor(midi / 12) - 1;
+    const ko = SOLFEGE_KO[pc];
+    const eng = NOTE_ENG_12[pc] + oct;
+    document.getElementById('inspNote').textContent = `${ko} (${eng})`;
+
+    const valves = FINGERING[midi] || [];
+    const label = valves.length ? `${valves.join('·')}번 밸브` : '개방 (0)';
+    document.getElementById('inspHint').textContent = `기보음 기준 운지법: ${label}`;
+
+    [1, 2, 3].forEach(num => {
+      document.getElementById('v' + num).classList.toggle('down', valves.includes(num));
+    });
+  }
+
+  function renderScore() {
+    stopPlayback();
+    const src = getActiveSource();
+    updateStatusUI(src);
+    const abc = buildAbcString(src);
+    const el = document.getElementById('score');
+    el.innerHTML = '';
+
+    const vo = ABCJS.renderAbc(el, abc, {
+      visualTranspose: semitones,
+      responsive: 'resize',
+      staffwidth: 820,
+      add_classes: true,
+      clickListener: function(abcElem) {
+        if (!abcElem || !abcElem.midiPitches || !abcElem.midiPitches.length) return;
+        const origMidi = abcElem.midiPitches[0].pitch;
+        const transposedMidi = origMidi + semitones;
+        showInspector(transposedMidi);
+        playBrassTone(transposedMidi, 0.5);
+      }
+    });
+
+    // Build playback timeline from rendered voices
+    renderedEvents = [];
+    const noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
+    const tempo = Number(document.getElementById('tempoSlider').value) || 76;
+    const quarterSec = 60 / tempo;
+
+    if (vo && vo[0] && vo[0].lines) {
+      let elIdx = 0;
+      vo[0].lines.forEach(line => {
+        (line.staff || []).forEach(st => {
+          (st.voices || []).forEach(voice => {
+            voice.forEach(ev => {
+              if (ev.el_type === 'note') {
+                const durQuarters = (ev.duration || 0.25) * 4;
+                const durSec = Math.max(0.12, durQuarters * quarterSec);
+                const domEl = noteEls[elIdx++] || null;
+                if (ev.rest) {
+                  renderedEvents.push({ el: domEl, midi: null, durSec });
+                } else if (ev.midiPitches && ev.midiPitches.length) {
+                  renderedEvents.push({ el: domEl, midi: ev.midiPitches[0].pitch + semitones, durSec });
+                } else if (ev.pitches && ev.pitches.length) {
+                  // Fallback pitch mapping if midiPitches missing
+                  renderedEvents.push({ el: domEl, midi: 60 + semitones, durSec });
+                }
+              }
+            });
+          });
+        });
+      });
+    }
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    if (playTimer) clearTimeout(playTimer);
+    playTimer = null;
+    const btn = document.getElementById('btnPlay');
+    btn.textContent = '▶ 이조 악보 미리듣기';
+    btn.classList.remove('playing');
+    document.querySelectorAll('#score .active-note').forEach(n => n.classList.remove('active-note'));
+  }
+
+  function startPlayback() {
+    if (isPlaying) { stopPlayback(); return; }
+    if (!renderedEvents.length) return;
+    isPlaying = true;
+    const btn = document.getElementById('btnPlay');
+    btn.textContent = '⏹ 정지';
+    btn.classList.add('playing');
+    ensureAudio();
+
+    let idx = 0;
+    function step() {
+      if (!isPlaying || idx >= renderedEvents.length) {
+        stopPlayback();
+        return;
+      }
+      document.querySelectorAll('#score .active-note').forEach(n => n.classList.remove('active-note'));
+      const ev = renderedEvents[idx];
+      if (ev.el) ev.el.classList.add('active-note');
+      if (ev.midi !== null) {
+        showInspector(ev.midi);
+        playBrassTone(ev.midi, Math.min(1.5, ev.durSec * 0.92));
+      }
+      idx++;
+      playTimer = setTimeout(step, ev.durSec * 1000);
+    }
+    step();
+  }
+
+  // Event Listeners
+  songSelect.addEventListener('change', () => {
+    currentSong = SONGS[Number(songSelect.value)] || SONGS[0];
+    if (currentSong.base) {
+      document.getElementById('tempoSlider').value = currentSong.base;
+      document.getElementById('tempoVal').textContent = currentSong.base;
+    }
+    renderScore();
+  });
+
+  document.getElementById('tabSongs').addEventListener('click', () => {
+    mode = 'songs';
+    document.getElementById('tabSongs').classList.add('active');
+    document.getElementById('tabCustom').classList.remove('active');
+    document.getElementById('panelSongs').style.display = 'block';
+    document.getElementById('panelCustom').style.display = 'none';
+    renderScore();
+  });
+
+  document.getElementById('tabCustom').addEventListener('click', () => {
+    mode = 'custom';
+    document.getElementById('tabCustom').classList.add('active');
+    document.getElementById('tabSongs').classList.remove('active');
+    document.getElementById('panelCustom').style.display = 'block';
+    document.getElementById('panelSongs').style.display = 'none';
+    renderScore();
+  });
+
+  document.getElementById('btnApplyCustom').addEventListener('click', renderScore);
+
+  document.getElementById('presetBar').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-btn');
+    if (!btn) return;
+    semitones = Number(btn.dataset.semi);
+    renderScore();
+  });
+
+  document.getElementById('btnDown').addEventListener('click', () => {
+    if (semitones > -12) { semitones--; renderScore(); }
+  });
+  document.getElementById('btnUp').addEventListener('click', () => {
+    if (semitones < 12) { semitones++; renderScore(); }
+  });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    semitones = 0; renderScore();
+  });
+
+  document.getElementById('tempoSlider').addEventListener('input', (e) => {
+    document.getElementById('tempoVal').textContent = e.target.value;
+    if (!isPlaying) renderScore();
+  });
+
+  document.getElementById('btnPlay').addEventListener('click', startPlayback);
+  document.getElementById('btnPrint').addEventListener('click', () => window.print());
+  document.getElementById('btnCopyAbc').addEventListener('click', () => {
+    const src = getActiveSource();
+    const txt = `% ${src.name} (이조: ${semitones >= 0 ? '+' : ''}${semitones} 반음)\n` + buildAbcString(src);
+    navigator.clipboard.writeText(txt).then(() => alert('원본 ABC 악보가 복사되었습니다.'));
+  });
+  document.getElementById('btnGuide').addEventListener('click', () => {
+    document.getElementById('guideBox').classList.toggle('open');
+  });
+
+  // Init
+  if (currentSong.base) {
+    document.getElementById('tempoSlider').value = currentSong.base;
+    document.getElementById('tempoVal').textContent = currentSong.base;
+  }
+  renderScore();
+})();
+</script>
+</body>
+</html>
