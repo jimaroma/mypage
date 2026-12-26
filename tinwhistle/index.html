@@ -919,17 +919,47 @@
                 const durSec = Math.max(0.1, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
-                  renderedEvents.push({ el: domEl, midi: null, durSec, barIdx });
+                  renderedEvents.push({ el: domEl, midi: null, durSec, barIdx, startTie: false, endTie: false, skipSound: false });
                 } else if (ev.pitches && ev.pitches.length) {
-                  const midi = pitchToMidi(ev.pitches[0], keyAcc, barAcc);
+                  const p0 = ev.pitches[0];
+                  const midi = pitchToMidi(p0, keyAcc, barAcc);
                   if (domEl) domEl.dataset.midi = String(midi);
-                  renderedEvents.push({ el: domEl, midi, durSec, barIdx });
+                  renderedEvents.push({
+                    el: domEl, midi, durSec, barIdx,
+                    startTie: Boolean(p0.startTie),
+                    endTie: Boolean(p0.endTie),
+                    skipSound: false
+                  });
                 }
               }
             });
           });
         });
       });
+    }
+
+    // Merge tied notes so they sustain smoothly across ties without re-articulating
+    for (let i = 0; i < renderedEvents.length; i++) {
+      const cur = renderedEvents[i];
+      if (!cur.midi) continue;
+      if (cur.endTie && i > 0 && renderedEvents[i - 1].midi === cur.midi) {
+        cur.skipSound = true;
+      }
+      if (cur.startTie && !cur.skipSound) {
+        let totalDur = cur.durSec;
+        for (let j = i + 1; j < renderedEvents.length; j++) {
+          const nxt = renderedEvents[j];
+          if (nxt.endTie && nxt.midi === cur.midi) {
+            totalDur += nxt.durSec;
+            if (!nxt.startTie) break;
+          } else {
+            break;
+          }
+        }
+        cur.playDurSec = totalDur;
+      } else {
+        cur.playDurSec = cur.durSec;
+      }
     }
 
     // Touch hitboxes: per-note in Routine mode, per-measure (bar) in Songs mode
@@ -1043,7 +1073,20 @@
     }
     if (ev.midi) {
       showScoreFingering(ev.midi);
-      playWhistleTone(ev.midi, Math.max(0.12, ev.durSec * 0.92));
+      const isRangeFirst = (playIdx - 1) === playRangeStart;
+      if (!ev.skipSound || isRangeFirst) {
+        let dur = ev.playDurSec || ev.durSec;
+        if (ev.skipSound && isRangeFirst && ev.startTie) {
+          for (let j = playIdx; j <= endLimit; j++) {
+            const nxt = renderedEvents[j];
+            if (nxt && nxt.endTie && nxt.midi === ev.midi) {
+              dur += nxt.durSec;
+              if (!nxt.startTie) break;
+            } else break;
+          }
+        }
+        playWhistleTone(ev.midi, Math.max(0.12, dur * 0.96));
+      }
     }
     if (metroOn) playClick(playIdx % 4 === 1);
     playTimer = setTimeout(stepPlay, ev.durSec * 1000);
