@@ -193,9 +193,11 @@
   .b-info{display:flex;flex-direction:column;line-height:1.25;min-width:0}
   .b-info span{font-size:11px;color:var(--muted)}
   .b-info b{font-size:16px;font-weight:900;color:var(--gold2);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .b-copy{margin-left:auto;flex:0 0 auto;background:linear-gradient(180deg,#f6dc96,#d3aa4b);color:#1b1405;font-weight:900;font-size:13.5px;padding:13px 16px;border-radius:13px;
-    box-shadow:0 6px 18px rgba(217,180,90,.28);white-space:nowrap}
-  .b-copy:active{transform:scale(.97)}
+  .b-copy,.b-kakao{flex:0 0 auto;border-radius:13px;font-weight:900;white-space:nowrap;transition:transform .12s}
+  .b-copy{margin-left:auto;background:rgba(255,255,255,.07);border:1px solid var(--line-soft);color:var(--gold2);font-size:12.5px;padding:13px 11px}
+  .b-kakao{background:linear-gradient(180deg,#f6dc96,#d3aa4b);color:#1b1405;font-size:13px;padding:13px 13px;
+    box-shadow:0 6px 18px rgba(217,180,90,.28)}
+  .b-copy:active,.b-kakao:active{transform:scale(.97)}
 
   /* ── footer */
   .site-foot{margin-top:34px;padding:26px 16px 118px;border-top:1px solid var(--line-soft);text-align:center;color:var(--dim);font-size:12px;line-height:1.65}
@@ -253,7 +255,8 @@
   .deal-box b{display:block;color:var(--gold2);font-size:11.5px;letter-spacing:.1em;margin-bottom:4px}
   .m-actions{position:sticky;bottom:0;margin-top:auto;display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
     background:linear-gradient(180deg,rgba(7,13,26,0),rgba(7,13,26,.94) 26%,#070d1a 100%)}
-  .btn{flex:1 1 0;min-width:0;padding:13px 8px;border-radius:13px;font-size:13px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,background .15s}
+  .btn{flex:1 1 0;min-width:0;padding:13px 8px;border-radius:13px;font-size:13px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:transform .12s,background .15s;text-decoration:none}
+  .btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
   .btn:active{transform:scale(.97)}
   .btn.gold{background:linear-gradient(180deg,#f6dc96,#d3aa4b);color:#1b1405;box-shadow:0 6px 18px rgba(217,180,90,.24)}
   .btn.ghost{background:rgba(255,255,255,.06);border:1px solid var(--line-soft);color:var(--ink)}
@@ -270,6 +273,8 @@
   .nbox p b{color:var(--gold2)}
   .nbox textarea{width:100%;margin-top:10px;min-height:130px;background:#0a142a;border:1px solid var(--line-soft);border-radius:12px;color:var(--ink);font-size:12.5px;padding:10px;line-height:1.55;resize:vertical}
   .n-actions{display:flex;gap:8px;margin-top:16px}
+  .n-actions .btn{font-size:12.5px;padding:13px 6px}
+  .n-actions #nKakao{flex:1.3}
 
   /* toast */
   #toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,16px);z-index:120;max-width:calc(100vw - 28px);text-align:center;
@@ -331,6 +336,9 @@
     .m-title{font-size:18px}
     .vt{padding:6px 7px;font-size:11px}
     .resultline{font-size:10.5px}
+    .basket-in{gap:7px;padding-left:9px;padding-right:8px}
+    .b-info b{font-size:14.5px}
+    .b-copy,.b-kakao{font-size:12px;padding:12px 9px}
   }
 </style>
 </head>
@@ -424,7 +432,8 @@
   <div class="basket-in">
     <button class="b-clear" id="bClear" type="button" aria-label="선택 비우기">✕</button>
     <div class="b-info"><span id="bCount">선택 0점</span><b id="bTotal">0원</b></div>
-    <button class="b-copy" id="bCopy" type="button">선택 목록 복사</button>
+    <button class="b-copy" id="bCopy" type="button" aria-label="선택 목록 복사">📋 복사</button>
+    <button class="b-kakao" id="bKakao" type="button">💬 오픈카톡</button>
   </div>
 </div>
 
@@ -478,6 +487,7 @@
     <div id="nBody"></div>
     <div class="n-actions">
       <button class="btn gold hidden" id="nCopy" type="button">복사</button>
+      <a class="btn gold hidden" id="nKakao" href="https://open.kakao.com/o/sldbw82i" target="_blank" rel="noopener">💬 오픈카톡 열기</a>
       <button class="btn line" id="nClose" type="button">닫기</button>
     </div>
   </div>
@@ -550,7 +560,7 @@
    (전화번호·상세 주소는 넣지 않습니다 — 지역은 '인천 연수구 선학동'까지만)
    ===================================================================== */
 const CONTACT_CONFIG = {
-  openKakaoUrl: "",           // 예) "https://open.kakao.com/o/xxxxxxxx"
+  openKakaoUrl: "https://open.kakao.com/o/sldbw82i",   // 1:1 오픈카톡방 (2026-12-26 연결)
   region: "인천 연수구 선학동",
   kakaoEmptyNotice: "오픈카톡 링크가 곧 연결됩니다 · 당근마켓(인천 연수구 선학동)에서도 바로 문의하실 수 있습니다",
   danggeunGuide: "당근마켓 앱에서 지역을 '인천 연수구 선학동'으로 설정한 뒤, 물품명(예: NIKKOR Z 105mm)을 그대로 검색해 주세요.\n판매글 채팅으로 문의하시면 가장 빠릅니다."
@@ -1153,7 +1163,7 @@ async function copyPicks() {
   const text = buildInquiry();
   const ok = await copyText(text);
   if (ok) {
-    toast('문의 문구를 복사했어요 · 오픈카톡·당근 채팅에 붙여넣어 보내세요', 3200);
+    toast('문의 문구를 복사했어요 · 💬 오픈카톡 버튼으로 채팅방을 열어 붙여넣어 보내세요', 3600);
   } else {
     showNotice('📋 문의 문구', '<p>아래 문구를 길게 눌러 전체 선택 후 복사해 주세요.</p><textarea id="nTa" readonly></textarea>');
     const ta = $('#nTa');
@@ -1188,6 +1198,9 @@ function showNotice(title, html, copyLabel) {
     c.classList.add('hidden');
     noticeCopyHandler = null;
   }
+  const kurl = (CONTACT_CONFIG.openKakaoUrl || '').trim();
+  const nk = $('#nKakao');
+  if (kurl) { nk.href = kurl; nk.classList.remove('hidden'); } else { nk.classList.add('hidden'); }
   openModalEl($('#noticeModal'));
   setTimeout(() => $('#nClose').focus(), 40);
 }
@@ -1324,12 +1337,21 @@ function goSlide(i) {
 /* ============================== 문의 액션 ============================== */
 function askKakao() {
   const url = (CONTACT_CONFIG.openKakaoUrl || '').trim();
-  if (url) {
-    window.open(url, '_blank', 'noopener');
-  } else {
+  if (!url) {
     showNotice('💬 오픈카톡 문의', `<p>${esc(CONTACT_CONFIG.kakaoEmptyNotice)}</p>`, state.picks.size ? '선택 목록 복사' : null);
     if (state.picks.size) noticeCopyHandler = copyPicks;
+    return;
   }
+  /* 선택한 물품이 있으면 문의 문구를 먼저 복사해 두고, 오픈카톡 채팅방을 새 창으로 연다 */
+  if (state.picks.size) {
+    copyText(buildInquiry()).then(ok => {
+      if (ok) toast('선택 목록을 복사했어요 · 오픈카톡 채팅방에 붙여넣어 보내세요', 3600);
+    });
+  }
+  let w = null;
+  try { w = window.open(url, '_blank'); } catch (e) {}
+  if (w) { try { w.opener = null; } catch (e) {} }
+  else { location.href = url; }   /* 새 창이 막히면 현재 창에서 이동 */
 }
 function askDanggeun() {
   showNotice('🥕 당근마켓 문의 안내', `<p>${esc(CONTACT_CONFIG.danggeunGuide)}</p>`);
@@ -1412,6 +1434,7 @@ $('#bClear').addEventListener('click', () => {
   toast('선택을 비웠어요', 1500);
 });
 $('#bCopy').addEventListener('click', copyPicks);
+$('#bKakao').addEventListener('click', askKakao);
 
 $('#topShare').addEventListener('click', async () => {
   const url = location.origin + location.pathname;
@@ -1435,6 +1458,7 @@ $('#dDanggeun').addEventListener('click', askDanggeun);
 /* notice modal events */
 $('#noticeModal').addEventListener('click', e => {
   if (e.target.closest('[data-close="notice"]') || e.target.closest('#nClose')) closeModalEl($('#noticeModal'));
+  if (e.target.closest('#nKakao')) { closeModalEl($('#noticeModal')); return; }
   if (e.target.closest('#nCopy') && noticeCopyHandler) noticeCopyHandler();
 });
 $('#nClose').addEventListener('click', () => closeModalEl($('#noticeModal')));
