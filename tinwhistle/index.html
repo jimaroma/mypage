@@ -858,13 +858,15 @@
     const el = document.getElementById('scoreView');
     const vo = ABCJS.renderAbc(el, abc, {
       responsive: 'resize',
-      staffwidth: 720,
+      staffwidth: currentMode === 'routine' ? 440 : 680,
       add_classes: true,
       clickListener: (abcElem) => {
         if (!abcElem) return;
         const dom = abcElem.abselem && abcElem.abselem.elemset && abcElem.abselem.elemset[0];
         const midi = dom && dom.dataset && dom.dataset.midi ? Number(dom.dataset.midi) : null;
         if (!midi) return;
+        document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
+        if (dom) dom.classList.add('tw-active');
         showScoreFingering(midi);
         playWhistleTone(midi, 0.45);
       }
@@ -913,6 +915,35 @@
           });
         });
       });
+    }
+
+    // Add wide invisible touch hitboxes around every note for easy mobile tapping
+    const svg = el.querySelector('svg');
+    if (svg) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const hitLayer = document.createElementNS(NS, 'g');
+      renderedEvents.forEach(ev => {
+        if (!ev.el || ev.midi === null) return;
+        try {
+          const bb = ev.el.getBBox();
+          const rect = document.createElementNS(NS, 'rect');
+          rect.setAttribute('x', String(bb.x - 10));
+          rect.setAttribute('y', String(bb.y - 22));
+          rect.setAttribute('width', String(Math.max(26, bb.width + 20)));
+          rect.setAttribute('height', String(Math.max(48, bb.height + 44)));
+          rect.setAttribute('fill', 'transparent');
+          rect.style.cursor = 'pointer';
+          rect.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
+            ev.el.classList.add('tw-active');
+            showScoreFingering(ev.midi);
+            playWhistleTone(ev.midi, 0.45);
+          });
+          hitLayer.appendChild(rect);
+        } catch (_) {}
+      });
+      svg.appendChild(hitLayer);
     }
   }
 
