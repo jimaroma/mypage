@@ -578,20 +578,44 @@
   function renderMiniStaff(writtenMidi) {
     const box = document.getElementById('miniStaffBox');
     if (!box) return;
-    // Map written MIDI (62..86) to ABC note token for mini single-note staff
-    const ABC_MAP = {
-      62:'D', 63:'^D', 64:'E', 65:'F', 66:'^F', 67:'G', 68:'^G', 69:'A', 70:'_B', 71:'B',
-      72:'c', 73:'^c', 74:'d', 75:'^d', 76:'e', 77:'f', 78:'^f', 79:'g', 80:'^g', 81:'a', 82:'_b', 83:'b',
-      84:"c'", 85:"^c'", 86:"d'"
+    // Show full D Major scale on the staff, highlighting the active note!
+    const isOct2 = freeOct === 2 || writtenMidi >= 74;
+    const scaleMidis = isOct2 ? [74, 76, 78, 79, 81, 83, 85, 86] : [62, 64, 66, 67, 69, 71, 73, 74];
+    const scaleAbc = isOct2
+      ? 'X:1\nL:1/4\nK:D\nd e f g | a b c\' d\'|]'
+      : 'X:1\nL:1/4\nK:D\nD E F G | A B c d|]';
+
+    const ABC_SEMI = {
+      65: 'X:1\nL:1/4\nK:D\nD E =F G | A B c d|]',
+      72: 'X:1\nL:1/4\nK:D\nD E F G | A B =c d|]',
+      77: 'X:1\nL:1/4\nK:D\nd e =f g | a b c\' d\'|]',
+      84: 'X:1\nL:1/4\nK:D\nd e f g | a b =c\' d\'|]'
     };
-    const tok = ABC_MAP[writtenMidi] || 'D';
-    ABCJS.renderAbc(box, `X:1\nL:1/4\nK:C\n${tok}|`, {
-      staffwidth: 150,
-      paddingtop: 2, paddingbottom: 2, paddingleft: 4, paddingright: 4,
-      scale: 0.9
+    const semiIdxMap = { 65: 2, 72: 6, 77: 2, 84: 6 };
+
+    const abcStr = ABC_SEMI[writtenMidi] || scaleAbc;
+    ABCJS.renderAbc(box, abcStr, {
+      staffwidth: 210,
+      paddingtop: 4, paddingbottom: 4, paddingleft: 4, paddingright: 4,
+      scale: 0.88
     });
-    const notePath = box.querySelectorAll('.abcjs-note path, .abcjs-note ellipse');
-    notePath.forEach(p => { p.style.fill = '#e11d48'; p.style.stroke = '#e11d48'; });
+
+    const activeIdx = (writtenMidi in semiIdxMap)
+      ? semiIdxMap[writtenMidi]
+      : scaleMidis.indexOf(writtenMidi);
+
+    const noteEls = box.querySelectorAll('.abcjs-note');
+    noteEls.forEach((el, idx) => {
+      const m = (idx === activeIdx && writtenMidi in semiIdxMap) ? writtenMidi : scaleMidis[idx];
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', () => { if (m) selectFreeNote(m); });
+      if (idx === activeIdx) {
+        el.querySelectorAll('path, ellipse').forEach(p => {
+          p.style.fill = '#e11d48';
+          p.style.stroke = '#e11d48';
+        });
+      }
+    });
   }
 
   function describeFingering(holes, oct) {
