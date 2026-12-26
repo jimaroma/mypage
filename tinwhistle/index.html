@@ -550,7 +550,7 @@
   let currentTab = 'free';
   let currentMode = 'routine'; // 'routine' | 'songs'
   let isPlaying = false, loopOn = false, metroOn = false;
-  let playTimer = null, renderedEvents = [], playIdx = 0;
+  let playTimer = null, renderedEvents = [], playIdx = 0, playRangeStart = 0, playRangeEnd = -1;
 
   let audioCtx = null;
   function getCtx() {
@@ -844,6 +844,7 @@
     if (playTimer) clearTimeout(playTimer);
     playTimer = null;
     document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
+    document.querySelectorAll('#scoreView svg rect[data-bar]').forEach(r => r.setAttribute('fill', 'transparent'));
     const btn = document.getElementById('btnScorePlay');
     btn.textContent = '▶ 연주 시작';
     btn.classList.remove('playing');
@@ -891,6 +892,7 @@
     if (vo && vo[0] && vo[0].lines) {
       let elIdx = 0;
       let keyAcc = {};
+      let barIdx = 0;
       vo[0].lines.forEach(line => {
         (line.staff || []).forEach(st => {
           if (st.key && Array.isArray(st.key.accidentals)) {
@@ -903,8 +905,10 @@
           (st.voices || []).forEach(voice => {
             let barAcc = {};
             voice.forEach(ev => {
-              if (ev.el_type === 'bar') barAcc = {};
-              else if ((ev.el_type === 'key' || ev.el_type === 'keySignature') && Array.isArray(ev.accidentals)) {
+              if (ev.el_type === 'bar') {
+                barAcc = {};
+                barIdx++;
+              } else if ((ev.el_type === 'key' || ev.el_type === 'keySignature') && Array.isArray(ev.accidentals)) {
                 keyAcc = {};
                 ev.accidentals.forEach(a => {
                   const l = (a.note || '').toUpperCase();
@@ -915,11 +919,11 @@
                 const durSec = Math.max(0.1, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
-                  renderedEvents.push({ el: domEl, midi: null, durSec, isBarStart: false });
+                  renderedEvents.push({ el: domEl, midi: null, durSec, barIdx });
                 } else if (ev.pitches && ev.pitches.length) {
                   const midi = pitchToMidi(ev.pitches[0], keyAcc, barAcc);
                   if (domEl) domEl.dataset.midi = String(midi);
-                  renderedEvents.push({ el: domEl, midi, durSec });
+                  renderedEvents.push({ el: domEl, midi, durSec, barIdx });
                 }
               }
             });
@@ -928,34 +932,76 @@
       });
     }
 
-    // Add wide invisible touch hitboxes around every note for easy mobile tapping
+    // Touch hitboxes: per-note in Routine mode, per-measure (bar) in Songs mode
     const svg = el.querySelector('svg');
     if (svg) {
       const NS = 'http://www.w3.org/2000/svg';
       const hitLayer = document.createElementNS(NS, 'g');
-      renderedEvents.forEach(ev => {
-        if (!ev.el || ev.midi === null) return;
-        try {
-          const bb = ev.el.getBBox();
+      if (currentMode === 'songs') {
+        const bars = new Map();
+        renderedEvents.forEach((ev, i) => {
+          if (!ev.el) return;
+          if (!bars.has(ev.barIdx)) bars.set(ev.barIdx, { start: i, end: i, els: [] });
+          const b = bars.get(ev.barIdx);
+          b.end = i;
+          b.els.push(ev.el);
+        });
+        bars.forEach((b, bIdx) => {
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          b.els.forEach(node => {
+            try {
+              const bb = node.getBBox();
+              if (bb.width === 0 && bb.height === 0) return;
+              minX = Math.min(minX, bb.x);
+              minY = Math.min(minY, bb.y);
+              maxX = Math.max(maxX, bb.x + bb.width);
+              maxY = Math.max(maxY, bb.y + bb.height);
+            } catch (_) {}
+          });
+          if (!Number.isFinite(minX)) return;
           const rect = document.createElementNS(NS, 'rect');
-          rect.setAttribute('x', String(bb.x - 10));
-          rect.setAttribute('y', String(bb.y - 22));
-          rect.setAttribute('width', String(Math.max(26, bb.width + 20)));
-          rect.setAttribute('height', String(Math.max(48, bb.height + 44)));
+          rect.setAttribute('data-bar', String(bIdx));
+          rect.setAttribute('x', String(minX - 6));
+          rect.setAttribute('y', String(minY - 12));
+          rect.setAttribute('width', String(Math.max(30, (maxX - minX) + 12)));
+          rect.setAttribute('height', String(Math.max(46, (maxY - minY) + 24)));
+          rect.setAttribute('rx', '6');
           rect.setAttribute('fill', 'transparent');
           rect.setAttribute('stroke', 'none');
           rect.setAttribute('stroke-width', '0');
           rect.style.cursor = 'pointer';
           rect.addEventListener('click', (e) => {
             e.stopPropagation();
-            document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
-            ev.el.classList.add('tw-active');
-            showScoreFingering(ev.midi);
-            playWhistleTone(ev.midi, 0.45);
+            startScorePlayback(b.start, b.end);
+            rect.setAttribute('fill', 'rgba(225, 29, 72, 0.10)');
           });
           hitLayer.appendChild(rect);
-        } catch (_) {}
-      });
+        });
+      } else {
+        renderedEvents.forEach(ev => {
+          if (!ev.el || ev.midi === null) return;
+          try {
+            const bb = ev.el.getBBox();
+            const rect = document.createElementNS(NS, 'rect');
+            rect.setAttribute('x', String(bb.x - 10));
+            rect.setAttribute('y', String(bb.y - 22));
+            rect.setAttribute('width', String(Math.max(26, bb.width + 20)));
+            rect.setAttribute('height', String(Math.max(48, bb.height + 44)));
+            rect.setAttribute('fill', 'transparent');
+            rect.setAttribute('stroke', 'none');
+            rect.setAttribute('stroke-width', '0');
+            rect.style.cursor = 'pointer';
+            rect.addEventListener('click', (e) => {
+              e.stopPropagation();
+              document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
+              ev.el.classList.add('tw-active');
+              showScoreFingering(ev.midi);
+              playWhistleTone(ev.midi, 0.45);
+            });
+            hitLayer.appendChild(rect);
+          } catch (_) {}
+        });
+      }
       svg.appendChild(hitLayer);
     }
   }
@@ -969,10 +1015,24 @@
       document.getElementById('scoreNoteFing'), clamped);
   }
 
+  function startScorePlayback(startIdx, endIdx) {
+    stopPlayback();
+    if (!renderedEvents.length) return;
+    playRangeStart = Math.max(0, startIdx);
+    playRangeEnd = Math.min(renderedEvents.length - 1, endIdx);
+    playIdx = playRangeStart;
+    isPlaying = true;
+    const btn = document.getElementById('btnScorePlay');
+    btn.textContent = '⏹ 정지';
+    btn.classList.add('playing');
+    stepPlay();
+  }
+
   function stepPlay() {
     if (!isPlaying) return;
-    if (playIdx >= renderedEvents.length) {
-      if (loopOn) { playIdx = 0; }
+    const endLimit = playRangeEnd >= 0 ? Math.min(playRangeEnd, renderedEvents.length - 1) : renderedEvents.length - 1;
+    if (playIdx > endLimit) {
+      if (loopOn) { playIdx = playRangeStart; }
       else { stopPlayback(); return; }
     }
     document.querySelectorAll('.abcjs-note.tw-active').forEach(n => n.classList.remove('tw-active'));
@@ -991,13 +1051,7 @@
 
   document.getElementById('btnScorePlay').addEventListener('click', () => {
     if (isPlaying) { stopPlayback(); return; }
-    if (!renderedEvents.length) return;
-    isPlaying = true;
-    playIdx = 0;
-    const btn = document.getElementById('btnScorePlay');
-    btn.textContent = '⏹ 정지';
-    btn.classList.add('playing');
-    stepPlay();
+    startScorePlayback(0, renderedEvents.length - 1);
   });
 
   document.getElementById('btnLoop').addEventListener('click', e => {
