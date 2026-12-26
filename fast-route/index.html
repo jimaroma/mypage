@@ -572,7 +572,7 @@
 
     <section class="card">
       <div class="presets" id="presetBar">
-        <button type="button" class="chip active" data-preset="bucheon-express">부천역 → 서울고속터미널</button>
+        <button type="button" class="chip" data-preset="bucheon-express">부천역 → 서울고속터미널</button>
         <button type="button" class="chip" data-preset="seonhak-seoul">선학역 → 서울역</button>
         <button type="button" class="chip" data-preset="seonhak-gangnam">선학역 → 강남역</button>
         <button type="button" class="chip" data-preset="icn-express">인천공항T1 → 고속터미널</button>
@@ -696,8 +696,8 @@
     };
 
     const state = {
-      start: { ...PRESETS['bucheon-express'].start },
-      end: { ...PRESETS['bucheon-express'].end },
+      start: null,
+      end: null,
       mode: 'departure',
       lastCarBestSec: null
     };
@@ -735,12 +735,16 @@
     }
 
     function applyPlaceUI() {
-      $('startInput').value = state.start.name;
-      $('endInput').value = state.end.name;
-      $('coordSummary').innerHTML = `
-        <span class="coord-pill">출발: ${escapeHtml(state.start.name)}</span>
-        <span class="coord-pill">도착: ${escapeHtml(state.end.name)}</span>
-      `;
+      $('startInput').value = state.start ? state.start.name : '';
+      $('endInput').value = state.end ? state.end.name : '';
+      if (state.start || state.end) {
+        $('coordSummary').innerHTML = `
+          ${state.start ? `<span class="coord-pill">출발: ${escapeHtml(state.start.name)}</span>` : ''}
+          ${state.end ? `<span class="coord-pill">도착: ${escapeHtml(state.end.name)}</span>` : ''}
+        `;
+      } else {
+        $('coordSummary').innerHTML = '';
+      }
     }
 
     function escapeHtml(s) {
@@ -836,7 +840,7 @@
       const cur = which === 'start' ? state.start : state.end;
       const q = input.value.trim();
       if (!q) return false;
-      if (q === cur.name) return true;
+      if (cur && q === cur.name) return true;
       const resp = await fetch(`${GAS_URL}?action=poi&q=${encodeURIComponent(q)}`);
       const data = await resp.json();
       if (data.ok && data.pois && data.pois.length > 0) {
@@ -1073,14 +1077,14 @@
         clearTimeout(startTimer);
         startTimer = setTimeout(() => {
           const q = $('startInput').value.trim();
-          if (q.length >= 2 && q !== state.start.name) searchPoi('start');
+          if (q.length >= 2 && (!state.start || q !== state.start.name)) searchPoi('start');
         }, 450);
       });
       $('endInput').addEventListener('input', () => {
         clearTimeout(endTimer);
         endTimer = setTimeout(() => {
           const q = $('endInput').value.trim();
-          if (q.length >= 2 && q !== state.end.name) searchPoi('end');
+          if (q.length >= 2 && (!state.end || q !== state.end.name)) searchPoi('end');
         }, 450);
       });
 
