@@ -647,6 +647,29 @@
     });
   }
 
+  const DIATONIC_SEMI = [0, 2, 4, 5, 7, 9, 11];
+  const DIA_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+  const ACC_VAL = { sharp: 1, flat: -1, natural: 0, dblsharp: 2, dblflat: -2 };
+
+  function pitchObjToMidi(p, keyAcc, barAcc) {
+    if (!p || typeof p.verticalPos !== 'number') return 60;
+    const vPos = p.verticalPos;
+    const oct = Math.floor(vPos / 7) + 4;
+    const dia = ((vPos % 7) + 7) % 7;
+    const letter = DIA_LETTERS[dia];
+    if (p.accidental && p.accidental in ACC_VAL) {
+      barAcc[vPos] = ACC_VAL[p.accidental];
+    } else if (p.name) {
+      if (p.name.startsWith('^^')) barAcc[vPos] = 2;
+      else if (p.name.startsWith('__')) barAcc[vPos] = -2;
+      else if (p.name.startsWith('^')) barAcc[vPos] = 1;
+      else if (p.name.startsWith('_')) barAcc[vPos] = -1;
+      else if (p.name.startsWith('=')) barAcc[vPos] = 0;
+    }
+    const delta = (vPos in barAcc) ? barAcc[vPos] : (keyAcc[letter] || 0);
+    return 12 * (oct + 1) + DIATONIC_SEMI[dia] + delta;
+  }
+
   function renderScore() {
     stopPlayback();
     const src = getActiveSource();
@@ -661,15 +684,21 @@
       staffwidth: 820,
       add_classes: true,
       clickListener: function(abcElem) {
-        if (!abcElem || !abcElem.midiPitches || !abcElem.midiPitches.length) return;
-        const origMidi = abcElem.midiPitches[0].pitch;
-        const transposedMidi = origMidi + semitones;
-        showInspector(transposedMidi);
-        playBrassTone(transposedMidi, 0.5);
+        if (!abcElem) return;
+        const dom = abcElem.abselem && abcElem.abselem.elemset && abcElem.abselem.elemset[0];
+        let midi = null;
+        if (dom && dom.dataset && dom.dataset.midi) {
+          midi = Number(dom.dataset.midi);
+        } else if (abcElem.pitches && abcElem.pitches.length) {
+          midi = pitchObjToMidi(abcElem.pitches[0], window.__lastKeyAcc || {}, {});
+        }
+        if (midi === null || Number.isNaN(midi)) return;
+        showInspector(midi);
+        playBrassTone(midi, 0.5);
       }
     });
 
-    // Build playback timeline from rendered voices
+    // Build accurate playback timeline from transposed visual output
     renderedEvents = [];
     const noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
     const tempo = Number(document.getElementById('tempoSlider').value) || 76;
@@ -677,21 +706,39 @@
 
     if (vo && vo[0] && vo[0].lines) {
       let elIdx = 0;
+      let keyAcc = {};
       vo[0].lines.forEach(line => {
         (line.staff || []).forEach(st => {
+          if (st.key && Array.isArray(st.key.accidentals)) {
+            keyAcc = {};
+            st.key.accidentals.forEach(a => {
+              const l = (a.note || '').toUpperCase();
+              if (l && a.acc in ACC_VAL) keyAcc[l] = ACC_VAL[a.acc];
+            });
+            window.__lastKeyAcc = keyAcc;
+          }
           (st.voices || []).forEach(voice => {
+            let barAcc = {};
             voice.forEach(ev => {
-              if (ev.el_type === 'note') {
+              if (ev.el_type === 'bar') {
+                barAcc = {};
+              } else if (ev.el_type === 'key' && Array.isArray(ev.accidentals)) {
+                keyAcc = {};
+                ev.accidentals.forEach(a => {
+                  const l = (a.note || '').toUpperCase();
+                  if (l && a.acc in ACC_VAL) keyAcc[l] = ACC_VAL[a.acc];
+                });
+                window.__lastKeyAcc = keyAcc;
+              } else if (ev.el_type === 'note') {
                 const durQuarters = (ev.duration || 0.25) * 4;
                 const durSec = Math.max(0.12, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
                   renderedEvents.push({ el: domEl, midi: null, durSec });
-                } else if (ev.midiPitches && ev.midiPitches.length) {
-                  renderedEvents.push({ el: domEl, midi: ev.midiPitches[0].pitch + semitones, durSec });
                 } else if (ev.pitches && ev.pitches.length) {
-                  // Fallback pitch mapping if midiPitches missing
-                  renderedEvents.push({ el: domEl, midi: 60 + semitones, durSec });
+                  const midi = pitchObjToMidi(ev.pitches[0], keyAcc, barAcc);
+                  if (domEl) domEl.dataset.midi = String(midi);
+                  renderedEvents.push({ el: domEl, midi, durSec });
                 }
               }
             });
