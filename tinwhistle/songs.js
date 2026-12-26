@@ -155,5 +155,28 @@ window.TW_SONGS = [
         e2 e2 e2 f g | a2 a2 g2 e2 | d2 B2 d2 B2 | e6 b2 |
         d'2 d'2 d'2 b2 | a2 a2 g2 e2 | d2 B2 d2 B2 | e6 B d |
         e2 e2 e2 f g | a2 a2 g2 e2 | d2 B2 d2 B2 | e6 |]`
+  },
+  {
+    slug: 'arirang-d',
+    name: '아리랑 (본조 아리랑)',
+    tag: 'D장조(2#) · 한국 전통 민요',
+    m: '3/4', l: '1/8', k: 'D', base: 86,
+    b: `A3 B d2 | A3 B d e | f3 a f e | f6 |
+        a2 a2 f2 | e2 d2 B2 | d3 e d B | A6 |
+        A3 B d2 | A3 B d e | f3 a f e | f6 |
+        a2 a2 f2 | e2 d2 B2 | d3 e d B | d6 |]`
+  },
+  {
+    slug: 'hollo-arirang-d',
+    name: '홀로 아리랑',
+    tag: 'D장조(2#) · 한돌 작사·작곡',
+    m: '3/4', l: '1/8', k: 'D', base: 112,
+    b: `A B d2 d2 | e f f2 e2 | d2 (e d) B/2 A/2 B | A4 z2 | (f a) a2 a2 | f f e2 d2 |
+        f f e2 d e | e4 z2 | a2 a2 a2 | f2 e2 d2 | f2 (e d) B/2 A/2 B | A4 z2 |
+        d2 d2 e2 | f2 e2 d2 | B3 A B d | f4 z2 | A B d2 d2 | e f f2 e2 |
+        d2 (e d) B/2 A/2 B | A4 z2 | (f a) a2 a2 | f2 e2 d2 | f f e2 d e | e4 z2 |
+        a2 a2 a2 | f2 e2 d2 | f f e d B/2 A/2 B | A4 z2 | d2 d2 e2 | f2 e2 d2 |
+        B3 A B d | d4 z2 | a2 a2 a2 | f2 e2 d2 | f f e d B/2 A/2 B | A4 z2 |
+        d2 d2 e2 | f2 e2 d2 | B3 A B d | d6 |]`
   }
 ];
