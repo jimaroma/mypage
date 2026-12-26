@@ -1218,7 +1218,7 @@
       const rawText = data.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('인터넷에서 해당 곡의 악보를 찾지 못했습니다.');
-      const parsed = JSON.parse(jsonMatch[0]);
+      const parsed = JSON.parse(jsonMatch[0].replace(/[\u0000-\u001F]+/g, ' '));
       if (parsed.notFound || !usedWeb || !parsed.abc) {
         statusEl.textContent = `⚠️ 인터넷 검색에서 "${query}"의 검증된 악보를 찾지 못해 제외했어요. (다른 곡명이나 사진 업로드를 이용해 주세요)`;
         return;
@@ -1290,7 +1290,7 @@
       const rawText = data.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('악보 JSON 파싱에 실패했습니다.');
-      const parsed = JSON.parse(jsonMatch[0]);
+      const parsed = JSON.parse(jsonMatch[0].replace(/[\u0000-\u001F]+/g, ' '));
 
       if (parsed.title) document.getElementById('customTitle').value = parsed.title;
       if (parsed.instrument && ['C','Bb','Eb','F'].includes(parsed.instrument)) {
