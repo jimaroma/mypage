@@ -755,9 +755,12 @@
           }
           (st.voices || []).forEach(voice => {
             let barAcc = {};
+            let tripletMul = 1;
             voice.forEach(ev => {
+              if (ev.startTriplet) tripletMul = ev.tripletMultiplier || (2 / 3);
               if (ev.el_type === 'bar') {
                 barAcc = {};
+                tripletMul = 1;
               } else if ((ev.el_type === 'key' || ev.el_type === 'keySignature') && Array.isArray(ev.accidentals)) {
                 keyAcc = {};
                 ev.accidentals.forEach(a => {
@@ -766,8 +769,8 @@
                 });
                 window.__lastKeyAcc = keyAcc;
               } else if (ev.el_type === 'note') {
-                const durQuarters = (ev.duration || 0.25) * 4;
-                const durSec = Math.max(0.12, durQuarters * quarterSec);
+                const durQuarters = (ev.duration || 0.25) * tripletMul * 4;
+                const durSec = Math.max(0.05, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
                   renderedEvents.push({ el: domEl, midi: null, durSec, startTie: false, endTie: false });
@@ -781,6 +784,7 @@
                   renderedEvents.push({ el: domEl, midi, durSec, startTie, endTie });
                 }
               }
+              if (ev.endTriplet) tripletMul = 1;
             });
           });
         });
