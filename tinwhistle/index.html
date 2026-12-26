@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:image" content="https://jimaroma.github.io/mypage/tinwhistle/og-preview.jpg" />
 <script src="../trumpet-lesson/vendor/abcjs-basic-min.js"></script>
-<script src="songs.js?v=20261226q"></script>
+<script src="songs.js?v=20261226r"></script>
 <style>
   :root {
     --bg: #08131f;
@@ -904,6 +904,7 @@
           }
           (st.voices || []).forEach(voice => {
             let barAcc = {};
+            let tripletMult = 1;
             voice.forEach(ev => {
               if (ev.el_type === 'bar') {
                 barAcc = {};
@@ -915,8 +916,10 @@
                   if (l && a.acc in ACC_VAL) keyAcc[l] = ACC_VAL[a.acc];
                 });
               } else if (ev.el_type === 'note') {
-                const durQuarters = (ev.duration || 0.25) * 4;
-                const durSec = Math.max(0.1, durQuarters * quarterSec);
+                if (ev.startTriplet) tripletMult = ev.tripletMultiplier || (2 / 3);
+                const durQuarters = (ev.duration || 0.25) * 4 * tripletMult;
+                const durSec = Math.max(0.05, durQuarters * quarterSec);
+                if (ev.endTriplet) tripletMult = 1;
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
                   renderedEvents.push({ el: domEl, midi: null, durSec, barIdx, startTie: false, endTie: false, skipSound: false });

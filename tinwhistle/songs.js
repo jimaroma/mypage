@@ -168,14 +168,13 @@ window.TW_SONGS = [
   {
     slug: 'hollo-arirang-d',
     name: '홀로 아리랑',
-    tag: 'D장조(2#) · 한돌 작사·작곡',
-    m: '3/4', l: '1/8', k: 'D', base: 112,
-    b: `A B d2 d2 | e f f2 e2 | d2 (e d) B/2 A/2 B | A4 z2 | (f a) a2 a2 | f f e2 d2 |
-        f f e2 d e | e4 z2 | a2 a2 a2 | f2 e2 d2 | f2 (e d) B/2 A/2 B | A4 z2 |
-        d2 d2 e2 | f2 e2 d2 | B3 A B d | f4 z2 | A B d2 d2 | e f f2 e2 |
-        d2 (e d) B/2 A/2 B | A4 z2 | (f a) a2 a2 | f2 e2 d2 | f f e2 d e | e4 z2 |
-        a2 a2 a2 | f2 e2 d2 | f f e d B/2 A/2 B | A4 z2 | d2 d2 e2 | f2 e2 d2 |
-        B3 A B d | d4 z2 | a2 a2 a2 | f2 e2 d2 | f f e d B/2 A/2 B | A4 z2 |
-        d2 d2 e2 | f2 e2 d2 | B3 A B d | d6 |]`
+    tag: 'G장조(1#) · 3/4박자 · 24마디 원곡 악보',
+    m: '3/4', l: '1/8', k: 'G', base: 92,
+    b: `D E G2 G2 | A B B2 A2 | G2 A G (3E D E | D6 |
+        B d d2 d2 | B B A2 G2 | B B A2 G A | A6 |
+        d2 d2 d2 | B2 A2 G2 | B2 A G (3E D E | D6 |
+        G2 G2 A2 | B2 A2 G2 | E3 D E G | G6 |
+        d2 d2 d2 | B2 A2 G2 | B B A G (3E D E | D6 |
+        G2 G2 A2 | B2 A2 G2 | E3 D E G | G6 |]`
   }
 ];
