@@ -1133,14 +1133,16 @@
     statusEl.textContent = `🌐 인터넷에서 "${query}" 멜로디·악보 정보를 검색해 그리는 중...`;
     try {
       const prompt = [
-        `Search the web for the sheet music / ABC notation / melody of "${query}".`,
-        'Return ONLY a raw JSON object (no markdown fences) with keys:',
-        '{"title":"song title","key":"C|F|G|Bb|Eb|D|A|Am|Dm|Em","meter":"4/4|3/4|2/4|6/8","abc":"full melody in ABC notation (L:1/8), using | for barlines and |] at the end"}.',
-        'Ensure every bar strictly matches the meter beat count and plays naturally as a single-voice lead melody.'
+        `Use Google Search to find the actual sheet music, ABC notation, or verified melody of "${query}".`,
+        'Do NOT guess or invent notes if you cannot find reliable notation from web search results.',
+        'If not found or uncertain, return ONLY {"notFound": true}.',
+        'If found, return ONLY a raw JSON object (no markdown fences) with keys:',
+        '{"title":"song title","key":"C|F|G|Bb|Eb|D|A|Am|Dm|Em","meter":"4/4|3/4|2/4|6/8","abc":"verified melody in ABC notation (L:1/8), using | for barlines and |] at the end"}.',
+        'Ensure every bar strictly matches the meter beat count.'
       ].join(' ');
 
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      let res = await fetch(url, {
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1148,21 +1150,18 @@
           tools: [{ google_search: {} }]
         })
       });
-      let data = await res.json();
-      if (!res.ok) {
-        res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || 'API 호출 실패');
-      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || '웹 검색 API 호출 실패');
 
+      const usedWeb = !!(data.candidates?.[0]?.groundingMetadata?.webSearchQueries?.length);
       const rawText = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n');
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('악보 JSON 생성에 실패했습니다. 다른 곡명으로 다시 시도해 주세요.');
+      if (!jsonMatch) throw new Error('인터넷에서 해당 곡의 악보를 찾지 못했습니다.');
       const parsed = JSON.parse(jsonMatch[0]);
+      if (parsed.notFound || !usedWeb || !parsed.abc) {
+        statusEl.textContent = `⚠️ 인터넷 검색에서 "${query}"의 검증된 악보를 찾지 못해 제외했어요. (다른 곡명이나 사진 업로드를 이용해 주세요)`;
+        return;
+      }
 
       document.getElementById('customTitle').value = parsed.title || query;
       if (parsed.key) {
@@ -1177,10 +1176,7 @@
 
       mode = 'custom';
       renderScore();
-      const usedWeb = !!(data.candidates?.[0]?.groundingMetadata?.webSearchQueries?.length);
-      statusEl.textContent = usedWeb
-        ? `✅ 인터넷 검색으로 "${parsed.title || query}" 악보를 그렸어요! 아래에서 이조·마디 연주를 해보세요.`
-        : `✅ "${parsed.title || query}" 악보를 생성했어요! 수정이 필요하면 아래 ABC 칸을 다듬을 수 있어요.`;
+      statusEl.textContent = `✅ 인터넷 검색으로 "${parsed.title || query}" 악보를 찾았어요! 아래에서 이조·마디 연주를 해보세요.`;
     } catch (err) {
       statusEl.textContent = '❌ 검색/생성 오류: ' + (err.message || err);
     } finally {
