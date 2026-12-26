@@ -1548,6 +1548,8 @@ function initTabs() {
 
       if (target === 'quiz' && state.quizQuestions.length === 0) {
         startNewQuiz();
+      } else if (target === 'song' && state.songMode !== 'auto') {
+        startSongFollowMode(true);
       }
     });
   });
@@ -2327,12 +2329,16 @@ function startSongAutoPlay() {
   playStep();
 }
 
+  // 진행 표시 초기화 (노란 카드 따라 불기 모드 준비)
+  startSongFollowMode(true);
+}
+
 /**
  * [🖐️ 내가 직접 따라 불기] 시작
  */
-function startSongFollowMode() {
+function startSongFollowMode(silent = false) {
   stopSongAutoPlay();
-  audio.init();
+  if (!silent) audio.init();
   document.getElementById('song-celebration-overlay').classList.add('hidden');
 
   const song = getCurrentSong();
@@ -2343,7 +2349,7 @@ function startSongFollowMode() {
   state.songMode = 'follow';
   document.getElementById('follow-feedback-msg').textContent = '반짝이는 음표의 계이름을 눌러보세요!';
   updateSongVisuals();
-  showToast('🖐️ 따라 불기 시작! 노란 음표를 연주해 보세요!');
+  if (!silent) showToast('🖐️ 따라 불기 시작! 노란 음표를 연주해 보세요!');
 }
 
 /**
