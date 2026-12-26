@@ -768,6 +768,7 @@
       let elIdx = 0;
       let noteIdx = 0;
       let keyAcc = {};
+      let barIdx = 0;
       vo[0].lines.forEach(line => {
         (line.staff || []).forEach(st => {
           if (st.key && Array.isArray(st.key.accidentals)) {
@@ -786,6 +787,7 @@
               if (ev.el_type === 'bar') {
                 barAcc = {};
                 tripletMul = 1;
+                barIdx++;
               } else if ((ev.el_type === 'key' || ev.el_type === 'keySignature') && Array.isArray(ev.accidentals)) {
                 keyAcc = {};
                 ev.accidentals.forEach(a => {
@@ -798,7 +800,7 @@
                 const durSec = Math.max(0.05, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
-                  renderedEvents.push({ el: domEl, midi: null, durSec, startTie: false, endTie: false });
+                  renderedEvents.push({ el: domEl, midi: null, durSec, startTie: false, endTie: false, barIdx });
                 } else if (ev.pitches && ev.pitches.length) {
                   const fallbackMidi = pitchObjToMidi(ev.pitches[0], keyAcc, barAcc);
                   const midi = (noteIdx < origMidis.length) ? (origMidis[noteIdx] + semitones) : fallbackMidi;
@@ -806,7 +808,7 @@
                   if (domEl) domEl.dataset.midi = String(midi);
                   const startTie = !!(ev.pitches[0].startTie);
                   const endTie = !!(ev.pitches[0].endTie);
-                  renderedEvents.push({ el: domEl, midi, durSec, startTie, endTie });
+                  renderedEvents.push({ el: domEl, midi, durSec, startTie, endTie, barIdx });
                 }
               }
               if (ev.endTriplet) tripletMul = 1;
@@ -814,6 +816,53 @@
           });
         });
       });
+    }
+
+    // 3) Measure-by-measure touch hitboxes for easy mobile playback
+    const svg = el.querySelector('svg');
+    if (svg && renderedEvents.length) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const hitLayer = document.createElementNS(NS, 'g');
+      const bars = new Map();
+      renderedEvents.forEach((ev, i) => {
+        if (!ev.el) return;
+        if (!bars.has(ev.barIdx)) bars.set(ev.barIdx, { start: i, end: i, els: [] });
+        const b = bars.get(ev.barIdx);
+        b.end = i;
+        b.els.push(ev.el);
+      });
+      bars.forEach((b, bIdx) => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        b.els.forEach(node => {
+          try {
+            const bb = node.getBBox();
+            if (bb.width === 0 && bb.height === 0) return;
+            minX = Math.min(minX, bb.x);
+            minY = Math.min(minY, bb.y);
+            maxX = Math.max(maxX, bb.x + bb.width);
+            maxY = Math.max(maxY, bb.y + bb.height);
+          } catch (_) {}
+        });
+        if (!Number.isFinite(minX)) return;
+        const rect = document.createElementNS(NS, 'rect');
+        rect.setAttribute('data-bar', String(bIdx));
+        rect.setAttribute('x', String(minX - 6));
+        rect.setAttribute('y', String(minY - 12));
+        rect.setAttribute('width', String(Math.max(28, (maxX - minX) + 12)));
+        rect.setAttribute('height', String(Math.max(44, (maxY - minY) + 24)));
+        rect.setAttribute('rx', '6');
+        rect.setAttribute('fill', 'transparent');
+        rect.setAttribute('stroke', 'none');
+        rect.setAttribute('stroke-width', '0');
+        rect.style.cursor = 'pointer';
+        rect.addEventListener('click', (e) => {
+          e.stopPropagation();
+          startPlaybackRange(b.start, b.end);
+          rect.setAttribute('fill', 'rgba(225, 29, 72, 0.10)');
+        });
+        hitLayer.appendChild(rect);
+      });
+      svg.appendChild(hitLayer);
     }
   }
 
@@ -825,30 +874,39 @@
     btn.textContent = '▶ 이조 악보 미리듣기';
     btn.classList.remove('playing');
     document.querySelectorAll('#score .active-note').forEach(n => n.classList.remove('active-note'));
+    document.querySelectorAll('#score svg rect[data-bar]').forEach(r => r.setAttribute('fill', 'transparent'));
   }
 
   function startPlayback() {
     if (isPlaying) { stopPlayback(); return; }
+    startPlaybackRange(0, renderedEvents.length - 1);
+  }
+
+  function startPlaybackRange(startIdx, endIdx) {
+    stopPlayback();
     if (!renderedEvents.length) return;
+    const s = Math.max(0, startIdx);
+    const e = Math.min(renderedEvents.length - 1, endIdx);
     isPlaying = true;
     const btn = document.getElementById('btnPlay');
     btn.textContent = '⏹ 정지';
     btn.classList.add('playing');
     ensureAudio();
 
-    let idx = 0;
+    let idx = s;
     function step() {
-      if (!isPlaying || idx >= renderedEvents.length) {
+      if (!isPlaying || idx > e) {
         stopPlayback();
         return;
       }
       document.querySelectorAll('#score .active-note').forEach(n => n.classList.remove('active-note'));
       const ev = renderedEvents[idx];
       if (ev.el) ev.el.classList.add('active-note');
-      if (ev.midi !== null && !ev.endTie) {
+      const isRangeFirst = (idx === s);
+      if (ev.midi !== null && (!ev.endTie || isRangeFirst)) {
         showInspector(ev.midi);
         let totalDur = ev.durSec;
-        for (let k = idx + 1; k < renderedEvents.length; k++) {
+        for (let k = idx + 1; k <= e; k++) {
           const nxt = renderedEvents[k];
           if (nxt.endTie && nxt.midi === ev.midi) totalDur += nxt.durSec;
           else break;
