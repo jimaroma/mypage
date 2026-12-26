@@ -159,12 +159,11 @@ window.TW_SONGS = [
   {
     slug: 'arirang-d',
     name: '아리랑 (본조 아리랑)',
-    tag: 'G장조(1#) · 9/8박자 · 한국 전통 민요',
-    m: '9/8', l: '1/8', k: 'G', base: 92,
-    b: `D3- D2 E E2 F | G3- G2 A G2 A | B3 A B A G2 F | D3- D2 E D E z |
-        G3- G2 A G2 A | B2 A G2 E D2 E | G3- G2 A G3 | G3- G3 z3 |
-        d6 d3 | d3 A3 G3 | A3 G2 A E2 D | D3- D2 E D E z |
-        G3- G2 A G2 A | B2 A G2 E D2 E | G3- G2 A G3 | G3- G3 z3 |]`
+    tag: 'G장조(1#) · 3/4박자 · 틴휘슬 전용 악보',
+    m: '3/4', l: '1/8', k: 'G', base: 86,
+    b: `D3 E D E | G3 A G A | B2 A B G E | D3 E D E | G3 A G A |
+        B A G E D E | G3 A G2 | G6 | d4 d2 | d2 B2 A2 | B2 A B G E |
+        D3 E D E | G3 A G A | B A G E D E | G3 A G2 | G6 |]`
   },
   {
     slug: 'hollo-arirang-d',
