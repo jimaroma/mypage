@@ -698,7 +698,40 @@
       }
     });
 
-    // Build accurate playback timeline from transposed visual output
+    // 1) Compute exact original MIDI pitches (semitones = 0) so every modulation & accidental is 100% faithful
+    const origMidis = [];
+    const origVo = ABCJS.renderAbc(document.createElement('div'), abc, { visualTranspose: 0 });
+    if (origVo && origVo[0] && origVo[0].lines) {
+      let oKeyAcc = {};
+      origVo[0].lines.forEach(line => {
+        (line.staff || []).forEach(st => {
+          if (st.key && Array.isArray(st.key.accidentals)) {
+            oKeyAcc = {};
+            st.key.accidentals.forEach(a => {
+              const l = (a.note || '').toUpperCase();
+              if (l && a.acc in ACC_VAL) oKeyAcc[l] = ACC_VAL[a.acc];
+            });
+          }
+          (st.voices || []).forEach(voice => {
+            let oBarAcc = {};
+            voice.forEach(ev => {
+              if (ev.el_type === 'bar') oBarAcc = {};
+              else if ((ev.el_type === 'key' || ev.el_type === 'keySignature') && Array.isArray(ev.accidentals)) {
+                oKeyAcc = {};
+                ev.accidentals.forEach(a => {
+                  const l = (a.note || '').toUpperCase();
+                  if (l && a.acc in ACC_VAL) oKeyAcc[l] = ACC_VAL[a.acc];
+                });
+              } else if (ev.el_type === 'note' && !ev.rest && ev.pitches && ev.pitches.length) {
+                origMidis.push(pitchObjToMidi(ev.pitches[0], oKeyAcc, oBarAcc));
+              }
+            });
+          });
+        });
+      });
+    }
+
+    // 2) Build accurate playback timeline: transposed MIDI === origMidi + semitones
     renderedEvents = [];
     const noteEls = Array.from(el.querySelectorAll('.abcjs-note, .abcjs-rest'));
     const tempo = Number(document.getElementById('tempoSlider').value) || 76;
@@ -706,6 +739,7 @@
 
     if (vo && vo[0] && vo[0].lines) {
       let elIdx = 0;
+      let noteIdx = 0;
       let keyAcc = {};
       vo[0].lines.forEach(line => {
         (line.staff || []).forEach(st => {
@@ -736,7 +770,9 @@
                 if (ev.rest) {
                   renderedEvents.push({ el: domEl, midi: null, durSec });
                 } else if (ev.pitches && ev.pitches.length) {
-                  const midi = pitchObjToMidi(ev.pitches[0], keyAcc, barAcc);
+                  const fallbackMidi = pitchObjToMidi(ev.pitches[0], keyAcc, barAcc);
+                  const midi = (noteIdx < origMidis.length) ? (origMidis[noteIdx] + semitones) : fallbackMidi;
+                  noteIdx++;
                   if (domEl) domEl.dataset.midi = String(midi);
                   renderedEvents.push({ el: domEl, midi, durSec });
                 }
