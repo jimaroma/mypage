@@ -635,19 +635,15 @@
     document.getElementById('paperTitle').textContent = src.name;
     document.getElementById('paperMeta').textContent = `${desc} · ${src.m || '4/4'}박자`;
 
-    const srcInst = document.getElementById('srcInstSelect').value;
     document.querySelectorAll('.preset-btn').forEach(btn => {
-      if (btn.dataset.targetKey) {
-        const targetSemi = calcWhistleSemitones(src.k || 'C', btn.dataset.targetKey);
-        btn.classList.toggle('active', targetSemi === semitones);
-      } else if (btn.dataset.dstInst) {
-        const targetSemi = calcInstSemitones(srcInst, btn.dataset.dstInst);
-        btn.classList.toggle('active', targetSemi === semitones);
-      } else {
-        btn.classList.toggle('active', Number(btn.dataset.semi) === semitones);
-      }
+      const id = btn.dataset.dstInst ? `inst:${btn.dataset.dstInst}`
+        : btn.dataset.targetKey ? `key:${btn.dataset.targetKey}`
+        : `semi:${btn.dataset.semi}`;
+      btn.classList.toggle('active', id === selectedPresetId);
     });
   }
+
+  let selectedPresetId = 'semi:0';
 
   const INST_OFFSET = { C: 0, Bb: 2, F: 7, Eb: -3 };
   function calcInstSemitones(srcInst, dstInst) {
@@ -1024,23 +1020,26 @@
     if (btn.dataset.targetKey) {
       const src = getCurrentSongObj();
       semitones = calcWhistleSemitones(src.k || 'C', btn.dataset.targetKey);
+      selectedPresetId = `key:${btn.dataset.targetKey}`;
     } else if (btn.dataset.dstInst) {
       const srcInst = document.getElementById('srcInstSelect').value;
       semitones = calcInstSemitones(srcInst, btn.dataset.dstInst);
+      selectedPresetId = `inst:${btn.dataset.dstInst}`;
     } else {
       semitones = Number(btn.dataset.semi);
+      selectedPresetId = `semi:${btn.dataset.semi}`;
     }
     renderScore();
   });
 
   document.getElementById('btnDown').addEventListener('click', () => {
-    if (semitones > -12) { semitones--; renderScore(); }
+    if (semitones > -12) { semitones--; selectedPresetId = null; renderScore(); }
   });
   document.getElementById('btnUp').addEventListener('click', () => {
-    if (semitones < 12) { semitones++; renderScore(); }
+    if (semitones < 12) { semitones++; selectedPresetId = null; renderScore(); }
   });
   document.getElementById('btnReset').addEventListener('click', () => {
-    semitones = 0; renderScore();
+    semitones = 0; selectedPresetId = 'semi:0'; renderScore();
   });
 
   document.getElementById('tempoSlider').addEventListener('input', (e) => {
