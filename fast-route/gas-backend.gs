@@ -113,7 +113,7 @@ function handleCarCompare_(p) {
   } else if (typeof p.times === 'string' && p.times.trim()) {
     times = p.times.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
   }
-  times = times.slice(0, 12);
+  times = times.slice(0, 30);
 
   if (!startLon || !startLat || !endLon || !endLat || times.length === 0) {
     return jsonOut_({ ok: false, error: '출발지, 도착지 좌표 및 비교 시간대가 필요합니다.' });
