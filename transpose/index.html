@@ -464,9 +464,15 @@
         </div>
       </div>
 
-      <div style="display:flex; gap:8px; margin-bottom:8px;">
-        <input type="text" id="customTitle" value="내 악보" placeholder="곡 제목" style="flex:1;">
-        <select id="customKey" style="width:120px;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <input type="text" id="customTitle" value="내 악보" placeholder="곡 제목" style="flex:1; min-width:130px;">
+        <select id="customSrcInst" style="min-width:150px;" title="이 악보가 원래 어느 악기용인지 선택하세요">
+          <option value="C" selected>🎹 C조 실음 (피아노·플룻)</option>
+          <option value="Bb">🎺 Bb조 (트럼펫·테너)</option>
+          <option value="Eb">🎷 Eb조 (알토색소폰)</option>
+          <option value="F">📯 F조 (호른)</option>
+        </select>
+        <select id="customKey" style="width:110px;">
           <option value="C" selected>원곡 C조</option>
           <option value="F">원곡 F조</option>
           <option value="G">원곡 G조</option>
@@ -1002,7 +1008,7 @@
 
   document.getElementById('tabCustom').addEventListener('click', () => {
     mode = 'custom';
-    document.getElementById('srcInstSelect').value = 'C';
+    document.getElementById('srcInstSelect').value = document.getElementById('customSrcInst').value;
     document.getElementById('tabCustom').classList.add('active');
     document.getElementById('tabSongs').classList.remove('active');
     document.getElementById('panelCustom').style.display = 'block';
@@ -1010,7 +1016,14 @@
     renderScore();
   });
 
-  document.getElementById('srcInstSelect').addEventListener('change', renderScore);
+  document.getElementById('customSrcInst').addEventListener('change', (e) => {
+    document.getElementById('srcInstSelect').value = e.target.value;
+    renderScore();
+  });
+  document.getElementById('srcInstSelect').addEventListener('change', (e) => {
+    if (mode === 'custom') document.getElementById('customSrcInst').value = e.target.value;
+    renderScore();
+  });
 
   document.getElementById('btnApplyCustom').addEventListener('click', renderScore);
 
@@ -1279,7 +1292,7 @@
         'You are an expert music engraving OCR assistant.',
         'Transcribe the sheet music in this image into accurate ABC notation (L:1/8).',
         'Return ONLY a raw JSON object (no markdown fences) with keys:',
-        '{"title":"song title in Korean or English","key":"C|F|G|Bb|Eb|D|A|Am|Dm|Em","meter":"4/4|3/4|2/4|6/8","abc":"ABC body notes only, using | for barlines and |] at the end"}.',
+        '{"title":"song title in Korean or English","instrument":"C|Bb|Eb|F (infer from title/instrument label like Bb Trumpet, Alto Sax, Flute, Piano; default C)","key":"C|F|G|Bb|Eb|D|A|Am|Dm|Em","meter":"4/4|3/4|2/4|6/8","abc":"ABC body notes only, using | for barlines and |] at the end"}.',
         'Make sure note durations in each bar match the meter, include ties (-) and triplets (3ABC) accurately.'
       ].join(' ');
 
@@ -1303,6 +1316,10 @@
       const parsed = JSON.parse(jsonMatch[0]);
 
       if (parsed.title) document.getElementById('customTitle').value = parsed.title;
+      if (parsed.instrument && ['C','Bb','Eb','F'].includes(parsed.instrument)) {
+        document.getElementById('customSrcInst').value = parsed.instrument;
+        document.getElementById('srcInstSelect').value = parsed.instrument;
+      }
       if (parsed.key) {
         const sel = document.getElementById('customKey');
         if ([...sel.options].some(o => o.value === parsed.key)) sel.value = parsed.key;
