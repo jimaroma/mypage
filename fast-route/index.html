@@ -831,6 +831,23 @@
       return Number(won || 0).toLocaleString('ko-KR') + '원';
     }
 
+    async function resolvePoiIfNeeded(which) {
+      const input = which === 'start' ? $('startInput') : $('endInput');
+      const cur = which === 'start' ? state.start : state.end;
+      const q = input.value.trim();
+      if (!q) return false;
+      if (q === cur.name) return true;
+      const resp = await fetch(`${GAS_URL}?action=poi&q=${encodeURIComponent(q)}`);
+      const data = await resp.json();
+      if (data.ok && data.pois && data.pois.length > 0) {
+        if (which === 'start') state.start = data.pois[0];
+        else state.end = data.pois[0];
+        applyPlaceUI();
+        return true;
+      }
+      return false;
+    }
+
     async function runComparison() {
       const { slots, searchOption } = buildTimeSlots();
       if (slots.length === 0) return;
@@ -838,10 +855,19 @@
       const btn = $('runBtn');
       const status = $('statusMsg');
       btn.disabled = true;
-      btn.textContent = '⏳ TMAP 시간대별 교통량 예측 중...';
+      btn.textContent = '⏳ 장소 확인 및 시간대별 예측 중...';
       status.classList.add('hidden');
 
       try {
+        const [okStart, okEnd] = await Promise.all([
+          resolvePoiIfNeeded('start'),
+          resolvePoiIfNeeded('end')
+        ]);
+        if (!okStart || !okEnd) {
+          status.textContent = '입력한 출발지 또는 도착지를 찾지 못했습니다. 검색 버튼을 눌러 선택해 주세요.';
+          status.classList.remove('hidden');
+          return;
+        }
         const params = new URLSearchParams({
           action: 'car_compare',
           startName: state.start.name,
@@ -1040,6 +1066,23 @@
       $('endSearchBtn').addEventListener('click', () => searchPoi('end'));
       $('startInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchPoi('start'); });
       $('endInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchPoi('end'); });
+
+      let startTimer = null;
+      let endTimer = null;
+      $('startInput').addEventListener('input', () => {
+        clearTimeout(startTimer);
+        startTimer = setTimeout(() => {
+          const q = $('startInput').value.trim();
+          if (q.length >= 2 && q !== state.start.name) searchPoi('start');
+        }, 450);
+      });
+      $('endInput').addEventListener('input', () => {
+        clearTimeout(endTimer);
+        endTimer = setTimeout(() => {
+          const q = $('endInput').value.trim();
+          if (q.length >= 2 && q !== state.end.name) searchPoi('end');
+        }, 450);
+      });
 
       document.addEventListener('click', (e) => {
         if (!e.target.closest('.poi-field')) {
