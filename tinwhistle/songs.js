@@ -13,49 +13,49 @@ window.TW_ROUTINES = [
     name: '2. 1옥타브 ↔ 2옥타브 호흡 전환',
     desc: '바람 속도를 조금 높여 옥타브를 점프하는 연습! (높은 레는 맨 위 구멍만 떼요)',
     m: '4/4', l: '1/4', k: 'D', base: 76,
-    b: `D d D d | E e E e | F f F f | G g G g |]`
+    b: `D d D d |\nE e E e |\nF f F f |\nG g G g |]`
   },
   {
     id: 'r3',
     name: '3. D 메이저 아르페지오 (레-파#-라-레)',
     desc: '화음 음정을 귀로 익히며 손가락 이동을 매끄럽게 다듬어요.',
     m: '4/4', l: '1/4', k: 'D', base: 80,
-    b: `D F A d | A F D2 | E G B e | B G E2 | D F A d | d4 |]`
+    b: `D F A d |\nA F D2 |\nE G B e |\nB G E2 |\nD F A d |\nd4 |]`
   },
   {
     id: 'r4',
     name: '4. 아일랜드 기본 장식음 (Cut & Tap 감각)',
     desc: '같은 음을 혀(텅잉) 대신 윗손가락을 순간적으로 톡 쳤다가 떼며 구분해요.',
     m: '4/4', l: '1/8', k: 'D', base: 76,
-    b: `A2 B A A2 B A | G2 A G G2 A G | F2 G F E2 F E | D8 |]`
+    b: `A2 B A A2 B A |\nG2 A G G2 A G |\nF2 G F E2 F E |\nD8 |]`
   },
   {
     id: 'r5',
     name: '5. 크로스핑거링 (C♮ · F♮ 연습)',
     desc: 'D 휘슬에서 C내추럴(○●●○○○)과 F내추럴(●●◐○○○)을 부드럽게 연결해요.',
     m: '4/4', l: '1/4', k: 'G', base: 72,
-    b: `G A B =c | d =c B A | G A B d | =c B A G | D E =F G | A =F E D |]`
+    b: `G A B =c |\nd =c B A |\nG A B d |\n=c B A G |\nD E =F G |\nA =F E D |]`
   },
   {
     id: 'r6',
     name: '6. 지그 (Jig · 6/8박자) 리듬 타기',
     desc: '강-약-약 중-약-약! 아이리시 춤곡의 6/8박자 탄력을 익혀요.',
     m: '6/8', l: '1/8', k: 'D', base: 92,
-    b: `D E F G A B | A F D E F D | G A B A G F | E F D D3 |]`
+    b: `D E F G A B |\nA F D E F D |\nG A B A G F |\nE F D D3 |]`
   },
   {
     id: 'r7',
     name: '7. 릴 (Reel · 4/4박자) 8분음표 연속',
     desc: '고른 박자로 8분음표를 물 흐르듯 이어 부는 릴 주법 기초!',
     m: '4/4', l: '1/8', k: 'D', base: 88,
-    b: `D E F A d A F D | E F G B e B G E | F A d f e d c B | A F E F D4 |]`
+    b: `D E F A d A F D |\nE F G B e B G E |\nF A d f e d c B |\nA F E F D4 |]`
   },
   {
     id: 'r8',
     name: '8. 2옥타브 고음부 (G~d\') 안정화',
     desc: '고음에서도 날카롭게 찢어지지 않고 맑고 동그란 톤을 유지해요.',
     m: '4/4', l: '1/4', k: 'D', base: 72,
-    b: `d e f g | a b c' d' | c' b a g | f e d2 |]`
+    b: `d e f g |\na b c' d' |\nc' b a g |\nf e d2 |]`
   }
 ];
 
