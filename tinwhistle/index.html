@@ -166,15 +166,17 @@
 
   /* Center Info Column (Staff + Note Name + Finger Guide) */
   .center-info {
-    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: 0;
   }
   .mini-staff-card {
     width: 100%; max-width: 240px;
     background: #ffffff; color: #1e293b; border-radius: 14px;
-    padding: 8px 6px 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    padding: 8px 6px 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); overflow: hidden;
   }
   .mini-staff-title { font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 2px; }
-  #miniStaffBox svg { width: 100%; height: auto; display: block; }
+  #miniStaffBox svg { width: 100% !important; max-width: 100%; height: auto !important; display: block; }
+  #miniStaffBox .abcjs-note.tw-mini-active path,
+  #miniStaffBox .abcjs-note.tw-mini-active ellipse { fill: #e11d48 !important; stroke: #e11d48 !important; }
   .cur-note-pill {
     font-size: 11px; font-weight: 800; color: #bae6fd; background: rgba(14, 165, 233, 0.18);
     border: 1px solid rgba(56, 189, 248, 0.35); padding: 3px 10px; border-radius: 999px;
@@ -595,9 +597,9 @@
 
     const abcStr = ABC_SEMI[writtenMidi] || scaleAbc;
     ABCJS.renderAbc(box, abcStr, {
-      staffwidth: 210,
-      paddingtop: 4, paddingbottom: 4, paddingleft: 4, paddingright: 4,
-      scale: 0.88
+      staffwidth: 175,
+      paddingtop: 4, paddingbottom: 4, paddingleft: 2, paddingright: 2,
+      scale: 0.85
     });
 
     const activeIdx = (writtenMidi in semiIdxMap)
@@ -610,9 +612,12 @@
       el.style.cursor = 'pointer';
       el.addEventListener('click', () => { if (m) selectFreeNote(m); });
       if (idx === activeIdx) {
+        el.classList.add('tw-mini-active');
         el.querySelectorAll('path, ellipse').forEach(p => {
-          p.style.fill = '#e11d48';
-          p.style.stroke = '#e11d48';
+          p.setAttribute('fill', '#e11d48');
+          p.setAttribute('stroke', '#e11d48');
+          p.style.setProperty('fill', '#e11d48', 'important');
+          p.style.setProperty('stroke', '#e11d48', 'important');
         });
       }
     });
