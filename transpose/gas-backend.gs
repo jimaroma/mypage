@@ -13,7 +13,7 @@ function doPost(e) {
     var key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
     if (!key) return jsonOut({ ok: false, error: 'GEMINI_API_KEY 미설정' });
 
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
     var payload;
     if (b.action === 'ocr') {
       var img = (b.image || '').split('base64,').pop();
