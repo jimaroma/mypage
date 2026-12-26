@@ -445,12 +445,8 @@
           <input type="text" id="songSearchInput" placeholder="🎵 여기에 곡 이름 입력 (예: 고향의 봄, 작은 별, 캐논)" style="flex:1; min-width:210px; font-size:14px; padding:10px 12px; border:2px solid #38bdf8; background:#0b1220; color:#f8fafc; border-radius:10px;">
           <button class="btn-action primary" id="btnSearchScore" style="padding:10px 16px;">🔍 악보 찾기</button>
         </div>
-        <div style="margin-top:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="margin-top:6px;">
           <div id="searchStatus" style="font-size:12px; color:#38bdf8; font-weight:700;"></div>
-          <button type="button" id="btnToggleSearchKey" style="background:none; border:none; color:#94a3b8; font-size:11px; cursor:pointer; text-decoration:underline; padding:2px 0;">🔑 API 키 설정</button>
-        </div>
-        <div id="searchKeyRow" style="display:none; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px;">
-          <input type="password" id="geminiKeySearch" placeholder="Gemini API 키 입력 (1회 저장 시 자동 유지)" style="flex:1; min-width:210px; font-size:12px; padding:7px 10px;">
         </div>
       </div>
 
@@ -469,7 +465,6 @@
         <div id="imgPreviewWrap" style="display:none; margin-top:10px;">
           <img id="imgPreview" alt="업로드한 악보" style="max-height:170px; max-width:100%; border-radius:8px; border:1px solid #334155; display:block; margin-bottom:8px;">
           <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <input type="password" id="geminiKeyInput" placeholder="Gemini API 키 (1회 입력 시 자동 저장)" style="flex:1; min-width:190px; font-size:12px; padding:7px 10px;">
             <button class="btn-action primary" id="btnOcrScore" style="padding:8px 14px;">🤖 AI로 악보 읽기</button>
           </div>
           <div id="ocrStatus" style="font-size:12px; color:#38bdf8; margin-top:6px; font-weight:700;"></div>
@@ -1167,37 +1162,17 @@
   document.getElementById('btnSaveOrigImg').addEventListener('click', () => downloadScorePng(true));
   document.getElementById('btnSaveTransImg').addEventListener('click', () => downloadScorePng(false));
 
-  // Image Upload -> Gemini Vision OCR & Song Name Web Search to ABC
+  // Image Upload -> Apps Script Backend (Gemini Vision OCR & Song Name Web Search)
+  const TRANSPOSE_API_URL = 'https://script.google.com/macros/s/AKfycby4iq8p1OTdBadFtnYnOofd0Lmz-7js03P1jAEd8H9M9agTTlid0CNl_oRYY0miKFxX/exec';
   let uploadedBase64 = '';
   let uploadedMime = 'image/jpeg';
-  const savedKey = localStorage.getItem('jimaroma_gemini_key') || localStorage.getItem('gemini_api_key') || localStorage.getItem('saju_gemini_key') || '';
-  if (savedKey) {
-    document.getElementById('geminiKeyInput').value = savedKey;
-    document.getElementById('geminiKeySearch').value = savedKey;
-    document.getElementById('searchKeyRow').style.display = 'none';
-    document.getElementById('btnToggleSearchKey').textContent = '🔑 API 키 연결됨 (변경)';
-  } else {
-    document.getElementById('btnToggleSearchKey').textContent = '🔑 API 키 입력';
-  }
-  document.getElementById('btnToggleSearchKey').addEventListener('click', () => {
-    const row = document.getElementById('searchKeyRow');
-    row.style.display = row.style.display === 'none' ? 'flex' : 'none';
-  });
-  function syncGeminiKey(val) {
-    const k = (val || '').trim();
-    if (!k) return '';
-    localStorage.setItem('jimaroma_gemini_key', k);
-    document.getElementById('geminiKeyInput').value = k;
-    document.getElementById('geminiKeySearch').value = k;
-    return k;
-  }
 
   async function searchAndDrawByTitle() {
     const query = document.getElementById('songSearchInput').value.trim();
     const statusEl = document.getElementById('searchStatus');
     if (!query) { statusEl.textContent = '곡 이름을 입력해 주세요 (예: 고향의 봄, 작은 별).'; return; }
 
-    // 1) Check built-in 26 songs first
+    // 1) Check built-in songs first
     const qLower = query.toLowerCase();
     const localHit = SONGS.find(s => s.name.toLowerCase().includes(qLower));
     if (localHit) {
@@ -1218,13 +1193,6 @@
       return;
     }
 
-    const apiKey = syncGeminiKey(document.getElementById('geminiKeySearch').value || document.getElementById('geminiKeyInput').value);
-    if (!apiKey) {
-      document.getElementById('searchKeyRow').style.display = 'flex';
-      statusEl.textContent = 'Gemini API 키를 한 번만 입력해 주세요 (브라우저에 안전하게 저장됩니다).';
-      return;
-    }
-
     const btn = document.getElementById('btnSearchScore');
     btn.disabled = true;
     statusEl.textContent = `🌐 인터넷에서 "${query}" 멜로디·악보 정보를 검색해 그리는 중...`;
@@ -1238,20 +1206,16 @@
         'Ensure every bar strictly matches the meter beat count.'
       ].join(' ');
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
+      const res = await fetch(TRANSPOSE_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          tools: [{ google_search: {} }]
-        })
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'search', query, prompt })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || '웹 검색 API 호출 실패');
+      if (!res.ok || !data.ok) throw new Error(data.error || '웹 검색 API 호출 실패');
 
-      const usedWeb = !!(data.candidates?.[0]?.groundingMetadata?.webSearchQueries?.length);
-      const rawText = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('\n');
+      const usedWeb = !!data.usedWeb;
+      const rawText = data.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('인터넷에서 해당 곡의 악보를 찾지 못했습니다.');
       const parsed = JSON.parse(jsonMatch[0]);
@@ -1303,9 +1267,6 @@
   document.getElementById('btnOcrScore').addEventListener('click', async () => {
     const statusEl = document.getElementById('ocrStatus');
     if (!uploadedBase64) { statusEl.textContent = '먼저 악보 사진을 선택해 주세요.'; return; }
-    const apiKey = document.getElementById('geminiKeyInput').value.trim();
-    if (!apiKey) { statusEl.textContent = 'Gemini API 키를 입력해 주세요 (한 번만 입력하면 저장됩니다).'; return; }
-    localStorage.setItem('jimaroma_gemini_key', apiKey);
 
     const btn = document.getElementById('btnOcrScore');
     btn.disabled = true;
@@ -1319,21 +1280,14 @@
         'Make sure note durations in each bar match the meter, include ties (-) and triplets (3ABC) accurately.'
       ].join(' ');
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      const res = await fetch(TRANSPOSE_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: prompt },
-              { inline_data: { mime_type: uploadedMime, data: uploadedBase64 } }
-            ]
-          }]
-        })
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'ocr', mime: uploadedMime, image: uploadedBase64, prompt })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || 'API 호출 실패');
-      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!res.ok || !data.ok) throw new Error(data.error || 'API 호출 실패');
+      const rawText = data.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('악보 JSON 파싱에 실패했습니다.');
       const parsed = JSON.parse(jsonMatch[0]);
