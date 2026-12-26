@@ -495,14 +495,22 @@
       <span class="key-info" id="keyStatusText">원본 그대로 (0 반음)</span>
     </div>
 
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; padding:8px 10px; background:rgba(15,23,42,0.55); border:1px solid #334155; border-radius:10px;">
+      <span style="font-size:12px; font-weight:800; color:#cbd5e1; white-space:nowrap;">현재 악보 기준:</span>
+      <select id="srcInstSelect" style="flex:1; min-width:200px; font-size:12.5px; padding:6px 10px;">
+        <option value="Bb" selected>🎺 Bb조 악보 (트럼펫 · 테너/소프라노 색소폰 · 클라리넷)</option>
+        <option value="C">🎹 C조 실음 악보 (피아노 · 플룻 · 리코더 · C트럼펫)</option>
+        <option value="Eb">🎷 Eb조 악보 (알토 색소폰)</option>
+        <option value="F">📯 F조 악보 (호른)</option>
+      </select>
+    </div>
+
     <div class="presets" id="presetBar">
       <button class="preset-btn active" data-semi="0">원본 그대로 (0)</button>
-      <button class="preset-btn" data-semi="-2">🎹 Bb → 피아노·플룻·C트럼펫 (-2)</button>
-      <button class="preset-btn" data-semi="2">C(피아노) → Bb 트럼펫 (+2)</button>
-      <button class="preset-btn" data-semi="5">Bb → F 호른 (+5)</button>
-      <button class="preset-btn" data-semi="-7">Bb → Eb 알토색소폰 (-7)</button>
-      <button class="preset-btn" data-semi="-3">🎷 C(피아노) → Eb 알토색소폰 (-3)</button>
-      <button class="preset-btn" data-semi="2">🎷 C(피아노) → Bb 테너·소프라노 (+2)</button>
+      <button class="preset-btn" data-dst-inst="Bb">🎺 Bb 트럼펫 · 테너/소프라노</button>
+      <button class="preset-btn" data-dst-inst="C">🎹 피아노 · 플룻 · C트럼펫</button>
+      <button class="preset-btn" data-dst-inst="Eb">🎷 Eb 알토색소폰</button>
+      <button class="preset-btn" data-dst-inst="F">📯 F 호른</button>
       <button class="preset-btn" data-target-key="D">🎶 틴휘슬 (D조 맞춤)</button>
       <button class="preset-btn" data-target-key="G">🎶 틴휘슬 (G조 맞춤)</button>
       <button class="preset-btn" data-target-key="C">🎵 하모니카 (C조 맞춤)</button>
@@ -626,14 +634,28 @@
     document.getElementById('paperTitle').textContent = src.name;
     document.getElementById('paperMeta').textContent = `${desc} · ${src.m || '4/4'}박자`;
 
+    const srcInst = document.getElementById('srcInstSelect').value;
     document.querySelectorAll('.preset-btn').forEach(btn => {
       if (btn.dataset.targetKey) {
         const targetSemi = calcWhistleSemitones(src.k || 'C', btn.dataset.targetKey);
+        btn.classList.toggle('active', targetSemi === semitones);
+      } else if (btn.dataset.dstInst) {
+        const targetSemi = calcInstSemitones(srcInst, btn.dataset.dstInst);
         btn.classList.toggle('active', targetSemi === semitones);
       } else {
         btn.classList.toggle('active', Number(btn.dataset.semi) === semitones);
       }
     });
+  }
+
+  const INST_OFFSET = { C: 0, Bb: 2, F: 7, Eb: -3 };
+  function calcInstSemitones(srcInst, dstInst) {
+    const s = INST_OFFSET[srcInst] ?? 0;
+    const d = INST_OFFSET[dstInst] ?? 0;
+    let diff = d - s;
+    if (diff > 11) diff -= 12;
+    if (diff < -11) diff += 12;
+    return diff;
   }
 
   function calcWhistleSemitones(origKey, targetMajor) {
@@ -973,6 +995,7 @@
 
   document.getElementById('tabSongs').addEventListener('click', () => {
     mode = 'songs';
+    document.getElementById('srcInstSelect').value = 'Bb';
     document.getElementById('tabSongs').classList.add('active');
     document.getElementById('tabCustom').classList.remove('active');
     document.getElementById('panelSongs').style.display = 'block';
@@ -982,12 +1005,15 @@
 
   document.getElementById('tabCustom').addEventListener('click', () => {
     mode = 'custom';
+    document.getElementById('srcInstSelect').value = 'C';
     document.getElementById('tabCustom').classList.add('active');
     document.getElementById('tabSongs').classList.remove('active');
     document.getElementById('panelCustom').style.display = 'block';
     document.getElementById('panelSongs').style.display = 'none';
     renderScore();
   });
+
+  document.getElementById('srcInstSelect').addEventListener('change', renderScore);
 
   document.getElementById('btnApplyCustom').addEventListener('click', renderScore);
 
@@ -997,6 +1023,9 @@
     if (btn.dataset.targetKey) {
       const src = getCurrentSongObj();
       semitones = calcWhistleSemitones(src.k || 'C', btn.dataset.targetKey);
+    } else if (btn.dataset.dstInst) {
+      const srcInst = document.getElementById('srcInstSelect').value;
+      semitones = calcInstSemitones(srcInst, btn.dataset.dstInst);
     } else {
       semitones = Number(btn.dataset.semi);
     }
