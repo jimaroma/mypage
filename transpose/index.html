@@ -421,7 +421,7 @@
   <div class="card no-print">
     <div class="tabs">
       <button class="tab-btn active" id="tabSongs">🎺 트럼펫 트레이닝 26곡</button>
-      <button class="tab-btn" id="tabCustom">✏️ ABC 악보 직접 입력</button>
+      <button class="tab-btn" id="tabCustom">✏️ 직접 입력 · 📷 사진 인식</button>
     </div>
 
     <div id="panelSongs">
@@ -429,6 +429,28 @@
     </div>
 
     <div id="panelCustom" style="display:none;">
+      <div style="background:#0f172a; border:1px dashed #334155; border-radius:12px; padding:11px 12px; margin-bottom:10px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:13px; font-weight:800; color:#f5c451;">📷 악보 사진 업로드 → AI 자동 악보 인식</div>
+            <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">종이 악보 사진이나 캡처를 올리면 ABC 악보로 바꿔서 바로 이조해 드려요.</div>
+          </div>
+          <label class="btn-action" style="cursor:pointer; margin:0; background:#1e293b; border-color:#38bdf8; color:#bae6fd;">
+            📁 사진 선택 / 촬영
+            <input type="file" id="scoreImgInput" accept="image/*" style="display:none;">
+          </label>
+        </div>
+
+        <div id="imgPreviewWrap" style="display:none; margin-top:10px;">
+          <img id="imgPreview" alt="업로드한 악보" style="max-height:170px; max-width:100%; border-radius:8px; border:1px solid #334155; display:block; margin-bottom:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="password" id="geminiKeyInput" placeholder="Gemini API 키 (1회 입력 시 자동 저장)" style="flex:1; min-width:190px; font-size:12px; padding:7px 10px;">
+            <button class="btn-action primary" id="btnOcrScore" style="padding:8px 14px;">🤖 AI로 악보 읽기</button>
+          </div>
+          <div id="ocrStatus" style="font-size:12px; color:#38bdf8; margin-top:6px; font-weight:700;"></div>
+        </div>
+      </div>
+
       <div style="display:flex; gap:8px; margin-bottom:8px;">
         <input type="text" id="customTitle" value="내 악보" placeholder="곡 제목" style="flex:1;">
         <select id="customKey" style="width:120px;">
@@ -480,6 +502,8 @@
 
     <div class="action-bar">
       <button class="btn-action primary" id="btnPlay">▶ 이조 악보 미리듣기</button>
+      <button class="btn-action" id="btnSaveOrigImg">🖼️ 원본 이미지</button>
+      <button class="btn-action" id="btnSaveTransImg">🖼️ 이조 이미지</button>
       <button class="btn-action" id="btnPrint">🖨️ 인쇄 / PDF</button>
       <button class="btn-action" id="btnCopyAbc">📋 ABC 복사</button>
       <div class="tempo-box">
@@ -488,6 +512,7 @@
         <span id="tempoVal">76</span>
       </div>
     </div>
+    <div id="hiddenOrigScore" style="position:absolute; left:-99999px; top:0; width:760px; background:#fff; visibility:hidden;"></div>
   </div>
 
   <div class="inspector">
@@ -899,6 +924,166 @@
   });
   document.getElementById('btnGuide').addEventListener('click', () => {
     document.getElementById('guideBox').classList.toggle('open');
+  });
+
+  // Download Original / Transposed Score as PNG Image
+  function downloadScorePng(useOriginal) {
+    const src = getActiveSource();
+    let svgEl = null;
+    if (useOriginal) {
+      const hiddenBox = document.getElementById('hiddenOrigScore');
+      hiddenBox.innerHTML = '';
+      ABCJS.renderAbc(hiddenBox, buildAbcString(src), {
+        responsive: 'resize',
+        staffwidth: 720,
+        paddingtop: 10, paddingbottom: 10, paddingleft: 10, paddingright: 10,
+        visualTranspose: 0
+      });
+      svgEl = hiddenBox.querySelector('svg');
+    } else {
+      svgEl = document.querySelector('#score svg');
+    }
+    if (!svgEl) { alert('저장할 악보가 아직 그려지지 않았습니다.'); return; }
+
+    const cloned = svgEl.cloneNode(true);
+    const vb = svgEl.viewBox && svgEl.viewBox.baseVal;
+    const svgW = (vb && vb.width) ? vb.width : (svgEl.getBoundingClientRect().width || 720);
+    const svgH = (vb && vb.height) ? vb.height : (svgEl.getBoundingClientRect().height || 400);
+    cloned.setAttribute('width', String(svgW));
+    cloned.setAttribute('height', String(svgH));
+    cloned.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+    const svgStr = new XMLSerializer().serializeToString(cloned);
+    const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const padX = 40, headerH = 86, footerH = 38;
+      const cw = Math.max(800, Math.round(svgW + padX * 2));
+      const ch = Math.round(svgH + headerH + footerH);
+      const canvas = document.createElement('canvas');
+      canvas.width = cw * scale;
+      canvas.height = ch * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, ch);
+
+      const origKey = src.k || 'C';
+      const newKey = getTargetKeyLabel(origKey, semitones);
+      const sign = semitones > 0 ? `+${semitones}` : `${semitones}`;
+      const metaText = useOriginal
+        ? `원본 ${origKey}조 · ${src.m || '4/4'}박자`
+        : (semitones === 0 ? `원본 ${origKey}조 그대로 · ${src.m || '4/4'}박자` : `원본 ${origKey}조 → 이조 후 ${newKey}조 (${sign} 반음) · ${src.m || '4/4'}박자`);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '800 24px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText(src.name, padX, 42);
+
+      ctx.fillStyle = '#1e40af';
+      ctx.font = '700 14px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText(metaText, padX, 68);
+
+      ctx.drawImage(img, padX, headerH, svgW, svgH);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 12px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      ctx.fillText('© 2026 JIMAROMA · 악보 이조 스튜디오', padX, ch - 14);
+
+      URL.revokeObjectURL(url);
+      const pngUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      const safeName = (src.name || 'score').replace(/[\\/:*?"<>|]/g, '_');
+      a.download = useOriginal ? `${safeName}_원본_${origKey}조.png` : `${safeName}_이조_${newKey}조.png`;
+      a.href = pngUrl;
+      a.click();
+    };
+    img.src = url;
+  }
+
+  document.getElementById('btnSaveOrigImg').addEventListener('click', () => downloadScorePng(true));
+  document.getElementById('btnSaveTransImg').addEventListener('click', () => downloadScorePng(false));
+
+  // Image Upload -> Gemini Vision OCR to ABC
+  let uploadedBase64 = '';
+  let uploadedMime = 'image/jpeg';
+  const savedKey = localStorage.getItem('jimaroma_gemini_key') || localStorage.getItem('gemini_api_key') || localStorage.getItem('saju_gemini_key') || '';
+  if (savedKey) document.getElementById('geminiKeyInput').value = savedKey;
+
+  document.getElementById('scoreImgInput').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    uploadedMime = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      uploadedBase64 = String(dataUrl).split(',')[1] || '';
+      document.getElementById('imgPreview').src = dataUrl;
+      document.getElementById('imgPreviewWrap').style.display = 'block';
+      document.getElementById('ocrStatus').textContent = '사진 준비 완료! [🤖 AI로 악보 읽기]를 누르세요.';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('btnOcrScore').addEventListener('click', async () => {
+    const statusEl = document.getElementById('ocrStatus');
+    if (!uploadedBase64) { statusEl.textContent = '먼저 악보 사진을 선택해 주세요.'; return; }
+    const apiKey = document.getElementById('geminiKeyInput').value.trim();
+    if (!apiKey) { statusEl.textContent = 'Gemini API 키를 입력해 주세요 (한 번만 입력하면 저장됩니다).'; return; }
+    localStorage.setItem('jimaroma_gemini_key', apiKey);
+
+    const btn = document.getElementById('btnOcrScore');
+    btn.disabled = true;
+    statusEl.textContent = '🤖 AI가 악보의 조표·박자·음표를 읽고 있어요...';
+    try {
+      const prompt = [
+        'You are an expert music engraving OCR assistant.',
+        'Transcribe the sheet music in this image into accurate ABC notation (L:1/8).',
+        'Return ONLY a raw JSON object (no markdown fences) with keys:',
+        '{"title":"song title in Korean or English","key":"C|F|G|Bb|Eb|D|A|Am|Dm|Em","meter":"4/4|3/4|2/4|6/8","abc":"ABC body notes only, using | for barlines and |] at the end"}.',
+        'Make sure note durations in each bar match the meter, include ties (-) and triplets (3ABC) accurately.'
+      ].join(' ');
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: uploadedMime, data: uploadedBase64 } }
+            ]
+          }]
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'API 호출 실패');
+      const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('악보 JSON 파싱에 실패했습니다.');
+      const parsed = JSON.parse(jsonMatch[0]);
+
+      if (parsed.title) document.getElementById('customTitle').value = parsed.title;
+      if (parsed.key) {
+        const sel = document.getElementById('customKey');
+        if ([...sel.options].some(o => o.value === parsed.key)) sel.value = parsed.key;
+      }
+      if (parsed.meter) {
+        const msel = document.getElementById('customMeter');
+        if ([...msel.options].some(o => o.value === parsed.meter)) msel.value = parsed.meter;
+      }
+      if (parsed.abc) document.getElementById('customAbc').value = parsed.abc;
+
+      mode = 'custom';
+      renderScore();
+      statusEl.textContent = '✅ 악보 인식 완료! 아래에서 바로 이조·미리듣기·이미지 저장을 해보세요.';
+    } catch (err) {
+      statusEl.textContent = '❌ 인식 오류: ' + (err.message || err);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // Init
