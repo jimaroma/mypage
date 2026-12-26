@@ -163,7 +163,7 @@ window.TW_SONGS = [
     m: '9/8', l: '1/8', k: 'G', base: 92,
     b: `D3- D2 E E2 F | G3- G2 A G2 A | B3 A B A G2 F | D3- D2 E D E z |
         G3- G2 A G2 A | B2 A G2 E D2 E | G3- G2 A G3 | G3- G3 z3 |
-        d6 d3 | d3 B3 A3 | B3 A2 B G2 E | D3- D2 E D E z |
+        d6 d3 | d3 A3 G3 | A3 G2 A E2 D | D3- D2 E D E z |
         G3- G2 A G2 A | B2 A G2 E D2 E | G3- G2 A G3 | G3- G3 z3 |]`
   },
   {
