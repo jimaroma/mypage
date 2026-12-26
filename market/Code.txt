@@ -18,18 +18,18 @@
  *   ?callback=fn             → JSONP 지원
  *
  * [POST]  Content-Type: text/plain;charset=utf-8 , JSON 본문
- *   { action:'verifyPin', pin:'0000' }
- *   { action:'updateStatus', pin:'0000', id:'mc105', status:'예약중' }
- *   { action:'updateStatus', pin:'0000', id:'mc105', price:850000, subtitle:'...', description:'...' }
- *   { action:'addItem', pin:'0000', item:{ title, category, status, price, condition,
+ *   { action:'verifyPin', pin:'1977' }
+ *   { action:'updateStatus', pin:'1977', id:'mc105', status:'예약중' }
+ *   { action:'updateStatus', pin:'1977', id:'mc105', price:850000, subtitle:'...', description:'...' }
+ *   { action:'addItem', pin:'1977', item:{ title, category, status, price, condition,
  *        subtitle, description, components:[...], photos:[...], tradeMethod, sortOrder } }
- *   { action:'deleteItem', pin:'0000', id:'...' }
+ *   { action:'deleteItem', pin:'1977', id:'...' }
  *
- * 관리자 비밀번호: ADMIN_PIN (기본 0000 · 향후 변경 가능)
+ * 관리자 비밀번호: ADMIN_PIN (기본 1977 · 향후 변경 가능)
  ************************************************************/
 
 var SHEET_NAME     = 'items';
-var ADMIN_PIN      = '0000';
+var ADMIN_PIN      = '1977';
 var VERSION        = 'market-1';
 var DEFAULT_REGION = '인천 연수구 선학동';
 var DEFAULT_SHIP   = '선학동 직거래 · 우체국 택배 가능';
