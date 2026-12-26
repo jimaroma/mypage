@@ -326,6 +326,80 @@
     color: #0f172a;
     box-shadow: 0 0 10px rgba(253, 224, 71, 0.5);
   }
+  /* Horizontal 6-hole Tin Whistle Fingering */
+  .whistle-h {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 999px;
+    padding: 5px 11px;
+  }
+  .whistle-h.show { display: flex; }
+  .wh-group { display: flex; align-items: center; gap: 5px; }
+  .wh-sep { width: 1.5px; height: 18px; background: #475569; margin: 0 2px; }
+  .wh-hole {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #64748b;
+    background: #0b1220;
+    transition: all 0.12s;
+  }
+  .wh-hole.closed {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 8px rgba(253, 224, 71, 0.45);
+  }
+  .wh-hole.half {
+    background: linear-gradient(90deg, var(--gold) 50%, #0b1220 50%);
+    border-color: var(--gold);
+  }
+  .wh-oct {
+    font-size: 11px;
+    font-weight: 800;
+    color: #38bdf8;
+    margin-left: 2px;
+  }
+  /* Horizontal 10-hole Harmonica Fingering */
+  .harm-h {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .harm-h.show { display: flex; }
+  .harm-hole {
+    width: 26px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1.5px solid #475569;
+    background: #0f172a;
+    color: #94a3b8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.05;
+    flex-shrink: 0;
+  }
+  .harm-hole .dir { font-size: 9px; opacity: 0.7; }
+  .harm-hole.blow {
+    background: #0284c7;
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+  }
+  .harm-hole.draw {
+    background: #ea580c;
+    border-color: #fb923c;
+    color: #fff;
+    box-shadow: 0 0 8px rgba(251, 146, 60, 0.5);
+  }
   .insp-hint {
     font-size: 12.5px;
     color: var(--muted);
@@ -557,10 +631,36 @@
   <div class="inspector">
     <div class="insp-left">
       <div class="note-pill" id="inspNote">마디를 눌러 보세요</div>
-      <div class="valves" aria-label="트럼펫 밸브 운지법">
+      <div class="valves" id="inspValves" aria-label="트럼펫 밸브 운지법">
         <div class="valve" id="v1">1</div>
         <div class="valve" id="v2">2</div>
         <div class="valve" id="v3">3</div>
+      </div>
+      <div class="whistle-h" id="inspWhistle" aria-label="틴휘슬 6홀 가로 운지법">
+        <div class="wh-group">
+          <div class="wh-hole" id="wh1"></div>
+          <div class="wh-hole" id="wh2"></div>
+          <div class="wh-hole" id="wh3"></div>
+        </div>
+        <div class="wh-sep"></div>
+        <div class="wh-group">
+          <div class="wh-hole" id="wh4"></div>
+          <div class="wh-hole" id="wh5"></div>
+          <div class="wh-hole" id="wh6"></div>
+        </div>
+        <span class="wh-oct" id="whOct"></span>
+      </div>
+      <div class="harm-h" id="inspHarmonica" aria-label="하모니카 10홀 가로 운지법">
+        <div class="harm-hole" id="hh1"><span>1</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh2"><span>2</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh3"><span>3</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh4"><span>4</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh5"><span>5</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh6"><span>6</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh7"><span>7</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh8"><span>8</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh9"><span>9</span><span class="dir"></span></div>
+        <div class="harm-hole" id="hh10"><span>10</span><span class="dir"></span></div>
       </div>
     </div>
     <div class="insp-hint" id="inspHint">기보음 기준 운지법 · 악보의 <b>원하는 마디를 톡 누르면</b> 그 마디만 바로 연주돼요!</div>
@@ -656,6 +756,7 @@
       btn.classList.toggle('active', id === selectedPresetId);
       btn.classList.toggle('is-source', btn.dataset.dstInst === srcInst);
     });
+    updateInspectorModeUI();
   }
 
   let selectedPresetId = 'semi:0';
@@ -732,6 +833,54 @@
     osc2.stop(now + durSec + 0.04);
   }
 
+  // 6-hole Tin Whistle fingering by offset from whistle base MIDI (0 = base D4 or G4)
+  // 1=closed, 0=open, 0.5=half-hole
+  const WHISTLE_OFFSET_MAP = {
+    0: [1,1,1,1,1,1], 1: [1,1,1,1,1,0.5], 2: [1,1,1,1,1,0], 3: [1,1,1,1,0.5,0],
+    4: [1,1,1,1,0,0], 5: [1,1,1,0,0,0], 6: [1,1,0.5,0,0,0], 7: [1,1,0,0,0,0],
+    8: [1,0.5,0,0,0,0], 9: [1,0,0,0,0,0], 10: [0,1,1,0,0,0], 11: [0,0,0,0,0,0]
+  };
+  // 10-hole C Diatonic Harmonica map (standard C4=60 .. C7=96)
+  const HARMONICA_C_MAP = {
+    60: [1,'blow'], 62: [1,'draw'], 64: [2,'blow'], 65: [2,'draw'], 67: [2,'draw'],
+    69: [3,'draw'], 71: [3,'draw'],
+    72: [4,'blow'], 74: [4,'draw'], 76: [5,'blow'], 77: [5,'draw'], 79: [6,'blow'], 81: [6,'draw'],
+    83: [7,'draw'], 84: [7,'blow'], 86: [8,'draw'], 88: [8,'blow'], 89: [9,'draw'], 91: [9,'blow'],
+    93: [10,'draw'], 95: [10,'draw'], 96: [10,'blow']
+  };
+
+  function getInspectorMode() {
+    if (selectedPresetId === 'key:D') return 'tin-d';
+    if (selectedPresetId === 'key:G') return 'tin-g';
+    if (selectedPresetId === 'key:C') return 'harmonica';
+    if (selectedPresetId === 'inst:Bb') return 'trumpet';
+    if (selectedPresetId === 'inst:C') return 'piano';
+    if (selectedPresetId === 'inst:Eb') return 'eb';
+    if (selectedPresetId === 'inst:F') return 'f';
+    const srcInst = document.getElementById('srcInstSelect').value;
+    return srcInst === 'Bb' ? 'trumpet' : 'note';
+  }
+
+  function updateInspectorModeUI() {
+    const m = getInspectorMode();
+    document.getElementById('inspValves').style.display = (m === 'trumpet') ? 'flex' : 'none';
+    document.getElementById('inspWhistle').classList.toggle('show', m === 'tin-d' || m === 'tin-g');
+    document.getElementById('inspHarmonica').classList.toggle('show', m === 'harmonica');
+    if (document.getElementById('inspNote').textContent === '마디를 눌러 보세요') {
+      const hintByMode = {
+        'trumpet': '트럼펫 기보음 운지법 · 원하는 마디를 톡 누르면 바로 연주돼요!',
+        'tin-d': 'D키 틴휘슬 6홀 가로 운지법 · 마디를 누르면 구멍이 표시돼요!',
+        'tin-g': 'G키 틴휘슬 6홀 가로 운지법 · 마디를 누르면 구멍이 표시돼요!',
+        'harmonica': 'C조 10홀 하모니카 (파랑=불기 ↑ · 주황=마시기 ↓) · 마디를 눌러 보세요!',
+        'piano': '피아노·플룻 C조 실음 악보 · 마디를 누르면 계이름이 표시돼요!',
+        'eb': 'Eb 알토색소폰 이조 악보 · 마디를 누르면 계이름이 표시돼요!',
+        'f': 'F 호른 이조 악보 · 마디를 누르면 계이름이 표시돼요!',
+        'note': '악보의 원하는 마디를 톡 누르면 계이름과 음을 바로 들을 수 있어요!'
+      };
+      document.getElementById('inspHint').textContent = hintByMode[m] || hintByMode.note;
+    }
+  }
+
   function showInspector(midi) {
     const pc = ((midi % 12) + 12) % 12;
     const oct = Math.floor(midi / 12) - 1;
@@ -739,13 +888,62 @@
     const eng = NOTE_ENG_12[pc] + oct;
     document.getElementById('inspNote').textContent = `${ko} (${eng})`;
 
-    const valves = FINGERING[midi] || [];
-    const label = valves.length ? `${valves.join('·')}번 밸브` : '개방 (0)';
-    document.getElementById('inspHint').textContent = `기보음 기준 운지법: ${label}`;
-
-    [1, 2, 3].forEach(num => {
-      document.getElementById('v' + num).classList.toggle('down', valves.includes(num));
-    });
+    const m = getInspectorMode();
+    if (m === 'trumpet') {
+      const valves = FINGERING[midi] || [];
+      const label = valves.length ? `${valves.join('·')}번 밸브` : '개방 (0)';
+      document.getElementById('inspHint').textContent = `기보음 기준 운지법: ${label}`;
+      [1, 2, 3].forEach(num => {
+        document.getElementById('v' + num).classList.toggle('down', valves.includes(num));
+      });
+    } else if (m === 'tin-d' || m === 'tin-g') {
+      const baseMidi = (m === 'tin-d') ? 62 : 67; // D4 or G4
+      let rel = midi - baseMidi;
+      while (rel < 0) rel += 12;
+      const isOct2 = rel >= 12;
+      const semi = rel % 12;
+      const holes = (rel === 12) ? [0,1,1,1,1,1] : (WHISTLE_OFFSET_MAP[semi] || [0,0,0,0,0,0]);
+      holes.forEach((st, idx) => {
+        const el = document.getElementById('wh' + (idx + 1));
+        el.classList.toggle('closed', st === 1);
+        el.classList.toggle('half', st === 0.5);
+      });
+      document.getElementById('whOct').textContent = isOct2 ? '2옥↑' : '1옥';
+      const leftList = [], rightList = [];
+      holes.forEach((st, idx) => {
+        if (st > 0) {
+          const mark = st === 0.5 ? `${(idx % 3) + 1}반` : `${(idx % 3) + 1}`;
+          if (idx < 3) leftList.push(mark); else rightList.push(mark);
+        }
+      });
+      document.getElementById('inspHint').textContent =
+        `왼손 ${leftList.length ? leftList.join('·') : '모두 뗌'} / 오른손 ${rightList.length ? rightList.join('·') : '모두 뗌'}${isOct2 ? ' (2옥타브 바람 세게)' : ''}`;
+    } else if (m === 'harmonica') {
+      let normMidi = midi;
+      while (normMidi < 60) normMidi += 12;
+      while (normMidi > 96) normMidi -= 12;
+      const hit = HARMONICA_C_MAP[normMidi] || null;
+      for (let h = 1; h <= 10; h++) {
+        const el = document.getElementById('hh' + h);
+        el.classList.remove('blow', 'draw');
+        el.querySelector('.dir').textContent = '';
+        if (hit && hit[0] === h) {
+          el.classList.add(hit[1]);
+          el.querySelector('.dir').textContent = hit[1] === 'blow' ? '↑' : '↓';
+        }
+      }
+      document.getElementById('inspHint').textContent = hit
+        ? `C조 10홀 하모니카: ${hit[0]}번 홀 ${hit[1] === 'blow' ? '불기 (↑)' : '마시기 (↓)'}`
+        : `C조 10홀 하모니카 (반음/벤딩 음: ${eng})`;
+    } else {
+      const labels = {
+        piano: '🎹 피아노·플룻 C조 실음',
+        eb: '🎷 Eb 알토색소폰 기보음',
+        f: '📯 F 호른 기보음',
+        note: '🎼 현재 음'
+      };
+      document.getElementById('inspHint').textContent = `${labels[m] || labels.note}: ${ko} (${eng})`;
+    }
   }
 
   const DIATONIC_SEMI = [0, 2, 4, 5, 7, 9, 11];
