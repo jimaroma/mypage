@@ -6,7 +6,7 @@ window.TW_ROUTINES = [
     name: '1. D 장음계 천천히 (1옥타브)',
     desc: '6개 구멍을 모두 막는 낮은 레(D)부터 하나씩 떼며 깔끔한 소리를 익혀요.',
     m: '4/4', l: '1/4', k: 'D', base: 72,
-    b: `D E F G | A B c d | d c B A | G F E D |]`
+    b: `D E F G | A B c d |]`
   },
   {
     id: 'r2',
