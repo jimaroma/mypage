@@ -259,32 +259,71 @@
   .mini-whistle-sticky {
     position: sticky; top: 96px;
   }
+  /* Routine mode: show vertical 6-hole whistle + big fingering guide below score (like Free Play) */
+  #tab-score.routine-mode .score-layout {
+    grid-template-columns: 1fr; gap: 10px;
+  }
+  #tab-score.routine-mode .mini-whistle-sticky {
+    position: static;
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  #tab-score.routine-mode .score-whistle-col {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #tab-score.routine-mode .score-info-col {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  #tab-score.routine-mode .note-readout {
+    margin-top: 0; background: transparent; border: 0; padding: 0;
+  }
+  #tab-score.routine-mode .note-readout .big { font-size: 26px; }
+  #tab-score.routine-mode .note-readout .sub { font-size: 12px; }
+  .score-finger-guide { display: none; }
+  #tab-score.routine-mode .score-finger-guide {
+    display: block; width: 100%; max-width: 260px;
+    background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line);
+    border-radius: 12px; padding: 9px 10px;
+    font-size: 12.5px; line-height: 1.5; color: #e2e8f0; font-weight: 600;
+  }
+  #tab-score.routine-mode .score-finger-guide b { color: var(--gold); display: block; margin-bottom: 2px; font-size: 11.5px; }
+  #tab-score.routine-mode .score-cur-pill { display: inline-block; }
+  .score-cur-pill { display: none; }
+
   @media (max-width: 680px) {
-    .score-layout { grid-template-columns: 1fr; gap: 8px; }
-    .mini-whistle-sticky {
+    #tab-score:not(.routine-mode) .score-layout { grid-template-columns: 1fr; gap: 8px; }
+    #tab-score:not(.routine-mode) .mini-whistle-sticky {
       order: -1;
       position: sticky; top: 82px; z-index: 20;
       flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 8px; padding: 8px 10px;
     }
-    .mini-whistle-sticky .oct-badge { margin-bottom: 0; font-size: 10.5px; padding: 3px 7px; }
-    .mini-whistle-sticky .whistle-body {
+    #tab-score:not(.routine-mode) .score-whistle-col {
+      display: flex; align-items: center; gap: 8px;
+    }
+    #tab-score:not(.routine-mode) .oct-badge { margin-bottom: 0; font-size: 10.5px; padding: 3px 7px; }
+    #tab-score:not(.routine-mode) .whistle-body {
       flex-direction: row; width: auto; height: 38px; padding: 0 8px 0 0;
       border-radius: 8px;
     }
-    .mini-whistle-sticky .whistle-fipple {
+    #tab-score:not(.routine-mode) .whistle-fipple {
       width: 24px; height: 40px; margin-bottom: 0; margin-right: 6px;
       border-radius: 6px 3px 3px 6px; border-bottom: 0; border-right: 3px solid var(--gold);
     }
-    .mini-whistle-sticky .whistle-window { width: 7px; height: 10px; }
-    .mini-whistle-sticky .hand-sep { width: 2px; height: 24px; margin: 0 4px; }
-    .mini-whistle-sticky .hole-btn { width: 22px; height: 22px; margin: 0 2px; font-size: 9px; }
-    .mini-whistle-sticky .note-readout {
-      margin-top: 0; padding: 4px 10px; width: auto; flex: 1; min-width: 110px;
+    #tab-score:not(.routine-mode) .whistle-window { width: 7px; height: 10px; }
+    #tab-score:not(.routine-mode) .hand-sep { width: 2px; height: 24px; margin: 0 4px; }
+    #tab-score:not(.routine-mode) .hole-btn { width: 22px; height: 22px; margin: 0 2px; font-size: 9px; }
+    #tab-score:not(.routine-mode) .score-info-col { flex: 1; min-width: 110px; }
+    #tab-score:not(.routine-mode) .note-readout {
+      margin-top: 0; padding: 4px 10px; width: 100%;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .mini-whistle-sticky .note-readout .big { font-size: 16px; }
-    .mini-whistle-sticky .note-readout .sub { font-size: 10.5px; margin-top: 0; }
+    #tab-score:not(.routine-mode) .note-readout .big { font-size: 16px; }
+    #tab-score:not(.routine-mode) .note-readout .sub { font-size: 10.5px; margin-top: 0; }
   }
 
   /* Guide */
@@ -402,20 +441,29 @@
           <div id="scoreView"></div>
         </div>
         <div class="whistle-wrap mini-whistle-sticky">
-          <div class="oct-badge" id="scoreOctBadge">1옥타브</div>
-          <div class="whistle-body" id="scoreWhistleBody">
-            <div class="whistle-fipple"><div class="whistle-window"></div></div>
-            <div class="hole-btn closed" data-sh="0">1</div>
-            <div class="hole-btn closed" data-sh="1">2</div>
-            <div class="hole-btn closed" data-sh="2">3</div>
-            <div class="hand-sep"></div>
-            <div class="hole-btn closed" data-sh="3">4</div>
-            <div class="hole-btn closed" data-sh="4">5</div>
-            <div class="hole-btn closed" data-sh="5">6</div>
+          <div class="score-whistle-col">
+            <div class="oct-badge" id="scoreOctBadge">1옥타브</div>
+            <div class="whistle-body" id="scoreWhistleBody">
+              <div class="whistle-fipple"><div class="whistle-window"></div></div>
+              <div class="hole-btn closed" data-sh="0">1</div>
+              <div class="hole-btn closed" data-sh="1">2</div>
+              <div class="hole-btn closed" data-sh="2">3</div>
+              <div class="hand-sep"></div>
+              <div class="hole-btn closed" data-sh="3">4</div>
+              <div class="hole-btn closed" data-sh="4">5</div>
+              <div class="hole-btn closed" data-sh="5">6</div>
+            </div>
           </div>
-          <div class="note-readout">
-            <div class="big" id="scoreNoteName">-</div>
-            <div class="sub" id="scoreNoteFing">음표를 누르거나 재생하세요</div>
+          <div class="score-info-col">
+            <div class="cur-note-pill score-cur-pill">현재 계이름</div>
+            <div class="note-readout">
+              <div class="big" id="scoreNoteName">레 (D5)</div>
+              <div class="sub" id="scoreNoteFing">●●●●●● · 1옥타브</div>
+            </div>
+            <div class="score-finger-guide" id="scoreFingerGuide">
+              <b>✋ 이렇게 막아 보세요!</b>
+              왼손 1·2·3번 · 오른손 1·2·3번
+            </div>
           </div>
         </div>
       </div>
@@ -580,51 +628,25 @@
   function renderMiniStaff(writtenMidi) {
     const box = document.getElementById('miniStaffBox');
     if (!box) return;
-    // Show full D Major scale on the staff, highlighting the active note!
-    const isOct2 = freeOct === 2 || writtenMidi >= 74;
-    const scaleMidis = isOct2 ? [74, 76, 78, 79, 81, 83, 85, 86] : [62, 64, 66, 67, 69, 71, 73, 74];
-    const scaleAbc = isOct2
-      ? 'X:1\nL:1/4\nK:D\nd e f g | a b c\' d\'|]'
-      : 'X:1\nL:1/4\nK:D\nD E F G | A B c d|]';
-
-    const ABC_SEMI = {
-      65: 'X:1\nL:1/4\nK:D\nD E =F G | A B c d|]',
-      72: 'X:1\nL:1/4\nK:D\nD E F G | A B =c d|]',
-      77: 'X:1\nL:1/4\nK:D\nd e =f g | a b c\' d\'|]',
-      84: 'X:1\nL:1/4\nK:D\nd e f g | a b =c\' d\'|]'
+    // Recorder-style single active note on treble staff
+    const ABC_MAP = {
+      62:'D', 63:'^D', 64:'E', 65:'F', 66:'^F', 67:'G', 68:'^G', 69:'A', 70:'_B', 71:'B',
+      72:'c', 73:'^c', 74:'d', 75:'^d', 76:'e', 77:'f', 78:'^f', 79:'g', 80:'^g', 81:'a', 82:'_b', 83:'b',
+      84:"c'", 85:"^c'", 86:"d'"
     };
-    const semiIdxMap = { 65: 2, 72: 6, 77: 2, 84: 6 };
-
-    const abcStr = ABC_SEMI[writtenMidi] || scaleAbc;
-    const vo = ABCJS.renderAbc(box, abcStr, {
-      staffwidth: 175,
-      paddingtop: 4, paddingbottom: 4, paddingleft: 2, paddingright: 2,
-      scale: 0.85
+    const tok = ABC_MAP[writtenMidi] || 'D';
+    const vo = ABCJS.renderAbc(box, `X:1\nL:1/4\nK:C\n${tok}|`, {
+      staffwidth: 145,
+      paddingtop: 2, paddingbottom: 2, paddingleft: 4, paddingright: 4,
+      scale: 0.92
     });
-
-    const activeIdx = (writtenMidi in semiIdxMap)
-      ? semiIdxMap[writtenMidi]
-      : scaleMidis.indexOf(writtenMidi);
-
-    let noteIdx = 0;
-    const voice = vo?.[0]?.lines?.[0]?.staff?.[0]?.voices?.[0] || [];
-    voice.forEach(ev => {
-      if (ev.el_type !== 'note' || ev.rest) return;
-      const idx = noteIdx++;
-      const m = (idx === activeIdx && writtenMidi in semiIdxMap) ? writtenMidi : scaleMidis[idx];
-      const elems = ev.abselem?.elemset || [];
-      elems.forEach(el => {
-        el.style.cursor = 'pointer';
-        el.addEventListener('click', () => { if (m) selectFreeNote(m); });
-        if (idx === activeIdx) {
-          el.classList.add('tw-mini-active');
-          [el, ...el.querySelectorAll('*')].forEach(p => {
-            p.setAttribute('fill', '#e11d48');
-            p.setAttribute('stroke', '#e11d48');
-            p.style.setProperty('fill', '#e11d48', 'important');
-            p.style.setProperty('stroke', '#e11d48', 'important');
-          });
-        }
+    const elems = vo?.[0]?.lines?.[0]?.staff?.[0]?.voices?.[0]?.find(e => e.el_type === 'note')?.abselem?.elemset || [];
+    elems.forEach(el => {
+      [el, ...el.querySelectorAll('*')].forEach(p => {
+        p.setAttribute('fill', '#e11d48');
+        p.setAttribute('stroke', '#e11d48');
+        p.style.setProperty('fill', '#e11d48', 'important');
+        p.style.setProperty('stroke', '#e11d48', 'important');
       });
     });
   }
@@ -665,6 +687,9 @@
       document.querySelectorAll('#verticalNoteCol .note-bar-btn, #gridSemi .semi-chip').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.midi) === writtenMidi);
       });
+    } else if (containerId === 'scoreWhistleBody') {
+      const sGuide = document.getElementById('scoreFingerGuide');
+      if (sGuide) sGuide.innerHTML = `<b>✋ 이렇게 막아 보세요!</b>${describeFingering(holes, oct)}`;
     }
   }
 
@@ -968,6 +993,7 @@
       document.getElementById('tab-guide').style.display = currentTab === 'guide' ? 'block' : 'none';
       if (currentTab === 'routine' || currentTab === 'songs') {
         currentMode = currentTab;
+        document.getElementById('tab-score').classList.toggle('routine-mode', currentTab === 'routine');
         delete document.getElementById('tempoSlider').dataset.userChanged;
         populateScoreSelect();
       }
@@ -977,6 +1003,7 @@
   // Init: start on Routine tab
   currentTab = 'routine';
   currentMode = 'routine';
+  document.getElementById('tab-score').classList.add('routine-mode');
   document.getElementById('tab-score').style.display = 'block';
   populateScoreSelect();
   renderWhistleUI('freeWhistleBody', freeHoles, freeOct,
