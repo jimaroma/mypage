@@ -615,10 +615,12 @@
     filter.frequency.setValueAtTime(Math.min(3200, freq * 5.2), now);
     filter.Q.value = 1.8;
 
+    const sustainEnd = Math.max(now + 0.06, now + durSec - 0.045);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.14, now + Math.max(0.08, durSec * 0.6));
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.025);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.08);
+    gain.gain.setValueAtTime(0.17, sustainEnd);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + durSec + 0.025);
 
     osc.connect(filter);
     osc2.connect(filter);
@@ -627,8 +629,8 @@
 
     osc.start(now);
     osc2.start(now);
-    osc.stop(now + durSec + 0.03);
-    osc2.stop(now + durSec + 0.03);
+    osc.stop(now + durSec + 0.04);
+    osc2.stop(now + durSec + 0.04);
   }
 
   function showInspector(midi) {
@@ -768,13 +770,15 @@
                 const durSec = Math.max(0.12, durQuarters * quarterSec);
                 const domEl = noteEls[elIdx++] || null;
                 if (ev.rest) {
-                  renderedEvents.push({ el: domEl, midi: null, durSec });
+                  renderedEvents.push({ el: domEl, midi: null, durSec, startTie: false, endTie: false });
                 } else if (ev.pitches && ev.pitches.length) {
                   const fallbackMidi = pitchObjToMidi(ev.pitches[0], keyAcc, barAcc);
                   const midi = (noteIdx < origMidis.length) ? (origMidis[noteIdx] + semitones) : fallbackMidi;
                   noteIdx++;
                   if (domEl) domEl.dataset.midi = String(midi);
-                  renderedEvents.push({ el: domEl, midi, durSec });
+                  const startTie = !!(ev.pitches[0].startTie);
+                  const endTie = !!(ev.pitches[0].endTie);
+                  renderedEvents.push({ el: domEl, midi, durSec, startTie, endTie });
                 }
               }
             });
@@ -812,9 +816,17 @@
       document.querySelectorAll('#score .active-note').forEach(n => n.classList.remove('active-note'));
       const ev = renderedEvents[idx];
       if (ev.el) ev.el.classList.add('active-note');
-      if (ev.midi !== null) {
+      if (ev.midi !== null && !ev.endTie) {
         showInspector(ev.midi);
-        playBrassTone(ev.midi, Math.min(1.5, ev.durSec * 0.92));
+        let totalDur = ev.durSec;
+        for (let k = idx + 1; k < renderedEvents.length; k++) {
+          const nxt = renderedEvents[k];
+          if (nxt.endTie && nxt.midi === ev.midi) totalDur += nxt.durSec;
+          else break;
+        }
+        playBrassTone(ev.midi, totalDur);
+      } else if (ev.midi !== null) {
+        showInspector(ev.midi);
       }
       idx++;
       playTimer = setTimeout(step, ev.durSec * 1000);
