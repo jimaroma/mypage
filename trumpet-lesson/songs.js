@@ -345,5 +345,168 @@ M:4/4
         F2 D2 D2 | B2 B c B A | G2 E2 D D | E2 A2 F2 | G4 D2 |
         G2 G2 G2 | F4 F2 | G2 F2 E2 | D4 A2 |
         B2 A2 G2 | d2 D2 D D | E2 A2 F2 | G4 |]`
+  },
+  {
+    slug: 'cinema-paradiso',
+    name: 'Cinema Paradiso (시네마 천국)',
+    m: '4/4', l: '1/8', k: 'C', t: '영화 《시네마 천국》 Love Theme · 엔니오 모리코네 · C장조(기보음 E4~F5) 4/4 · ♩≈66 · 서정적인 레가토 16마디',
+    base: 66,
+    b: `E2 G2 c4 | B3 A G4 | F2 A2 d4 | c3 B A4 |
+        G2 B2 e4 | d3 c B4 | A2 c2 f4 | e8 |
+        e2 d2 c4 | d2 c2 B4 | c2 B2 A4 | B2 A2 G4 |
+        F2 A2 d2 c2 | B2 A2 G2 F2 | E2 G2 c2 B2 | c8 |]`
+  },
+  {
+    slug: 'moon-river',
+    name: 'Moon River (문 리버)',
+    m: '3/4', l: '1/8', k: 'C', t: '영화 《티파니에서 아침을》 OST · 헨리 맨시니 · C장조(기보음 B3~E5) 3/4 · ♩≈84 · 느린 왈츠 40마디',
+    base: 84,
+    b: `G4 d2 | c6 | B3 A G F | E4 G2 | C6- | C4 D2 | E6- | E6 |
+        A4 e2 | d6 | c3 B A G | F4 A2 | G4 c2 | E4 G2 | F6- | F4 G2 |
+        E4 G2 | C4 G2 | E4 G2 | C4 G2 | A2 c2 e2 | d2 c2 A2 | G6- | G6 |
+        G4 d2 | c6 | B3 A G F | E4 G2 | C4 D2 | E4 G2 | A4 c2 | B6 |
+        c2 e2 d2 | c4 G2 | A2 c2 B2 | A4 E2 | F4 A2 | G4 B,2 | C6- | C6 |]`
+  },
+  {
+    slug: 'love-story',
+    name: 'Love Story (러브 스토리)',
+    m: '4/4', l: '1/8', k: 'Am', t: '영화 《러브 스토리》 OST (Where Do I Begin) · 프란시스 레이 · Am(기보음 B3~C5) 4/4 · ♩≈82 · 16마디',
+    base: 82,
+    b: `z2 E2 c2 E2 | c2 E2 c2 E2 | z2 E2 c2 B2 | A6 z2 |
+        z2 D2 B2 D2 | B2 D2 B2 D2 | z2 D2 B2 A2 | ^G6 z2 |
+        z2 C2 A2 C2 | A2 C2 A2 C2 | z2 C2 A2 G2 | F6 z2 |
+        z2 B,2 G2 F2 | E4 F4 | E2 c2 B2 ^G2 | A6 z2 |]`
+  },
+  {
+    slug: 'a-time-for-us',
+    name: 'A Time for Us (로미오와 줄리엣)',
+    m: '4/4', l: '1/8', k: 'Am', t: '영화 《로미오와 줄리엣》 OST · 니노 로타 · Am(기보음 E4~E5) 4/4 · ♩≈76 · 서정 발라드 16마디',
+    base: 76,
+    b: `E4 A2 c2 | B4 A2 G2 | A4 F4 | E8 |
+        E4 A2 c2 | B4 A2 G2 | A4 ^G4 | A8 |
+        c4 d2 e2 | d4 c2 B2 | c4 A4 | G8 |
+        A4 B2 c2 | B4 A2 ^G2 | A4 E4 | A8 |]`
+  },
+  {
+    slug: 'la-vie-en-rose',
+    name: 'La Vie En Rose (라 비 앙 로즈)',
+    m: '4/4', l: '1/8', k: 'C', t: '에디트 피아프 · 루이 암스트롱 트럼펫 대표곡 · C장조(기보음 B3~G5) 4/4 · ♩≈80 · 16마디',
+    base: 80,
+    b: `c4 B2 A2 | G2 E2 C4 | B4 A2 G2 | F2 D2 B,4 |
+        A4 G2 F2 | E2 G2 c4 | B4 A2 G2 | G8 |
+        c4 B2 A2 | G2 E2 C4 | d4 c2 B2 | A2 F2 D4 |
+        e4 d2 c2 | B2 d2 g4 | e4 d2 B2 | c8 |]`
+  },
+  {
+    slug: 'fly-me-to-the-moon',
+    name: 'Fly Me to the Moon',
+    m: '4/4', l: '1/8', k: 'C', t: '바트 하워드 · 스탠다드 재즈 스윙 입문 1순위 · C장조(기보음 C4~E5) 4/4 · ♩≈112 · 32마디',
+    base: 112,
+    b: `c2 B2 A2 G2 | F3 G A2 c2 | B2 A2 G2 F2 | E6 z2 |
+        A2 G2 F2 E2 | D3 E F2 A2 | G2 F2 E2 D2 | C6 z2 |
+        D3 E F2 A2 | c4 B4 | E3 F G2 B2 | A6 z2 |
+        D3 D E2 F2 | G4 A4 | E2 G2 c2 E2 | D6 z2 |
+        c2 B2 A2 G2 | F3 G A2 c2 | B2 A2 G2 F2 | E6 z2 |
+        A2 G2 F2 E2 | D3 E F2 A2 | G2 F2 E2 D2 | C6 z2 |
+        D3 E F2 A2 | c4 B4 | e4 d4 | c6 z2 |
+        F2 A2 c2 e2 | d4 G4 | c8- | c6 z2 |]`
+  },
+  {
+    slug: 'autumn-leaves',
+    name: 'Autumn Leaves (고엽)',
+    m: '4/4', l: '1/8', k: 'Em', t: '조셉 코스마 · 스탠다드 재즈 명곡 · Em(1♯, 기보음 B3~C5) 4/4 · ♩≈104 · 32마디',
+    base: 104,
+    b: `z2 E2 F2 G2 | c6 z2 | z2 D2 E2 F2 | B6 z2 |
+        z2 C2 D2 E2 | A6 z2 | z2 B,2 ^C2 ^D2 | E6 z2 |
+        z2 E2 F2 G2 | c6 z2 | z2 D2 E2 F2 | B6 z2 |
+        z2 C2 D2 E2 | A6 z2 | z2 B,2 ^C2 ^D2 | E6 z2 |
+        z2 ^D2 E2 F2 | B,4 B4 | z2 E2 F2 G2 | C4 c4 |
+        z2 F2 G2 A2 | B4 B2 A2 | G8- | G6 z2 |
+        z2 F2 E2 F2 | G4 E4 | z2 ^D2 E2 F2 | G4 E4 |
+        F2 F2 E2 ^D2 | E2 G2 B2 A2 | E8- | E6 z2 |]`
+  },
+  {
+    slug: 'cant-help-falling-in-love',
+    name: "Can't Help Falling in Love",
+    m: '3/4', l: '1/8', k: 'C', t: '엘비스 프레슬리 · 부드러운 3/4박자 발라드 · C장조(기보음 G3~E5) 3/4 · ♩≈72 · 32마디',
+    base: 72,
+    b: `C4 G2 | C6 | D2 E2 F2 | E4 D2 |
+        G,4 A,2 | B,4 C2 | D2 E2 F2 | E4 D2 |
+        C4 G2 | C6 | D2 E2 F2 | E4 D2 |
+        G,4 A,2 | B,4 C2 | D4 B,2 | C6 |
+        E2 G2 B2 | e4 d2 | E2 G2 B2 | e4 d2 |
+        E2 G2 B2 | e4 d2 | c4 B2 | A4 G2 |
+        C4 G2 | C6 | D2 E2 F2 | E4 D2 |
+        G,4 A,2 | B,4 C2 | D4 B,2 | C6 |]`
+  },
+  {
+    slug: 'let-it-be',
+    name: 'Let It Be (비틀즈)',
+    m: '4/4', l: '1/8', k: 'C', t: '더 비틀즈 · 1절과 후렴 · C장조(기보음 C4~G5) 4/4 · ♩≈76 · 16마디',
+    base: 76,
+    b: `G2 G2 G2 A2 | E2 G2 G2 c2 | d2 e2 e2 e2 | d2 d2 c2 c2 |
+        e2 e2 f2 e2 | e2 d2 z2 e2 | d2 d2 c2 c2 | c8 |
+        e4 d4 | c4 A4 | G2 c2 e2 g2 | e4 d2 c2 |
+        e2 e2 f2 e2 | e2 d2 z2 e2 | d2 d2 c2 c2 | c8 |]`
+  },
+  {
+    slug: 'yesterday',
+    name: 'Yesterday (비틀즈)',
+    m: '4/4', l: '1/8', k: 'F', t: '더 비틀즈 · 서정적인 롱톤 발라드 · F장조(1♭, 기보음 C4~F5) 4/4 · ♩≈84 · 16마디',
+    base: 84,
+    b: `G2 F2 F4 | z2 A2 B2 ^c2 | d2 e2 f2 e2 | d6 d2 |
+        d2 c2 B2 A2 | G4 F2 A2 | G4 F2 D2 | F4 z2 C2 |
+        D2 F2 A2 G2 | F6 F2 | A4 A4 | G4 F4 |
+        E4 D4 | C4 z2 A2 | G2 F2 F4- | F8 |]`
+  },
+  {
+    slug: 'sarang-euro',
+    name: '사랑으로 (해바라기)',
+    m: '4/4', l: '1/8', k: 'C', t: '해바라기 · 따뜻하고 편안한 한국 명곡 · C장조(기보음 B3~C5) 4/4 · ♩≈78 · 16마디',
+    base: 78,
+    b: `E2 G2 A2 G2 | E2 C2 D4 | D2 E2 G2 E2 | D8 |
+        E2 G2 A2 c2 | G2 E2 D2 C2 | D2 E2 D2 B,2 | C8 |
+        c2 c2 B2 A2 | G2 E2 G4 | A2 A2 G2 E2 | D8 |
+        E2 G2 A2 c2 | G2 E2 D2 C2 | D2 E2 D2 B,2 | C8 |]`
+  },
+  {
+    slug: 'gwanghwamun-yeonga',
+    name: '광화문 연가 (이문세)',
+    m: '4/4', l: '1/8', k: 'C', t: '이영훈 작곡 · 이문세 대표 서정 발라드 · C장조(기보음 C4~E5) 4/4 · ♩≈74 · 16마디',
+    base: 74,
+    b: `E2 G2 A2 G2 | c4 B2 A2 | G2 E2 D2 C2 | D8 |
+        E2 G2 A2 c2 | d4 c2 A2 | G2 E2 D2 E2 | C8 |
+        e2 e2 d2 c2 | A2 c2 G4 | A2 c2 d2 c2 | d8 |
+        e2 d2 c2 A2 | G2 E2 D2 C2 | D2 E2 G2 E2 | C8 |]`
+  },
+  {
+    slug: 'ave-maria-schubert',
+    name: 'Ave Maria (슈베르트)',
+    m: '4/4', l: '1/8', k: 'F', t: '프란츠 슈베르트 · 트럼펫 롱톤과 호흡 연습 명곡 · F장조(1♭, 기보음 E4~D5) 4/4 · ♩≈60 · 16마디',
+    base: 60,
+    b: `F6 G2 | F4 z2 A2 | G3 F E2 G2 | F4 z4 |
+        A6 B2 | A4 G2 F2 | E2 F2 G2 A2 | G4 z4 |
+        c6 d2 | c4 B2 A2 | G3 A B2 G2 | A4 z4 |
+        F6 G2 | A4 G2 F2 | G4 E4 | F8 |]`
+  },
+  {
+    slug: 'jupiter-holst',
+    name: 'Jupiter (홀스트 행성 중 목성)',
+    m: '3/4', l: '1/8', k: 'C', t: '구스타프 홀스트 《행성》 중 목성 테마 · C장조(기보음 C4~E5) 3/4 · ♩≈76 · 장엄한 25마디',
+    base: 76,
+    b: `z4 E2 | G2 A4 | A2 c2 B2 | G4 c2 | d2 c4 | B2 A2 B2 | G4 E2 |
+        G2 A4 | A2 c2 B2 | G4 c2 | d2 c4 | B2 A2 G2 | A4 A2 |
+        c2 d4 | d2 e2 d2 | c4 B2 | A2 G4 | E2 G2 A2 | G4 E2 |
+        G2 A4 | A2 c2 B2 | G4 c2 | d2 c4 | B2 A2 G2 | C6 |]`
+  },
+  {
+    slug: 'ode-to-joy',
+    name: '환희의 송가 (베토벤 9번)',
+    m: '4/4', l: '1/8', k: 'C', t: '루트비히 판 베토벤 교향곡 9번 '합창' 테마 · C장조(기보음 G3~G4) 4/4 · ♩≈108 · 16마디',
+    base: 108,
+    b: `E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | E3 D D4 |
+        E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |
+        D2 D2 E2 C2 | D2 E F E2 C2 | D2 E F E2 D2 | C2 D2 G,4 |
+        E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |]`
   }
 ];
