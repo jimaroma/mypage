@@ -372,6 +372,20 @@
   .sos-copy{ width:100%; min-height:68px; border-radius:18px; font-size:20px; font-weight:900; background:var(--navy); color:#fff; border:3px solid var(--navy-d); }
   .sos-hint{ font-size:13.5px; color:var(--muted); font-weight:700; margin-top:8px; }
 
+  /* 모든 기록 초기화 확인 */
+  #resetModal .modal-box{ max-width:440px; background:#FFF7F6; border:3px solid #E5A3A0; }
+  #resetModal .modal-head{ background:#B91C1C; color:#fff; font-size:20px; }
+  #resetModal .sos-close{ color:#8F1414; }
+  .reset-lead{ font-size:18px; font-weight:900; color:#7F1010; margin:0 0 10px; line-height:1.4; }
+  .reset-box{ background:#fff; border:1.5px solid #F0C4C2; border-radius:14px; padding:10px 12px; font-size:14.5px; font-weight:800; color:var(--ink2); line-height:1.6; margin-bottom:10px; }
+  .reset-box b{ color:var(--ink); }
+  .reset-warn{ background:#FEF1F0; border:1.5px solid #F0A6A3; border-radius:14px; padding:10px 12px; font-size:14.5px; font-weight:900; color:#8F1414; line-height:1.55; margin-bottom:10px; }
+  .reset-chk{ display:flex; align-items:flex-start; gap:8px; font-size:15px; font-weight:900; color:var(--ink); margin:4px 0 12px; line-height:1.4; }
+  .reset-chk input{ width:22px; height:22px; flex:0 0 auto; margin-top:1px; }
+  .reset-actions{ display:flex; gap:8px; }
+  .reset-actions .g-btn{ flex:1; justify-content:center; min-height:56px; font-size:16.5px; }
+  .reset-actions .g-btn:disabled{ opacity:.45; }
+
   /* PIN */
   #pinModal .modal-box{ max-width:400px; }
   #pinModal .modal-head{ background:var(--navy); color:#fff; }
@@ -577,6 +591,26 @@
         <button class="pin-key alt" data-k="del" type="button">⌫ 지우기</button>
         <button class="pin-key" data-k="0" type="button">0</button>
         <button class="pin-key alt pin-cancel" data-k="cancel" type="button">취소</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 모든 기록 초기화 확인 모달 ================= -->
+<div id="resetModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="모든 기록 초기화 확인">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>🗑️ 모든 기록 초기화</span>
+      <button id="resetCloseX" class="sos-close" type="button">취소 ✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="reset-lead">정말로 <span id="resetElderLabel">이 어르신</span>의 기록을 모두 지울까요?</p>
+      <div class="reset-box" id="resetSummary"></div>
+      <div class="reset-warn">안부 체크인·말벗 대화 기록(내 폰 + 구글 시트)이 모두 지워집니다.<br>어르신 정보·보호자 연락처·약 알람 설정은 유지됩니다.</div>
+      <label class="reset-chk"><input type="checkbox" id="resetConfirmChk"> 위 내용을 확인했어요. 되돌릴 수 없어요.</label>
+      <div class="reset-actions">
+        <button id="btnResetCancel" class="g-btn ghost" type="button">취소</button>
+        <button id="btnResetConfirm" class="g-btn danger" type="button" disabled>🗑️ 모두 지우기</button>
       </div>
     </div>
   </div>
@@ -2068,6 +2102,53 @@ function importJson(ev) {
   reader.readAsText(f);
 }
 
+/* ----- 모든 기록 초기화 (이 폰 + 구글 시트 · 설정은 유지) ----- */
+function openResetModal() {
+  if (ui.view !== 'guardian') return;
+  const lc = (st.checkins || []).length, lh = (st.chats || []).length;
+  const rc = ((st.remote && st.remote.checkins) || []).length, rh = ((st.remote && st.remote.chats) || []).length;
+  const who = (st.settings.elderName ? st.settings.elderName + ' 어르신' : '어르신') + ' (' + st.settings.elderId + ')';
+  $('resetElderLabel').textContent = who;
+  $('resetSummary').innerHTML =
+    '· 이 폰에 저장된 기록: 안부 <b>' + lc + '건</b> · 말벗 대화 <b>' + lh + '건</b><br>' +
+    '· 구글 시트에서 불러온 기록: 안부 <b>' + rc + '건</b> · 말벗 대화 <b>' + rh + '건</b><br>' +
+    '· 구글 시트의 이 어르신(<b>' + esc(st.settings.elderId) + '</b>) 기록도 함께 지워요.';
+  $('resetConfirmChk').checked = false;
+  $('btnResetConfirm').disabled = true;
+  $('resetModal').classList.remove('hidden');
+  try { document.body.style.overflow = 'hidden'; } catch (e) {}
+}
+function closeResetModal() {
+  $('resetModal').classList.add('hidden');
+  try { document.body.style.overflow = ''; } catch (e) {}
+}
+async function resetHistory() {
+  const elderId = st.settings.elderId;
+  // 1) 이 폰의 안부·말벗 기록과 대기열 정리 (설정·프로필은 유지)
+  st.checkins = [];
+  st.chats = [];
+  st.doneToday = {};
+  st.outbox = (st.outbox || []).filter((op) => op && op.kind === 'profile');
+  if (st.remote) { st.remote.checkins = []; st.remote.chats = []; st.remote.fetchedAt = Date.now(); }
+  st.remoteError = '';
+  save();
+  ui.bannerSig = ''; ui.elderCallSig = '';
+  renderAll();
+  // 2) 구글 시트(checkins·chats)에서 이 어르신 기록 삭제
+  if (!scriptUrl()) {
+    toast('🗑️ 이 폰의 기록을 모두 지웠어요. (구글 시트 연동이 없어 시트는 비우지 않았어요)');
+    return { ok: true, localOnly: true };
+  }
+  const res = await remoteCall('clearHistory', { elderId: elderId }, false, null, 25000);
+  if (!res || res.__error) {
+    toast('⚠️ 이 폰 기록은 지웠어요. 구글 시트는 지우지 못했어요: ' + ((res && res.__error) || '연결 실패') + ' — 잠시 후 다시 시도해 주세요.');
+    return { ok: false, error: (res && res.__error) || 'error' };
+  }
+  toast('🗑️ 기록을 모두 지웠어요 — 이 폰 + 구글 시트 (안부 ' + (res.clearedCheckins || 0) + '건 · 말벗 대화 ' + (res.clearedChats || 0) + '건)');
+  refreshRemote(false);
+  return res;
+}
+
 /* ----- 설정 탭 ----- */
 function buildSettingsForm() {
   const box = $('gTabSettings'); if (!box) return;
@@ -2114,8 +2195,11 @@ function buildSettingsForm() {
       '<div class="g-row"><button class="g-btn" id="btnTestConn" type="button">🔌 연결 테스트</button><button class="g-btn" id="btnPushAll" type="button">☁️ 이 기기 기록 올리기</button></div>' +
       '<p class="g-note">주소를 넣으면 어르신 폰에서 누른 안부·복약·긴급 호출·말벗 대화가 구글 시트(마음안부_독거노인케어DB)에 저장되고, 멀리 있는 보호자 폰에서 같은 어르신 ID로 바로 조회할 수 있어요. 비워 두면 이 기기에만 저장됩니다.</p></div>' +
     '<button class="g-btn primary big" id="btnSaveSettings" type="button">💾 설정 저장</button>' +
-    '<div class="g-card danger" style="margin-top:12px"><div class="g-sec">🧹 기록 지우기</div><button class="g-btn danger" id="btnClearAll" type="button">이 기기의 모든 기록 지우기</button>' +
-      '<p class="g-note">이 기기의 저장 내용만 지웁니다. 구글 시트에 이미 저장된 기록은 남아 있어요.</p></div>';
+    '<div class="g-card danger" style="margin-top:12px"><div class="g-sec">🗑️ 모든 기록 초기화 <span>이 폰 + 구글 시트</span></div>' +
+      '<button class="g-btn danger" id="btnResetHistory" type="button" style="width:100%;justify-content:center;min-height:56px;font-size:16.5px">🗑️ 이 어르신(ID) 기록 모두 초기화</button>' +
+      '<p class="g-note">안부 체크인·말벗 대화 기록이 <b>이 폰과 구글 시트</b>에서 모두 지워집니다. 어르신 정보·보호자 연락처·약 알람·메모 설정은 그대로 남아요.</p></div>' +
+    '<div class="g-card danger" style="margin-top:12px"><div class="g-sec">🧹 이 기기 전체 초기화 <span>설정까지</span></div><button class="g-btn danger" id="btnClearAll" type="button">이 기기의 모든 기록·설정 지우기</button>' +
+      '<p class="g-note">이 기기의 저장 내용만 지웁니다(설정 포함). 구글 시트 기록은 위 [🗑️ 이 어르신(ID) 기록 모두 초기화]로 지울 수 있어요.</p></div>';
 
   $('btnCopyInvite').addEventListener('click', () => {
     const id = normElderId($('setElderId').value) || 'ELDER01';
@@ -2125,6 +2209,7 @@ function buildSettingsForm() {
     const pv = $('inviteLinkPreview'); if (pv) pv.textContent = inviteLink($('setElderId').value);
   });
   $('btnClearKey').addEventListener('click', () => { st.settings.geminiKey = ''; save(); toast('저장된 Gemini API 키를 지웠어요.'); buildSettingsForm(); });
+  $('btnResetHistory').addEventListener('click', openResetModal);
   $('btnSaveSettings').addEventListener('click', saveSettingsForm);
   $('btnTestConn').addEventListener('click', async () => {
     const url = String($('setScriptUrl').value || '').trim();
@@ -2443,6 +2528,20 @@ function bindEvents() {
   $('sosClose').addEventListener('click', closeSos);
   $('btnSosCopy').addEventListener('click', () => copyText(sosMessage(), '📋 긴급 문자 내용을 복사했어요! 카톡·문자에 붙여넣어 보내세요.'));
   $('sosModal').addEventListener('click', (e) => { if (e.target === $('sosModal')) closeSos(); });
+
+  // 모든 기록 초기화 확인 모달
+  $('resetCloseX').addEventListener('click', closeResetModal);
+  $('btnResetCancel').addEventListener('click', closeResetModal);
+  $('resetConfirmChk').addEventListener('change', () => { $('btnResetConfirm').disabled = !$('resetConfirmChk').checked; });
+  $('btnResetConfirm').addEventListener('click', async () => {
+    if (!$('resetConfirmChk').checked) return;
+    $('btnResetConfirm').disabled = true;
+    const r = await resetHistory();
+    closeResetModal();
+    ui.settingsBuilt = false;
+    if (ui.view === 'guardian') renderGuardian(); else renderElder();
+  });
+  $('resetModal').addEventListener('click', (e) => { if (e.target === $('resetModal')) closeResetModal(); });
 
   // 영상통화
   $('btnElderCall').addEventListener('click', () => startVideoCall('elder'));

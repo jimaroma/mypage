@@ -29,6 +29,7 @@
  *     { action:'saveProfile', elderId, elderName, thresholdHours, guardians:[{name,phone}], schedule:[{id,kind,icon,label,time,on}], notes, updatedAt }
  *     { action:'resolveAlert', elderId }          → 긴급(SOS) 기록 확인 완료
  *     { action:'resolveCall',  elderId }          → 영상통화(videocall) 요청 종료·정리
+ *     { action:'clearHistory', elderId }          → 해당 어르신의 안부·말벗 기록(checkins·chats) 모두 삭제 → { ok, clearedCheckins, clearedChats }
  *   응답은 항상 JSON { ok:true, ... } 또는 { ok:false, error:'...' }
  *
  * Gemini API 키 (보안)
@@ -112,6 +113,8 @@ function handle_(p) {
         return out_(withLock_(function () { return apiResolveAlert_(p); }));
       case 'resolvecall':
         return out_(withLock_(function () { return apiResolveCall_(p); }));
+      case 'clearhistory':
+        return out_(withLock_(function () { return apiClearHistory_(p); }));
       default:
         return out_({ ok: false, error: 'unknown action: ' + action });
     }
@@ -489,6 +492,31 @@ function apiResolveCall_(p) {
 }
 
 /* ------------------------------ 시트 도우미 ------------------------------ */
+
+/** action=clearHistory : 해당 elderId의 안부·말벗 기록(checkins·chats)을 시트에서 모두 삭제.
+ *  설정·프로필(profiles)은 건드리지 않는다. 밑에서부터 deleteRow 해서 행이 밀리지 않게 한다. */
+function apiClearHistory_(p) {
+  var raw = str_(p.elderId, 40).toUpperCase().replace(/[^A-Z0-9_\-]/g, '');
+  if (!raw) return { ok: false, error: 'elderId가 필요합니다.' };   // 빈 값이 ELDER01 로 바뀌지 않게
+  var elderId = raw;
+  var cleared = { checkins: 0, chats: 0 };
+  ['checkins', 'chats'].forEach(function (name) {
+    var sh = sheetWithHeaders_(name);
+    var headers = headers_(sh);
+    var iE = headers.indexOf('elderId') + 1;
+    if (iE < 1) return;
+    var last = sh.getLastRow();
+    if (last < 2) return;
+    var vals = sh.getRange(2, iE, last - 1, 1).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0]).trim() === elderId) {
+        sh.deleteRow(i + 2);
+        cleared[name]++;
+      }
+    }
+  });
+  return { ok: true, elderId: elderId, clearedCheckins: cleared.checkins, clearedChats: cleared.chats };
+}
 
 function sh_(name) {
   var ss = SpreadsheetApp.openById(SHEET_ID);
