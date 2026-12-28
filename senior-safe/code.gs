@@ -25,6 +25,7 @@
  *     { action:'checkin', id, createdAt, elderId, type, mood, note, status }
  *     { action:'chat',    id, createdAt, elderId, role, text }
  *     { action:'chatAI',  elderId, text, history:[{role:'user'|'ai', text}] }   ← Gemini AI 말벗 「마음이」 (서버 키 사용)
+ *     { action:'ttsAI',   text, voice }   ← ✨ 사람 같은 AI 음성(Gemini TTS) → { ok, mimeType:'audio/wav', audioBase64, voice, model }
  *     { action:'saveProfile', elderId, elderName, thresholdHours, guardians:[{name,phone}], schedule:[{id,kind,icon,label,time,on}], notes, updatedAt }
  *     { action:'resolveAlert', elderId }          → 긴급(SOS) 기록 확인 완료
  *     { action:'resolveCall',  elderId }          → 영상통화(videocall) 요청 종료·정리
@@ -94,7 +95,7 @@ function handle_(p) {
   try {
     switch (action) {
       case 'ping':
-        return out_({ ok: true, pong: true, time: nowIso_(), aiEnabled: aiEnabled_() });
+        return out_({ ok: true, pong: true, time: nowIso_(), aiEnabled: aiEnabled_(), ttsEnabled: aiEnabled_() });
       case 'state':
         return out_(apiState_(p));
       case 'checkin':
@@ -103,6 +104,8 @@ function handle_(p) {
         return out_(withLock_(function () { return apiChat_(p); }));
       case 'chatai':
         return out_(apiChatAI_(p));
+      case 'ttsai':
+        return out_(apiTTSAI_(p));
       case 'saveprofile':
         return out_(withLock_(function () { return apiSaveProfile_(p); }));
       case 'resolvealert':
@@ -150,6 +153,7 @@ function apiState_(p) {
     elderId: elderId,
     serverTime: nowIso_(),
     aiEnabled: aiEnabled_(),
+    ttsEnabled: aiEnabled_(),
     profile: profile ? profileOut_(profile) : null,
     checkins: checkins.slice(-limit).reverse(),
     chats: chats.slice(-limit).reverse()
@@ -357,6 +361,104 @@ function apiChatAI_(p) {
   return { ok: false, fallback: true, error: lastErr || 'AI 응답을 받지 못했습니다.' };
 }
 
+/* ------------------------------ AI 음성 (Gemini TTS · 사람 같은 목소리) ------------------------------ */
+
+/* 모델 후보 (앞에서부터 시도, 404·503 등 실패 시 다음 모델로) */
+var TTS_MODELS = ['gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+var TTS_VOICES = ['Aoede', 'Kore', 'Leda', 'Zephyr', 'Puck', 'Charon', 'Fenrir', 'Orus'];
+var TTS_DEFAULT_VOICE = 'Aoede';
+
+function normVoice_(v) {
+  var s = str_(v, 20).toLowerCase();
+  for (var i = 0; i < TTS_VOICES.length; i++) if (TTS_VOICES[i].toLowerCase() === s) return TTS_VOICES[i];
+  return TTS_DEFAULT_VOICE;
+}
+
+function cleanSpeech_(text) {
+  return String(text || '')
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u2B00-\u2BFF]/gu, '')
+    .replace(/[\[\]\*#]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Gemini TTS 는 PCM(audio/L16;rate=24000)을 돌려준다 → 44바이트 WAV 헤더를 씌워 모든 브라우저에서 재생되게 */
+function pcmToWavBase64_(b64, mime) {
+  var bytes = Utilities.base64Decode(b64);
+  var rate = 24000, ch = 1;
+  var m = /rate=(\d+)/i.exec(mime || ''); if (m) rate = Number(m[1]) || 24000;
+  var cm = /channels=(\d+)/i.exec(mime || ''); if (cm) ch = Number(cm[1]) || 1;
+  var dataLen = bytes.length;
+  var h = [];
+  function putStr(s) { for (var i = 0; i < s.length; i++) h.push(s.charCodeAt(i)); }
+  function put32(n) { h.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255); }
+  function put16(n) { h.push(n & 255, (n >>> 8) & 255); }
+  putStr('RIFF'); put32(36 + dataLen); putStr('WAVE'); putStr('fmt '); put32(16);
+  put16(1); put16(ch); put32(rate); put32(rate * ch * 2); put16(ch * 2); put16(16);
+  putStr('data'); put32(dataLen);
+  var head = h.map(function (b) { return b > 127 ? b - 256 : b; });
+  return Utilities.base64Encode(head.concat(bytes));
+}
+
+/** action=ttsAI : 사람 같은 AI 음성(신경망 TTS)으로 문장을 읽어 WAV base64 로 돌려준다 */
+function apiTTSAI_(p) {
+  var text = cleanSpeech_(str_(p.text, 600));
+  if (!text) return { ok: false, error: '읽을 문장이 비어 있습니다.' };
+  var key = aiKey_();
+  if (!key) return { ok: false, error: 'GEMINI_API_KEY가 스크립트 속성에 설정되지 않았습니다.' };
+  var voice = normVoice_(p.voice);
+  var prompt = '어르신께 손녀가 다정하게 말씀드리듯, 따뜻하고 자연스러운 한국어로 또박또박 읽어 주세요. 이모지나 기호, 괄호는 읽지 마세요.\n\n' + text;
+  var lastErr = '';
+  for (var i = 0; i < TTS_MODELS.length; i++) {
+    var model = TTS_MODELS[i];
+    var payload = {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+      }
+    };
+    var code = 0, body = '';
+    try {
+      var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': key },
+        payload: JSON.stringify(payload)
+      });
+      code = res.getResponseCode();
+      body = res.getContentText();
+    } catch (err) {
+      lastErr = model + ': ' + String((err && err.message) || err);
+      continue;
+    }
+    if (code !== 200) {
+      var em = '';
+      try { em = JSON.parse(body).error.message || ''; } catch (e) {}
+      lastErr = model + ' HTTP ' + code + (em ? ' ' + em.slice(0, 140) : '');
+      continue;   // 404(지원 종료)·503(일시 과부하) 등 → 다음 모델로
+    }
+    var data = '', mime = '';
+    try {
+      var d = JSON.parse(body);
+      var cand = (d.candidates || [])[0] || {};
+      var parts = (cand.content && cand.content.parts) || [];
+      for (var k = 0; k < parts.length; k++) {
+        var inl = parts[k].inlineData || parts[k].inline_data;
+        if (inl && inl.data) { data = inl.data; mime = inl.mimeType || inl.mime_type || ''; break; }
+      }
+    } catch (e) {}
+    if (!data) { lastErr = model + ': 오디오 응답 없음'; continue; }
+    var outMime = mime || 'audio/L16;rate=24000';
+    var b64 = data;
+    if (/l16|pcm/i.test(outMime)) {
+      b64 = pcmToWavBase64_(data, outMime);
+      outMime = 'audio/wav';
+    }
+    return { ok: true, model: model, voice: voice, mimeType: outMime, audioBase64: b64 };
+  }
+  return { ok: false, error: lastErr || 'AI 음성을 만들지 못했습니다.' };
+}
+
 /** action=resolveCall : 영상통화(videocall) 요청 중 미종료 건을 'resolved'로 정리 */
 function apiResolveCall_(p) {
   var elderId = normElder_(p.elderId);
@@ -519,4 +621,11 @@ function nowShort_() {
 function selfTest() {
   var r = apiChatAI_({ text: '안녕하세요, 오늘 기분이 어때요?' });
   return JSON.stringify(r).slice(0, 400);
+}
+
+/** AI 음성 자가 점검 (편집기에서 실행): TTS 모델 응답과 오디오 바이트 수를 확인 */
+function selfTestTts() {
+  var r = apiTTSAI_({ text: '어르신, 오늘 하루도 편안하게 보내세요.', voice: 'Aoede' });
+  if (!r || !r.ok) return JSON.stringify(r).slice(0, 400);
+  return JSON.stringify({ ok: true, model: r.model, voice: r.voice, mimeType: r.mimeType, base64Len: String(r.audioBase64 || '').length });
 }
