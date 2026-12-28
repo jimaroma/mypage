@@ -71,9 +71,13 @@
 
     var MAT = {
       skin: new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.26, depthWrite: false }),
-      aileron: new THREE.MeshStandardMaterial({ color: 0xe0aa88, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthWrite: false }),
+      // 가동 조종면(에일러론·엘리베이터·러더·러더베이터): 카본 스킨과 확 구별되는 불투명 선명 코랄 오렌지 + 약한 발광
+      // — 스킨 반투명(ON) 상태에서도 opacity 1.0 불투명 유지
+      aileron: new THREE.MeshStandardMaterial({ color: 0xd9480f, emissive: 0x8a2c08, emissiveIntensity: 0.4, metalness: 0.12, roughness: 0.42, side: THREE.DoubleSide }),
       tail: new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide }),
-      tailCtrl: new THREE.MeshStandardMaterial({ color: 0xe8b090, map: carbonTex, metalness: 0.26, roughness: 0.52, side: THREE.DoubleSide }),
+      tailCtrl: new THREE.MeshStandardMaterial({ color: 0xd9480f, emissive: 0x8a2c08, emissiveIntensity: 0.4, metalness: 0.12, roughness: 0.42, side: THREE.DoubleSide }),
+      // 조종면 힌지·윤곽 강조선(빛을 받지 않는 밝은 크림색 — 어두운 스킨·오렌지 위에서 모두 또렷)
+      hinge: new THREE.MeshBasicMaterial({ color: 0xfff1cf }),
       rib: new THREE.MeshStandardMaterial({ color: 0x25c8e8, roughness: 0.5, metalness: 0.15 }),
       print: new THREE.MeshStandardMaterial({ color: 0xff7d1f, roughness: 0.52, metalness: 0.12 }),
       printDeep: new THREE.MeshStandardMaterial({ color: 0xd9640e, roughness: 0.55, metalness: 0.12 }),
@@ -123,13 +127,26 @@
       group.add(m);
       return m;
     }
+    // 두 점을 잇는 가느다란 원통 — 조종면 힌지 라인·윤곽 강조선용
+    function tubeBetween(group, a, b, radius, mat) {
+      var va = new THREE.Vector3(a[0], a[1], a[2]);
+      var vb = new THREE.Vector3(b[0], b[1], b[2]);
+      var d = new THREE.Vector3().subVectors(vb, va);
+      var len = d.length();
+      if (len < 1e-4) return null;
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 8), mat);
+      m.position.copy(va).addScaledVector(d, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      group.add(m);
+      return m;
+    }
 
     /* ---------------- 조종면 힌지(회전) 상태 ---------------- */
     var ailerons = {};                 // sign(-1/1) → { group, mesh, axis, angleDeg }
     var tailSurf = { elevators: [], rudder: null, vpanels: [] };
     var HINGE_S = 0.745;                // 꼬리 조종면 힌지(코드 74.5%) — 고정면 0~74%, 조종면 75.5~100%
     var ctrl = { thr: 0, ail: 0, ele: 0, rud: 0 };
-    var LIMIT = { ail: 28, ele: 25, rud: 28, vtail: 25 };   // 최대 타각(°)
+    var LIMIT = { ail: 35, ele: 32, rud: 32, vtail: 32 };   // 최대 타각(°) — 에일러론 ±35°, 엘리베이터·러더·러더베이터 ±32°(가시성 확대)
     var PROP_MAX_OMEGA = 42;            // 100% 스로틀 시 프롭 각속도(rad/s)
     var propAngle = 0, propOmega = 0, thrNow = 0;
 
@@ -216,6 +233,19 @@
       var grp = new THREE.Group();
       grp.position.set(piv[0], piv[1], piv[2]);
       grp.add(mesh);
+      // 조종면 윤곽 강조선(뒷전·좌우 끝단, 윗면·아랫면) — 밝은 선이 조종면과 함께 회전해 움직임이 또렷
+      function loc(p) { return [p[0] - piv[0], p[1] - piv[1], p[2] - piv[2]]; }
+      var sH = hs + 0.004;
+      tubeBetween(grp, loc(wingPoint(sign * x0, 1.0, false)), loc(wingPoint(sign * x1, 1.0, false)), 1.6, MAT.hinge);
+      [true, false].forEach(function (upper) {
+        [x0, x1].forEach(function (xa) {
+          var p0 = loc(wingPoint(sign * xa, sH, upper));
+          var pm = loc(wingPoint(sign * xa, (sH + 1) / 2, upper));
+          var p1 = loc(wingPoint(sign * xa, 1.0, upper));
+          tubeBetween(grp, p0, pm, 0.95, MAT.hinge);
+          tubeBetween(grp, pm, p1, 0.95, MAT.hinge);
+        });
+      });
       group.add(grp);
       // 힌지축: 안쪽(352) → 바깥쪽(590) 방향(왼쪽 날개는 -x로 향함 = 바깥쪽)
       var axis = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
@@ -260,13 +290,10 @@
       rod.rotation.z = sign * th;
       group.add(rod);
 
-      // 에일러론 힌지 라인 (가느다란 어두운 띠)
-      var hingeG = new THREE.BoxGeometry(238, 0.8, 1.6);
-      var hinge = new THREE.Mesh(hingeG, MAT.spar);
-      var hx = 470, hy = S.wingCenterY + Math.tan(th) * hx + RCP.lowerNorm(S.aileron.hingeS) * RCP.chordAt(hx);
-      hinge.position.set(sign * hx, hy - 0.6, S.wingLEz + S.aileron.hingeS * RCP.chordAt(hx));
-      hinge.rotation.z = sign * th;
-      group.add(hinge);
+      // 에일러론 힌지 라인 — 윗면·아랫면 모두 밝은 선으로 경계를 또렷하게(움직이는 동안에도 고정)
+      var hsA = S.aileron.hingeS;
+      tubeBetween(group, wingPoint(sign * 350, hsA, true), wingPoint(sign * 590, hsA, true), 1.5, MAT.hinge);
+      tubeBetween(group, wingPoint(sign * 350, hsA, false), wingPoint(sign * 590, hsA, false), 1.5, MAT.hinge);
     }
     buildWingHalf(-1, wingL);
     buildWingHalf(1, wingR);
@@ -566,6 +593,27 @@
       var grp = new THREE.Group();
       grp.position.set(piv[0], piv[1], piv[2]);
       grp.add(mesh);
+      // 꼬리 조종면 윤곽·힌지 강조선 — 밝은 크림색 선으로 오렌지 조종면의 윤곽이 또렷
+      function loc(p) { return [p[0] - piv[0], p[1] - piv[1], p[2] - piv[2]]; }
+      var dir = new THREE.Vector3(cfg.dir[0], cfg.dir[1], cfg.dir[2]).normalize();
+      var td = new THREE.Vector3(cfg.thickDir[0], cfg.thickDir[1], cfg.thickDir[2]).normalize();
+      function facePt(t, s, side) {
+        var c = cfg.rootChord + (cfg.tipChord - cfg.rootChord) * t;
+        var le = cfg.rootLE + (cfg.tipLE - cfg.rootLE) * t;
+        var half = (cfg.thickness / 2) * plateHalf(s) * side;
+        return loc([
+          cfg.origin[0] + dir.x * cfg.span * t + td.x * half,
+          cfg.origin[1] + dir.y * cfg.span * t + td.y * half,
+          le + s * c
+        ]);
+      }
+      [1, -1].forEach(function (side) {
+        tubeBetween(grp, facePt(0, s1, side), facePt(1, s1, side), 1.1, MAT.hinge);   // 뒷전
+        tubeBetween(grp, facePt(0, s0, side), facePt(0, s1, side), 0.95, MAT.hinge);  // 루트 끝단
+        tubeBetween(grp, facePt(1, s0, side), facePt(1, s1, side), 0.95, MAT.hinge);  // 팁 끝단
+      });
+      // 힌지축 자신을 따라가는 밝은 선 — 회전축 위에 있어 회전해도 제자리 고정
+      tubeBetween(grp, loc(A), loc(B), 2.2, MAT.hinge);
       parent.add(grp);
       var axis = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
       return { group: grp, mesh: mesh, axis: axis, sign: sign || 1, angleDeg: 0 };
@@ -621,13 +669,13 @@
     }
 
     /* applyControls: 조종 입력(스틱) → 조종면 회전각 적용
-       - AIL + = 우측 롤(우 에일러론 TE↑, 좌 에일러론 TE↓) ±28°
-       - ELE + = 업 엘리베이터(당김, TE↑) ±25°
-       - RUD + = 우 방향 러더(TE→우측) ±28°
-       - V-테일: 러더베이터 좌 = ELE + RUD, 우 = ELE - RUD (합산 후 ±25° 클램핑) */
+       - AIL + = 우측 롤(우 에일러론 TE↑, 좌 에일러론 TE↓) ±35°
+       - ELE + = 업 엘리베이터(당김, TE↑) ±32°
+       - RUD + = 우 방향 러더(TE→우측) ±32°
+       - V-테일: 러더베이터 좌 = ELE + RUD, 우 = ELE - RUD (합산 후 ±32° 클램핑) */
     function applyControls() {
       var ail = clampUnit(ctrl.ail), ele = clampUnit(ctrl.ele), rud = clampUnit(ctrl.rud);
-      // 에일러론: 바깥쪽 힌지축 기준 θ = -AIL·28° (차동: 우측 TE↑ / 좌측 TE↓)
+      // 에일러론: 바깥쪽 힌지축 기준 θ = -AIL·35° (차동: 우측 TE↑ / 좌측 TE↓)
       [-1, 1].forEach(function (sgn) {
         var a = ailerons[sgn];
         if (!a) return;
@@ -824,14 +872,17 @@
     }
     function setSkinTranslucent(on) {
       state.skinTranslucent = !!on;
-      [MAT.skin, MAT.aileron].forEach(function (m) {
-        if (on) {
-          m.transparent = true; m.opacity = m === MAT.skin ? 0.26 : 0.34; m.depthWrite = false;
-        } else {
-          m.transparent = false; m.opacity = 1; m.depthWrite = true;
-        }
-        m.needsUpdate = true;
-      });
+      // 스킨(주익)만 반투명 전환 — 가동 조종면(MAT.aileron·MAT.tailCtrl)은 항상 불투명(1.0) 선명 오렌지 유지
+      MAT.skin.transparent = !!on;
+      MAT.skin.opacity = on ? 0.26 : 1;
+      MAT.skin.depthWrite = !on;
+      MAT.skin.needsUpdate = true;
+      MAT.aileron.transparent = false;
+      MAT.aileron.opacity = 1;
+      MAT.aileron.depthWrite = true;
+      MAT.tailCtrl.transparent = false;
+      MAT.tailCtrl.opacity = 1;
+      MAT.tailCtrl.depthWrite = true;
     }
     function setExplode(v) {
       state.explode = Math.max(0, Math.min(1, Number(v) || 0));
@@ -924,6 +975,12 @@
         camera: { theta: cam.theta, phi: cam.phi, radius: cam.radius, target: cam.target.toArray().map(function (v) { return Math.round(v); }) },
         controls: { thr: ctrl.thr, ail: ctrl.ail, ele: ctrl.ele, rud: ctrl.rud },
         surfaces: surfaceSnapshot(),
+        limits: LIMIT,
+        controlMats: {
+          aileronColor: '#' + MAT.aileron.color.getHexString(), aileronOpacity: MAT.aileron.opacity, aileronTransparent: MAT.aileron.transparent,
+          tailCtrlColor: '#' + MAT.tailCtrl.color.getHexString(), tailCtrlOpacity: MAT.tailCtrl.opacity,
+          skinOpacity: MAT.skin.opacity, skinTranslucent: MAT.skin.transparent
+        },
         prop: {
           angle: propAngle, omega: propOmega, thrNow: thrNow,
           rotationZ: pd.prop ? pd.prop.rotation.z : null,
