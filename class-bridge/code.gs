@@ -389,12 +389,20 @@ function commaText_(v, maxItems, maxLen) {
 }
 
 function normDue_(v) {
+  /* 구글 시트가 날짜로 자동 변환한 셀은 Date 객체로 읽힌다 */
+  if (v instanceof Date) {
+    if (isNaN(v.getTime())) return '';
+    try { return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd'); } catch (e) {}
+    return v.toISOString().slice(0, 10);
+  }
   var s = String(v == null ? '' : v).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
-  var p = s.split('-');
-  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  if (isNaN(d.getTime())) return '';
-  return s;
+  if (!s) return '';
+  var m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if (!m) return '';
+  var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  var dt = new Date(y, mo - 1, d);
+  if (isNaN(dt.getTime())) return '';
+  return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);
 }
 
 function findByCol_(sh, width, colIdx, id, roomCode) {
