@@ -1,10 +1,10 @@
 /**
- * 한국지엠 청라 기술연구소 TCK 점심 신청 · Google Sheets 연동 서버 (Google Apps Script)
+ * 한국지엠 청라 기술연구소 TCK 점심 예약 · Google Sheets 연동 서버 (Google Apps Script)
  * ---------------------------------------------------------------
  * 1) 새 구글 시트를 만들고 [확장 프로그램 → Apps Script]를 엽니다.
  * 2) 이 코드를 붙여넣고 저장합니다.
  * 3) [배포 → 새 배포 → 유형: 웹 앱]
- *    - 설명: TCK 점심 신청
+ *    - 설명: TCK 점심 예약
  *    - 다음 사용자로 실행: 나
  *    - 액세스 권한: 모든 사용자
  * 4) 배포 후 나오는 웹 앱 주소(.../exec)를 앱의 [연동] 탭에 붙여넣고
@@ -169,7 +169,7 @@ function writeTable_(name, dataRows) {
 /* 시트 메뉴에서 바로 테스트 */
 function onOpen() {
   SpreadsheetApp.getUi()
-    .createMenu('🍱 점심 신청')
+    .createMenu('🍱 점심 예약')
     .addItem('시트 준비', 'setup')
     .addToUi();
 }
