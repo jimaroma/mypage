@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark only" />
+<meta name="theme-color" content="#060b16" />
+<title>✈️ 1.2m 푸셔 RC 설계 · Pod &amp; Boom 3D · P1S STL</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="../bts-icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../bts-icon-192.png" />
+<link rel="canonical" href="https://jimaroma.github.io/mypage/rc-pusher/" />
+<meta name="description" content="1.2m 미니멀 푸셔(Pod &amp; Boom) RC 비행기 3D 설계 웹앱. Clark-Y 주익 1200mm·카본 스파·3D프린팅 리브를 360° 3D로 보고, 꼬리날개를 일반 십자형·T-테일·V-테일로 바꾸면 모델·무게중심·제원·조립 안내와 뱀부랩 P1S용 Binary STL이 즉시 바뀝니다." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="✈️ 1.2m 푸셔 RC 설계 · Pod &amp; Boom 3D · P1S STL" />
+<meta property="og:description" content="1200mm Clark-Y 주익 · 카본 스파 · 3D프린팅 리브 · 2205 푸셔 파일런. 꼬리날개(십자형 / T-테일 / V-테일)를 실시간 선택하고, P1S 256mm 베드용 STL 13종을 바로 받으세요." />
+<meta property="og:url" content="https://jimaroma.github.io/mypage/rc-pusher/" />
+<meta property="og:image" content="https://jimaroma.github.io/mypage/rc-pusher/og-preview.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="1.2m 푸셔 RC 설계 웹앱 실행 화면 — Pod &amp; Boom 기체 3D 뷰어와 꼬리날개 선택, 제원 패널" />
+<meta property="og:site_name" content="JIMAROMA" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="✈️ 1.2m 푸셔 RC 설계 · Pod &amp; Boom 3D · P1S STL" />
+<meta name="twitter:description" content="1200mm Clark-Y 주익 · 카본 스파 · 3D프린팅 리브 · 2205 푸셔 파일런. 꼬리날개 3종 실시간 선택 + P1S용 Binary STL 즉시 다운로드." />
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/rc-pusher/og-preview.jpg" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"1.2m 푸셔 RC 설계 (Pod & Boom 3D)","description":"1.2m 미니멀 푸셔(Pod & Boom) RC 비행기 3D 설계 웹앱. Clark-Y 주익 1200mm·카본 스파·3D프린팅 리브·2205 푸셔 파일런을 360° 3D로 보고 꼬리날개(십자형/T-테일/V-테일)를 실시간 선택하면 3D 모델·CG·제원·조립 안내와 뱀부랩 P1S(256mm)용 Binary STL이 즉시 바뀝니다.","applicationCategory":"DesignApplication","operatingSystem":"All","inLanguage":"ko","isAccessibleForFree":true,"author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/rc-pusher/","educationalLevel":"RC 비행기 자작 설계, 1인 1메이커, 3D 프린팅"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #060b16;
+    --panel: #0c1526;
+    --panel2: #101c31;
+    --line: #1e2f4b;
+    --line2: #2a3f63;
+    --text: #e8eef8;
+    --muted: #8ea3c2;
+    --faint: #64789a;
+    --accent: #ff8a24;
+    --cyan: #38bdf8;
+    --gold: #d9b25f;
+    --ok: #34d399;
+    --red: #ff5a5a;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+    background: radial-gradient(1200px 700px at 25% -10%, #12213d 0%, #070d1a 55%, #050912 100%);
+    color: var(--text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; }
+  a { color: var(--cyan); }
+  .jua { font-family: 'Jua', 'Noto Sans KR', sans-serif; font-weight: 400; }
+
+  /* ---------- 레이아웃 ---------- */
+  .app { display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px; padding: 9px 14px;
+    background: rgba(7, 12, 24, 0.88); border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(10px); z-index: 5;
+  }
+  .logo { width: 36px; height: 36px; border-radius: 50%; flex: 0 0 auto; box-shadow: 0 0 0 1px var(--line2); }
+  .brand { min-width: 0; }
+  .brand h1 { margin: 0; font-family: 'Jua', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 20px; letter-spacing: -0.2px; white-space: nowrap; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs { margin-left: auto; display: flex; gap: 6px; background: #0a1324; border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .tab-btn {
+    border: 0; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700;
+    padding: 8px 13px; border-radius: 9px; white-space: nowrap; transition: background .15s, color .15s;
+  }
+  .tab-btn.active { background: linear-gradient(180deg, #1b3a63, #14294a); color: #fff; box-shadow: inset 0 0 0 1px #2f5587; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 408px; min-height: 0; }
+
+  /* ---------- 3D 뷰어 ---------- */
+  #viewer-wrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(900px 520px at 45% 32%, #13264a 0%, #0a1528 52%, #060c18 100%); }
+  #viewer { position: absolute; inset: 0; }
+  #loading {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    font-size: 13px; color: var(--muted); background: rgba(8, 14, 28, 0.85); padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line);
+  }
+  .v-chips { position: absolute; left: 12px; top: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; z-index: 2; }
+  .v-chip {
+    font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: rgba(8, 15, 30, 0.78); border: 1px solid var(--line2); color: #cfe3ff; white-space: nowrap;
+  }
+  .v-chip.hi { border-color: #b46a24; color: #ffd0a1; }
+  .v-presets { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 5px; z-index: 2; flex-wrap: wrap; }
+  .v-btn {
+    font-size: 12px; font-weight: 700; padding: 7px 11px; border-radius: 9px;
+    background: rgba(8, 15, 30, 0.8); border: 1px solid var(--line2); color: #cfe3ff; white-space: nowrap;
+  }
+  .v-btn.active { background: #1a3f6e; border-color: var(--cyan); color: #fff; }
+  .v-hint {
+    position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--faint);
+    background: rgba(6, 11, 22, 0.65); padding: 5px 9px; border-radius: 8px; pointer-events: none; z-index: 2;
+  }
+
+  /* ---------- 사이드 패널 ---------- */
+  .sidepanel { background: linear-gradient(180deg, #0b1424, #0a1220); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 12px 24px; min-height: 0; }
+  .sidepanel::-webkit-scrollbar { width: 8px; }
+  .sidepanel::-webkit-scrollbar-thumb { background: #1d2f4c; border-radius: 8px; }
+  .panel { display: flex; flex-direction: column; gap: 11px; }
+  .panel[hidden] { display: none !important; }
+  .card { background: linear-gradient(180deg, rgba(19, 32, 55, 0.92), rgba(13, 22, 39, 0.92)); border: 1px solid var(--line); border-radius: 15px; padding: 12px 13px; box-shadow: var(--shadow); }
+  .card-title { margin: 0 0 9px; font-family: 'Jua', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 15.5px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .live-dot { font-family: 'Noto Sans KR', sans-serif; font-size: 10px; font-weight: 700; color: #0b1322; background: var(--ok); padding: 2px 7px; border-radius: 999px; margin-left: auto; }
+  .badge { margin-left: auto; font-family: 'Noto Sans KR', sans-serif; font-size: 11px; font-weight: 700; color: #ffd2a6; background: rgba(255, 138, 36, 0.16); border: 1px solid rgba(255, 138, 36, 0.5); padding: 2px 8px; border-radius: 999px; }
+  .badge.cyan { color: #bfeaff; background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); }
+
+  /* 꼬리 선택 */
+  .tail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tail-btn {
+    border: 1px solid var(--line2); background: #0d1930; border-radius: 12px; padding: 8px 5px 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; transition: border-color .15s, background .15s, transform .1s;
+  }
+  .tail-btn:active { transform: scale(0.97); }
+  .tail-btn svg { width: 100%; max-width: 76px; height: 40px; }
+  .tail-btn b { font-size: 12.5px; }
+  .tail-btn small { font-size: 9.5px; color: var(--muted); line-height: 1.25; text-align: center; }
+  .tail-btn.active { border-color: var(--accent); background: linear-gradient(180deg, #2a2136, #1a1b2e); box-shadow: 0 0 0 1px rgba(255, 138, 36, 0.5), 0 6px 18px rgba(255, 138, 36, 0.16); }
+  .tail-btn.active b { color: #ffd2a6; }
+  .tail-note { margin: 8px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+  /* 카메라·표시 */
+  .preset-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 9px; }
+  .preset-btn { border: 1px solid var(--line2); background: #0d1930; border-radius: 9px; padding: 7px 0; font-size: 12px; font-weight: 700; color: #cfe3ff; }
+  .preset-btn.active { background: #1a3f6e; border-color: var(--cyan); color: #fff; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed #1c2d48; }
+  .switch-row:first-of-type { border-top: 0; }
+  .switch-row b { display: block; font-size: 12.5px; }
+  .switch-row small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; line-height: 1.35; }
+  .switch-row input { position: absolute; opacity: 0; pointer-events: none; }
+  .sw { flex: 0 0 auto; width: 42px; height: 24px; border-radius: 999px; background: #1c2c47; border: 1px solid #2c4367; position: relative; transition: background .15s; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #8ea3c2; transition: transform .15s, background .15s; }
+  .switch-row input:checked + .sw { background: #1d5c8f; border-color: var(--cyan); }
+  .switch-row input:checked + .sw::after { transform: translateX(18px); background: #fff; }
+  .explode-row { padding-top: 8px; border-top: 1px dashed #1c2d48; }
+  .explode-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; margin-bottom: 4px; }
+  .explode-head span { font-weight: 700; color: var(--cyan); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 26px; }
+
+  /* 제원 */
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .spec-table td { padding: 5px 2px; border-top: 1px solid #17263f; vertical-align: top; line-height: 1.45; }
+  .spec-table tr:first-child td { border-top: 0; }
+  .spec-table td:first-child { color: var(--muted); white-space: nowrap; width: 108px; font-weight: 500; }
+  .spec-table td strong { color: #ffd2a6; }
+  .spec-table .cg-row td { background: rgba(255, 90, 90, 0.07); }
+  .spec-table .cg-val { color: #ff8f8f; font-weight: 900; font-size: 14px; }
+
+  /* 가이드 목록 */
+  .guide-list { margin: 0; padding: 0; list-style: none; counter-reset: g; display: flex; flex-direction: column; gap: 6px; }
+  .guide-list li { position: relative; padding: 6px 8px 6px 32px; background: rgba(8, 15, 30, 0.55); border: 1px solid #17273f; border-radius: 10px; font-size: 11.8px; line-height: 1.5; color: #d4e0f2; }
+  .guide-list li::before { counter-increment: g; content: counter(g); position: absolute; left: 8px; top: 7px; width: 18px; height: 18px; border-radius: 50%; background: #1c3f6a; color: #bfeaff; font-size: 10.5px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .guide-tail { margin-top: 10px; padding-top: 9px; border-top: 1px dashed #1c2d48; }
+  .sub-title { margin: 0 0 7px; font-size: 12.5px; color: #ffd2a6; }
+  .link-btn { margin-top: 9px; width: 100%; border: 1px solid var(--line2); background: #0e1c34; border-radius: 10px; padding: 8px; font-size: 12px; font-weight: 700; color: #bfeaff; }
+  .footer-note { font-size: 10.5px; color: var(--faint); text-align: center; padding: 4px 0 2px; line-height: 1.6; }
+  .foot-logo { width: 16px; height: 16px; border-radius: 4px; vertical-align: -3px; margin-right: 3px; object-fit: contain; background: #fff; }
+
+  /* STL 패널 */
+  .stl-intro p { margin: 0 0 7px; font-size: 12px; color: #c9d7ea; line-height: 1.55; }
+  .stl-intro .tiny { font-size: 10.5px; color: var(--faint); margin-bottom: 0; }
+  .tail-dyn { background: rgba(255, 138, 36, 0.1); border: 1px solid rgba(255, 138, 36, 0.4); padding: 7px 9px; border-radius: 9px; color: #ffd2a6 !important; font-weight: 700; }
+  .btn-primary { width: 100%; border: 0; border-radius: 11px; padding: 10px; font-size: 13px; font-weight: 900; color: #1b1206; background: linear-gradient(180deg, #ffa544, #ff7d1a); box-shadow: 0 6px 18px rgba(255, 125, 26, 0.28); margin: 4px 0 7px; }
+  .btn-primary:active { transform: scale(0.985); }
+  .part { background: linear-gradient(180deg, rgba(18, 31, 53, 0.94), rgba(12, 21, 37, 0.94)); border: 1px solid var(--line); border-radius: 13px; padding: 10px 11px; margin-bottom: 8px; }
+  .part.compact { padding: 8px 10px; }
+  .part.dyn { border-color: rgba(255, 138, 36, 0.55); }
+  .part-head { display: flex; gap: 8px; align-items: flex-start; }
+  .g-badge { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px; background: #17335a; border: 1px solid #2d5183; color: #bfeaff; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .part-name { font-size: 13px; font-weight: 700; line-height: 1.3; }
+  .part-dims { font-size: 10.8px; color: var(--cyan); margin-top: 1px; }
+  .part-note { font-size: 11.2px; color: #b9c8de; margin: 6px 0 0; line-height: 1.45; }
+  .part-tip { font-size: 10.6px; color: #93a6c2; margin: 5px 0 0; line-height: 1.45; background: rgba(6, 12, 24, 0.5); padding: 5px 7px; border-radius: 7px; }
+  .part-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .part-meta { font-size: 10.5px; color: var(--faint); line-height: 1.35; }
+  .part-meta b { color: var(--ok); }
+  .dl-btn { flex: 0 0 auto; border: 1px solid #2c7fb8; background: linear-gradient(180deg, #1c5f93, #164b76); color: #fff; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .dl-btn:active { transform: scale(0.96); }
+
+  /* BOM 패널 */
+  .weight-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+  .weight-chips span { font-size: 11px; background: #0e1c34; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 9px; color: #cfe3ff; }
+  .weight-chips b { color: #ffd2a6; }
+  .table-wrap { overflow-x: auto; }
+  .bom-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .bom-table th { text-align: left; color: var(--muted); font-weight: 700; padding: 5px 4px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+  .bom-table td { padding: 5px 4px; border-bottom: 1px solid #16253d; vertical-align: top; line-height: 1.4; }
+  .bom-table td.cat { white-space: nowrap; color: #ffd2a6; font-weight: 700; }
+  .bom-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bom-table tr.total td { border-top: 1px solid var(--line2); border-bottom: 0; font-weight: 900; color: #fff; padding-top: 7px; }
+  .check-list, .bullet-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .check-list li { display: flex; gap: 8px; align-items: flex-start; font-size: 11.6px; line-height: 1.45; color: #d4e0f2; }
+  .check-list input { margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--ok); flex: 0 0 auto; }
+  .bullet-list li { position: relative; padding-left: 13px; font-size: 11.6px; line-height: 1.5; color: #d4e0f2; }
+  .bullet-list li::before { content: ''; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* 토스트 */
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+    background: rgba(10, 20, 38, 0.96); border: 1px solid var(--cyan); color: #e8f4ff; font-size: 12px; font-weight: 700;
+    padding: 10px 16px; border-radius: 999px; transition: opacity .2s, transform .2s; z-index: 50; max-width: 92vw; text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- 모바일 ---------- */
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100dvh; }
+    .topbar { flex-wrap: wrap; gap: 8px; padding: 8px 10px; position: sticky; top: 0; }
+    .brand h1 { font-size: 17px; }
+    .brand p { display: none; }
+    .logo { width: 30px; height: 30px; }
+    .tabs { width: 100%; margin-left: 0; }
+    .tab-btn { flex: 1; padding: 8px 6px; font-size: 12.5px; }
+    .workspace { grid-template-columns: 1fr; }
+    #viewer-wrap { height: 46vh; min-height: 300px; }
+    .sidepanel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 10px 10px 28px; }
+    .v-hint { display: none; }
+    .v-chip { font-size: 10.5px; padding: 4px 8px; }
+    .v-btn { padding: 6px 9px; font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <img class="logo" src="../bts-icon-192.png" alt="BTS 로고" />
+    <div class="brand">
+      <h1>✈️ 1.2m 푸셔 RC 설계</h1>
+      <p>Pod &amp; Boom 미니멀 · Clark-Y 1200 · P1S 3D 프린트 STL</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="화면 탭">
+      <button type="button" class="tab-btn active" data-tab="view" role="tab" aria-selected="true">🔭 3D 설계</button>
+      <button type="button" class="tab-btn" data-tab="stl" role="tab" aria-selected="false">🖨️ STL 출력</button>
+      <button type="button" class="tab-btn" data-tab="bom" role="tab" aria-selected="false">📋 BOM·조립</button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <div id="viewer-wrap">
+      <div id="viewer"></div>
+      <div id="loading">3D 모델 준비 중…</div>
+      <div class="v-chips">
+        <span class="v-chip hi" id="chipTail">꼬리: 일반 십자형</span>
+        <span class="v-chip" id="chipSkin">스킨 반투명 ON</span>
+        <span class="v-chip" id="chipCg">CG 54mm</span>
+      </div>
+      <div class="v-presets" aria-label="카메라 프리셋">
+        <button type="button" class="v-btn active" data-preset="all">전체</button>
+        <button type="button" class="v-btn" data-preset="top">상면</button>
+        <button type="button" class="v-btn" data-preset="side">측면</button>
+        <button type="button" class="v-btn" data-preset="pusher">푸셔</button>
+        <button type="button" class="v-btn" data-preset="tail">꼬리</button>
+      </div>
+      <div class="v-hint">드래그 회전 · 휠/핀치 확대 · 더블클릭 초기 시점</div>
+    </div>
+
+    <aside class="sidepanel">
+      <!-- ================= 3D 설계 탭 ================= -->
+      <section id="panel-view" class="panel">
+        <div class="card">
+          <h2 class="card-title">🪶 꼬리날개 형태 <span class="live-dot">실시간 반영</span></h2>
+          <div class="tail-grid">
+            <button type="button" class="tail-btn active" id="tailCross" data-tail="cross" aria-pressed="true">
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <path d="M6 22 H24" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 7 V37" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M12 22 H52" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <rect x="27" y="17" width="10" height="10" rx="2.5" fill="#ff8a24"/>
+              </svg>
+              <b>일반 십자형</b><small>기본 · 붐 끝 + 교차</small>
+            </button>
+            <button type="button" class="tail-btn" id="tailT" data-tail="t" aria-pressed="false">
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <path d="M6 22 H24" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 9 V37" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M12 9 H52" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <rect x="27" y="4" width="10" height="10" rx="2.5" fill="#ff8a24"/>
+              </svg>
+              <b>T-테일</b><small>수평미익 상단 배치</small>
+            </button>
+            <button type="button" class="tail-btn" id="tailV" data-tail="v" aria-pressed="false">
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <path d="M6 22 H24" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 37 L13 10" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 37 L51 10" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                <rect x="27" y="27" width="10" height="10" rx="2.5" fill="#ff8a24"/>
+              </svg>
+              <b>V-테일</b><small>110° V자 · 러더베이터</small>
+            </button>
+          </div>
+          <p class="tail-note" id="tailDesc">기본형 · 붐 끝단에서 수직미익과 수평미익이 십자(+ 모양)로 교차</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">🎥 카메라 · 표시</h2>
+          <div class="preset-row">
+            <button type="button" class="preset-btn active" data-preset="all">전체</button>
+            <button type="button" class="preset-btn" data-preset="top">상면</button>
+            <button type="button" class="preset-btn" data-preset="side">측면</button>
+            <button type="button" class="preset-btn" data-preset="pusher">푸셔</button>
+            <button type="button" class="preset-btn" data-preset="tail">꼬리</button>
+          </div>
+          <label class="switch-row">
+            <span><b>카본 시트 스킨 반투명</b><small>ON: 리브·스파 내부 구조 투시 / OFF: 카본 시트 씌운 실물 느낌</small></span>
+            <input type="checkbox" id="skinToggle" checked /><span class="sw"></span>
+          </label>
+          <label class="switch-row">
+            <span><b>CG(무게중심) 마커</b><small>앞전 <span id="cgHint">54</span>mm 지점 · 꼬리 형식에 따라 보정</small></span>
+            <input type="checkbox" id="cgToggle" checked /><span class="sw"></span>
+          </label>
+          <div class="explode-row">
+            <div class="explode-head"><b>분해도 (Exploded View)</b><span id="explodeVal">0%</span></div>
+            <input type="range" id="explodeRange" min="0" max="100" value="0" aria-label="분해도" />
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">📐 제원 <span class="badge" id="specTailName">일반 십자형</span></h2>
+          <table class="spec-table">
+            <tbody>
+              <tr><td>주익 길이</td><td><strong>1,200mm</strong> (좌·우 600mm 2분할, 스파 조이너)</td></tr>
+              <tr><td>익형 · 익현</td><td>Clark-Y · <strong>180 → 130mm</strong> 테이퍼</td></tr>
+              <tr><td>상반각</td><td><strong>3.5°</strong> · 주익 면적 18.60 dm² · MAC 156.3mm</td></tr>
+              <tr><td>에일러론</td><td>좌·우 각 <strong>240mm</strong> (1.49 dm², 힌지 78% 코드)</td></tr>
+              <tr><td>동체 · 붐</td><td>포드 220×45×50mm · 붐 10×8mm 카본 <strong>780mm</strong></td></tr>
+              <tr><td>파워 · 프롭</td><td>2205 2300KV + 6×4" 푸셔 (프롭 팁 붐 위 <strong>14.8mm</strong>)</td></tr>
+              <tr><td>꼬리 형식</td><td><strong id="specTailInline">일반 십자형</strong></td></tr>
+            </tbody>
+            <tbody id="specTailRows"></tbody>
+            <tbody>
+              <tr class="cg-row"><td>무게중심 CG</td><td>앞전 <span class="cg-val" id="specCg">54mm</span> <span id="specCgSub">(34.5% MAC)</span></td></tr>
+              <tr><td>예상 중량</td><td><strong>약 520g</strong> (3S 1300mAh 포함)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">🔧 꼬리날개 조립 포인트</h2>
+          <ol class="guide-list" id="tailGuide"></ol>
+          <button type="button" class="link-btn" id="goBom">전체 조립 가이드 · BOM 보기 →</button>
+        </div>
+
+        <div class="footer-note"><img class="foot-logo" src="../bts-icon-192.png" alt="BTS 로고" /> © 2026 JIMAROMA · 1.2m 푸셔 RC 3D 설계 · <a href="../apps.html">웹앱 목록</a></div>
+      </section>
+
+      <!-- ================= STL 출력 탭 ================= -->
+      <section id="panel-stl" class="panel" hidden>
+        <div class="card stl-intro">
+          <h2 class="card-title">🖨️ Bambu Lab P1S 출력용 STL</h2>
+          <p>베드 <b>256×256×256mm</b> · 레이어 <b>0.2mm</b> · 인필 <b>15~20%</b> · 3 walls · <b>PLA+ / PETG</b>. 버튼을 누르면 브라우저에서 <b>Binary STL</b>을 즉석 생성해 내려받습니다.</p>
+          <p class="tail-dyn" id="stlTailNote">⑥ 꼬리 클램프: 현재 ‘일반 십자형’ 지오메트리로 생성됩니다.</p>
+          <button type="button" id="btnAllStl" class="btn-primary">⬇ 전체 STL 순차 다운로드 (<span id="allCount">13</span>개)</button>
+          <p class="tiny">여러 파일이 차단되면 주소창 오른쪽의 ‘다운로드 여러 개 허용’을 눌러 주세요. 각 카드의 ⬇ STL로 하나씩 받아도 됩니다.</p>
+        </div>
+        <div id="stlList"></div>
+      </section>
+
+      <!-- ================= BOM·조립 탭 ================= -->
+      <section id="panel-bom" class="panel" hidden>
+        <div class="card">
+          <h2 class="card-title">🧾 BOM · 부품 목록</h2>
+          <div class="weight-chips">
+            <span>예상 비행중량 <b>~<span id="bomTotal">518</span>g</b></span>
+            <span>기체(카본+출력) <b id="wAir">267</b>g</span>
+            <span>전자부 <b id="wElec">121</b>g</span>
+            <span>배터리 <b id="wBatt">108</b>g</span>
+            <span>기타 <b id="wEtc">22</b>g</span>
+          </div>
+          <div class="table-wrap"><table class="bom-table" id="bomTable"></table></div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">🛠️ 조립 가이드 <span class="badge" id="guideTailBadge">일반 십자형</span></h2>
+          <ol class="guide-list" id="guideCommon"></ol>
+          <div class="guide-tail">
+            <h3 class="sub-title">꼬리날개 (<span id="guideTailName">일반 십자형</span>)</h3>
+            <ol class="guide-list" id="guideTailSteps"></ol>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">✅ P1S 출력 체크리스트</h2>
+          <ul class="check-list" id="printChecks"></ul>
+        </div>
+        <div class="card">
+          <h2 class="card-title">🖤 카본 시트 스킨 씌우기 팁</h2>
+          <ul class="bullet-list" id="skinTips"></ul>
+        </div>
+        <div class="card">
+          <h2 class="card-title">🎮 세팅 · 첫 비행 체크</h2>
+          <ul class="bullet-list" id="setupTips"></ul>
+        </div>
+        <div class="footer-note"><img class="foot-logo" src="../bts-icon-192.png" alt="BTS 로고" /> © 2026 JIMAROMA · 1.2m 푸셔 RC 3D 설계 · <a href="../apps.html">웹앱 목록</a></div>
+      </section>
+    </aside>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="pusher-stl.js?v=3"></script>
+<script src="pusher-3d.js?v=6"></script>
+<script>
+(function () {
+  'use strict';
+  var RCP = window.RCPusher, S = RCP.SPEC;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function fmtKB(b) { return b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+
+  var state = { tail: 'cross', tab: 'view', skin: true, cg: true, explode: 0 };
+  var viewer3d = null;
+  var lastDownload = null;
+
+  /* ---------- 토스트 ---------- */
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- 탭 ---------- */
+  function switchTab(name) {
+    state.tab = name;
+    document.querySelectorAll('.tab-btn').forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['view', 'stl', 'bom'].forEach(function (n) {
+      $('panel-' + n).hidden = (n !== name);
+    });
+    if (name === 'stl') refreshSTLList();
+    if (name === 'bom') renderBOMStatic();
+    if (viewer3d) setTimeout(function () { viewer3d.resize(); }, 60);
+  }
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () { switchTab(b.dataset.tab); });
+  });
+  $('goBom').addEventListener('click', function () { switchTab('bom'); });
+
+  /* ---------- 꼬리날개 ---------- */
+  function applyTail(tail) {
+    if (!S.tail[tail]) tail = 'cross';
+    state.tail = tail;
+    var t = S.tail[tail];
+    document.querySelectorAll('.tail-btn').forEach(function (b) {
+      var on = b.dataset.tail === tail;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (viewer3d) viewer3d.setTail(tail);
+
+    var st = RCP.tailStats(tail);
+    $('tailDesc').textContent = t.note;
+    $('specTailName').textContent = t.name;
+    $('specTailInline').textContent = t.name;
+    $('specCg').textContent = t.cg + 'mm';
+    $('specCgSub').textContent = '(' + st.cgPct + '% MAC)';
+    $('cgHint').textContent = t.cg;
+    $('chipCg').textContent = 'CG ' + t.cg + 'mm';
+    $('chipTail').textContent = '꼬리: ' + t.name;
+    $('specTailRows').innerHTML = st.lines.map(function (ln) {
+      return '<tr><td>' + esc(ln[0]) + '</td><td>' + esc(ln[1]) + '</td></tr>';
+    }).join('');
+
+    var steps = RCP.tailSteps(tail);
+    $('tailGuide').innerHTML = steps.tail.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    $('guideTailSteps').innerHTML = steps.tail.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    $('guideTailName').textContent = t.name;
+    $('guideTailBadge').textContent = t.name;
+    $('stlTailNote').textContent = '⑥ 꼬리 클램프: 현재 ‘' + t.name + '’ 지오메트리로 즉시 생성됩니다. (붐 터널 10.4×8.4mm · 미익 슬롯 3.4mm)';
+
+    renderSTLList();
+  }
+  document.querySelectorAll('.tail-btn').forEach(function (b) {
+    b.addEventListener('click', function () { applyTail(b.dataset.tail); toast('꼬리날개 → ' + S.tail[b.dataset.tail].name + ' · 3D·제원·클램프 STL 갱신'); });
+  });
+
+  /* ---------- 카메라 프리셋 ---------- */
+  function markPreset(name) {
+    document.querySelectorAll('[data-preset]').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+  document.querySelectorAll('[data-preset]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (viewer3d) viewer3d.setPreset(b.dataset.preset);
+      markPreset(b.dataset.preset);
+    });
+  });
+
+  /* ---------- 토글 · 분해도 ---------- */
+  $('skinToggle').addEventListener('change', function () {
+    state.skin = this.checked;
+    if (viewer3d) viewer3d.setSkinTranslucent(state.skin);
+    $('chipSkin').textContent = state.skin ? '스킨 반투명 ON' : '카본 스킨 실물';
+    $('chipSkin').classList.toggle('hi', !state.skin);
+  });
+  $('cgToggle').addEventListener('change', function () {
+    state.cg = this.checked;
+    if (viewer3d) viewer3d.setCGVisible(state.cg);
+    $('chipCg').style.opacity = state.cg ? '1' : '0.35';
+  });
+  $('explodeRange').addEventListener('input', function () {
+    state.explode = Number(this.value) / 100;
+    $('explodeVal').textContent = this.value + '%';
+    if (viewer3d) viewer3d.setExplode(state.explode);
+  });
+
+  /* ---------- STL 목록 ---------- */
+  function partMetaHtml(info) {
+    var fit = info.maxDim <= 256;
+    return 'STL <b>' + fmtKB(info.blobSize) + '</b> · ' + info.tris.toLocaleString() + ' 삼각형 · 바운딩 ' +
+      info.size.join('×') + 'mm · ' + (fit ? '<b>최대 ' + info.maxDim + 'mm ≤ 256 OK</b>' : '<span style="color:#ff5a5a">베드 초과!</span>');
+  }
+  function renderSTLList() {
+    var list = $('stlList');
+    if (!list) return;
+    var parts = RCP.allParts(state.tail);
+    var html = '', i = 0;
+    while (i < parts.length) {
+      var p = parts[i];
+      // ④ 리브 세트는 한 카드에 5줄로 묶음
+      if (p.group === '④') {
+        var rows = '';
+        while (i < parts.length && parts[i].group === '④') {
+          var pi = RCP.partInfo(parts[i].key, state.tail);
+          rows += '<div class="rib-row" style="display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px dashed #1c2d48;">' +
+            '<div style="flex:1;min-width:0"><div class="part-name" style="font-size:12px">' + esc(parts[i].name) + '</div>' +
+            '<div class="part-meta">' + partMetaHtml(pi) + '</div></div>' +
+            '<button type="button" class="dl-btn" data-stl="' + pi.key + '">⬇ STL</button></div>';
+          i++;
+        }
+        html += '<div class="part">' +
+          '<div class="part-head"><span class="g-badge">④</span><div><div class="part-name">주익 Clark-Y 리브 세트 (R1 180 → R5 130mm)</div>' +
+          '<div class="part-dims">좌우 대칭 각 2개 · 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀 · 두께 3mm</div></div></div>' +
+          '<p class="part-tip">🖨️ 레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 출력 · 좌우 대칭 2개씩(10개)</p>' + rows + '</div>';
+        continue;
+      }
+      var info = RCP.partInfo(p.key, state.tail);
+      var dyn = p.dynamicTail ? ' dyn' : '';
+      html += '<div class="part' + dyn + '" id="' + (p.dynamicTail ? 'tailClampCard' : 'part-' + p.key) + '">' +
+        '<div class="part-head"><span class="g-badge">' + p.group + '</span><div><div class="part-name">' + esc(p.name) + '</div>' +
+        '<div class="part-dims">설계 ' + esc(p.dims) + 'mm' + (p.qty > 1 ? ' · ×' + p.qty : '') + '</div></div></div>' +
+        '<p class="part-note">' + esc(p.note) + '</p>' +
+        '<p class="part-tip">🖨️ ' + esc(p.tip) + '</p>' +
+        '<div class="part-foot"><div class="part-meta">' + partMetaHtml(info) + '</div>' +
+        '<button type="button" class="dl-btn" data-stl="' + info.key + '">⬇ STL</button></div></div>';
+      i++;
+    }
+    list.innerHTML = html;
+    $('allCount').textContent = parts.length;
+    list.querySelectorAll('.dl-btn').forEach(function (b) {
+      b.addEventListener('click', function () { downloadStl(b.dataset.stl); });
+    });
+  }
+  // 별칭(초기화·탭 전환에서 호출)
+  function refreshSTLList() { renderSTLList(); }
+
+  /* ---------- STL 다운로드 ---------- */
+  function downloadStl(key) {
+    var info = RCP.partInfo(key, state.tail);
+    if (!info) return null;
+    var blob = new Blob([info.bytes], { type: 'model/stl' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = info.file;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); URL.revokeObjectURL(url); }, 4000);
+    lastDownload = {
+      key: key, tail: state.tail, file: info.file, blobSize: blob.size, tris: info.tris,
+      bboxSize: info.size, maxDim: info.maxDim, fits: info.fits, at: Date.now()
+    };
+    toast('⬇ ' + info.file + ' · ' + fmtKB(blob.size) + ' · ' + info.tris.toLocaleString() + ' 삼각형');
+    return lastDownload;
+  }
+  $('btnAllStl').addEventListener('click', function () {
+    var keys = RCP.allParts(state.tail).map(function (p) { return p.key; });
+    var i = 0;
+    (function next() {
+      if (i >= keys.length) { toast('전체 STL ' + keys.length + '개 다운로드 완료'); return; }
+      downloadStl(keys[i++]);
+      setTimeout(next, 420);
+    })();
+  });
+
+  /* ---------- BOM · 체크리스트 (정적) ---------- */
+  var bomRendered = false;
+  function renderBOMStatic() {
+    if (bomRendered) return;
+    bomRendered = true;
+    var rows = '', total = 0, wAir = 0, wElec = 0, wBatt = 0, wEtc = 0;
+    RCP.BOM.forEach(function (b) {
+      total += b.w;
+      if (b.item.indexOf('LiPo') >= 0) wBatt += b.w;
+      else if (b.cat === '카본' || b.cat === '출력') wAir += b.w;
+      else if (b.cat === '전자') wElec += b.w;
+      else wEtc += b.w;
+      rows += '<tr><td class="cat">' + esc(b.cat) + '</td><td><b>' + esc(b.item) + '</b><br><span style="color:#8ea3c2">' + esc(b.spec) + '</span></td>' +
+        '<td class="num">' + esc(b.qty) + '</td><td class="num">' + b.w + 'g</td></tr>';
+    });
+    rows += '<tr class="total"><td colspan="3">합계 (예상 비행중량)</td><td class="num">~' + total + 'g</td></tr>';
+    $('bomTable').innerHTML = '<thead><tr><th>구분</th><th>품목 · 규격</th><th>수량</th><th style="text-align:right">무게</th></tr></thead><tbody>' + rows + '</tbody>';
+    $('bomTotal').textContent = total;
+    $('wAir').textContent = wAir; $('wElec').textContent = wElec; $('wBatt').textContent = wBatt; $('wEtc').textContent = wEtc;
+
+    $('guideCommon').innerHTML = RCP.tailSteps(state.tail).common.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    $('printChecks').innerHTML = RCP.PRINTS.map(function (s) {
+      return '<li><input type="checkbox" /><span>' + esc(s) + '</span></li>';
+    }).join('');
+    $('skinTips').innerHTML = RCP.SKIN_TIPS.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    $('setupTips').innerHTML = RCP.SETUP_TIPS.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+  }
+
+  /* ---------- 3D 초기화 ---------- */
+  function init3D() {
+    if (!window.RCPusher3D || !window.THREE) {
+      $('loading').textContent = '3D 라이브러리를 불러오지 못했습니다. 새로고침해 주세요.';
+      return;
+    }
+    viewer3d = window.RCPusher3D.create($('viewer'), {
+      preset: 'all',
+      onFirstFrame: function () {
+        $('loading').style.display = 'none';
+        window.__rcPusherReady = true;
+      }
+    });
+    if (!viewer3d) {
+      $('loading').textContent = '이 브라우저에서는 WebGL 3D를 표시할 수 없습니다.';
+      $('loading').style.display = 'block';
+      return;
+    }
+    window.__rcPusher3d = viewer3d;
+    viewer3d.setSkinTranslucent(true);
+    viewer3d.setCGVisible(true);
+    window.addEventListener('resize', function () { viewer3d.resize(); });
+  }
+
+  /* ---------- 부팅 ---------- */
+  applyTail('cross');
+  renderBOMStatic();
+  init3D();
+  markPreset('all');
+  // 카메라를 드래그하면 프리셋 강조 해제
+  $('viewer').addEventListener('pointerdown', function () {
+    document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.remove('active'); });
+  }, true);
+
+  /* ---------- 외부/테스트 API ---------- */
+  window.RCPusherApp = {
+    setTail: function (t) { applyTail(t); return state.tail; },
+    setTab: switchTab,
+    downloadStl: downloadStl,
+    getLastDownload: function () { return lastDownload; },
+    getState: function () {
+      return {
+        tail: state.tail, tab: state.tab, skin: state.skin, cg: state.cg, explode: state.explode,
+        ready: !!window.__rcPusherReady,
+        viewer: viewer3d ? viewer3d.debugInfo() : null
+      };
+    },
+    partInfo: function (key) {
+      var i = RCP.partInfo(key, state.tail);
+      return i ? { key: i.key, file: i.file, blobSize: i.blobSize, tris: i.tris, size: i.size, maxDim: i.maxDim, fits: i.fits, dims: i.dims, name: i.name } : null;
+    },
+    allParts: function () { return RCP.allParts(state.tail).map(function (p) { return { key: p.key, group: p.group, name: p.name, file: p.file }; }); },
+    tailStats: function (t) { return RCP.tailStats(t || state.tail); }
+  };
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { if (viewer3d) viewer3d.resize(); }).catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

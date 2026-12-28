@@ -1,0 +1,762 @@
+/* ============================================================================
+   1.2m 푸셔 RC (Pod & Boom) — Three.js 3D 설계 뷰어
+   - 꼬리날개 3종(십자형 / T-테일 / V-테일) 실시간 교체
+   - 카메라 프리셋(전체·상면·측면·푸셔·꼬리) · 분해도 · 카본 스킨 반투명 · CG 마커
+   - 의존: window.THREE (r128) + window.RCPusher (pusher-stl.js)
+   ========================================================================== */
+(function (global) {
+  'use strict';
+  var S = global.RCPusher.SPEC;
+  var RCP = global.RCPusher;
+  var D2R = Math.PI / 180;
+  var CLAMP_Z = 490;
+  var CLAMP_LEN = 45;
+
+  function create(container, opts) {
+    opts = opts || {};
+    if (!global.THREE) throw new Error('THREE not loaded');
+    var THREE = global.THREE;
+
+    var renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      container.innerHTML = '<div style="padding:24px;color:#cbd5e1;text-align:center">이 브라우저에서는 WebGL 3D를 표시할 수 없습니다.<br>Chrome 브라우저에서 열어 주세요.</div>';
+      return null;
+    }
+    renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth || 800, container.clientHeight || 560);
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.setAttribute('aria-label', '1.2m 푸셔 RC 3D 설계 뷰어');
+    container.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    var camera = new THREE.PerspectiveCamera(38, 1, 25, 7000);
+
+    /* ---------------------------------------------------- 조명 */
+    scene.add(new THREE.HemisphereLight(0xc6dcff, 0x18233a, 0.95));
+    var dl = new THREE.DirectionalLight(0xffffff, 1.05); dl.position.set(-700, 1300, -600); scene.add(dl);
+    var dl2 = new THREE.DirectionalLight(0x6fb0ff, 0.5); dl2.position.set(800, 400, 900); scene.add(dl2);
+    var dl3 = new THREE.DirectionalLight(0xffb36b, 0.32); dl3.position.set(100, -500, 500); scene.add(dl3);
+
+    var grid = new THREE.GridHelper(2600, 26, 0x2f4a75, 0x172742);
+    grid.position.set(0, -120, 140);
+    grid.material.transparent = true; grid.material.opacity = 0.4;
+    scene.add(grid);
+
+    /* ---------------------------------------------------- 텍스처·재질 */
+    function makeCarbonTexture() {
+      var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      var g = c.getContext('2d');
+      g.fillStyle = '#10141b'; g.fillRect(0, 0, 64, 64);
+      for (var y = 0; y < 8; y++) {
+        for (var x = 0; x < 8; x++) {
+          var on = ((x + y) % 4) < 2;
+          g.fillStyle = on ? '#2b3340' : '#151a22';
+          g.fillRect(x * 8, y * 8, 8, 8);
+          g.fillStyle = on ? 'rgba(150,170,200,0.18)' : 'rgba(0,0,0,0.25)';
+          g.fillRect(x * 8, y * 8, 8, 2.5);
+        }
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 2.2);
+      tex.anisotropy = 4;
+      return tex;
+    }
+    var carbonTex = makeCarbonTexture();
+
+    var MAT = {
+      skin: new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.26, depthWrite: false }),
+      aileron: new THREE.MeshStandardMaterial({ color: 0xe0aa88, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide, transparent: true, opacity: 0.34, depthWrite: false }),
+      tail: new THREE.MeshStandardMaterial({ color: 0xffffff, map: carbonTex, metalness: 0.28, roughness: 0.5, side: THREE.DoubleSide }),
+      tailCtrl: new THREE.MeshStandardMaterial({ color: 0xe8b090, map: carbonTex, metalness: 0.26, roughness: 0.52, side: THREE.DoubleSide }),
+      rib: new THREE.MeshStandardMaterial({ color: 0x25c8e8, roughness: 0.5, metalness: 0.15 }),
+      print: new THREE.MeshStandardMaterial({ color: 0xff7d1f, roughness: 0.52, metalness: 0.12 }),
+      printDeep: new THREE.MeshStandardMaterial({ color: 0xd9640e, roughness: 0.55, metalness: 0.12 }),
+      hatch: new THREE.MeshStandardMaterial({ color: 0xffa24a, roughness: 0.5, metalness: 0.12 }),
+      spar: new THREE.MeshStandardMaterial({ color: 0x262c37, roughness: 0.55, metalness: 0.25 }),
+      rod: new THREE.MeshStandardMaterial({ color: 0x7f8a9b, roughness: 0.4, metalness: 0.5 }),
+      metal: new THREE.MeshStandardMaterial({ color: 0xb9c4d3, roughness: 0.32, metalness: 0.85 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xf0a92e, roughness: 0.35, metalness: 0.85 }),
+      prop: new THREE.MeshStandardMaterial({ color: 0x46505f, roughness: 0.45, metalness: 0.3 }),
+      propTip: new THREE.MeshStandardMaterial({ color: 0xff7d1f, roughness: 0.5, metalness: 0.15 }),
+      disc: new THREE.MeshBasicMaterial({ color: 0xbfd9ff, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false }),
+      cg: new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.95 }),
+      cgLine: new THREE.MeshBasicMaterial({ color: 0xff4d4d })
+    };
+
+    /* ================================================================
+       기체 조립
+       ================================================================ */
+    var wingL = new THREE.Group(), wingR = new THREE.Group();
+    var podGroup = new THREE.Group(), hatchGroup = new THREE.Group();
+    var boomGroup = new THREE.Group(), saddleGroup = new THREE.Group();
+    var pusherGroup = new THREE.Group(), centerGroup = new THREE.Group();
+    var tailGroup = new THREE.Group(), cgGroup = new THREE.Group();
+    scene.add(wingL, wingR, podGroup, hatchGroup, boomGroup, saddleGroup, pusherGroup, centerGroup, tailGroup, cgGroup);
+
+    var EXPLODE = [
+      { obj: wingL, v: [-175, 10, 0] },
+      { obj: wingR, v: [175, 10, 0] },
+      { obj: podGroup, v: [0, -55, -185] },
+      { obj: hatchGroup, v: [0, 155, -120] },
+      { obj: boomGroup, v: [0, 0, 55] },
+      { obj: saddleGroup, v: [0, 55, -25] },
+      { obj: centerGroup, v: [0, 135, 0] },
+      { obj: pusherGroup, v: [0, 135, 55] },
+      { obj: tailGroup, v: [0, 30, 225] }
+    ];
+
+    function addMesh(group, geom, mat) {
+      var m = new THREE.Mesh(geom, mat);
+      group.add(m);
+      return m;
+    }
+    function boxTo(group, x0, x1, y0, y1, z0, z1, mat) {
+      var g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0);
+      var m = new THREE.Mesh(g, mat);
+      m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      group.add(m);
+      return m;
+    }
+
+    /* ---------------- 주익 스킨 (Clark-Y 로프트) ---------------- */
+    function wingPoint(x, s, upper) {
+      var c = RCP.chordAt(x);
+      var yc = S.wingCenterY + Math.tan(S.dihedralDeg * D2R) * Math.abs(x);
+      var prof = upper ? RCP.upperNorm(s) : RCP.lowerNorm(s);
+      return [x, yc + prof * c, S.wingLEz + s * c];
+    }
+    function cosS(j, ns, s0, s1) {
+      var k = 0.5 * (1 - Math.cos(Math.PI * j / ns));
+      return s0 + (s1 - s0) * k;
+    }
+    function buildSkinGeom(sign, x0, x1, s0, s1) {
+      var nx = Math.max(3, Math.round((x1 - x0) / 40));
+      var ns = 36;
+      var pos = [], idx = [];
+      for (var surf = 0; surf < 2; surf++) {
+        var upper = surf === 0;
+        var base = pos.length / 3;
+        for (var i = 0; i <= nx; i++) {
+          var xa = x0 + (x1 - x0) * i / nx;
+          for (var j = 0; j <= ns; j++) {
+            var s = cosS(j, ns, s0, s1);
+            var p = wingPoint(sign * xa, s, upper);
+            pos.push(p[0], p[1], p[2]);
+          }
+        }
+        for (var i2 = 0; i2 < nx; i2++) {
+          for (var j2 = 0; j2 < ns; j2++) {
+            var a = base + i2 * (ns + 1) + j2, b = a + 1, c = a + (ns + 1), d = c + 1;
+            if ((sign > 0) === upper) idx.push(a, c, b, b, c, d);
+            else idx.push(a, b, c, b, d, c);
+          }
+        }
+      }
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+
+    /* ---------------- 리브 (ExtrudeGeometry + 스파 홀) ---------------- */
+    function ribGeom(chord, inset) {
+      inset = inset || 0.96;
+      var c = chord * inset, n = 24, i, s;
+      var sh = new THREE.Shape();
+      sh.moveTo(0, 0);
+      for (i = 1; i <= n; i++) { s = 0.5 * (1 - Math.cos(Math.PI * i / n)); sh.lineTo(s * c, RCP.lowerNorm(s) * c); }
+      for (i = n; i >= 1; i--) { s = 0.5 * (1 - Math.cos(Math.PI * i / n)); sh.lineTo(s * c, RCP.upperNorm(s) * c); }
+      // 주 스파 홀 8.4×6.4
+      var yS = RCP.clarkY(S.sparMain.s).yc * c;
+      var xS = S.sparMain.s * c;
+      var h1 = new THREE.Path();
+      h1.moveTo(xS - 4.2, yS - 3.2); h1.lineTo(xS + 4.2, yS - 3.2);
+      h1.lineTo(xS + 4.2, yS + 3.2); h1.lineTo(xS - 4.2, yS + 3.2); h1.closePath();
+      sh.holes.push(h1);
+      // 보조 로드 홀 Ø3.4
+      var h2 = new THREE.Path();
+      h2.absarc(S.sparSub.s * c, RCP.clarkY(S.sparSub.s).yc * c, 1.7, 0, Math.PI * 2, true);
+      sh.holes.push(h2);
+      var g = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false, curveSegments: 10 });
+      g.rotateY(-Math.PI / 2); // local (u,v,w) → world (-w, v, u)
+      return g;
+    }
+
+    function buildWingHalf(sign, group) {
+      // 스킨: 주익(0~78% 코드) + 고정 TE(0~348mm) + 에일러론(352~590mm)
+      addMesh(group, buildSkinGeom(sign, 0, 600, 0, S.aileron.hingeS), MAT.skin);
+      addMesh(group, buildSkinGeom(sign, 0, 348, S.aileron.hingeS, 1.0), MAT.skin);
+      addMesh(group, buildSkinGeom(sign, 352, 590, S.aileron.hingeS + 0.004, 1.0), MAT.aileron);
+
+      // 리브 R1~R5 (좌우 대칭)
+      for (var i = 0; i < RCP.RIB_X.length; i++) {
+        var sx = Math.min(RCP.RIB_X[i], 596);
+        var x = sign * sx;
+        var cAt = RCP.chordAt(sx);
+        var yc = S.wingCenterY + Math.tan(S.dihedralDeg * D2R) * sx;
+        var g = ribGeom(cAt);
+        g.translate(x + sign * 1.5, yc - 0.3, S.wingLEz + 0.5);
+        addMesh(group, g, MAT.rib);
+      }
+
+      // 메인 스파 8×6 카본 + 보조 로드 Ø3
+      var th = S.dihedralDeg * D2R;
+      var mainS = S.sparMain.s, subS = S.sparSub.s;
+      var midX = 300;
+      var sparY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(mainS).yc * RCP.chordAt(midX);
+      var sparG = new THREE.BoxGeometry(600, S.sparMain.h, S.sparMain.w);
+      var spar = new THREE.Mesh(sparG, MAT.spar);
+      spar.position.set(sign * midX, sparY, S.wingLEz + mainS * RCP.chordAt(midX));
+      spar.rotation.z = sign * th;
+      group.add(spar);
+
+      var rodY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(subS).yc * RCP.chordAt(midX);
+      var rodG = new THREE.CylinderGeometry(S.sparSub.d / 2, S.sparSub.d / 2, 600, 10);
+      rodG.rotateZ(Math.PI / 2);
+      var rod = new THREE.Mesh(rodG, MAT.rod);
+      rod.position.set(sign * midX, rodY, S.wingLEz + subS * RCP.chordAt(midX));
+      rod.rotation.z = sign * th;
+      group.add(rod);
+
+      // 에일러론 힌지 라인 (가느다란 어두운 띠)
+      var hingeG = new THREE.BoxGeometry(238, 0.8, 1.6);
+      var hinge = new THREE.Mesh(hingeG, MAT.spar);
+      var hx = 470, hy = S.wingCenterY + Math.tan(th) * hx + RCP.lowerNorm(S.aileron.hingeS) * RCP.chordAt(hx);
+      hinge.position.set(sign * hx, hy - 0.6, S.wingLEz + S.aileron.hingeS * RCP.chordAt(hx));
+      hinge.rotation.z = sign * th;
+      group.add(hinge);
+    }
+    buildWingHalf(-1, wingL);
+    buildWingHalf(1, wingR);
+
+    // 스파 조이너 (중앙) — 8×6 튜브 + Ø3 커플러
+    var joinerY = S.wingCenterY + RCP.clarkY(S.sparMain.s).yc * S.rootChord;
+    boxTo(centerGroup, -40, 40, joinerY - 6, joinerY + 6, S.wingLEz + S.sparMain.s * S.rootChord - 7, S.wingLEz + S.sparMain.s * S.rootChord + 7, MAT.print);
+    var rcY = S.wingCenterY + RCP.clarkY(S.sparSub.s).yc * S.rootChord;
+    var rcG = new THREE.CylinderGeometry(3.2, 3.2, 50, 12); rcG.rotateZ(Math.PI / 2);
+    var rc = new THREE.Mesh(rcG, MAT.printDeep);
+    rc.position.set(0, rcY, S.wingLEz + S.sparSub.s * S.rootChord);
+    centerGroup.add(rc);
+
+    /* ---------------- 포드·해치 (로프트 셸) ---------------- */
+    function TriBag() { this.pos = []; }
+    TriBag.prototype.tri = function (a, b, c) { this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
+    TriBag.prototype.quad = function (a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); };
+    TriBag.prototype.geom = function () {
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+
+    function buildPodMeshes(isHatch) {
+      var bagOut = new TriBag(), bagIn = new TriBag();
+      var N = 26, K = 18, wall = S.pod.wall, L = S.pod.len, z0 = S.pod.z0;
+      var O = [], I = [];
+      for (var i = 0; i <= N; i++) {
+        var t = i / N, pr = RCP.podProfile(t), a = pr.a, b = pr.b;
+        var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
+        var ro = [], ri = [];
+        for (var k = 0; k <= K; k++) {
+          var ang = (k / K) * Math.PI * (isHatch ? 1 : -1);
+          var z = z0 + t * L;
+          ro.push([a * Math.cos(ang), b * Math.sin(ang), z]);
+          ri.push([a2 * Math.cos(ang), b2 * Math.sin(ang), z]);
+        }
+        O.push(ro); I.push(ri);
+      }
+      for (var i2 = 0; i2 < N; i2++) {
+        for (var k2 = 0; k2 < K; k2++) {
+          if (isHatch) {
+            bagOut.quad(O[i2][k2], O[i2][k2 + 1], O[i2 + 1][k2 + 1], O[i2 + 1][k2]);
+            bagIn.quad(I[i2][k2], I[i2 + 1][k2], I[i2 + 1][k2 + 1], I[i2][k2 + 1]);
+          } else {
+            bagOut.quad(O[i2][k2], O[i2 + 1][k2], O[i2 + 1][k2 + 1], O[i2][k2 + 1]);
+            bagIn.quad(I[i2][k2], I[i2][k2 + 1], I[i2 + 1][k2 + 1], I[i2 + 1][k2]);
+          }
+        }
+      }
+      for (var i3 = 0; i3 < N; i3++) {
+        bagOut.quad(O[i3][0], I[i3][0], I[i3 + 1][0], O[i3 + 1][0]);
+        bagOut.quad(O[i3][K], O[i3 + 1][K], I[i3 + 1][K], I[i3][K]);
+      }
+      for (var k3 = 0; k3 < K; k3++) {
+        if (isHatch) {
+          bagOut.quad(O[0][k3], I[0][k3], I[0][k3 + 1], O[0][k3 + 1]);
+          bagOut.quad(O[N][k3], O[N][k3 + 1], I[N][k3 + 1], I[N][k3]);
+        } else {
+          bagOut.quad(O[0][k3], O[0][k3 + 1], I[0][k3 + 1], I[0][k3]);
+          bagOut.quad(O[N][k3], I[N][k3], I[N][k3 + 1], O[N][k3 + 1]);
+        }
+      }
+      return { outer: bagOut.geom(), inner: bagIn.geom() };
+    }
+    var podM = buildPodMeshes(false);
+    addMesh(podGroup, podM.outer, MAT.print);
+    addMesh(podGroup, podM.inner, MAT.printDeep);
+    var hatchM = buildPodMeshes(true);
+    addMesh(hatchGroup, hatchM.outer, MAT.hatch);
+    addMesh(hatchGroup, hatchM.inner, MAT.printDeep);
+
+    // 해치 앞자석 2개 (작은 어두운 점)
+    boxTo(hatchGroup, -14, -10, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
+    boxTo(hatchGroup, 10, 14, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
+
+    /* ---------------- 붐 10×8×780 ---------------- */
+    boxTo(boomGroup, -5, 5, -4, 4, S.boom.z0, S.boom.z1, MAT.spar);
+
+    /* ---------------- 중앙 새들 ---------------- */
+    (function () {
+      var pts = [[-45, 0], [45, 0], [45, 6.75], [0, 4], [-45, 6.75]];
+      var sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+      sh.closePath();
+      var g = new THREE.ExtrudeGeometry(sh, { depth: 80, bevelEnabled: false });
+      var m = new THREE.Mesh(g, MAT.print);
+      m.position.set(0, 25, -32);
+      saddleGroup.add(m);
+    })();
+
+    /* ---------------- 푸셔 파일런 + 모터 + 프롭 ---------------- */
+    (function () {
+      var pts = [[85, 42], [150, 38], [180, 80], [180, 110], [162, 110], [130, 62], [85, 52]];
+      var sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+      sh.closePath();
+      var g = new THREE.ExtrudeGeometry(sh, { depth: 12, bevelEnabled: false });
+      g.rotateY(-Math.PI / 2);
+      g.translate(6, 0, 0);
+      addMesh(pusherGroup, g, MAT.print);
+      // 모터 마운트 플레이트 (32×28×5, z 175~180)
+      boxTo(pusherGroup, -16, 16, S.motor.y - 14, S.motor.y + 14, 175, 180, MAT.print);
+      // 모터 2205 (지름 28, 길이 30, z 180~210)
+      var mg = new THREE.CylinderGeometry(S.motor.r, S.motor.r, S.motor.len, 24);
+      mg.rotateX(Math.PI / 2);
+      var motor = new THREE.Mesh(mg, MAT.metal);
+      motor.position.set(0, S.motor.y, S.motor.z);
+      pusherGroup.add(motor);
+      // 골드 벨 링 (앞쪽 z 180~187)
+      var bg = new THREE.CylinderGeometry(S.motor.r + 0.6, S.motor.r + 0.6, 7, 24);
+      bg.rotateX(Math.PI / 2);
+      var bell = new THREE.Mesh(bg, MAT.gold);
+      bell.position.set(0, S.motor.y, S.motor.z - S.motor.len / 2 + 3.5);
+      pusherGroup.add(bell);
+      // 프롭 어댑터
+      var ag = new THREE.CylinderGeometry(4.2, 4.2, 8, 12);
+      ag.rotateX(Math.PI / 2);
+      var ad = new THREE.Mesh(ag, MAT.metal);
+      ad.position.set(0, S.motor.y, S.motor.z + S.motor.len / 2 + 3);
+      pusherGroup.add(ad);
+      // 프롭 6×4" (D 152.4mm → 반지름 76.2)
+      var prop = new THREE.Group();
+      prop.position.set(0, S.motor.y, S.motor.propZ);
+      var R = S.motor.propD / 2;
+      for (var b = 0; b < 2; b++) {
+        var blade = new THREE.Group();
+        var bg1 = new THREE.BoxGeometry(13, R, 2.2);
+        var bm = new THREE.Mesh(bg1, MAT.prop);
+        bm.position.y = R / 2;
+        blade.add(bm);
+        var tip = new THREE.Mesh(new THREE.BoxGeometry(13.6, 14, 2.6), MAT.propTip);
+        tip.position.y = R - 7;
+        blade.add(tip);
+        blade.rotation.y = 0.32; // 피치(블레이드 비틀림)
+        blade.rotation.z = b * Math.PI;
+        prop.add(blade);
+      }
+      var hub = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 8, 12).rotateX(Math.PI / 2), MAT.prop);
+      prop.add(hub);
+      pusherGroup.add(prop);
+      // 프롭 회전 원반(잔상)
+      var disc = new THREE.Mesh(new THREE.CircleGeometry(R + 2, 48), MAT.disc);
+      disc.position.set(0, S.motor.y, S.motor.propZ);
+      pusherGroup.add(disc);
+      pusherGroup.userData.prop = prop;
+    })();
+
+    /* ================================================================
+       꼬리날개 (3종 실시간 빌드)
+       ================================================================ */
+    function plateHalf(s) {
+      if (s < 0.08) return 0.35 + 0.65 * Math.sqrt(s / 0.08);
+      if (s > 0.85) return 1 - 0.45 * (s - 0.85) / 0.15;
+      return 1;
+    }
+    function plateGeometry(cfg, s0, s1) {
+      var nt = cfg.nt || 5, ns = cfg.ns || 10;
+      var dir = new THREE.Vector3(cfg.dir[0], cfg.dir[1], cfg.dir[2]).normalize();
+      var td = new THREE.Vector3(cfg.thickDir[0], cfg.thickDir[1], cfg.thickDir[2]).normalize();
+      var pos = [], idx = [];
+      for (var surf = 0; surf < 2; surf++) {
+        var side = surf === 0 ? 1 : -1;
+        var base = pos.length / 3;
+        for (var i = 0; i <= nt; i++) {
+          var t = i / nt;
+          for (var j = 0; j <= ns; j++) {
+            var s = s0 + (s1 - s0) * j / ns;
+            var c = cfg.rootChord + (cfg.tipChord - cfg.rootChord) * t;
+            var le = cfg.rootLE + (cfg.tipLE - cfg.rootLE) * t;
+            var half = (cfg.thickness / 2) * plateHalf(s);
+            pos.push(
+              cfg.origin[0] + dir.x * cfg.span * t + td.x * half * side,
+              cfg.origin[1] + dir.y * cfg.span * t + td.y * half * side,
+              le + s * c
+            );
+          }
+        }
+        for (var i2 = 0; i2 < nt; i2++) {
+          for (var j2 = 0; j2 < ns; j2++) {
+            var a = base + i2 * (ns + 1) + j2, b = a + 1, cc = a + (ns + 1), d = cc + 1;
+            if (side > 0) idx.push(a, b, cc, b, d, cc); else idx.push(a, cc, b, b, cc, d);
+          }
+        }
+      }
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
+    }
+
+    function addClampMeshes(group, type) {
+      var HX = 17, HY = 12, bw = 5.2, bh = 4.2, slot = 1.7;
+      var z0 = CLAMP_Z - CLAMP_LEN / 2, z1 = CLAMP_Z + CLAMP_LEN / 2;
+      function bx(x0, x1, y0, y1, za, zb) { boxTo(group, x0, x1, y0, y1, za, zb, MAT.print); }
+      if (type === 'cross') {
+        bx(-HX, HX, -HY, -bh, z0, z1);
+        bx(-HX, -bw, -bh, -slot, z0, z1); bx(-HX, -bw, slot, bh, z0, z1);
+        bx(bw, HX, -bh, -slot, z0, z1); bx(bw, HX, slot, bh, z0, z1);
+        bx(-HX, -slot, bh, HY, z0, z1); bx(slot, HX, bh, HY, z0, z1);
+      } else if (type === 't') {
+        bx(-HX, HX, -HY, -bh, z0, z1);
+        bx(-HX, -bw, -bh, bh, z0, z1); bx(bw, HX, -bh, bh, z0, z1);
+        bx(-HX, -slot, bh, HY, z0, z1); bx(slot, HX, bh, HY, z0, z1);
+        // T-요크 (수직미익 상단 y=154 기준)
+        var top = S.tail.t.fin.y0 + S.tail.t.fin.height; // 154
+        var zy0 = CLAMP_Z - 27.5, zy1 = CLAMP_Z + 27.5;
+        bx(-14, -slot, top - 14, top, zy0, zy1);
+        bx(slot, 14, top - 14, top, zy0, zy1);
+        bx(-22, 22, top, top + 2.5, zy0, zy1);
+        bx(-22, 22, top + 5.9, top + 7.9, zy0, zy1);
+        bx(-22, -18, top + 2.5, top + 5.9, zy0, zy1);
+        bx(18, 22, top + 2.5, top + 5.9, zy0, zy1);
+      } else if (type === 'v') {
+        bx(-10, 10, -10, -bh, z0, z1); bx(-10, 10, bh, 10, z0, z1);
+        bx(-10, -bw, -bh, bh, z0, z1); bx(bw, 10, -bh, bh, z0, z1);
+        var ang = S.tail.v.panelDeg * D2R;
+        [-1, 1].forEach(function (sign) {
+          var dx = sign * Math.cos(ang), dy = Math.sin(ang);
+          var nx = -sign * Math.sin(ang), ny = Math.cos(ang);
+          var ox = sign * 4, oy = 8;
+          function rrect(uc, vc, wu, wv) {
+            var cx = ox + dx * uc + nx * vc, cy = oy + dy * uc + ny * vc;
+            var sgn = [[-1, -1], [1, -1], [1, 1], [-1, 1]], pts = [];
+            for (var i = 0; i < 4; i++) {
+              pts.push([cx + dx * sgn[i][0] * wu / 2 + nx * sgn[i][1] * wv / 2,
+                        cy + dy * sgn[i][0] * wu / 2 + ny * sgn[i][1] * wv / 2]);
+            }
+            var sh = new THREE.Shape();
+            sh.moveTo(pts[0][0], pts[0][1]);
+            for (var k = 1; k < 4; k++) sh.lineTo(pts[k][0], pts[k][1]);
+            sh.closePath();
+            var g = new THREE.ExtrudeGeometry(sh, { depth: CLAMP_LEN, bevelEnabled: false });
+            var m = new THREE.Mesh(g, MAT.print);
+            m.position.z = z0;
+            group.add(m);
+          }
+          rrect(1.25, 0, 2.5, 12);
+          rrect(14.25, -3.9, 23.5, 4.2);
+          rrect(14.25, 3.9, 23.5, 4.2);
+        });
+      }
+    }
+
+    function buildTail(type) {
+      // 기존 자식 제거
+      while (tailGroup.children.length) {
+        var ch = tailGroup.children.pop();
+        if (ch.geometry) ch.geometry.dispose();
+      }
+      var tS = S.tail[type];
+      function addPlate(cfg, mat, s0, s1) {
+        var g = plateGeometry(cfg, s0, s1);
+        tailGroup.add(new THREE.Mesh(g, mat));
+      }
+      if (type === 'cross' || type === 't') {
+        var fn = tS.fin;
+        var finCfg = {
+          origin: [0, fn.y0, 0], dir: [0, 1, 0], span: fn.height, thickDir: [1, 0, 0], thickness: 3,
+          rootChord: fn.rootChord, tipChord: fn.tipChord, rootLE: fn.rootLE, tipLE: fn.tipLE, nt: 5, ns: 7
+        };
+        addPlate(finCfg, MAT.tail, 0, 0.74);
+        addPlate(finCfg, MAT.tailCtrl, 0.755, 1.0);
+        var hs = tS.hstab;
+        [1, -1].forEach(function (sgn) {
+          var hCfg = {
+            origin: [0, hs.y, 0], dir: [sgn, 0, 0], span: hs.span / 2, thickDir: [0, 1, 0], thickness: 3,
+            rootChord: hs.rootChord, tipChord: hs.tipChord, rootLE: hs.rootLE, tipLE: hs.tipLE, nt: 4, ns: 7
+          };
+          addPlate(hCfg, MAT.tail, 0, 0.74);
+          addPlate(hCfg, MAT.tailCtrl, 0.755, 1.0);
+        });
+      } else {
+        var vf = tS.vfin, ang = tS.panelDeg * D2R;
+        [1, -1].forEach(function (sgn) {
+          var cfg = {
+            origin: [sgn * vf.rootX, vf.rootY, 0], dir: [sgn * Math.cos(ang), Math.sin(ang), 0],
+            span: vf.length, thickDir: [-sgn * Math.sin(ang), Math.cos(ang), 0], thickness: 3,
+            rootChord: vf.rootChord, tipChord: vf.tipChord, rootLE: vf.rootLE, tipLE: vf.tipLE, nt: 5, ns: 7
+          };
+          addPlate(cfg, MAT.tail, 0, 0.74);
+          addPlate(cfg, MAT.tailCtrl, 0.755, 1.0);
+        });
+      }
+      addClampMeshes(tailGroup, type);
+    }
+
+    /* ================================================================
+       CG 마커
+       ================================================================ */
+    var cgCanvas = document.createElement('canvas');
+    cgCanvas.width = 360; cgCanvas.height = 110;
+    var cgTex = new THREE.CanvasTexture(cgCanvas);
+    function drawCGLabel(cgmm) {
+      var g = cgCanvas.getContext('2d');
+      g.clearRect(0, 0, 360, 110);
+      g.fillStyle = 'rgba(15,8,10,0.88)';
+      g.strokeStyle = '#ff5a5a'; g.lineWidth = 6;
+      var r = 22, x = 4, y = 4, w = 352, h = 102;
+      g.beginPath();
+      g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+      g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+      g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+      g.fill(); g.stroke();
+      g.fillStyle = '#ffffff'; g.font = '900 54px "Noto Sans KR", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('CG ' + cgmm + 'mm', 180, 52);
+      cgTex.needsUpdate = true;
+    }
+    (function buildCG() {
+      var pin = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 38, 8), MAT.cgLine);
+      pin.position.set(0, 65, 0); cgGroup.add(pin);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(15, 1.1, 8, 40), MAT.cg);
+      ring.rotation.x = Math.PI / 2; ring.position.set(0, 47.5, 0); cgGroup.add(ring);
+      var ball = new THREE.Mesh(new THREE.SphereGeometry(4.6, 16, 12), MAT.cg);
+      ball.position.set(0, 86, 0); cgGroup.add(ball);
+      var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cgTex, transparent: true, depthWrite: false }));
+      sp.scale.set(104, 32, 1); sp.position.set(0, 112, 0);
+      cgGroup.add(sp);
+    })();
+    function updateCG(cgmm) {
+      cgGroup.position.set(0, 0, S.wingLEz + cgmm);
+      drawCGLabel(cgmm);
+    }
+
+    /* ================================================================
+       카메라 · 컨트롤
+       ================================================================ */
+    var cam = {
+      theta: 0.7, phi: 1.1, radius: 1600, target: new THREE.Vector3(0, 40, 140),
+      gTheta: 0.7, gPhi: 1.1, gRadius: 1600, gTarget: new THREE.Vector3(0, 40, 140),
+      minR: 230, maxR: 4200, minPhi: 0.06, maxPhi: 2.72
+    };
+    var PRESETS = {
+      all: { pos: [-900, 700, -800], target: [0, 40, 135] },
+      top: { pos: [0, 1800, 141.5], target: [0, 0, 141] },
+      side: { pos: [-1250, 150, 140], target: [0, 45, 135] },
+      pusher: { pos: [-400, 340, 790], target: [0, 68, 185] },
+      tail: { pos: [0, 330, 960], target: [0, 52, 480] }
+    };
+    var currentPreset = 'all';
+    function applyCamera() {
+      var sp = Math.sin(cam.phi), cp = Math.cos(cam.phi);
+      camera.position.set(
+        cam.target.x + cam.radius * sp * Math.sin(cam.theta),
+        cam.target.y + cam.radius * cp,
+        cam.target.z + cam.radius * sp * Math.cos(cam.theta)
+      );
+      camera.lookAt(cam.target);
+    }
+    function setPreset(name, instant) {
+      var p = PRESETS[name] || PRESETS.all;
+      currentPreset = PRESETS[name] ? name : 'all';
+      var tx = p.target[0], ty = p.target[1], tz = p.target[2];
+      var ox = p.pos[0] - tx, oy = p.pos[1] - ty, oz = p.pos[2] - tz;
+      var r = Math.sqrt(ox * ox + oy * oy + oz * oz);
+      var th = Math.atan2(ox, oz);
+      var ph = Math.acos(Math.max(-1, Math.min(1, oy / r)));
+      ph = Math.max(cam.minPhi, Math.min(cam.maxPhi, ph));
+      cam.gTheta = th; cam.gPhi = ph; cam.gRadius = r; cam.gTarget.set(tx, ty, tz);
+      if (instant) {
+        cam.theta = th; cam.phi = ph; cam.radius = r; cam.target.set(tx, ty, tz);
+        applyCamera();
+      }
+    }
+
+    // 포인터 드래그 · 핀치 · 휠
+    var pointers = {}, pinchStart = 0, pinchR0 = 0, dragLast = null;
+    var el = renderer.domElement;
+    el.addEventListener('pointerdown', function (e) {
+      el.setPointerCapture && el.setPointerCapture(e.pointerId);
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (Object.keys(pointers).length === 1) dragLast = { x: e.clientX, y: e.clientY };
+      if (Object.keys(pointers).length === 2) {
+        var ids = Object.keys(pointers);
+        pinchStart = Math.hypot(pointers[ids[0]].x - pointers[ids[1]].x, pointers[ids[0]].y - pointers[ids[1]].y);
+        pinchR0 = cam.gRadius;
+        dragLast = null;
+      }
+    });
+    el.addEventListener('pointermove', function (e) {
+      if (!pointers[e.pointerId]) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pointers);
+      if (ids.length === 1 && dragLast) {
+        var dx = e.clientX - dragLast.x, dy = e.clientY - dragLast.y;
+        dragLast = { x: e.clientX, y: e.clientY };
+        cam.gTheta -= dx * 0.0065;
+        cam.gPhi = Math.max(cam.minPhi, Math.min(cam.maxPhi, cam.gPhi - dy * 0.0055));
+        cam.gTheta += 0; // free
+        currentPreset = 'custom';
+      } else if (ids.length === 2) {
+        var d = Math.hypot(pointers[ids[0]].x - pointers[ids[1]].x, pointers[ids[0]].y - pointers[ids[1]].y);
+        if (pinchStart > 0) cam.gRadius = Math.max(cam.minR, Math.min(cam.maxR, pinchR0 * pinchStart / Math.max(1, d)));
+      }
+      e.preventDefault();
+    });
+    function endPointer(e) {
+      delete pointers[e.pointerId];
+      if (Object.keys(pointers).length < 2) pinchStart = 0;
+      if (Object.keys(pointers).length === 1) {
+        var id = Object.keys(pointers)[0];
+        dragLast = { x: pointers[id].x, y: pointers[id].y };
+      } else dragLast = null;
+    }
+    el.addEventListener('pointerup', endPointer);
+    el.addEventListener('pointercancel', endPointer);
+    el.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      cam.gRadius = Math.max(cam.minR, Math.min(cam.maxR, cam.gRadius * Math.exp(e.deltaY * 0.0011)));
+    }, { passive: false });
+    el.addEventListener('dblclick', function () { setPreset('all'); });
+
+    /* ================================================================
+       상태 — 꼬리 · 스킨 · 분해도 · CG
+       ================================================================ */
+    var state = { tail: 'cross', skinTranslucent: true, explode: 0, cgVisible: true, preset: 'all' };
+    var firstFrame = false;
+
+    function setTail(type) {
+      if (!S.tail[type]) type = 'cross';
+      state.tail = type;
+      buildTail(type);
+      updateCG(S.tail[type].cg);
+      applyExplode();
+      return true;
+    }
+    function setSkinTranslucent(on) {
+      state.skinTranslucent = !!on;
+      [MAT.skin, MAT.aileron].forEach(function (m) {
+        if (on) {
+          m.transparent = true; m.opacity = m === MAT.skin ? 0.26 : 0.34; m.depthWrite = false;
+        } else {
+          m.transparent = false; m.opacity = 1; m.depthWrite = true;
+        }
+        m.needsUpdate = true;
+      });
+    }
+    function setExplode(v) {
+      state.explode = Math.max(0, Math.min(1, Number(v) || 0));
+      applyExplode();
+    }
+    function applyExplode() {
+      var e = state.explode;
+      EXPLODE.forEach(function (it) {
+        it.obj.position.set(it.v[0] * e, it.v[1] * e, it.v[2] * e);
+      });
+    }
+    function setCGVisible(on) {
+      state.cgVisible = !!on;
+      cgGroup.visible = state.cgVisible;
+    }
+    function resize() {
+      var w = container.clientWidth, h = container.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    var ro = null;
+    if (global.ResizeObserver) { ro = new ResizeObserver(resize); ro.observe(container); }
+    global.addEventListener('resize', resize);
+
+    /* ---------------------------------------------------- 초기화 */
+    setTail('cross');
+    setPreset(opts.preset || 'all', true);
+    setSkinTranslucent(true);
+    resize();
+
+    /* ---------------------------------------------------- 렌더 루프 */
+    var raf = 0, last = 0;
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      // 카메라 보간
+      var k = 1 - Math.pow(0.001, dt);
+      cam.theta += (cam.gTheta - cam.theta) * k;
+      cam.phi += (cam.gPhi - cam.phi) * k;
+      cam.radius += (cam.gRadius - cam.radius) * k;
+      cam.target.lerp(cam.gTarget, k);
+      applyCamera();
+      // 프롭 천천히 회전
+      if (pusherGroup.userData.prop) pusherGroup.userData.prop.rotation.z += dt * 5.0;
+      renderer.render(scene, camera);
+      if (!firstFrame) {
+        firstFrame = true;
+        if (opts.onFirstFrame) opts.onFirstFrame();
+      }
+    }
+    raf = requestAnimationFrame(tick);
+
+    function dispose() {
+      cancelAnimationFrame(raf);
+      if (ro) ro.disconnect();
+      global.removeEventListener('resize', resize);
+      renderer.dispose();
+      if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
+    }
+
+    function debugInfo() {
+      var triCount = 0, meshCount = 0;
+      scene.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.index) triCount += o.geometry.index.count / 3; else if (o.isMesh && o.geometry) triCount += (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0); if (o.isMesh) meshCount++; });
+      return {
+        tail: state.tail, preset: currentPreset, explode: state.explode, skinTranslucent: state.skinTranslucent,
+        cgVisible: state.cgVisible, cgZ: cgGroup.position.z, meshCount: meshCount, triCount: Math.round(triCount),
+        renderTriangles: renderer.info.render.triangles, renderCalls: renderer.info.render.calls,
+        tailChildren: tailGroup.children.length, canvas: [renderer.domElement.width, renderer.domElement.height],
+        camera: { theta: cam.theta, phi: cam.phi, radius: cam.radius, target: cam.target.toArray().map(function (v) { return Math.round(v); }) }
+      };
+    }
+
+    return {
+      setTail: setTail, getTail: function () { return state.tail; },
+      setSkinTranslucent: setSkinTranslucent, setExplode: setExplode, setCGVisible: setCGVisible,
+      setPreset: setPreset, resize: resize, dispose: dispose,
+      getState: function () { return JSON.parse(JSON.stringify({ tail: state.tail, skinTranslucent: state.skinTranslucent, explode: state.explode, cgVisible: state.cgVisible, preset: currentPreset })); },
+      debugInfo: debugInfo,
+      renderer: renderer, scene: scene, camera: camera, groups: { wingL: wingL, wingR: wingR, tail: tailGroup, pod: podGroup, hatch: hatchGroup, pusher: pusherGroup, cg: cgGroup }
+    };
+  }
+
+  global.RCPusher3D = { create: create };
+})(typeof window !== 'undefined' ? window : this);
