@@ -664,6 +664,8 @@ function pad2_(n) { return (n < 10 ? '0' : '') + n; }
 
 /* ---------- 상수 ---------- */
 var DEFAULT_APP_NAME = '회사 식당 점심 신청';
+/* 공용 구글 시트(Apps Script 웹 앱) 기본 주소 — 따로 붙여넣지 않아도 어느 기기에서나 이 시트로 저장·불러옵니다. */
+var DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxGfwKzXtfC3qzgvpf5ANuEMyCwJy8bMphCC-YzKR5VMuEen-dc-PdvIhU-ijgHf-fu/exec';
 var LS_KEY = 'lunch_check_v1';
 var SESSION_KEY = 'lunch_check_session_v1';
 var DAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -745,7 +747,8 @@ function defaultSettings() {
     excludeHolidays: true,
     customHolidays: {},
     weeklyNotice: '',
-    cloudUrl: '',
+    cloudUrl: DEFAULT_SYNC_URL,
+    syncRev: 1,
     updatedAt: nowISO()
   };
 }
@@ -843,7 +846,11 @@ function normalize(s) {
   st.excludeHolidays = st.excludeHolidays !== false;
   st.customHolidays = (st.customHolidays && typeof st.customHolidays === 'object' && !Array.isArray(st.customHolidays)) ? st.customHolidays : {};
   st.weeklyNotice = String(st.weeklyNotice || '').slice(0, 300);
-  st.cloudUrl = String(st.cloudUrl || '').trim();
+  // 구글 시트 연동 주소: 한 번도 설정한 적 없는 기기는 기본 주소로 자동 연결합니다.
+  // (연동 탭에서 주소를 지우거나 바꿔 저장하면 그 값이 그대로 유지됩니다.)
+  var savedSyncRev = Number((s && s.settings && s.settings.syncRev) || 0);
+  st.cloudUrl = savedSyncRev >= 1 ? String(st.cloudUrl || '').trim() : DEFAULT_SYNC_URL;
+  st.syncRev = 1;
   // 같은 직원·같은 날짜 신청은 하나만 유지
   var seenOrd = {};
   out.orders = out.orders.filter(function (o) {
@@ -985,10 +992,15 @@ function save(pushCloud) {
 }
 
 /* ---------- 구글 시트 연동 ---------- */
+/* 체험 모드 샘플 직원(김철수 등 5명)과 그 신청 내역은 공용 시트로 올리지 않습니다. */
 function publicState() {
+  var members = state.members.filter(function (m) { return !isSampleMember(m); });
+  var ids = {};
+  members.forEach(function (m) { ids[m.id] = 1; });
+  var orders = state.orders.filter(function (o) { return ids[o.memberId]; });
   return {
-    members: state.members,
-    orders: state.orders,
+    members: members,
+    orders: orders,
     menus: state.menus,
     settings: {
       appName: state.settings.appName,
@@ -1089,12 +1101,17 @@ function cloudPull(silent) {
     var remote = normalize(remoteRaw);
     remote.settings.cloudUrl = localUrl;
     if (!hasAnyData(remote) && hasNonSampleLocal()) {
-      /* 시트가 비어 있고 이 기기에 실제 명단이 있으면 이 기기 내용을 올립니다. */
+      /* 시트가 비어 있고 이 기기에 실제 명단이 있으면 (샘플 직원은 빼고) 이 기기 내용을 올립니다. */
+      var clean = publicState();
+      state = normalize({ members: clean.members, orders: clean.orders, menus: clean.menus, settings: state.settings });
+      state.settings.cloudUrl = localUrl;
+      writeLocal();
+      var changedLocal = stateSig() !== sigBefore;
       cloudStatus.state = 'connected';
       cloudStatus.last = new Date().toTimeString().slice(0, 5);
       updateCloudBadge();
       cloudPush(true);
-      return false;
+      return changedLocal;
     }
     state = remote;
     writeLocal();
