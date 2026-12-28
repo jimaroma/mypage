@@ -8,6 +8,7 @@
  *   chats    : id | createdAt | elderId | role | text
  *   profiles : elderId | elderName | thresholdHours | guardian1Name | guardian1Phone
  *              | guardian2Name | guardian2Phone | guardian3Name | guardian3Phone
+ *              | guardian4Name | guardian4Phone | guardian5Name | guardian5Phone
  *              | schedule | notes | updatedAt
  *
  * 웹앱 배포 방법 (배포 담당자용)
@@ -46,7 +47,8 @@ const TABS = {
   chats: ['id', 'createdAt', 'elderId', 'role', 'text'],
   profiles: ['elderId', 'elderName', 'thresholdHours',
     'guardian1Name', 'guardian1Phone', 'guardian2Name', 'guardian2Phone',
-    'guardian3Name', 'guardian3Phone', 'schedule', 'notes', 'updatedAt']
+    'guardian3Name', 'guardian3Phone', 'guardian4Name', 'guardian4Phone',
+    'guardian5Name', 'guardian5Phone', 'schedule', 'notes', 'updatedAt']
 };
 
 /* ------------------------------ 진입점 ------------------------------ */
@@ -86,6 +88,7 @@ function setup() {
     if (!sh) sh = ss.insertSheet(name);
     if (sh.getLastRow() === 0) sh.appendRow(TABS[name]);
   });
+  migrateProfiles_(ss.getSheetByName('profiles'));
   return 'ok';
 }
 
@@ -233,6 +236,10 @@ function apiSaveProfile_(p) {
     guardian2Phone: str_(g[1] && g[1].phone, 30),
     guardian3Name: str_(g[2] && g[2].name, 60),
     guardian3Phone: str_(g[2] && g[2].phone, 30),
+    guardian4Name: str_(g[3] && g[3].name, 60),
+    guardian4Phone: str_(g[3] && g[3].phone, 30),
+    guardian5Name: str_(g[4] && g[4].name, 60),
+    guardian5Phone: str_(g[4] && g[4].phone, 30),
     schedule: JSON.stringify(schedule),
     notes: str_(p.notes, 1000),
     updatedAt: isoKst_(p.updatedAt)
@@ -533,7 +540,27 @@ function sheetWithHeaders_(name) {
   if (sh.getLastRow() === 0 || !String(sh.getRange(1, 1).getValue())) {
     if (sh.getLastRow() === 0) sh.appendRow(TABS[name]);
   }
+  if (name === 'profiles') migrateProfiles_(sh);
   return sh;
+}
+
+/** profiles 헤더 확장(보호자 1~3 → 1~5): 기존 행은 열 이름 기준으로 옮겨 보존한다. */
+function migrateProfiles_(sh) {
+  if (!sh) return;
+  var headers = headers_(sh);
+  if (!headers.length) return;
+  var missing = TABS.profiles.filter(function (h) { return headers.indexOf(h) < 0; });
+  if (!missing.length) return;
+  var target = TABS.profiles;
+  var last = sh.getLastRow();
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, headers.length).getValues() : [];
+  var out = rows.map(function (row) {
+    var o = {};
+    for (var c = 0; c < headers.length; c++) o[headers[c]] = row[c];
+    return target.map(function (h) { return o[h] !== undefined ? o[h] : ''; });
+  });
+  sh.getRange(1, 1, 1, target.length).setValues([target]);
+  if (out.length) sh.getRange(2, 1, out.length, target.length).setValues(out);
 }
 
 function headers_(sh) {
@@ -575,7 +602,9 @@ function profileOut_(r) {
     guardians: [
       { name: String(r.guardian1Name || ''), phone: String(r.guardian1Phone || '') },
       { name: String(r.guardian2Name || ''), phone: String(r.guardian2Phone || '') },
-      { name: String(r.guardian3Name || ''), phone: String(r.guardian3Phone || '') }
+      { name: String(r.guardian3Name || ''), phone: String(r.guardian3Phone || '') },
+      { name: String(r.guardian4Name || ''), phone: String(r.guardian4Phone || '') },
+      { name: String(r.guardian5Name || ''), phone: String(r.guardian5Phone || '') }
     ],
     schedule: schedule,
     notes: String(r.notes || ''),
