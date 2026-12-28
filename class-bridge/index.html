@@ -803,6 +803,8 @@ let activeSos = null;
 let syncState = "checking";
 let syncing = false;
 let syncTimer = null;
+let noticePending = {};
+let noticeDeleted = {};
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(m){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
@@ -1219,6 +1221,8 @@ function shareNoticeToCloud(){
   var item = { id: lastNotice.id, createdAt: new Date().toISOString(), roomCode: settings.roomCode, title: lastNotice.title, koText: lastNotice.koText, targetLang: lastNotice.targetLang, translatedText: lastNotice.translatedText };
   if (sharedNotices.some(function(n){ return n.id === item.id; })){ toast("이미 학급에 공유된 알림장이에요"); return; }
   sharedNotices.unshift(item);
+  noticePending[item.id] = Date.now();
+  delete noticeDeleted[item.id];
   lsSet(LS.notices, sharedNotices);
   renderSharedNotices();
   updateShareUI();
@@ -1228,6 +1232,8 @@ function shareNoticeToCloud(){
 function deleteSharedNotice(id){
   var target = sharedNotices.filter(function(n){ return n.id === id; })[0];
   if (!target) return;
+  noticeDeleted[id] = Date.now();
+  delete noticePending[id];
   sharedNotices = sharedNotices.filter(function(n){ return n.id !== id; });
   lsSet(LS.notices, sharedNotices);
   renderSharedNotices();
@@ -1507,7 +1513,7 @@ async function flushPending(){
 }
 async function fetchList(room){
   var url = settings.syncUrl + (settings.syncUrl.indexOf("?") >= 0 ? "&" : "?") + "action=list&roomCode=" + encodeURIComponent(room) + "&t=" + Date.now();
-  var res = await fetchTimeout(url, { method: "GET", redirect: "follow", cache: "no-store" }, 9000);
+  var res = await fetchTimeout(url, { method: "GET", redirect: "follow", cache: "no-store" }, 12000);
   var txt = await res.text();
   var data = null;
   try{ data = JSON.parse(txt); }catch(e){ throw new Error("bad json"); }
@@ -1542,10 +1548,26 @@ async function refreshFromSheet(opts){
     setSyncState("online");
     mergeRemoteMessages(data.messages || []);
     var room = settings.roomCode;
+    var now = Date.now();
     var incoming = (data.notices || []).map(function(n){
       return { id: String(n.id), createdAt: n.createdAt || "", roomCode: room, title: n.title || "가정통신문", koText: n.koText || "", targetLang: n.targetLang || "ru", translatedText: n.translatedText || "" };
     });
-    sharedNotices = sharedNotices.filter(function(n){ return String(n.roomCode || "").toUpperCase() !== room; }).concat(incoming);
+    var serverIds = {};
+    incoming.forEach(function(n){ serverIds[n.id] = true; });
+    Object.keys(noticePending).forEach(function(id){
+      if (serverIds[id] || now - noticePending[id] > 600000) delete noticePending[id];
+    });
+    Object.keys(noticeDeleted).forEach(function(id){
+      if (!serverIds[id] || now - noticeDeleted[id] > 120000) delete noticeDeleted[id];
+    });
+    var localRoom = sharedNotices.filter(function(n){ return String(n.roomCode || "").toUpperCase() === room; });
+    var holdLocal = localRoom.filter(function(n){
+      if (serverIds[n.id] || noticeDeleted[n.id]) return false;
+      if (noticePending[n.id] && now - noticePending[n.id] < 600000) return true;
+      return false;
+    });
+    incoming = incoming.filter(function(n){ return !noticeDeleted[n.id]; });
+    sharedNotices = sharedNotices.filter(function(n){ return String(n.roomCode || "").toUpperCase() !== room; }).concat(holdLocal, incoming);
     lsSet(LS.notices, sharedNotices);
     if (data.settings){
       if (!settings.langChosen && STUDENT_LANGS.indexOf(data.settings.defaultLang) >= 0 && data.settings.defaultLang !== settings.lang){
