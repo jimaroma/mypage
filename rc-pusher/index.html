@@ -79,7 +79,8 @@
   .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 408px; min-height: 0; }
 
   /* ---------- 3D 뷰어 ---------- */
-  #viewer-wrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(900px 520px at 45% 32%, #13264a 0%, #0a1528 52%, #060c18 100%); }
+  #viewer-wrap { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #060c18; }
+  #viewer-stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(900px 520px at 45% 32%, #13264a 0%, #0a1528 52%, #060c18 100%); }
   #viewer { position: absolute; inset: 0; }
   #loading {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -101,6 +102,63 @@
     position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--faint);
     background: rgba(6, 11, 22, 0.65); padding: 5px 9px; border-radius: 8px; pointer-events: none; z-index: 2;
   }
+  .v-btn.tx-fab { position: absolute; right: 12px; top: 12px; z-index: 3; background: rgba(10, 19, 36, 0.9); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+  .v-btn.tx-fab.active { background: #3a2a14; border-color: var(--accent); color: #ffd2a6; }
+  .v-btn.explode-btn { border-color: #3d5a86; }
+  .v-btn.explode-btn.active { background: #3a2a14; border-color: var(--accent); color: #ffd2a6; }
+
+  /* ---------- 가상 조종기 (듀얼 스틱) ---------- */
+  #tx-panel {
+    position: absolute; right: 12px; bottom: 48px; width: 322px; max-height: calc(100% - 64px); overflow-y: auto;
+    background: linear-gradient(180deg, rgba(14, 25, 44, 0.94), rgba(8, 15, 29, 0.96));
+    border: 1px solid var(--line2); border-radius: 16px; padding: 10px 11px 9px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px); z-index: 4;
+  }
+  #tx-panel[hidden] { display: none !important; }
+  #tx-panel::-webkit-scrollbar { width: 6px; }
+  #tx-panel::-webkit-scrollbar-thumb { background: #1d2f4c; border-radius: 8px; }
+  .tx-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .tx-title { margin: 0; font-family: 'Jua', 'Noto Sans KR', sans-serif; font-weight: 400; font-size: 14.5px; white-space: nowrap; }
+  .tx-badge { font-family: 'Noto Sans KR', sans-serif; font-size: 10px; font-weight: 700; color: #ffd2a6; background: rgba(255, 138, 36, 0.16); border: 1px solid rgba(255, 138, 36, 0.5); padding: 1px 6px; border-radius: 999px; vertical-align: 1px; margin-left: 3px; }
+  .tx-mode { margin-left: auto; display: flex; gap: 3px; background: #0a1324; border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+  .tx-mode-btn { border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+  .tx-mode-btn.active { background: #1a3f6e; color: #fff; box-shadow: inset 0 0 0 1px #2f6da8; }
+  .tx-sticks { display: flex; justify-content: center; gap: 18px; }
+  .tx-stick-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .tx-pad {
+    position: relative; width: 112px; height: 112px; border-radius: 18px; touch-action: none; user-select: none;
+    background: radial-gradient(circle at 50% 50%, #16294a 0%, #0c172c 70%, #091120 100%);
+    border: 1px solid #2c466e; box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55); cursor: grab;
+  }
+  .tx-pad.active { border-color: var(--cyan); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.45); }
+  .tx-pad::before, .tx-pad::after { content: ''; position: absolute; background: #1f3557; opacity: .8; }
+  .tx-pad::before { left: 50%; top: 8px; bottom: 8px; width: 1px; }
+  .tx-pad::after { top: 50%; left: 8px; right: 8px; height: 1px; }
+  .tx-knob {
+    position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffd0a1 0%, #ff9a3d 35%, #c65e10 100%);
+    border: 2px solid #ffe1c2; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); pointer-events: none;
+  }
+  .tx-pad.active .tx-knob { background: radial-gradient(circle at 35% 30%, #c9f0ff 0%, #5cc4f5 40%, #1a7bb4 100%); border-color: #e3f6ff; }
+  .tx-stick-label { text-align: center; line-height: 1.2; }
+  .tx-stick-label b { display: block; font-size: 11px; color: #dbe8fa; white-space: nowrap; }
+  .tx-stick-label small { display: block; font-size: 9px; color: var(--faint); white-space: nowrap; }
+  .tx-readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 9px 0 7px; }
+  .tx-ro { background: #0a1629; border: 1px solid #1b3152; border-radius: 9px; padding: 4px 6px 5px; }
+  .tx-ro span { font-size: 9px; font-weight: 700; color: var(--muted); letter-spacing: .4px; }
+  .tx-ro b { display: block; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; color: #e8f2ff; line-height: 1.25; text-align: right; }
+  .tx-ro i { display: block; position: relative; height: 4px; border-radius: 99px; background: #16263f; margin-top: 3px; overflow: hidden; }
+  .tx-ro em { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: var(--accent); border-radius: 99px; }
+  .tx-ro.on b { color: #ffd2a6; }
+  .tx-actions { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .tx-hold { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #cfe0f5; margin-right: auto; cursor: pointer; }
+  .tx-hold input { width: 15px; height: 15px; accent-color: var(--ok); }
+  .tx-btn { border: 1px solid var(--line2); background: #10233f; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; color: #cfe3ff; }
+  .tx-demos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .tx-demo { border: 1px solid #3a4f74; background: linear-gradient(180deg, #152b4c, #0e1e37); border-radius: 8px; padding: 6px 2px; font-size: 10.5px; font-weight: 700; color: #d8e8ff; white-space: nowrap; }
+  .tx-demo.active { border-color: var(--accent); color: #ffd2a6; background: linear-gradient(180deg, #33263a, #1f1c2e); box-shadow: 0 0 0 1px rgba(255, 138, 36, 0.4); }
+  .tx-demo:active { transform: scale(0.97); }
+  .tx-tip { margin: 7px 1px 0; font-size: 9.8px; line-height: 1.45; color: var(--faint); }
 
   /* ---------- 사이드 패널 ---------- */
   .sidepanel { background: linear-gradient(180deg, #0b1424, #0a1220); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px 12px 24px; min-height: 0; }
@@ -223,9 +281,15 @@
     .tabs { width: 100%; margin-left: 0; }
     .tab-btn { flex: 1; padding: 8px 6px; font-size: 12.5px; }
     .workspace { grid-template-columns: 1fr; }
-    #viewer-wrap { height: 46vh; min-height: 300px; }
+    #viewer-wrap { height: auto; min-height: 0; display: flex; flex-direction: column; overflow: visible; background: transparent; }
+    #viewer-stage { position: relative; inset: auto; left: auto; top: auto; right: auto; bottom: auto; height: 42vh; min-height: 278px; }
+    #tx-panel { position: static; right: auto; bottom: auto; width: auto; max-height: none; margin: 8px 10px 0; border-radius: 14px; overflow: visible; }
+    .tx-pad { width: 102px; height: 102px; }
+    .tx-sticks { gap: 30px; }
+    .tx-tip { font-size: 9.6px; }
     .sidepanel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 10px 10px 28px; }
     .v-hint { display: none; }
+    .v-chips { max-width: calc(100% - 130px); }
     .v-chip { font-size: 10.5px; padding: 4px 8px; }
     .v-btn { padding: 6px 9px; font-size: 11.5px; }
   }
@@ -248,21 +312,67 @@
 
   <main class="workspace">
     <div id="viewer-wrap">
-      <div id="viewer"></div>
-      <div id="loading">3D 모델 준비 중…</div>
-      <div class="v-chips">
-        <span class="v-chip hi" id="chipTail">꼬리: 일반 십자형</span>
-        <span class="v-chip" id="chipSkin">스킨 반투명 ON</span>
-        <span class="v-chip" id="chipCg">CG 54mm</span>
+      <div id="viewer-stage">
+        <div id="viewer"></div>
+        <div id="loading">3D 모델 준비 중…</div>
+        <div class="v-chips">
+          <span class="v-chip hi" id="chipTail">꼬리: 일반 십자형</span>
+          <span class="v-chip" id="chipSkin">스킨 반투명 ON</span>
+          <span class="v-chip" id="chipCg">CG 54mm</span>
+        </div>
+        <button type="button" class="v-btn tx-fab active" id="txToggle" aria-expanded="true" aria-controls="tx-panel">🕹️ 조종기 테스트</button>
+        <div class="v-presets" aria-label="카메라 프리셋 · 분해">
+          <button type="button" class="v-btn active" data-preset="all">전체</button>
+          <button type="button" class="v-btn" data-preset="top">상면</button>
+          <button type="button" class="v-btn" data-preset="side">측면</button>
+          <button type="button" class="v-btn" data-preset="pusher">푸셔</button>
+          <button type="button" class="v-btn" data-preset="tail">꼬리</button>
+          <button type="button" class="v-btn explode-btn" id="vExplodeBtn" aria-pressed="false" title="분해도 0% ↔ 70% 원터치 전환">🧩 분해</button>
+        </div>
+        <div class="v-hint">드래그 회전 · 휠/핀치 확대 · 더블클릭 초기 시점</div>
       </div>
-      <div class="v-presets" aria-label="카메라 프리셋">
-        <button type="button" class="v-btn active" data-preset="all">전체</button>
-        <button type="button" class="v-btn" data-preset="top">상면</button>
-        <button type="button" class="v-btn" data-preset="side">측면</button>
-        <button type="button" class="v-btn" data-preset="pusher">푸셔</button>
-        <button type="button" class="v-btn" data-preset="tail">꼬리</button>
-      </div>
-      <div class="v-hint">드래그 회전 · 휠/핀치 확대 · 더블클릭 초기 시점</div>
+
+      <!-- 가상 조종기 (듀얼 스틱 · Mode 2/1) -->
+      <section id="tx-panel" aria-label="가상 조종기 테스트">
+        <div class="tx-head">
+          <h2 class="tx-title">🕹️ 가상 조종기 <span class="tx-badge" id="txModeBadge">Mode 2</span></h2>
+          <div class="tx-mode" role="group" aria-label="조종 모드">
+            <button type="button" class="tx-mode-btn active" data-mode="2" aria-pressed="true">Mode 2</button>
+            <button type="button" class="tx-mode-btn" data-mode="1" aria-pressed="false">Mode 1</button>
+          </div>
+        </div>
+        <div class="tx-sticks">
+          <div class="tx-stick-wrap">
+            <div class="tx-pad" id="txPadLeft" role="application" aria-label="왼쪽 스틱" tabindex="0">
+              <div class="tx-knob" id="txKnobLeft"></div>
+            </div>
+            <div class="tx-stick-label"><b id="txLeftName">스로틀 · 러더</b><small id="txLeftSub">↕ 스로틀(유지) · ↔ 러더</small></div>
+          </div>
+          <div class="tx-stick-wrap">
+            <div class="tx-pad" id="txPadRight" role="application" aria-label="오른쪽 스틱" tabindex="0">
+              <div class="tx-knob" id="txKnobRight"></div>
+            </div>
+            <div class="tx-stick-label"><b id="txRightName">엘리베이터 · 에일러론</b><small id="txRightSub">↕ 당김=업(ELE+) · ↔ 우측 롤(AIL+)</small></div>
+          </div>
+        </div>
+        <div class="tx-readouts">
+          <div class="tx-ro" data-ch="thr"><span>THR</span><b id="roThr">0%</b><i><em id="barThr"></em></i></div>
+          <div class="tx-ro" data-ch="ail"><span>AIL</span><b id="roAil">0.00</b><i><em id="barAil"></em></i></div>
+          <div class="tx-ro" data-ch="ele"><span>ELE</span><b id="roEle">0.00</b><i><em id="barEle"></em></i></div>
+          <div class="tx-ro" data-ch="rud"><span>RUD</span><b id="roRud">0.00</b><i><em id="barRud"></em></i></div>
+        </div>
+        <div class="tx-actions">
+          <label class="tx-hold"><input type="checkbox" id="txHold" /> <span>홀드 (놓아도 타각 고정)</span></label>
+          <button type="button" class="tx-btn" id="txReset">중립 리셋</button>
+        </div>
+        <div class="tx-demos" aria-label="원클릭 데모">
+          <button type="button" class="tx-demo" data-demo="ail">에일러론</button>
+          <button type="button" class="tx-demo" data-demo="ele">엘리베이터</button>
+          <button type="button" class="tx-demo" data-demo="rud">러더</button>
+          <button type="button" class="tx-demo" data-demo="thr">풀스로틀</button>
+        </div>
+        <p class="tx-tip" id="txTip">스틱을 마우스·터치로 드래그해 보세요. 스로틀 세로축 외에는 놓으면 중앙(0)으로 복귀합니다. ‘홀드’를 켜면 놓아도 그 타각을 유지하고, ‘중립 리셋’으로 되돌립니다.</p>
+      </section>
     </div>
 
     <aside class="sidepanel">
@@ -408,7 +518,7 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="pusher-stl.js?v=3"></script>
-<script src="pusher-3d.js?v=6"></script>
+<script src="pusher-3d.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -514,11 +624,242 @@
     if (viewer3d) viewer3d.setCGVisible(state.cg);
     $('chipCg').style.opacity = state.cg ? '1' : '0.35';
   });
-  $('explodeRange').addEventListener('input', function () {
-    state.explode = Number(this.value) / 100;
-    $('explodeVal').textContent = this.value + '%';
+  /* ---------- 분해도: 슬라이더 ↔ 원터치 토글(0% ↔ 70%) 양방향 동기화 ---------- */
+  var EXPLODE_TOGGLE = 0.7;
+  function setExplode(v) {
+    state.explode = Math.max(0, Math.min(1, Number(v) || 0));
+    var pct = Math.round(state.explode * 100);
+    $('explodeRange').value = pct;
+    $('explodeVal').textContent = pct + '%';
     if (viewer3d) viewer3d.setExplode(state.explode);
+    var on = state.explode >= 0.35;
+    var b = $('vExplodeBtn');
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  $('explodeRange').addEventListener('input', function () {
+    setExplode(Number(this.value) / 100);
   });
+  $('vExplodeBtn').addEventListener('click', function () {
+    setExplode(state.explode >= 0.35 ? 0 : EXPLODE_TOGGLE);
+    toast(state.explode > 0 ? '🧩 분해도 ' + Math.round(state.explode * 100) + '%' : '🧩 분해도 0% (조립 상태)');
+  });
+
+  /* ---------- 가상 조종기 (듀얼 스틱 · Mode 2 / Mode 1) ---------- */
+  var tx = {
+    open: true, mode: 2, hold: false,
+    thr: 0, ail: 0, ele: 0, rud: 0,
+    sticks: { left: { x: 0, y: -1 }, right: { x: 0, y: 0 } },
+    demo: { type: null, raf: 0 }
+  };
+  var TX_LABELS = {
+    2: { left: ['스로틀 · 러더', '↕ 스로틀(유지) · ↔ 러더'], right: ['엘리베이터 · 에일러론', '↕ 당김=업(ELE+) · ↔ 우측 롤(AIL+)'] },
+    1: { left: ['엘리베이터 · 러더', '↕ 당김=업(ELE+) · ↔ 러더'], right: ['스로틀 · 에일러론', '↕ 스로틀(유지) · ↔ 우측 롤(AIL+)'] }
+  };
+  function txThrPad() { return tx.mode === 2 ? 'left' : 'right'; }
+  function txElePad() { return tx.mode === 2 ? 'right' : 'left'; }
+  function txClamp(v) { v = Number(v) || 0; return Math.max(-1, Math.min(1, v)); }
+
+  function txCompute() {
+    var L = tx.sticks.left, R = tx.sticks.right;
+    var tp = tx.sticks[txThrPad()], ep = tx.sticks[txElePad()];
+    tx.rud = txClamp(L.x);
+    tx.ail = txClamp(R.x);
+    tx.ele = txClamp(-ep.y);      // 스틱을 아래로 당김 = 업 엘리베이터(+)
+    tx.thr = (txClamp(tp.y) + 1) / 2;
+  }
+  function txRender(animate) {
+    ['left', 'right'].forEach(function (k) {
+      var pad = $(k === 'left' ? 'txPadLeft' : 'txPadRight');
+      var knob = $(k === 'left' ? 'txKnobLeft' : 'txKnobRight');
+      if (!pad || !knob) return;
+      var w = pad.clientWidth || 112, h = pad.clientHeight || 112;
+      var rx = w / 2 - 23, ry = h / 2 - 23;
+      var st = tx.sticks[k];
+      knob.style.transition = animate ? 'transform .16s cubic-bezier(.2,.8,.2,1)' : 'none';
+      knob.style.transform = 'translate(' + (st.x * rx).toFixed(1) + 'px,' + (-st.y * ry).toFixed(1) + 'px)';
+    });
+  }
+  function txFmt(v) { var s = Math.abs(v) < 0.005 ? 0 : v; return (s > 0 ? '+' : '') + s.toFixed(2); }
+  function txSetBar(id, v, signed) {
+    var el = $(id);
+    if (signed) {
+      var a = Math.min(1, Math.abs(v)) * 50;
+      el.style.left = (v >= 0 ? 50 : 50 - a) + '%';
+      el.style.width = a + '%';
+    } else {
+      el.style.left = '0';
+      el.style.width = (Math.max(0, Math.min(1, v)) * 100) + '%';
+    }
+  }
+  function txReadout() {
+    $('roThr').textContent = Math.round(tx.thr * 100) + '%';
+    $('roAil').textContent = txFmt(tx.ail);
+    $('roEle').textContent = txFmt(tx.ele);
+    $('roRud').textContent = txFmt(tx.rud);
+    txSetBar('barThr', tx.thr, false);
+    txSetBar('barAil', tx.ail, true);
+    txSetBar('barEle', tx.ele, true);
+    txSetBar('barRud', tx.rud, true);
+    document.querySelectorAll('.tx-ro').forEach(function (el) {
+      var ch = el.dataset.ch;
+      el.classList.toggle('on', ch === 'thr' ? tx.thr > 0.005 : Math.abs(tx[ch]) > 0.005);
+    });
+  }
+  function updateTx(animate) {
+    txCompute();
+    txRender(animate);
+    txReadout();
+    if (viewer3d && viewer3d.setControls) viewer3d.setControls({ thr: tx.thr, ail: tx.ail, ele: tx.ele, rud: tx.rud });
+  }
+
+  function txStopDemo() {
+    if (tx.demo.raf) cancelAnimationFrame(tx.demo.raf);
+    var was = tx.demo.type;
+    tx.demo.raf = 0; tx.demo.type = null;
+    document.querySelectorAll('.tx-demo').forEach(function (b) { b.classList.remove('active'); });
+    return was;
+  }
+  function txResetSticks() {
+    txStopDemo();
+    tx.sticks.left = { x: 0, y: tx.mode === 2 ? -1 : 0 };
+    tx.sticks.right = { x: 0, y: tx.mode === 2 ? 0 : -1 };
+    tx.hold = false; $('txHold').checked = false;
+    updateTx(true);
+  }
+  function txSetMode(m) {
+    tx.mode = m === 1 ? 1 : 2;
+    document.querySelectorAll('.tx-mode-btn').forEach(function (b) {
+      var on = Number(b.dataset.mode) === tx.mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('txModeBadge').textContent = 'Mode ' + tx.mode;
+    var lb = TX_LABELS[tx.mode];
+    $('txLeftName').textContent = lb.left[0]; $('txLeftSub').textContent = lb.left[1];
+    $('txRightName').textContent = lb.right[0]; $('txRightSub').textContent = lb.right[1];
+    txResetSticks();
+    toast('조종기 Mode ' + tx.mode + ' → ' + (tx.mode === 2 ? '좌 스로틀·러더 / 우 엘리베이터·에일러론' : '좌 엘리베이터·러더 / 우 스로틀·에일러론'));
+  }
+
+  function txBindPad(padEl, which) {
+    var activeId = null;
+    function fromEvent(e) {
+      var r = padEl.getBoundingClientRect();
+      var nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+      var ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
+      var len = Math.hypot(nx, ny);
+      if (len > 1) { nx /= len; ny /= len; }
+      tx.sticks[which].x = txClamp(nx);
+      tx.sticks[which].y = txClamp(ny);
+      updateTx(false);
+    }
+    padEl.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      activeId = e.pointerId;
+      try { padEl.setPointerCapture(e.pointerId); } catch (err) {}
+      padEl.classList.add('active');
+      txStopDemo();
+      fromEvent(e);
+    });
+    padEl.addEventListener('pointermove', function (e) {
+      if (activeId !== e.pointerId) return;
+      e.preventDefault();
+      fromEvent(e);
+    });
+    function end(e) {
+      if (activeId !== e.pointerId) return;
+      activeId = null;
+      padEl.classList.remove('active');
+      if (!tx.hold) {
+        var st = tx.sticks[which];
+        st.x = 0;
+        if (which !== txThrPad()) st.y = 0;
+        updateTx(true);
+      }
+    }
+    padEl.addEventListener('pointerup', end);
+    padEl.addEventListener('pointercancel', end);
+    padEl.addEventListener('lostpointercapture', end);
+    padEl.addEventListener('keydown', function (e) {
+      var st = tx.sticks[which], d = 0.12;
+      if (e.key === 'ArrowLeft') st.x = txClamp(st.x - d);
+      else if (e.key === 'ArrowRight') st.x = txClamp(st.x + d);
+      else if (e.key === 'ArrowUp') st.y = txClamp(st.y + d);
+      else if (e.key === 'ArrowDown') st.y = txClamp(st.y - d);
+      else return;
+      e.preventDefault();
+      txStopDemo();
+      updateTx(false);
+    });
+  }
+
+  function txDemo(type) {
+    if (tx.demo.type === type) {   // 같은 버튼 다시 누르면 종료
+      txStopDemo();
+      if (type === 'thr') tx.sticks[txThrPad()].y = -1;
+      updateTx(true);
+      return;
+    }
+    txStopDemo();
+    tx.demo.type = type;
+    var btn = document.querySelector('.tx-demo[data-demo="' + type + '"]');
+    if (btn) btn.classList.add('active');
+    var t0 = performance.now();
+    if (type === 'thr') {
+      var padId = txThrPad();
+      var from = tx.sticks[padId].y;
+      var stepT = function (now) {
+        var k = Math.min(1, (now - t0) / 900);
+        var e = 1 - Math.pow(1 - k, 3);
+        tx.sticks[padId].x = 0;
+        tx.sticks[padId].y = from + (1 - from) * e;
+        updateTx(false);
+        if (k < 1) tx.demo.raf = requestAnimationFrame(stepT);
+        else tx.demo.raf = 0;       // 100% 유지 — 버튼을 다시 누르면 OFF
+      };
+      tx.demo.raf = requestAnimationFrame(stepT);
+      return;
+    }
+    var dur = 2600;
+    var stepS = function (now) {
+      var k = Math.min(1, (now - t0) / dur);
+      var v = Math.sin(k * Math.PI * 2);     // 0 → +1 → 0 → -1 → 0
+      if (type === 'ail') tx.sticks.right.x = v;
+      else if (type === 'rud') tx.sticks.left.x = v;
+      else if (type === 'ele') tx.sticks[txElePad()].y = -v;
+      updateTx(false);
+      if (k < 1) tx.demo.raf = requestAnimationFrame(stepS);
+      else {
+        tx.demo.raf = 0; tx.demo.type = null;
+        if (btn) btn.classList.remove('active');
+        if (type === 'ail') tx.sticks.right.x = 0;
+        else if (type === 'rud') tx.sticks.left.x = 0;
+        else if (type === 'ele') tx.sticks[txElePad()].y = 0;
+        updateTx(true);
+      }
+    };
+    tx.demo.raf = requestAnimationFrame(stepS);
+  }
+
+  txBindPad($('txPadLeft'), 'left');
+  txBindPad($('txPadRight'), 'right');
+  document.querySelectorAll('.tx-mode-btn').forEach(function (b) {
+    b.addEventListener('click', function () { txSetMode(Number(b.dataset.mode)); });
+  });
+  document.querySelectorAll('.tx-demo').forEach(function (b) {
+    b.addEventListener('click', function () { txDemo(b.dataset.demo); });
+  });
+  $('txReset').addEventListener('click', function () { txResetSticks(); toast('조종기 중립 리셋'); });
+  $('txHold').addEventListener('change', function () { tx.hold = this.checked; });
+  $('txToggle').addEventListener('click', function () {
+    tx.open = !tx.open;
+    $('tx-panel').hidden = !tx.open;
+    this.classList.toggle('active', tx.open);
+    this.setAttribute('aria-expanded', tx.open ? 'true' : 'false');
+    if (viewer3d) setTimeout(function () { viewer3d.resize(); }, 60);
+  });
+  window.addEventListener('resize', function () { txRender(false); });
 
   /* ---------- STL 목록 ---------- */
   function partMetaHtml(info) {
@@ -648,6 +989,7 @@
     window.__rcPusher3d = viewer3d;
     viewer3d.setSkinTranslucent(true);
     viewer3d.setCGVisible(true);
+    updateTx(true);
     window.addEventListener('resize', function () { viewer3d.resize(); });
   }
 
@@ -656,6 +998,8 @@
   renderBOMStatic();
   init3D();
   markPreset('all');
+  setExplode(0);
+  updateTx(true);
   // 카메라를 드래그하면 프리셋 강조 해제
   $('viewer').addEventListener('pointerdown', function () {
     document.querySelectorAll('[data-preset]').forEach(function (b) { b.classList.remove('active'); });
@@ -679,7 +1023,16 @@
       return i ? { key: i.key, file: i.file, blobSize: i.blobSize, tris: i.tris, size: i.size, maxDim: i.maxDim, fits: i.fits, dims: i.dims, name: i.name } : null;
     },
     allParts: function () { return RCP.allParts(state.tail).map(function (p) { return { key: p.key, group: p.group, name: p.name, file: p.file }; }); },
-    tailStats: function (t) { return RCP.tailStats(t || state.tail); }
+    tailStats: function (t) { return RCP.tailStats(t || state.tail); },
+    setExplode: setExplode,
+    tx: function () {
+      return {
+        open: tx.open, mode: tx.mode, hold: tx.hold, thr: tx.thr, ail: tx.ail, ele: tx.ele, rud: tx.rud,
+        sticks: JSON.parse(JSON.stringify(tx.sticks)), demo: tx.demo.type
+      };
+    },
+    txSetMode: txSetMode,
+    txReset: txResetSticks
   };
 
   if (document.fonts && document.fonts.ready) {

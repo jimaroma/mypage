@@ -124,6 +124,17 @@
       return m;
     }
 
+    /* ---------------- 조종면 힌지(회전) 상태 ---------------- */
+    var ailerons = {};                 // sign(-1/1) → { group, mesh, axis, angleDeg }
+    var tailSurf = { elevators: [], rudder: null, vpanels: [] };
+    var HINGE_S = 0.745;                // 꼬리 조종면 힌지(코드 74.5%) — 고정면 0~74%, 조종면 75.5~100%
+    var ctrl = { thr: 0, ail: 0, ele: 0, rud: 0 };
+    var LIMIT = { ail: 28, ele: 25, rud: 28, vtail: 25 };   // 최대 타각(°)
+    var PROP_MAX_OMEGA = 42;            // 100% 스로틀 시 프롭 각속도(rad/s)
+    var propAngle = 0, propOmega = 0, thrNow = 0;
+
+    function clampUnit(v) { v = Number(v); if (!isFinite(v)) v = 0; return Math.max(-1, Math.min(1, v)); }
+
     /* ---------------- 주익 스킨 (Clark-Y 로프트) ---------------- */
     function wingPoint(x, s, upper) {
       var c = RCP.chordAt(x);
@@ -189,11 +200,35 @@
       return g;
     }
 
+    /* ---------------- 에일러론 분리 메시 (힌지축 기준 회전) ---------------- */
+    function hingePointOnWing(sign, xAbs, s) {
+      var c = RCP.chordAt(xAbs);
+      var th = S.dihedralDeg * D2R;
+      return [sign * xAbs, S.wingCenterY + Math.tan(th) * xAbs + RCP.clarkY(s).yc * c, S.wingLEz + s * c];
+    }
+    function buildHingedAileron(sign, group) {
+      var hs = S.aileron.hingeS, x0 = 352, x1 = 590;
+      var A = hingePointOnWing(sign, x0, hs), B = hingePointOnWing(sign, x1, hs);
+      var piv = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
+      var g = buildSkinGeom(sign, x0, x1, hs + 0.004, 1.0);
+      g.translate(-piv[0], -piv[1], -piv[2]);          // 기체 좌표 → 힌지 중심 로컬 좌표
+      var mesh = new THREE.Mesh(g, MAT.aileron);
+      var grp = new THREE.Group();
+      grp.position.set(piv[0], piv[1], piv[2]);
+      grp.add(mesh);
+      group.add(grp);
+      // 힌지축: 안쪽(352) → 바깥쪽(590) 방향(왼쪽 날개는 -x로 향함 = 바깥쪽)
+      var axis = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
+      var rec = { group: grp, mesh: mesh, axis: axis, sign: sign, angleDeg: 0 };
+      ailerons[sign] = rec;
+      return rec;
+    }
+
     function buildWingHalf(sign, group) {
-      // 스킨: 주익(0~78% 코드) + 고정 TE(0~348mm) + 에일러론(352~590mm)
+      // 스킨: 주익(0~78% 코드) + 고정 TE(0~348mm) + 에일러론(352~590mm, 힌지 회전 분리 메시)
       addMesh(group, buildSkinGeom(sign, 0, 600, 0, S.aileron.hingeS), MAT.skin);
       addMesh(group, buildSkinGeom(sign, 0, 348, S.aileron.hingeS, 1.0), MAT.skin);
-      addMesh(group, buildSkinGeom(sign, 352, 590, S.aileron.hingeS + 0.004, 1.0), MAT.aileron);
+      buildHingedAileron(sign, group);
 
       // 리브 R1~R5 (좌우 대칭)
       for (var i = 0; i < RCP.RIB_X.length; i++) {
@@ -376,12 +411,43 @@
       var hub = new THREE.Mesh(new THREE.CylinderGeometry(6, 5, 8, 12).rotateX(Math.PI / 2), MAT.prop);
       prop.add(hub);
       pusherGroup.add(prop);
-      // 프롭 회전 원반(잔상)
-      var disc = new THREE.Mesh(new THREE.CircleGeometry(R + 2, 48), MAT.disc);
+      // 프롭 회전 블러 디스크 + 링 (스로틀에 따라 은은하게 표시)
+      var blurTex = makeBlurTexture();
+      var discMat = new THREE.MeshBasicMaterial({ map: blurTex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+      var disc = new THREE.Mesh(new THREE.CircleGeometry(R + 2, 48), discMat);
       disc.position.set(0, S.motor.y, S.motor.propZ);
+      disc.visible = false;
       pusherGroup.add(disc);
+      var ringMat = new THREE.MeshBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+      var ring = new THREE.Mesh(new THREE.RingGeometry(R - 3.5, R + 2.2, 64), ringMat);
+      ring.position.set(0, S.motor.y, S.motor.propZ);
+      ring.visible = false;
+      pusherGroup.add(ring);
       pusherGroup.userData.prop = prop;
+      pusherGroup.userData.disc = disc;
+      pusherGroup.userData.ring = ring;
     })();
+
+    function makeBlurTexture() {
+      var c = document.createElement('canvas'); c.width = c.height = 128;
+      var g = c.getContext('2d');
+      g.clearRect(0, 0, 128, 128);
+      var grd = g.createRadialGradient(64, 64, 6, 64, 64, 61);
+      grd.addColorStop(0, 'rgba(180,215,255,0)');
+      grd.addColorStop(0.42, 'rgba(170,205,255,0.20)');
+      grd.addColorStop(0.92, 'rgba(200,228,255,0.62)');
+      grd.addColorStop(1, 'rgba(200,228,255,0)');
+      g.fillStyle = grd;
+      g.beginPath(); g.arc(64, 64, 62, 0, Math.PI * 2); g.fill();
+      // 2엽 블러 스트릭(디스크를 천천히 돌려 회전 방향을 은은히 보여 줌)
+      g.strokeStyle = 'rgba(150,195,255,0.5)'; g.lineWidth = 9; g.lineCap = 'round';
+      for (var i = 0; i < 2; i++) {
+        g.beginPath(); g.arc(64, 64, 38, i * Math.PI + 0.12, i * Math.PI + 0.78); g.stroke();
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
 
     /* ================================================================
        꼬리날개 (3종 실시간 빌드)
@@ -480,12 +546,39 @@
       }
     }
 
+    /* 꼬리 조종면(엘리베이터·러더·러더베이터) 분리 메시 — 힌지선(루트→팁) 기준 회전 */
+    function plateHingePoints(cfg, sHinge) {
+      var dir = new THREE.Vector3(cfg.dir[0], cfg.dir[1], cfg.dir[2]).normalize();
+      function pt(t) {
+        var c = cfg.rootChord + (cfg.tipChord - cfg.rootChord) * t;
+        var le = cfg.rootLE + (cfg.tipLE - cfg.rootLE) * t;
+        return [cfg.origin[0] + dir.x * cfg.span * t, cfg.origin[1] + dir.y * cfg.span * t, le + sHinge * c];
+      }
+      return [pt(0), pt(1)];   // root → tip (바깥쪽)
+    }
+    function addHingedPlate(parent, cfg, mat, s0, s1, sHinge, sign) {
+      var hp = plateHingePoints(cfg, sHinge);
+      var A = hp[0], B = hp[1];
+      var piv = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
+      var g = plateGeometry(cfg, s0, s1);
+      g.translate(-piv[0], -piv[1], -piv[2]);
+      var mesh = new THREE.Mesh(g, mat);
+      var grp = new THREE.Group();
+      grp.position.set(piv[0], piv[1], piv[2]);
+      grp.add(mesh);
+      parent.add(grp);
+      var axis = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
+      return { group: grp, mesh: mesh, axis: axis, sign: sign || 1, angleDeg: 0 };
+    }
+
     function buildTail(type) {
-      // 기존 자식 제거
+      // 기존 자식 제거 (힌지 그룹 포함)
       while (tailGroup.children.length) {
         var ch = tailGroup.children.pop();
-        if (ch.geometry) ch.geometry.dispose();
+        if (ch.traverse) ch.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+        else if (ch.geometry) ch.geometry.dispose();
       }
+      tailSurf = { elevators: [], rudder: null, vpanels: [] };
       var tS = S.tail[type];
       function addPlate(cfg, mat, s0, s1) {
         var g = plateGeometry(cfg, s0, s1);
@@ -498,7 +591,8 @@
           rootChord: fn.rootChord, tipChord: fn.tipChord, rootLE: fn.rootLE, tipLE: fn.tipLE, nt: 5, ns: 7
         };
         addPlate(finCfg, MAT.tail, 0, 0.74);
-        addPlate(finCfg, MAT.tailCtrl, 0.755, 1.0);
+        // 러더: 수직 힌지축 기준 좌우 회전
+        tailSurf.rudder = addHingedPlate(tailGroup, finCfg, MAT.tailCtrl, 0.755, 1.0, HINGE_S, 1);
         var hs = tS.hstab;
         [1, -1].forEach(function (sgn) {
           var hCfg = {
@@ -506,7 +600,8 @@
             rootChord: hs.rootChord, tipChord: hs.tipChord, rootLE: hs.rootLE, tipLE: hs.tipLE, nt: 4, ns: 7
           };
           addPlate(hCfg, MAT.tail, 0, 0.74);
-          addPlate(hCfg, MAT.tailCtrl, 0.755, 1.0);
+          // 엘리베이터: 좌·우 각각 힌지축 기준 상하 회전
+          tailSurf.elevators.push(addHingedPlate(tailGroup, hCfg, MAT.tailCtrl, 0.755, 1.0, HINGE_S, sgn));
         });
       } else {
         var vf = tS.vfin, ang = tS.panelDeg * D2R;
@@ -517,10 +612,74 @@
             rootChord: vf.rootChord, tipChord: vf.tipChord, rootLE: vf.rootLE, tipLE: vf.tipLE, nt: 5, ns: 7
           };
           addPlate(cfg, MAT.tail, 0, 0.74);
-          addPlate(cfg, MAT.tailCtrl, 0.755, 1.0);
+          // V-테일 러더베이터: 패널별 힌지축 기준 회전(믹싱으로 각도 결정)
+          tailSurf.vpanels.push(addHingedPlate(tailGroup, cfg, MAT.tailCtrl, 0.755, 1.0, HINGE_S, sgn));
         });
       }
       addClampMeshes(tailGroup, type);
+      applyControls();
+    }
+
+    /* applyControls: 조종 입력(스틱) → 조종면 회전각 적용
+       - AIL + = 우측 롤(우 에일러론 TE↑, 좌 에일러론 TE↓) ±28°
+       - ELE + = 업 엘리베이터(당김, TE↑) ±25°
+       - RUD + = 우 방향 러더(TE→우측) ±28°
+       - V-테일: 러더베이터 좌 = ELE + RUD, 우 = ELE - RUD (합산 후 ±25° 클램핑) */
+    function applyControls() {
+      var ail = clampUnit(ctrl.ail), ele = clampUnit(ctrl.ele), rud = clampUnit(ctrl.rud);
+      // 에일러론: 바깥쪽 힌지축 기준 θ = -AIL·28° (차동: 우측 TE↑ / 좌측 TE↓)
+      [-1, 1].forEach(function (sgn) {
+        var a = ailerons[sgn];
+        if (!a) return;
+        var deg = -ail * LIMIT.ail;
+        a.angleDeg = deg;
+        a.group.setRotationFromAxisAngle(a.axis, deg * D2R);
+      });
+      // 일반 십자형 · T-테일
+      if (tailSurf.rudder) {
+        var rdeg = rud * LIMIT.rud;
+        tailSurf.rudder.angleDeg = rdeg;
+        tailSurf.rudder.group.setRotationFromAxisAngle(tailSurf.rudder.axis, rdeg * D2R);
+      }
+      tailSurf.elevators.forEach(function (el) {
+        var deg = -el.sign * ele * LIMIT.ele;   // 바깥쪽 힌지축 기준: 우(+1)는 -ELE, 좌(-1)는 +ELE
+        el.angleDeg = deg;
+        el.group.setRotationFromAxisAngle(el.axis, deg * D2R);
+      });
+      // V-테일 믹싱
+      tailSurf.vpanels.forEach(function (pv) {
+        var up = ele * LIMIT.vtail - pv.sign * rud * LIMIT.vtail;   // + = 패널 윗면(TE↑)
+        up = Math.max(-LIMIT.vtail, Math.min(LIMIT.vtail, up));     // 합산 클램핑
+        var deg = -pv.sign * up;
+        pv.angleDeg = deg;
+        pv.upDeg = up;
+        pv.group.setRotationFromAxisAngle(pv.axis, deg * D2R);
+      });
+    }
+
+    function setControls(c) {
+      if (!c) return getControls();
+      if (c.thr !== undefined) ctrl.thr = Math.max(0, Math.min(1, Number(c.thr) || 0));
+      if (c.ail !== undefined) ctrl.ail = clampUnit(c.ail);
+      if (c.ele !== undefined) ctrl.ele = clampUnit(c.ele);
+      if (c.rud !== undefined) ctrl.rud = clampUnit(c.rud);
+      applyControls();
+      return getControls();
+    }
+    function getControls() {
+      return { thr: ctrl.thr, ail: ctrl.ail, ele: ctrl.ele, rud: ctrl.rud };
+    }
+    function resetControls() {
+      ctrl.thr = 0; ctrl.ail = 0; ctrl.ele = 0; ctrl.rud = 0;
+      applyControls();
+      return getControls();
+    }
+    function surfaceSnapshot() {
+      var out = { ailL: ailerons[-1] ? ailerons[-1].angleDeg : null, ailR: ailerons[1] ? ailerons[1].angleDeg : null, elevL: null, elevR: null, rudder: null, vL: null, vR: null, vUpL: null, vUpR: null };
+      tailSurf.elevators.forEach(function (el) { if (el.sign < 0) out.elevL = el.angleDeg; else out.elevR = el.angleDeg; });
+      if (tailSurf.rudder) out.rudder = tailSurf.rudder.angleDeg;
+      tailSurf.vpanels.forEach(function (pv) { if (pv.sign < 0) { out.vL = pv.angleDeg; out.vUpL = pv.upDeg; } else { out.vR = pv.angleDeg; out.vUpR = pv.upDeg; } });
+      return out;
     }
 
     /* ================================================================
@@ -718,8 +877,25 @@
       cam.radius += (cam.gRadius - cam.radius) * k;
       cam.target.lerp(cam.gTarget, k);
       applyCamera();
-      // 프롭 천천히 회전
-      if (pusherGroup.userData.prop) pusherGroup.userData.prop.rotation.z += dt * 5.0;
+      // 프롭: 스로틀 0~100% → 0% 정지 / 100% 고속 회전 + 블러 디스크·링
+      var ud = pusherGroup.userData;
+      thrNow += (ctrl.thr - thrNow) * (1 - Math.pow(0.00004, dt));
+      if (Math.abs(ctrl.thr - thrNow) < 0.0005) thrNow = ctrl.thr;
+      propOmega = thrNow * PROP_MAX_OMEGA;
+      propAngle += dt * propOmega;
+      if (propAngle > Math.PI * 2000) propAngle -= Math.PI * 2000;
+      if (ud.prop) ud.prop.rotation.z = propAngle;
+      var blur = Math.pow(thrNow, 1.5);
+      if (ud.disc) {
+        ud.disc.visible = thrNow > 0.02;
+        ud.disc.material.opacity = 0.55 * blur;
+        ud.disc.rotation.z = propAngle * 0.4;
+      }
+      if (ud.ring) {
+        ud.ring.visible = thrNow > 0.02;
+        ud.ring.material.opacity = 0.5 * blur;
+        ud.ring.scale.setScalar(1 + 0.03 * blur);
+      }
       renderer.render(scene, camera);
       if (!firstFrame) {
         firstFrame = true;
@@ -739,17 +915,27 @@
     function debugInfo() {
       var triCount = 0, meshCount = 0;
       scene.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.index) triCount += o.geometry.index.count / 3; else if (o.isMesh && o.geometry) triCount += (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0); if (o.isMesh) meshCount++; });
+      var pd = pusherGroup.userData;
       return {
         tail: state.tail, preset: currentPreset, explode: state.explode, skinTranslucent: state.skinTranslucent,
         cgVisible: state.cgVisible, cgZ: cgGroup.position.z, meshCount: meshCount, triCount: Math.round(triCount),
         renderTriangles: renderer.info.render.triangles, renderCalls: renderer.info.render.calls,
         tailChildren: tailGroup.children.length, canvas: [renderer.domElement.width, renderer.domElement.height],
-        camera: { theta: cam.theta, phi: cam.phi, radius: cam.radius, target: cam.target.toArray().map(function (v) { return Math.round(v); }) }
+        camera: { theta: cam.theta, phi: cam.phi, radius: cam.radius, target: cam.target.toArray().map(function (v) { return Math.round(v); }) },
+        controls: { thr: ctrl.thr, ail: ctrl.ail, ele: ctrl.ele, rud: ctrl.rud },
+        surfaces: surfaceSnapshot(),
+        prop: {
+          angle: propAngle, omega: propOmega, thrNow: thrNow,
+          rotationZ: pd.prop ? pd.prop.rotation.z : null,
+          discVisible: !!(pd.disc && pd.disc.visible), discOpacity: pd.disc ? pd.disc.material.opacity : null,
+          ringVisible: !!(pd.ring && pd.ring.visible), ringOpacity: pd.ring ? pd.ring.material.opacity : null
+        }
       };
     }
 
     return {
       setTail: setTail, getTail: function () { return state.tail; },
+      setControls: setControls, getControls: getControls, resetControls: resetControls,
       setSkinTranslucent: setSkinTranslucent, setExplode: setExplode, setCGVisible: setCGVisible,
       setPreset: setPreset, resize: resize, dispose: dispose,
       getState: function () { return JSON.parse(JSON.stringify({ tail: state.tail, skinTranslucent: state.skinTranslucent, explode: state.explode, cgVisible: state.cgVisible, preset: currentPreset })); },
