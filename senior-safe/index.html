@@ -968,7 +968,9 @@ function openCalls() {
   return mergedCheckins().filter((c) => c.type === 'videocall' && c.status !== 'resolved' && (now - new Date(c.createdAt).getTime()) < CALL_TTL_MS);
 }
 function incomingCall(myRole) {
-  return openCalls().filter((c) => c.mood !== myRole && !(ui.leftCall && ui.leftCall.id === c.id)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
+  // [🚪 나만 나가기]를 누른 순간 이미 떠 있던 통화 요청은 배너를 다시 띄우지 않는다(새로 걸어 온 통화는 표시)
+  const leftAt = ui.leftCall ? ui.leftCall.at : 0;
+  return openCalls().filter((c) => c.mood !== myRole && !(leftAt && new Date(c.createdAt).getTime() <= leftAt)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
 }
 function renderElderCallBanner() {
   const el = $('elderCallBanner'); if (!el) return;
