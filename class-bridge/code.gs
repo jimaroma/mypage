@@ -17,7 +17,12 @@
  *  GET  ?action=init&roomCode=CLASS1
  *  GET  ?action=list&roomCode=CLASS1
  *  POST { action: 'addMessage',  roomCode, speaker, srcLang, dstLang, srcText, dstText, id?, createdAt? }
- *  POST { action: 'addNotice',   roomCode, title, koText, targetLang, translatedText, id?, createdAt? }
+ *  POST { action: 'addNotice',   roomCode, title, koText, targetLang, translatedText, id?, createdAt?,
+ *                                category?, summary?, supplies?, dueDate? }
+ *          - category : 분류 키 (info / supply / event / health / counsel / etc)
+ *          - summary  : 3초 요약 (문자열 또는 문자열 배열, 최대 3줄)
+ *          - supplies : 준비물 (쉼표 구분 문자열 또는 문자열 배열)
+ *          - dueDate  : 마감일·행사일 'YYYY-MM-DD' (선택)
  *  POST { action: 'deleteNotice', roomCode, id }
  *  POST { action: 'deleteMessage', roomCode, id }
  *  POST { action: 'setSetting', roomCode, key, value }
@@ -33,7 +38,7 @@ var T_SETTINGS = 'settings';
 
 var HEADERS = {};
 HEADERS[T_MESSAGES] = ['id', 'createdAt', 'roomCode', 'speaker', 'srcLang', 'dstLang', 'srcText', 'dstText'];
-HEADERS[T_NOTICES] = ['id', 'createdAt', 'roomCode', 'title', 'koText', 'targetLang', 'translatedText'];
+HEADERS[T_NOTICES] = ['id', 'createdAt', 'roomCode', 'title', 'koText', 'targetLang', 'translatedText', 'category', 'summary', 'supplies', 'dueDate'];
 HEADERS[T_SETTINGS] = ['key', 'value', 'updatedAt'];
 
 var DEFAULT_ROOM = 'CLASS1';
@@ -133,20 +138,25 @@ function doPost(e) {
         title: clean_(body.title, 120) || '가정통신문',
         koText: clean_(body.koText, MAX_TEXT),
         targetLang: clean_(body.targetLang, 12) || 'ru',
-        translatedText: clean_(body.translatedText, MAX_TEXT)
+        translatedText: clean_(body.translatedText, MAX_TEXT),
+        category: normCategory_(body.category),
+        summary: linesText_(body.summary, 3, 240),
+        supplies: commaText_(body.supplies, 30, 60),
+        dueDate: normDue_(body.dueDate)
       };
       if (!n.koText && !n.translatedText) return json_({ ok: false, error: 'empty notice' });
       var shN = sheet_(T_NOTICES);
-      var dupN = findByCol_(shN, 7, 0, n.id);
-      if (dupN > 0) return json_({ ok: true, duplicate: true, item: n });
-      shN.appendRow([n.id, n.createdAt, n.roomCode, n.title, n.koText, n.targetLang, n.translatedText]);
-      return json_({ ok: true, item: n });
+      var nWidth = HEADERS[T_NOTICES].length;
+      var dupN = findByCol_(shN, nWidth, 0, n.id);
+      if (dupN > 0) return json_({ ok: true, duplicate: true, item: noticeOut_(n) });
+      shN.appendRow([n.id, n.createdAt, n.roomCode, n.title, n.koText, n.targetLang, n.translatedText, n.category, n.summary, n.supplies, n.dueDate]);
+      return json_({ ok: true, item: noticeOut_(n) });
     }
     if (action === 'deleteNotice') {
       var idN = clean_(body.id, 60);
       if (!idN) return json_({ ok: false, error: 'missing id' });
       var shD = sheet_(T_NOTICES);
-      var rN = findByCol_(shD, 7, 0, idN, roomCode);
+      var rN = findByCol_(shD, HEADERS[T_NOTICES].length, 0, idN, roomCode);
       if (rN < 0) return json_({ ok: false, error: 'not found' });
       shD.deleteRow(rN + 1);
       return json_({ ok: true, deleted: true, id: idN });
@@ -203,8 +213,24 @@ function sheet_(name) {
   return sh;
 }
 
+/* 기존 시트의 머리글을 최신 열 구성으로 안전하게 확장 (기존 행은 그대로 둔다) */
+function ensureHeaders_(name) {
+  var sh = sheet_(name);
+  var want = HEADERS[name];
+  var cur = sh.getRange(1, 1, 1, want.length).getValues()[0];
+  var same = true;
+  for (var i = 0; i < want.length; i++) {
+    if (String(cur[i] == null ? '' : cur[i]).trim() !== want[i]) { same = false; break; }
+  }
+  if (!same) {
+    sh.getRange(1, 1, 1, want.length).setValues([want]);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, want.length).setFontWeight('bold').setBackground('#DBEAFE');
+  }
+}
+
 function ensureSheets_() {
-  for (var name in HEADERS) sheet_(name);
+  for (var name in HEADERS) ensureHeaders_(name);
 }
 
 /* ===== settings ===== */
@@ -293,19 +319,82 @@ function listNotices_(roomCode) {
   var out = [];
   rows.forEach(function (r) {
     if (normRoom_(r.roomCode) !== roomCode) return;
-    out.push({
-      id: String(r.id),
+    out.push(noticeOut_({
+      id: r.id,
       createdAt: toIso_(r.createdAt),
-      roomCode: String(r.roomCode),
-      title: String(r.title || '가정통신문'),
-      koText: String(r.koText == null ? '' : r.koText),
-      targetLang: String(r.targetLang || 'ru'),
-      translatedText: String(r.translatedText == null ? '' : r.translatedText)
-    });
+      roomCode: r.roomCode,
+      title: r.title,
+      koText: r.koText,
+      targetLang: r.targetLang,
+      translatedText: r.translatedText,
+      category: r.category,
+      summary: r.summary,
+      supplies: r.supplies,
+      dueDate: r.dueDate
+    }));
   });
   out.sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
   if (out.length > MAX_NOTICES) out = out.slice(0, MAX_NOTICES);
   return out;
+}
+
+/* 시트 행 → API 응답 모양 (기존 행에 없는 새 열은 기본값으로 채운다) */
+function noticeOut_(r) {
+  var summary = String(r.summary == null ? '' : r.summary).split(/\r?\n/).map(function (s) { return String(s).trim(); }).filter(Boolean).slice(0, 3);
+  var supplies = String(r.supplies == null ? '' : r.supplies).split(',').map(function (s) { return String(s).trim(); }).filter(Boolean).slice(0, 30);
+  return {
+    id: String(r.id),
+    createdAt: r.createdAt || '',
+    roomCode: normRoom_(r.roomCode),
+    title: String(r.title || '가정통신문'),
+    koText: String(r.koText == null ? '' : r.koText),
+    targetLang: String(r.targetLang || 'ru'),
+    translatedText: String(r.translatedText == null ? '' : r.translatedText),
+    category: normCategory_(r.category),
+    summary: summary,
+    supplies: supplies,
+    dueDate: normDue_(r.dueDate)
+  };
+}
+
+/* 분류 키 정리: info / supply / event / health / counsel / etc */
+function normCategory_(v) {
+  var s = String(v == null ? '' : v).trim().toLowerCase();
+  if (!s) return 'info';
+  if (s === '준비물' || s === 'supply' || s === 'supplies') return 'supply';
+  if (s === '행사' || s === 'event' || s === 'trip') return 'event';
+  if (s === '보건' || s === 'health') return 'health';
+  if (s === '상담' || s === 'counsel') return 'counsel';
+  if (s === '기타' || s === 'etc') return 'etc';
+  if (s === '안내' || s === 'info' || s === 'notice') return 'info';
+  return 'info';
+}
+
+/* 3초 요약: 배열 또는 문자열 → 줄바꿈으로 이은 문자열 */
+function linesText_(v, maxLines, maxLen) {
+  var arr = [];
+  if (Array.isArray(v)) arr = v;
+  else if (v != null) arr = String(v).split(/\r?\n/);
+  arr = arr.map(function (s) { return clean_(s, maxLen || 240); }).filter(Boolean).slice(0, maxLines || 3);
+  return arr.join('\n');
+}
+
+/* 준비물: 배열 또는 문자열 → 쉼표로 이은 문자열 */
+function commaText_(v, maxItems, maxLen) {
+  var arr = [];
+  if (Array.isArray(v)) arr = v;
+  else if (v != null) arr = String(v).split(/[,\n]/);
+  arr = arr.map(function (s) { return clean_(s, maxLen || 60); }).filter(Boolean).slice(0, maxItems || 30);
+  return arr.join(', ');
+}
+
+function normDue_(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+  var p = s.split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  if (isNaN(d.getTime())) return '';
+  return s;
 }
 
 function findByCol_(sh, width, colIdx, id, roomCode) {
