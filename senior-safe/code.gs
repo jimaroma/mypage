@@ -509,3 +509,14 @@ function nowIso_() {
 function nowShort_() {
   return Utilities.formatDate(new Date(), tz_(), 'MM-dd HH:mm');
 }
+
+/**
+ * 배포 담당자용 자가 점검 (편집기에서 한 번 실행):
+ *   스크립트 속성 GEMINI_API_KEY 와 UrlFetchApp 권한을 함께 점검한다.
+ *   처음 실행하면 "이 프로젝트에는 권한이 필요합니다" 창이 뜨고, 허용하면
+ *   Gemini AI 말벗 응답(또는 오류 내용)을 실행 로그에 출력한다.
+ */
+function selfTest() {
+  var r = apiChatAI_({ text: '안녕하세요, 오늘 기분이 어때요?' });
+  return JSON.stringify(r).slice(0, 400);
+}
