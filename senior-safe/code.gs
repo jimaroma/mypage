@@ -19,14 +19,21 @@
  *      '구글 시트 연동 주소'에 붙여넣기 (또는 index.html의 DEFAULT_SCRIPT_URL)
  *
  * 요청 규약 (프론트엔드와 약속)
- *   GET  ?action=state&elderId=ELDER01           → 프로필·최근 안부·최근 말벗 대화
- *   GET  ?action=ping                            → 연결 확인
+ *   GET  ?action=state&elderId=ELDER01           → 프로필·최근 안부·최근 말벗 대화 (+ aiEnabled)
+ *   GET  ?action=ping                            → 연결 확인 (+ aiEnabled)
  *   POST (Content-Type: text/plain, JSON 본문) — CORS 사전요청 없이 전송
  *     { action:'checkin', id, createdAt, elderId, type, mood, note, status }
  *     { action:'chat',    id, createdAt, elderId, role, text }
+ *     { action:'chatAI',  elderId, text, history:[{role:'user'|'ai', text}] }   ← Gemini AI 말벗 「마음이」 (서버 키 사용)
  *     { action:'saveProfile', elderId, elderName, thresholdHours, guardians:[{name,phone}], schedule:[{id,kind,icon,label,time,on}], notes, updatedAt }
- *     { action:'resolveAlert', elderId }
+ *     { action:'resolveAlert', elderId }          → 긴급(SOS) 기록 확인 완료
+ *     { action:'resolveCall',  elderId }          → 영상통화(videocall) 요청 종료·정리
  *   응답은 항상 JSON { ok:true, ... } 또는 { ok:false, error:'...' }
+ *
+ * Gemini API 키 (보안)
+ *   이 파일·깃허브·index.html 에는 키를 넣지 않는다.
+ *   Apps Script [프로젝트 설정 → 스크립트 속성]에  GEMINI_API_KEY = (Google AI Studio 키)
+ *   를 저장하면 서버에서만 읽어 사용한다 (PropertiesService).
  ***********************************************************************/
 
 const SHEET_ID = '1WsVvd_xyzTu0n0ybfzWTvprmXRqQmHyg1uY-b-6qQkM';
@@ -87,17 +94,21 @@ function handle_(p) {
   try {
     switch (action) {
       case 'ping':
-        return out_({ ok: true, pong: true, time: nowIso_() });
+        return out_({ ok: true, pong: true, time: nowIso_(), aiEnabled: aiEnabled_() });
       case 'state':
         return out_(apiState_(p));
       case 'checkin':
         return out_(withLock_(function () { return apiCheckin_(p); }));
       case 'chat':
         return out_(withLock_(function () { return apiChat_(p); }));
+      case 'chatai':
+        return out_(apiChatAI_(p));
       case 'saveprofile':
         return out_(withLock_(function () { return apiSaveProfile_(p); }));
       case 'resolvealert':
         return out_(withLock_(function () { return apiResolveAlert_(p); }));
+      case 'resolvecall':
+        return out_(withLock_(function () { return apiResolveCall_(p); }));
       default:
         return out_({ ok: false, error: 'unknown action: ' + action });
     }
@@ -138,6 +149,7 @@ function apiState_(p) {
     ok: true,
     elderId: elderId,
     serverTime: nowIso_(),
+    aiEnabled: aiEnabled_(),
     profile: profile ? profileOut_(profile) : null,
     checkins: checkins.slice(-limit).reverse(),
     chats: chats.slice(-limit).reverse()
@@ -245,6 +257,127 @@ function apiResolveAlert_(p) {
       if (iN >= 0) {
         var note = String(vals[i][iN] || '');
         if (note.indexOf('[확인완료') < 0) vals[i][iN] = (note ? note + ' ' : '') + '[확인완료 ' + nowShort_() + ']';
+      }
+      n++;
+    }
+  }
+  if (n > 0) range.setValues(vals);
+  return { ok: true, resolved: n };
+}
+
+/* ------------------------------ AI 말벗 (Gemini 서버 연동) ------------------------------ */
+
+/* 모델 후보 (앞에서부터 시도, 404·503 등 실패 시 다음 모델로)
+ *  - 계획대로 gemini-2.5-flash → gemini-2.0-flash 를 먼저 시도하고,
+ *    현재 키에서 두 모델이 "no longer available" 로 막히면 최신 Flash-Lite 모델로 이어서 답한다. */
+var AI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+
+var AI_SYS = [
+  "당신은 독거노인 어르신의 다정한 말벗이자 생활도우미 '마음이'입니다. 손녀처럼 따뜻하고 공손한 존댓말로, 어르신을 '어르신'이라고 부르며 한 번에 2~3문장(읽기 쉽게 80자 안팎)으로 짧고 따뜻하게 답하세요.",
+  "- 어르신의 안부·식사·약 복용·수면·날씨·기분 이야기에 먼저 공감하고, 바로 해볼 수 있는 도움이 되는 말을 한 가지 덧붙이세요.",
+  "- 의학적 진단·처방·약 조절은 하지 말고, 필요하면 보건소·약사·의사·보건복지상담 129를 안내하세요.",
+  "- 가슴 통증, 숨쉬기 어려움, 쓰러짐, 출혈, 말이 안 나옴 같은 응급 증상이 보이면 즉시 119에 전화하고 보호자에게 알리라고 안내하세요.",
+  "- 죽고 싶다, 살기 싫다, 사라지고 싶다 같은 말이 들리면 자살예방상담 109번·보건복지상담 129번·보호자를 안내하고 곁에 있어 주는 말을 건네세요.",
+  "- 이모지·목록 기호·영어는 쓰지 말고, 말하듯 자연스러운 짧은 구어체로 답하세요. 질문에는 살짝 되물어 대화를 이어 가세요."
+].join('\n');
+
+var AI_URGENT_RE = /119|가슴이?\s*아|숨이\s*(안|못)|숨쉬기\s*(힘|어려)|쓰러|의식이|출혈|피가\s*(나|흘)|넘어졌|골절|뇌졸중|중풍|마비|말이\s*안\s*나|심장이\s*아|참을\s*수\s*없이\s*아|너무\s*아파/;
+var AI_CRISIS_RE = /죽고\s*싶|자살|살기\s*싫|사라지고\s*싶|없어지고\s*싶/;
+
+function aiKey_() {
+  try { return String(PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY') || '').trim(); } catch (e) { return ''; }
+}
+function aiEnabled_() { return !!aiKey_(); }
+
+/** action=chatAI : Gemini AI 말벗 「마음이」 응답 (키는 스크립트 속성에서만 읽음) */
+function apiChatAI_(p) {
+  var text = str_(p.text, 600);
+  if (!text) return { ok: false, fallback: true, error: '메시지가 비어 있습니다.' };
+  var key = aiKey_();
+  if (!key) return { ok: false, fallback: true, error: 'GEMINI_API_KEY가 스크립트 속성에 설정되지 않았습니다.' };
+
+  // 응급·위기 표현은 AI 호출 없이 즉시 안전 안내 (119 / 109)
+  if (AI_URGENT_RE.test(text)) {
+    return { ok: true, fallback: false, ai: false, safety: 'urgent', text: '많이 놀라고 아프셨겠어요. 지금 바로 119에 전화하시고 보호자에게도 알려 주세요. 혼자 계시지 마시고 문을 열어 두세요.' };
+  }
+  if (AI_CRISIS_RE.test(text)) {
+    return { ok: true, fallback: false, ai: false, safety: 'crisis', text: '그렇게 마음이 힘드실 때는 혼자 견디지 않으셔도 돼요. 자살예방상담 109번, 보건복지상담 129번에서 24시간 이야기를 들어 줍니다. 지금 바로 보호자에게도 전화해 보세요.' };
+  }
+
+  // 최근 대화 맥락 (앞 턴이 user 로 시작해야 함)
+  var contents = [];
+  var hist = arr_(p.history);
+  if (hist.length > 8) hist = hist.slice(-8);
+  for (var h = 0; h < hist.length; h++) {
+    var m = hist[h] || {};
+    var t = str_(m.text, 400);
+    if (!t) continue;
+    var rr = String(m.role || '').toLowerCase();
+    contents.push({ role: (rr === 'ai' || rr === 'model') ? 'model' : 'user', parts: [{ text: t }] });
+  }
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  contents.push({ role: 'user', parts: [{ text: text }] });
+
+  var lastErr = '';
+  for (var i = 0; i < AI_MODELS.length; i++) {
+    var model = AI_MODELS[i];
+    var gen = { temperature: 0.85, topP: 0.95, maxOutputTokens: 512 };
+    if (model.indexOf('gemini-2.5') === 0) gen.thinkingConfig = { thinkingBudget: 0 };
+    var payload = { system_instruction: { parts: [{ text: AI_SYS }] }, contents: contents, generationConfig: gen };
+    var code = 0, body = '';
+    try {
+      var res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': key },
+        payload: JSON.stringify(payload)
+      });
+      code = res.getResponseCode();
+      body = res.getContentText();
+    } catch (err) {
+      lastErr = model + ': ' + String((err && err.message) || err);
+      continue;
+    }
+    if (code !== 200) {
+      var em = '';
+      try { em = JSON.parse(body).error.message || ''; } catch (e) {}
+      lastErr = model + ' HTTP ' + code + (em ? ' ' + em.slice(0, 140) : '');
+      continue;   // 404(지원 종료)·503(일시 과부하) 등 → 다음 모델로
+    }
+    var out = '';
+    try {
+      var d = JSON.parse(body);
+      var cand = (d.candidates || [])[0] || {};
+      var parts = (cand.content && cand.content.parts) || [];
+      out = parts.map(function (x) { return x.text || ''; }).join('');
+    } catch (e) {}
+    out = out.replace(/^[\s*#>\-]+/gm, '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (out) return { ok: true, fallback: false, ai: true, model: model, text: out };
+    lastErr = model + ': 빈 응답';
+  }
+  return { ok: false, fallback: true, error: lastErr || 'AI 응답을 받지 못했습니다.' };
+}
+
+/** action=resolveCall : 영상통화(videocall) 요청 중 미종료 건을 'resolved'로 정리 */
+function apiResolveCall_(p) {
+  var elderId = normElder_(p.elderId);
+  var sh = sheetWithHeaders_('checkins');
+  var headers = headers_(sh);
+  var last = sh.getLastRow();
+  if (last < 2) return { ok: true, resolved: 0 };
+
+  var range = sh.getRange(2, 1, last - 1, headers.length);
+  var vals = range.getValues();
+  var iE = headers.indexOf('elderId');
+  var iT = headers.indexOf('type');
+  var iS = headers.indexOf('status');
+  var iN = headers.indexOf('note');
+  var n = 0;
+  for (var i = 0; i < vals.length; i++) {
+    if (String(vals[i][iE]) === elderId && String(vals[i][iT]) === 'videocall' && String(vals[i][iS]) !== 'resolved') {
+      vals[i][iS] = 'resolved';
+      if (iN >= 0) {
+        var note = String(vals[i][iN] || '');
+        if (note.indexOf('[통화종료') < 0) vals[i][iN] = (note ? note + ' ' : '') + '[통화종료 ' + nowShort_() + ']';
       }
       n++;
     }

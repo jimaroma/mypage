@@ -155,6 +155,41 @@
   .big-btn.red:active{ box-shadow:0 2px 0 var(--red-d); }
   .big-btn .tick{ position:absolute; top:10px; right:12px; background:#fff; color:var(--green-d); font-size:15px; font-weight:900; border-radius:999px; padding:3px 9px; border:2px solid var(--green-d); }
   .big-btn.blue .tick{ color:var(--blue-d); border-color:var(--blue-d); }
+  .big-btn.teal{ background:linear-gradient(180deg,#0E9488 0%,#0F766E 100%); box-shadow:0 6px 0 #0A5B55, 0 12px 22px rgba(15,118,110,.28); }
+  .big-btn.teal:active{ box-shadow:0 2px 0 #0A5B55; }
+
+  /* ---------- 영상통화 (어르신 ↔ 보호자) ---------- */
+  .call-banner{ background:#E6FBF7; border:3px solid #14B8A6; border-radius:24px; padding:14px 16px; margin:0 0 14px; box-shadow:var(--shadow); animation:callglow 1.4s infinite; }
+  @keyframes callglow{ 0%,100%{ box-shadow:0 0 0 0 rgba(20,184,166,.5); } 50%{ box-shadow:0 0 0 12px rgba(20,184,166,0); } }
+  .call-banner .cb-title{ font-size:24px; font-weight:900; color:#0B5C56; line-height:1.25; letter-spacing:-.02em; }
+  .call-banner .cb-sub{ font-size:16.5px; font-weight:800; color:#0F5F58; margin-top:3px; }
+  .call-banner .cb-row{ display:flex; gap:10px; margin-top:11px; }
+  .call-banner .cb-accept{ flex:1.6; min-height:68px; border-radius:18px; border:3px solid #0A5B55; background:linear-gradient(180deg,#14B8A6,#0F766E); color:#fff; font-size:23px; font-weight:900; box-shadow:0 4px 0 #0A5B55; }
+  .call-banner .cb-accept:active{ transform:translateY(3px); box-shadow:none; }
+  .call-banner .cb-later{ flex:1; min-height:68px; border-radius:18px; border:2px solid var(--line); background:#fff; color:var(--ink2); font-size:19px; font-weight:800; }
+
+  .g-callbar{ margin:0 0 10px; }
+  .g-callbar .g-btn{ width:100%; justify-content:center; min-height:58px; font-size:18.5px; border:2px solid #0A5B55; background:linear-gradient(180deg,#0E9488,#0F766E); color:#fff; box-shadow:0 4px 0 #0A5B55; }
+  .g-callbar .g-btn:active{ transform:translateY(2px); box-shadow:none; }
+  .g-banner.call{ background:#E6FBF7; border-color:#14B8A6; color:#0B5C56; }
+  .g-banner.call .b-title{ font-size:20px; }
+  .g-banner.call .g-btn.call-accept{ background:linear-gradient(180deg,#14B8A6,#0F766E); color:#fff; border-color:#0A5B55; font-size:17px; }
+
+  #callModal{ background:rgba(6,14,28,.86); }
+  #callModal .modal-box{ max-width:760px; background:#0F1B2E; }
+  #callModal .modal-head{ background:#0F766E; color:#fff; font-size:21px; }
+  #callModal .modal-body{ background:#0F1B2E; color:#EAF4FF; }
+  .call-status{ font-size:15.5px; font-weight:800; color:#CFF7F0; text-align:center; margin:0 0 10px; line-height:1.45; }
+  .call-frame-wrap{ position:relative; width:100%; aspect-ratio:3 / 4; max-height:56vh; background:#000; border-radius:18px; overflow:hidden; border:2px solid #1E3A5A; }
+  .call-frame-wrap iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; background:#000; }
+  .call-actions{ display:flex; gap:10px; margin-top:12px; }
+  .call-btn{ flex:1; min-height:72px; border-radius:20px; font-size:21px; font-weight:900; border:3px solid rgba(0,0,0,.25); }
+  .call-btn.mute{ background:#FFE9B8; color:#6B3E00; border-color:#E0B25B; }
+  .call-btn.end{ background:linear-gradient(180deg,#E03434,#B91C1C); color:#fff; border-color:#7F1010; box-shadow:0 4px 0 #7F1010; }
+  .call-btn:active{ transform:translateY(2px); box-shadow:none; }
+  .call-fallback{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .call-fallback .g-btn{ flex:1 1 auto; justify-content:center; min-height:52px; background:#1E3050; color:#EAF4FF; border-color:#3A527A; text-decoration:none; }
+  .call-hint{ font-size:13px; color:#B7C7E0; font-weight:700; margin-top:9px; line-height:1.5; }
 
   .next-alarm{
     display:flex; align-items:center; gap:8px; background:#fff; border:2px dashed var(--line); border-radius:18px;
@@ -382,6 +417,7 @@
 <main class="wrap">
   <!-- ================= 어르신 화면 ================= -->
   <section id="elderView" class="elder" aria-label="어르신 화면">
+    <div id="elderCallBanner" class="call-banner hidden" aria-live="assertive"></div>
     <div id="elderToday" class="today-card">
       <div class="today-clock">
         <div class="now" id="elderNow">--:--</div>
@@ -410,13 +446,17 @@
           <span class="emoji">🆘</span>
           <span class="bt"><b>도움이 필요해요</b><small>긴급 호출 — 119 · 129 · 보호자</small></span>
         </button>
+        <button id="btnElderCall" class="big-btn teal" type="button" aria-label="보호자 영상통화">
+          <span class="emoji">📹</span>
+          <span class="bt"><b>보호자 영상통화</b><small>얼굴 보며 이야기해요 — 무료 화상통화</small></span>
+        </button>
         <div class="next-alarm" id="nextAlarm">⏰ 다음 알림 확인 중…</div>
       </div>
 
       <div class="col">
         <div class="chat-card">
           <div class="chat-head">
-            <div class="chat-title">🎙️ 다정한 AI 말벗 <small>「마음이」</small></div>
+            <div class="chat-title">🎙️ 다정한 AI 말벗 <small id="chatAiTag">「마음이」</small></div>
             <button id="btnTts" class="tts-toggle" type="button" aria-pressed="true">🔊 읽어주기 켜짐</button>
           </div>
           <div id="chatLog" class="chat-log" aria-live="polite"></div>
@@ -441,6 +481,7 @@
         <button id="btnRefresh" class="mini-btn" type="button">🔄 새로고침</button>
       </div>
     </div>
+    <div class="g-callbar"><button id="btnGuardianCall" class="g-btn" type="button">📹 어르신께 영상통화</button></div>
     <div id="gBanner" class="g-banner hidden"></div>
     <div class="g-tabs" role="tablist">
       <button class="g-tab active" data-tab="status" type="button" role="tab">📊 안부 현황</button>
@@ -514,6 +555,31 @@
   </div>
 </div>
 
+<!-- ================= 영상통화 모달 (VDO.Ninja 무료 WebRTC 방) ================= -->
+<div id="callModal" class="modal hidden" role="dialog" aria-modal="true" aria-label="영상통화">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="callTitle">📹 영상통화</span>
+      <button id="callCloseX" class="sos-close" type="button">닫기 ✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="call-status" id="callStatus">영상통화 방을 준비하고 있어요…</div>
+      <div class="call-frame-wrap">
+        <iframe id="callFrame" class="call-frame" title="영상통화 화면" allow="camera; microphone; autoplay; display-capture; fullscreen" allowfullscreen referrerpolicy="no-referrer" src="about:blank"></iframe>
+      </div>
+      <div class="call-actions">
+        <button id="btnCallMute" class="call-btn mute" type="button">🔇 소리 끄기</button>
+        <button id="btnCallEnd" class="call-btn end" type="button">📷 통화 끝내기</button>
+      </div>
+      <div class="call-fallback">
+        <a id="callOpenTab" class="g-btn" href="#" target="_blank" rel="noopener">↗ 새 창으로 열기 (영상이 안 보일 때)</a>
+        <button id="btnCallCopy" class="g-btn" type="button">🔗 통화 링크 복사</button>
+      </div>
+      <div class="call-hint" id="callHint">처음에 카메라·마이크 권한을 묻습니다. [허용]을 눌러 주세요. 앱 안에서 영상이 안 보이면 [새 창으로 열기]를 눌러 주세요. 통화가 끝나면 꼭 [📷 통화 끝내기]를 눌러 주세요.</div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
 <script>
@@ -580,7 +646,7 @@ function freshState() {
     },
     schedule: defaultSchedule(),
     checkins: [], chats: [], outbox: [], notified: {},
-    remote: { checkins: [], chats: [], fetchedAt: 0 }
+    remote: { checkins: [], chats: [], fetchedAt: 0, aiEnabled: false }
   };
 }
 function normGuardians(g) {
@@ -616,7 +682,7 @@ function loadState() {
     st.chats = Array.isArray(st.chats) ? st.chats.filter((c) => c && c.id) : [];
     st.outbox = Array.isArray(st.outbox) ? st.outbox : [];
     st.notified = (o && o.notified) || {};
-    st.remote = Object.assign({ checkins: [], chats: [], fetchedAt: 0 }, (o && o.remote) || {});
+    st.remote = Object.assign({ checkins: [], chats: [], fetchedAt: 0, aiEnabled: false }, (o && o.remote) || {});
     return st;
   } catch (e) { return freshState(); }
 }
@@ -627,7 +693,8 @@ const ui = {
   view: 'elder', gtab: 'status', pinBuf: '', listening: false, chatBusy: false,
   chatCtx: { sos: false }, sosLoc: null, sosLocState: 'pending', alarm: null,
   dayKey: todayKey(), lastAlarmCheck: 0, lastFlush: 0, lastRemote: 0, settingsBuilt: false,
-  bannerSig: '', fallbackIdx: 0, lastFallback: -1
+  bannerSig: '', fallbackIdx: 0, lastFallback: -1,
+  call: null, elderCallSig: ''
 };
 function scriptUrl() { return String(st.settings.scriptUrl || DEFAULT_SCRIPT_URL || '').trim(); }
 
@@ -682,6 +749,7 @@ async function flushOutbox() {
       else if (op.kind === 'chat') res = await remoteCall('chat', op.payload);
       else if (op.kind === 'profile') res = await remoteCall('saveProfile', op.payload);
       else if (op.kind === 'resolveAlert') res = await remoteCall('resolveAlert', op.payload);
+      else if (op.kind === 'resolveCall') res = await remoteCall('resolveCall', op.payload);
       else res = { ok: true };
       if (res && res.__error) { st.remoteError = res.__error; break; }
       st.outbox.shift();
@@ -726,6 +794,7 @@ function mergeRemote(data) {
   (data.chats || []).forEach((c) => { if (c && c.id) hMap.set(String(c.id), normChat(c)); });
   rem.chats = Array.from(hMap.values()).slice(0, 120);
   rem.fetchedAt = Date.now();
+  rem.aiEnabled = !!data.aiEnabled;
   st.remote = rem;
   if (data.profile && data.profile.updatedAt) {
     const newer = new Date(data.profile.updatedAt).getTime() > (Number(st.settings.profileUpdatedAt) || 0);
@@ -805,7 +874,7 @@ function dayStats(key) {
   const cs = checkinsOfDay(key);
   const good = cs.find((c) => c.type === 'good') || null;
   const sosOpen = cs.filter((c) => c.type === 'sos' && c.status !== 'resolved');
-  const last = cs[0] || null;
+  const last = cs.find((c) => c.type !== 'videocall') || null;
   return {
     items: items, done: done, meds: meds, lives: lives, medDone: medDone, lifeDone: lifeDone,
     total: items.length, allDone: medDone + lifeDone,
@@ -815,10 +884,111 @@ function dayStats(key) {
 }
 function lastContact() {
   const all = mergedCheckins();
-  return all.length ? all[0] : null;
+  return all.find((c) => c.type !== 'videocall') || null;
 }
 function openSosList() {
   return mergedCheckins().filter((c) => c.type === 'sos' && c.status !== 'resolved');
+}
+
+/* =====================================================================
+ *  영상통화 (어르신 ↔ 보호자) — VDO.Ninja 무료 WebRTC 방 + 구글 시트 신호
+ *  · 요청: checkins 에 type:'videocall', mood:'elder'|'guardian', status:'open'
+ *  · 종료: action:'resolveCall' → status:'resolved' ([통화종료 …] 메모)
+ * ===================================================================== */
+const CALL_TTL_MS = 120000;   // 통화 요청이 살아 있는 시간 (2분)
+function callRoomId() {
+  const id = String(st.settings.elderId || 'ELDER01').toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 12) || 'ELDER01';
+  const s = 'maeum-anbu-v2|' + id;
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h * 33) ^ s.charCodeAt(i)) >>> 0);
+  const suf = ('00000' + h.toString(36)).slice(-6);
+  return ('maumanbu_' + id.toLowerCase() + '_' + suf).slice(0, 30);   // vdo.ninja 방 이름 최대 30자
+}
+function callUrl(by) {
+  const label = by === 'elder' ? (st.settings.elderName ? st.settings.elderName + ' 어르신' : '어르신') : '보호자';
+  return 'https://vdo.ninja/?room=' + encodeURIComponent(callRoomId()) + '&autostart&webcam&cleanoutput&label=' + encodeURIComponent(label);
+}
+function openCalls() {
+  const now = Date.now();
+  return mergedCheckins().filter((c) => c.type === 'videocall' && c.status !== 'resolved' && (now - new Date(c.createdAt).getTime()) < CALL_TTL_MS);
+}
+function incomingCall(myRole) {
+  return openCalls().filter((c) => c.mood !== myRole).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
+}
+function renderElderCallBanner() {
+  const el = $('elderCallBanner'); if (!el) return;
+  const c = ui.call ? null : incomingCall('elder');
+  if (!c) {
+    if (!el.classList.contains('hidden')) { el.className = 'call-banner hidden'; el.innerHTML = ''; }
+    ui.elderCallSig = '';
+    return;
+  }
+  const sig = 'elder:' + c.id;
+  if (ui.elderCallSig === sig) return;
+  ui.elderCallSig = sig;
+  el.className = 'call-banner';
+  el.innerHTML = '<div class="cb-title">📹 보호자가 영상통화를 걸었어요!</div>' +
+    '<div class="cb-sub">' + esc(hhmm(c.createdAt)) + ' · [지금 받기]를 누르면 바로 얼굴을 보며 이야기해요.</div>' +
+    '<div class="cb-row"><button id="btnElderAccept" class="cb-accept" type="button">📹 지금 받기</button><button id="btnElderLater" class="cb-later" type="button">나중에</button></div>';
+  $('btnElderAccept').addEventListener('click', () => openCallModal('elder', c.id));
+  $('btnElderLater').addEventListener('click', () => { resolveCallRemote(); toast('나중에 받기로 했어요. 다시 받으려면 [📹 보호자 영상통화]를 눌러 주세요.'); });
+}
+function startVideoCall(by) {
+  if (ui.call) return;
+  let rec = null;
+  if (!scriptUrl()) {
+    toast('상대에게 영상통화 알림을 보내려면 구글 시트 연동이 필요해요. 이 기기에서만 통화 방을 엽니다.');
+  } else {
+    rec = addCheckin('videocall', { mood: by, note: (by === 'elder' ? '어르신이 보호자에게' : '보호자가 어르신께') + ' 영상통화 요청', status: 'open' });
+  }
+  openCallModal(by, rec ? rec.id : '');
+  if (by === 'elder') speak('보호자에게 영상통화를 겁니다. 화면을 그대로 두세요.');
+}
+function openCallModal(by, callId) {
+  const modal = $('callModal'); if (!modal) return;
+  if (ui.call) return;
+  ui.call = { by: by, callId: callId || '', muted: false, startedAt: Date.now() };
+  $('callTitle').textContent = by === 'elder' ? '📹 보호자 영상통화' : '📹 어르신께 영상통화';
+  $('callStatus').textContent = '영상통화 방에 연결하고 있어요… 상대가 아직 받지 않았으면 이 화면을 그대로 두세요.';
+  const url = callUrl(by);
+  $('callOpenTab').href = url;
+  $('btnCallMute').textContent = '🔇 소리 끄기';
+  $('callFrame').src = url;
+  modal.classList.remove('hidden');
+  ui.elderCallSig = ''; ui.bannerSig = '';
+  try { document.body.style.overflow = 'hidden'; } catch (e) {}
+  if (ui.view === 'elder') renderElderCallBanner(); else updateBanner();
+}
+function callPost(msg) {
+  const f = $('callFrame');
+  try { if (f && f.contentWindow) f.contentWindow.postMessage(msg, 'https://vdo.ninja'); } catch (e) {}
+}
+function toggleCallMute() {
+  if (!ui.call) return;
+  ui.call.muted = !ui.call.muted;
+  if (ui.call.muted) { callPost({ mic: false }); callPost({ mute: true }); }
+  else { callPost({ mic: true }); callPost({ mute: false }); }
+  $('btnCallMute').textContent = ui.call.muted ? '🔊 소리 켜기' : '🔇 소리 끄기';
+  toast(ui.call.muted ? '🔇 소리를 껐어요. (마이크와 상대 소리 모두 꺼짐)' : '🔊 소리를 켰어요.');
+}
+function closeCallModal(ended) {
+  const f = $('callFrame');
+  try { if (f && f.contentWindow) f.contentWindow.postMessage({ close: true }, 'https://vdo.ninja'); } catch (e) {}
+  try { if (f) f.src = 'about:blank'; } catch (e) {}
+  const had = ui.call; ui.call = null;
+  $('callModal').classList.add('hidden');
+  try { document.body.style.overflow = ''; } catch (e) {}
+  ui.elderCallSig = ''; ui.bannerSig = '';
+  if (ended) resolveCallRemote();
+  else if (ui.view === 'elder') renderElderCallBanner();
+  return had;
+}
+function resolveCallRemote() {
+  const mark = (list) => (list || []).forEach((c) => { if (c && c.type === 'videocall' && c.status !== 'resolved') c.status = 'resolved'; });
+  mark(st.checkins); mark(st.remote && st.remote.checkins);
+  if (scriptUrl()) { queueOp('resolveCall', { elderId: st.settings.elderId }); save(); flushOutbox(); } else save();
+  ui.elderCallSig = ''; ui.bannerSig = '';
+  if (ui.view === 'guardian') renderGuardian(); else renderElder();
 }
 
 /* =====================================================================
@@ -1125,6 +1295,18 @@ async function geminiReply(userText) {
   return '';
 }
 
+/* 서버(Apps Script)의 Gemini 프록시 — 개인 키 없이도 기본 AI 말벗(서버 연결됨)이 답한다 */
+async function serverAiReply(userText) {
+  if (!scriptUrl()) return '';
+  const hist = mergedChats().filter((c) => c && c.text)
+    .slice(1, 8).reverse()
+    .map((c) => ({ role: c.role === 'ai' ? 'ai' : 'user', text: c.text }));
+  const res = await remoteCall('chatAI', { elderId: st.settings.elderId, text: userText, history: hist });
+  if (res && res.__error) { st.aiError = res.__error; return ''; }
+  if (res && res.ok && res.text) { st.aiError = ''; st.aiLastModel = res.model || ''; return String(res.text).trim(); }
+  return '';
+}
+
 async function handleUserChat(raw) {
   const text = String(raw || '').trim();
   if (!text || ui.chatBusy) return;
@@ -1137,7 +1319,10 @@ async function handleUserChat(raw) {
   const canned = companionReply(text);
   if (canned.sos) ui.chatCtx.sos = true;
   let reply = '';
-  if (st.settings.geminiKey && !canned.urgent) reply = await geminiReply(text);
+  if (!canned.urgent) {
+    if (st.settings.geminiKey) reply = await geminiReply(text);
+    if (!reply) reply = await serverAiReply(text);        // 서버 프록시(기본 AI 말벗) → 실패 시 내장 말벗
+  }
   if (!reply) reply = canned.text;
   if (prefix) reply = prefix + ' ' + reply;
   addChat('ai', reply);
@@ -1265,6 +1450,7 @@ function updateBanner() {
   const sum = statusSummary();
   const sos = openSosList();
   let kind = '', html = '';
+  const call = ui.call ? null : incomingCall('guardian');
   if (sos.length) {
     const c = sos[0];
     kind = 'sos';
@@ -1272,6 +1458,11 @@ function updateBanner() {
       '<div class="b-sub">어르신이 [도움이 필요해요] 버튼을 눌렀어요. 지금 바로 전화해 안부를 확인해 주세요.' + (sos.length > 1 ? ' (미확인 ' + sos.length + '건)' : '') + '</div>' +
       '<div class="b-row"><a class="g-btn danger" href="tel:119">📞 119 전화</a>' + st.settings.guardians.filter((g) => g.phone).slice(0, 2).map((g) => '<a class="g-btn" href="' + esc(telHref(g.phone)) + '">📞 ' + esc(g.name || g.phone) + '</a>').join('') +
       '<button class="g-btn primary" id="btnResolveSos" type="button">✅ 확인 완료 (경보 해제)</button></div>';
+  } else if (call) {
+    kind = 'call';
+    html = '<div class="b-title">📹 영상통화가 왔어요!</div>' +
+      '<div class="b-sub">어르신이 ' + esc(hhmm(call.createdAt)) + '에 영상통화를 걸었어요. 지금 받아 주세요. (2분이 지나면 사라져요)</div>' +
+      '<div class="b-row"><button class="g-btn call-accept" id="btnAcceptCall" type="button">📹 지금 받기</button><button class="g-btn ghost" id="btnLaterCall" type="button">나중에</button></div>';
   } else if (!sum.hasData) {
     kind = 'info';
     html = '<div class="b-title">아직 안부 기록이 없어요</div><div class="b-sub">어르신 화면에서 버튼을 누르면 여기에 표시됩니다. 구글 시트를 연결하면 다른 폰의 기록도 여기로 모입니다.</div>';
@@ -1281,13 +1472,17 @@ function updateBanner() {
       '<div class="b-sub">마지막 확인: ' + esc(dtLabel(sum.last.createdAt)) + ' · 지금 어르신께 안부 전화를 해보세요.</div>' +
       '<div class="b-row">' + st.settings.guardians.filter((g) => g.phone).slice(0, 3).map((g) => '<a class="g-btn danger" href="' + esc(telHref(g.phone)) + '">📞 ' + esc(g.name || g.phone) + '에게 전화</a>').join('') + '</div>';
   }
-  const sig = kind + '|' + html;
+  const sig = kind + '|' + (call ? call.id : '') + '|' + html;
   if (sig === ui.bannerSig) return;
   ui.bannerSig = sig;
   el.className = 'g-banner' + (kind ? ' ' + kind : ' hidden');
   el.innerHTML = html;
   const rb = $('btnResolveSos');
   if (rb) rb.addEventListener('click', resolveSos);
+  const ab = $('btnAcceptCall');
+  if (ab) ab.addEventListener('click', () => openCallModal('guardian', call.id));
+  const lb = $('btnLaterCall');
+  if (lb) lb.addEventListener('click', () => { resolveCallRemote(); toast('나중에 받기로 했어요. 어르신께 전화로 안부를 전해 주세요.'); });
 }
 
 function resolveSos() {
@@ -1361,7 +1556,7 @@ function renderGuardianStatus() {
   const okCls = sum.last && !sum.over ? ' ok' : (sum.over ? ' warn' : '');
   const todayList = s.checkins.length ? '<ul class="tl">' + s.checkins.map((c) => {
     const m = checkinMeta(c);
-    return '<li><span class="ic">' + m.icon + '</span><span class="tx">' + esc(m.label) + (c.status === 'open' ? '<span class="tag open">미확인</span>' : (c.type === 'sos' && c.status === 'resolved' ? '<span class="tag done">확인됨</span>' : '')) + '</span><span class="tm">' + esc(hhmm(c.createdAt)) + '</span></li>';
+    return '<li><span class="ic">' + m.icon + '</span><span class="tx">' + esc(m.label) + (c.status === 'open' ? '<span class="tag open">' + (c.type === 'videocall' ? '통화 요청' : '미확인') + '</span>' : (c.type === 'sos' && c.status === 'resolved' ? '<span class="tag done">확인됨</span>' : '')) + '</span><span class="tm">' + esc(hhmm(c.createdAt)) + '</span></li>';
   }).join('') + '</ul>' : '<div class="g-empty">오늘 기록이 아직 없어요.</div>';
 
   const chats = mergedChats().slice(0, 4).reverse();
@@ -1388,6 +1583,7 @@ function checkinMeta(c) {
   if (c.type === 'med') return { icon: '💊', label: c.note || '약 챙김' };
   if (c.type === 'life') return { icon: '✅', label: (c.note || '생활 항목') + ' 완료' };
   if (c.type === 'sos') return { icon: '🆘', label: '긴급 호출 — ' + (c.note || '도움이 필요합니다') };
+  if (c.type === 'videocall') return { icon: '📹', label: '영상통화 — ' + (c.note || '요청') };
   return { icon: '•', label: c.note || c.type };
 }
 
@@ -1560,6 +1756,11 @@ function importJson(ev) {
 function buildSettingsForm() {
   const box = $('gTabSettings'); if (!box) return;
   const s = st.settings;
+  const serverAi = !!(st.remote && st.remote.aiEnabled);
+  const aiLine = !scriptUrl() ? '⚪ 기본 AI 말벗(서버 연결됨) — ☁️ 구글 시트 연동 주소를 넣으면 자동으로 연결돼요'
+    : serverAi ? '🟢 기본 AI 말벗(서버 연결됨) — 개인 키 없이도 Gemini AI가 답해요'
+    : ((st.remote && st.remote.fetchedAt) ? '⚪ 내장 말벗 모드 — 서버에 GEMINI_API_KEY가 없거나 구버전 배포예요' : '🔄 기본 AI 말벗(서버 연결됨) 상태를 확인하고 있어요…');
+  const aiBoxStyle = serverAi ? 'background:#DCF5E4;color:#0F642E;border:1.5px solid #8FD3A6' : 'background:#EAF2FF;color:#173A78;border:1.5px solid #9DBBF2';
   const th = Number(s.thresholdHours) || 12;
   const thOpts = [6, 12, 24, 48];
   const thHtml = (thOpts.indexOf(th) >= 0 ? thOpts : thOpts.concat([th]).sort((a, b) => a - b)).map((v) => '<option value="' + v + '"' + (v === th ? ' selected' : '') + '>' + v + '시간</option>').join('');
@@ -1576,10 +1777,11 @@ function buildSettingsForm() {
       '<div class="frow"><label for="setPin1">새 PIN 4자리</label><input id="setPin1" type="password" inputmode="numeric" maxlength="4" placeholder="변경할 때만 입력"></div>' +
       '<div class="frow"><label for="setPin2">새 PIN 한 번 더</label><input id="setPin2" type="password" inputmode="numeric" maxlength="4" placeholder="한 번 더"></div></div>' +
       '<p class="g-note">비워 두면 지금 PIN을 그대로 씁니다. 처음 기본 PIN은 0000입니다.</p></div>' +
-    '<div class="g-card"><div class="g-sec">🤖 AI 말벗 「마음이」 (선택)</div>' +
-      '<div class="frow"><label for="setGemini">Gemini API 키</label><input id="setGemini" type="password" autocomplete="off" placeholder="' + (s.geminiKey ? '저장됨 ✓ — 바꾸려면 새 키를 입력하세요' : '비워 두면 내장 말벗 대화를 사용해요') + '"></div>' +
+    '<div class="g-card"><div class="g-sec">🤖 AI 말벗 「마음이」</div>' +
+      '<div class="ai-status" id="aiStatus" style="font-size:14.5px;font-weight:900;border-radius:14px;padding:10px 12px;margin-bottom:10px;' + aiBoxStyle + '">' + esc(aiLine) + '</div>' +
+      '<div class="frow"><label for="setGemini">개인 Gemini API 키 (선택 — 비워 두면 기본 AI 말벗 사용)</label><input id="setGemini" type="password" autocomplete="off" placeholder="' + (s.geminiKey ? '저장됨 ✓ — 바꾸려면 새 키를 입력하세요' : '비워 두면 기본 AI 말벗(서버 연결됨)을 사용해요') + '"></div>' +
       '<div class="g-row"><button class="g-btn ghost" id="btnClearKey" type="button">저장된 키 지우기</button></div>' +
-      '<p class="g-note">키를 넣으면 날씨·잡담 등 자유로운 대화가 가능해집니다. 키는 이 기기 브라우저에만 저장되고, 입력한 말은 Google Gemini API로 전송됩니다. 비워 두어도 내장 시나리오 말벗이 바로 대화해요.</p></div>' +
+      '<p class="g-note">개인 키가 없어도 구글 시트(Apps Script) 서버에 안전하게 저장된 키로 <b>기본 AI 말벗(서버 연결됨)</b>이 자동으로 답해요. 키는 서버 스크립트 속성(GEMINI_API_KEY)에만 있고 이 화면·공개 코드·백업 파일에는 들어가지 않아요. 개인 키를 넣으면 그 키를 먼저 사용하고, 통신이 안 되면 내장 말벗으로 이어서 대화해요.</p></div>' +
     '<div class="g-card"><div class="g-sec">☁️ 구글 시트 연동 (Apps Script)</div>' +
       '<div class="frow"><label for="setScriptUrl">웹앱 주소 (…/exec)</label><input id="setScriptUrl" type="url" value="' + esc(s.scriptUrl || DEFAULT_SCRIPT_URL) + '" placeholder="https://script.google.com/macros/s/…/exec"></div>' +
       '<div class="g-row"><button class="g-btn" id="btnTestConn" type="button">🔌 연결 테스트</button><button class="g-btn" id="btnPushAll" type="button">☁️ 이 기기 기록 올리기</button></div>' +
@@ -1596,7 +1798,11 @@ function buildSettingsForm() {
     toast('연결을 확인하고 있어요…');
     const res = await remoteCall('ping', {}, true, url);
     if (res && res.__error) toast('✗ 연결 실패: ' + res.__error + ' — 배포 권한이 "모든 사용자"인지 확인해 주세요.');
-    else toast('✓ 연결됐어요! 서버 시각 ' + hhmm(res.time || Date.now()));
+    else {
+      if (typeof res.aiEnabled === 'boolean') { st.remote = st.remote || {}; st.remote.aiEnabled = res.aiEnabled; save(); }
+      toast('✓ 연결됐어요! 서버 시각 ' + hhmm(res.time || Date.now()) + (res.aiEnabled ? ' · 기본 AI 말벗(서버 연결됨)' : ' · 서버 AI 키 미설정'));
+      if (ui.gtab === 'settings') { ui.settingsBuilt = false; renderGuardian(); }
+    }
   });
   $('btnPushAll').addEventListener('click', () => {
     const url = String($('setScriptUrl').value || '').trim();
@@ -1753,8 +1959,11 @@ function renderElder() {
   tts.textContent = st.settings.ttsOn ? '🔊 읽어주기 켜짐' : '🔇 읽어주기 꺼짐';
   tts.classList.toggle('off', !st.settings.ttsOn);
   tts.setAttribute('aria-pressed', st.settings.ttsOn ? 'true' : 'false');
+  const aiTag = $('chatAiTag');
+  if (aiTag) aiTag.textContent = (st.settings.geminiKey || (st.remote && st.remote.aiEnabled)) ? '「마음이」 · AI 연결됨' : '「마음이」';
   renderChat();
   renderChips();
+  renderElderCallBanner();
 }
 
 function renderChips() {
@@ -1801,6 +2010,7 @@ function updateClocks() {
   }
   const sub = $('gElapsedSub');
   updateBanner();
+  if (ui.view === 'elder') renderElderCallBanner();
 }
 
 function renderAll() {
@@ -1876,6 +2086,15 @@ function bindEvents() {
   $('sosClose').addEventListener('click', closeSos);
   $('btnSosCopy').addEventListener('click', () => copyText(sosMessage(), '📋 긴급 문자 내용을 복사했어요! 카톡·문자에 붙여넣어 보내세요.'));
   $('sosModal').addEventListener('click', (e) => { if (e.target === $('sosModal')) closeSos(); });
+
+  // 영상통화
+  $('btnElderCall').addEventListener('click', () => startVideoCall('elder'));
+  $('btnGuardianCall').addEventListener('click', () => startVideoCall('guardian'));
+  $('callCloseX').addEventListener('click', () => { closeCallModal(true); });
+  $('btnCallEnd').addEventListener('click', () => { const had = closeCallModal(true); if (had && had.by === 'elder') speak('영상통화를 끝냈어요.'); });
+  $('btnCallMute').addEventListener('click', toggleCallMute);
+  $('btnCallCopy').addEventListener('click', () => copyText(callUrl(ui.call ? ui.call.by : 'elder'), '🔗 영상통화 링크를 복사했어요.'));
+  $('callModal').addEventListener('click', (e) => { if (e.target === $('callModal')) closeCallModal(true); });
 
   $('btnTts').addEventListener('click', () => {
     st.settings.ttsOn = !st.settings.ttsOn; save();
@@ -1958,11 +2177,21 @@ function tick() {
   const tk = todayKey();
   if (ui.dayKey !== tk) { ui.dayKey = tk; ui.bannerSig = ''; renderAll(); }
   updateClocks();
+  // 상대방이 통화를 끝내면(시트에서 resolved) 내 통화 창도 닫는다
+  if (ui.call && ui.call.callId) {
+    const rec = mergedCheckins().find((c) => c.id === ui.call.callId);
+    if (rec && rec.status === 'resolved') {
+      ui.call.callId = '';
+      closeCallModal(false);
+      toast('📹 상대방이 영상통화를 끝냈어요.');
+    }
+  }
   const now = Date.now();
   if (now - ui.lastAlarmCheck > 15000) { ui.lastAlarmCheck = now; checkAlarms(); }
   if (st.outbox.length && scriptUrl() && now - ui.lastFlush > 18000) { ui.lastFlush = now; flushOutbox(); }
   if (scriptUrl() && document.visibilityState === 'visible') {
-    const gap = ui.view === 'guardian' ? 20000 : 90000;
+    // 영상통화 요청 배너를 빨리 받도록 어르신 화면도 20초마다 새 기록을 확인한다
+    const gap = 20000;
     if (now - ui.lastRemote > gap) { ui.lastRemote = now; refreshRemote(false); }
   }
 }
