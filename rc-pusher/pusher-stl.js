@@ -56,8 +56,22 @@
       powerPack: '2205 2300KV + 6×4" + 3S 1300mAh' },
     propClearance: PROP_CLEARANCE,
     cgFromLE: 54,
+    spar: 'carbon',                 // 주익 뼈대: 'carbon'(카본 파이프 8×6 + Ø3 로드) | 'balsa'(발사목 5×5mm 쫄대 6줄 + 트러스 리브)
+    cover: 'carbon',                // 스킨 재질: 'carbon'(카본 시트지 ~180g/㎡) | 'film'(열수축 필름 ~45g/㎡)
     tail: null
   };
+
+  /* 발사목 5×5mm 쫄대 6줄 배치 — 리브 홈(5.2×5.2)과 3D 쫄대가 같은 좌표를 쓴다.
+     s = 코드 비율(앞전 0 → 뒷전 1). 뒷전 스파는 에일러론 힌지(78% 코드) 앞 72%에 둔다. */
+  var BALSA = { stick: 5.0, slot: 5.2, gap: 0.4, sLE: 0.08, sMain: 0.30, sSub: 0.52, sTE: 0.72, cutWall: 1.8, cutClear: 1.8 };
+  var BALSA_SLOTS = [
+    { key: 'le', name: '앞전', s: BALSA.sLE, mode: 'camber' },
+    { key: 'mainTop', name: '메인 스파 상', s: BALSA.sMain, mode: 'upper' },
+    { key: 'mainBot', name: '메인 스파 하', s: BALSA.sMain, mode: 'lower' },
+    { key: 'subTop', name: '보조 스파 상', s: BALSA.sSub, mode: 'upper' },
+    { key: 'subBot', name: '보조 스파 하', s: BALSA.sSub, mode: 'lower' },
+    { key: 'te', name: '뒷전 스파', s: BALSA.sTE, mode: 'lower' }
+  ];
 
   function round1(v) { return Math.round(v * 10) / 10; }
   function round2(v) { return Math.round(v * 100) / 100; }
@@ -174,14 +188,41 @@
     SPEC.motor = motorForSpan(spanMm);
     SPEC.cgFromLE = SPEC.tail.cross.cg;
 
-    // BOM·가이드 문구도 새 스팬으로 다시 계산
+    // BOM·가이드 문구도 새 스팬·구성으로 다시 계산
+    refreshDerived();
+    return getSpanInfo();
+  }
+
+  /* 스팬·꼬리·구성 변경 시 BOM·가이드 문구를 한 번에 다시 계산 */
+  function refreshDerived() {
     var bom = computeBOM();
     BOM.length = 0; Array.prototype.push.apply(BOM, bom);
     var ptips = computePRINTS(), stips = computeSKIN_TIPS(), sutips = computeSETUP_TIPS();
     PRINTS.length = 0; Array.prototype.push.apply(PRINTS, ptips);
     SKIN_TIPS.length = 0; Array.prototype.push.apply(SKIN_TIPS, stips);
     SETUP_TIPS.length = 0; Array.prototype.push.apply(SETUP_TIPS, sutips);
-    return getSpanInfo();
+    return bom;
+  }
+  function applyStructure(spar, cover) {
+    if (spar === 'balsa' || spar === 'carbon') SPEC.spar = spar;
+    if (cover === 'film' || cover === 'carbon') SPEC.cover = cover;
+    refreshDerived();
+    return getStructureInfo();
+  }
+  function structureDelta() {
+    var k = SPEC.scale, ribN = SPEC.ribCount;
+    var sparD = (Math.round(10 * k) + Math.round(2 * k)) - (Math.round(26 * k) + Math.round(10 * k));
+    var ribD = SPEC.spar === 'balsa' ? -Math.round(8 * ribN / 5) : 0;
+    var coverD = SPEC.cover === 'film' ? -Math.floor(63 * k + 1e-9) : 0;
+    return { spar: sparD, rib: ribD, cover: coverD, total: sparD + ribD + coverD };
+  }
+  function getStructureInfo() {
+    var info = getSpanInfo();
+    return {
+      spar: SPEC.spar, cover: SPEC.cover, sparLabel: sparLabel(SPEC.spar), coverLabel: coverLabel(SPEC.cover),
+      delta: structureDelta(), weight: info.weight, loading: info.loading, areaDm2: info.wing.areaDm2,
+      ribCount: info.ribCount, span: info.span
+    };
   }
 
   function getSpanInfo() {
@@ -227,6 +268,53 @@
     return SPEC.rootChord - (SPEC.rootChord - SPEC.tipChord) * (Math.min(Math.abs(x), SPEC.halfSpan) / SPEC.halfSpan);
   }
   function dihedralOffset(x) { return Math.tan(SPEC.dihedralDeg * D2R) * x; }
+
+  /* ------------------------------------------------- 1-b. 발사목 쫄대 홈 · 트러스 컷아웃 (리브 로컬 x=코드, y=높이 mm) */
+  function balsaSlotCenter(c, slot) {
+    var half = BALSA.slot / 2, cx = slot.s * c, i, x, s, y;
+    if (slot.mode === 'camber') return [cx, clarkY(slot.s).yc * c];
+    var x0 = cx - half, x1 = cx + half, N = 16;
+    if (slot.mode === 'upper') {
+      var mn = Infinity;
+      for (i = 0; i <= N; i++) {
+        x = x0 + (x1 - x0) * i / N; s = Math.max(0.01, Math.min(0.99, x / c));
+        y = clarkY(s).upper * c; if (y < mn) mn = y;
+      }
+      return [cx, mn - BALSA.gap - half];
+    }
+    var mx = -Infinity;
+    for (i = 0; i <= N; i++) {
+      x = x0 + (x1 - x0) * i / N; s = Math.max(0.01, Math.min(0.99, x / c));
+      y = clarkY(s).lower * c; if (y > mx) mx = y;
+    }
+    return [cx, mx + BALSA.gap + half];
+  }
+  /* 리브 하나(익현 c)의 발사목 형상: 사각 쫄대 홈 6개 + 트러스 경량화 컷아웃 3개 */
+  function ribBalsaFeatures(c) {
+    var slots = BALSA_SLOTS.map(function (sl) {
+      var p = balsaSlotCenter(c, sl);
+      return { key: sl.key, name: sl.name, cx: p[0], cy: p[1], w: BALSA.slot, h: BALSA.slot };
+    });
+    var wall = BALSA.cutWall, clear = BALSA.slot / 2 + BALSA.cutClear;
+    function inner(x, upper) {
+      var s = Math.max(0.02, Math.min(0.98, x / c));
+      var y = clarkY(s)[upper ? 'upper' : 'lower'] * c;
+      return upper ? y - wall : y + wall;
+    }
+    var bays = [[BALSA.sLE, BALSA.sMain], [BALSA.sMain, BALSA.sSub], [BALSA.sSub, BALSA.sTE]];
+    var cutouts = [];
+    bays.forEach(function (b) {
+      var xL = b[0] * c + clear, xR = b[1] * c - clear;
+      if (xR - xL < 5) return;
+      var yApex = Math.round((inner(xL, true) + inner(xL, false)) / 2 * 100) / 100;
+      var yHi = Math.round(inner(xR, true) * 100) / 100, yLo = Math.round(inner(xR, false) * 100) / 100;
+      if (yHi - yLo < 1.5) return;
+      cutouts.push([[xL, yApex], [xR, yHi], [xR, yLo]]);
+    });
+    return { slots: slots, cutouts: cutouts };
+  }
+  function sparLabel(s) { return s === 'balsa' ? '발사목 5×5mm 쫄대 6줄' : '카본 파이프 8×6mm'; }
+  function coverLabel(c) { return c === 'film' ? '열수축 필름' : '카본 시트지'; }
 
   /* ------------------------------------------------- 2. 파생 제원 계산 */
   function tailStats(key) {
@@ -409,7 +497,7 @@
     var n = mesh.count(), t = mesh.tri;
     var buf = new ArrayBuffer(84 + n * 50);
     var dv = new DataView(buf);
-    var head = ('JIMAROMA RC PUSHER ' + (SPEC.span / 1000).toFixed(1) + 'm / ' + (name || '')).substr(0, 79);
+    var head = ('JIMAROMA RC PUSHER ' + (SPEC.span / 1000).toFixed(1) + 'm ' + (SPEC.spar === 'balsa' ? 'BALSA-5x5' : 'CARBON-8x6') + ' ' + (SPEC.cover === 'film' ? 'FILM' : 'CARBON-SHEET') + ' / ' + (name || '')).substr(0, 79);
     for (var i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
     dv.setUint32(80, n, true);
     var off = 84;
@@ -670,7 +758,9 @@
     return m;
   }
 
-  /* ④ Clark-Y 리브 (R1 180 ~ R5 130), 두께 3, 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀 */
+  /* ④ Clark-Y 리브 (R1 180 ~ R5 130), 두께 3
+     - 카본 뼈대: 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀
+     - 발사목 뼈대: 5.2×5.2 사각 쫄대 홈 6개 + 트러스 경량화 컷아웃 3개 */
   function ribContour(c) {
     var pts = [], n = 16, i, s;
     for (i = 0; i <= n; i++) {
@@ -686,12 +776,18 @@
   function buildRib(c) {
     var m = new Mesh();
     var contour = ribContour(c);
-    var ySpar = clarkY(SPEC.sparMain.s).yc * c;
-    var yRod = clarkY(SPEC.sparSub.s).yc * c;
-    var holes = [
-      rectPts(SPEC.sparMain.s * c, ySpar, SPEC.sparMain.w + 0.4, SPEC.sparMain.h + 0.4),  // 8.4 × 6.4
-      circlePts(SPEC.sparSub.s * c, yRod, SPEC.sparSub.d / 2 + 0.2, 12)                  // Ø3.4
-    ];
+    var holes;
+    if (SPEC.spar === 'balsa') {
+      var f = ribBalsaFeatures(c);
+      holes = f.slots.map(function (s) { return rectPts(s.cx, s.cy, s.w, s.h); }).concat(f.cutouts);
+    } else {
+      var ySpar = clarkY(SPEC.sparMain.s).yc * c;
+      var yRod = clarkY(SPEC.sparSub.s).yc * c;
+      holes = [
+        rectPts(SPEC.sparMain.s * c, ySpar, SPEC.sparMain.w + 0.4, SPEC.sparMain.h + 0.4),  // 8.4 × 6.4
+        circlePts(SPEC.sparSub.s * c, yRod, SPEC.sparSub.d / 2 + 0.2, 12)                  // Ø3.4
+      ];
+    }
     m.prism(contour, holes, 0, 3, 'z');
     return m;
   }
@@ -800,6 +896,19 @@
     m.tubeZ(22, 0, 3.25, 1.7, 0, 50, 16);
     return m;
   }
+  /* ⑦-b 발사목 사각 스파 조이너 — 150mm 길이, 상·하 메인 스파 5.2×5.2 사각 소켓 2개 (축 = 스팬 x) */
+  function buildJoinerBalsa() {
+    var m = new Mesh();
+    var c = SPEC.rootChord;
+    var half = BALSA.slot / 2;
+    var top = balsaSlotCenter(c, BALSA_SLOTS[1]), bot = balsaSlotCenter(c, BALSA_SLOTS[2]);
+    var sep = top[1] - bot[1];                       // 상·하 메인 스파 간격 (15.1mm)
+    var wall = 2.4, hOut = sep + BALSA.slot + 2 * wall, wOut = 14;
+    var poly = rectPts(0, 0, hOut, wOut);            // (u=y, v=z) → axis 'x' 매핑 (x=w, y=u, z=v)
+    var holes = [rectPts(sep / 2, 0, BALSA.slot, BALSA.slot), rectPts(-sep / 2, 0, BALSA.slot, BALSA.slot)];
+    m.prism(poly, holes, -75, 75, 'x');
+    return m;
+  }
 
   /* ================================================================
      5. 파츠 카탈로그
@@ -816,18 +925,23 @@
     saddle: '레이어 0.2mm · 인필 20% · 3 walls · 지지대 불필요 (평평하게 눕힘)',
     pylon: '레이어 0.2mm · 인필 20% · 3 walls · 옆으로 눕혀 출력, 모터 마운트 면(플레이트) 지지대 권장',
     rib: '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 · 5종 각 1개(좌우 대칭 10개 필요시 2배)',
+    ribBalsa: '레이어 0.2mm · 인필 15% · 눕혀서 무서포트 · 5.2×5.2 사각 홈 6곳에 5×5 쫄대를 CA로 고정 (홈 여유 0.2mm)',
     servo: '레이어 0.2mm · 인필 20% · 평평하게 눕혀 출력 · 서보는 암나사 M1.7 자가탭',
     horn: '레이어 0.2mm · 인필 25% · 4~6개 출력 (에일러론 2 · 엘리베이터 1 · 러더 1)',
     clampCross: '레이어 0.2mm · 인필 20% · 3 walls · 세워서(긴 축 수직) 출력 · 슬롯에 CA 접착',
     clampT: '레이어 0.2mm · 인필 20% · 3 walls · 한 STL 안에 붐 클램프+상단 T-요크 2셸 (Bambu Studio에서 분리 가능)',
     clampV: '레이어 0.2mm · 인필 20% · 3 walls · 세워서 출력 · ±35° 채널에 V미익 끼우고 CA · 각도 지그로 확인',
-    joiner: '레이어 0.2mm · 인필 25% · 3 walls · 세워서 출력 · 8×6 스파 소켓 + Ø3 로드 커플러'
+    joiner: '레이어 0.2mm · 인필 25% · 3 walls · 세워서 출력 · 8×6 스파 소켓 + Ø3 로드 커플러',
+    joinerBalsa: '레이어 0.2mm · 인필 25% · 3 walls · 눕혀서 출력 · 5.2×5.2 사각 스파 소켓 2개(간격 15.1mm) · 150mm 스팬 연결'
   };
 
   function allParts(tailType) {
     tailType = tailType || 'cross';
     var M = SPEC.motor, half = SPEC.halfSpan, ribN = RIB_CHORDS.length;
+    var balsa = SPEC.spar === 'balsa';
     var dy = M.y - 95;
+    var _jt = balsaSlotCenter(SPEC.rootChord, BALSA_SLOTS[1]), _jb = balsaSlotCenter(SPEC.rootChord, BALSA_SLOTS[2]);
+    var joinerH = round1((_jt[1] - _jb[1]) + BALSA.slot + 4.8);
     var clampFile = tailType === 't' ? '08_꼬리클램프_T테일.stl' : tailType === 'v' ? '08_꼬리클램프_V테일.stl' : '08_꼬리클램프_십자형.stl';
     var clampName = tailType === 't' ? '꼬리 붐 클램프 · T-테일 (클램프+T요크)' : tailType === 'v' ? '꼬리 붐 클램프 · V-테일 (110° 채널)' : '꼬리 붐 클램프 · 일반 십자형';
     var clampTip = tailType === 't' ? TIPS.clampT : tailType === 'v' ? TIPS.clampV : TIPS.clampCross;
@@ -855,8 +969,12 @@
         dims: '35×10×3', note: '피벗 Ø2.4 + 3홀(14/21/28mm) · 푸시로드 Z-밴드 고정', tip: TIPS.horn, build: buildHorn, w: 1 },
       { key: 'clamp', group: '⑥', name: clampName, file: clampFile, qty: 1,
         dims: clampDims, note: clampDesc, tip: clampTip, build: function () { return buildTailClamp(tailType); }, w: 9, dynamicTail: true },
-      { key: 'joiner', group: '⑦', name: '카본 스파 조이너 (8×6 + Ø3)', file: '07_스파조이너.stl', qty: 1,
-        dims: '32×12×80', note: fmt(half) + 'mm 분할 스파 2본을 잇는 8×6 소켓 80mm + Ø3 로드 커플러 50mm', tip: TIPS.joiner, build: buildJoiner, w: 6 }
+      balsa
+        ? { key: 'joiner', group: '⑦', name: '발사목 사각 스파 조이너 (5.2×5.2 ×2 · 150mm)', file: '07_스파조이너_발사목.stl', qty: 1,
+            dims: '150×' + joinerH + '×14', note: '좌우 150mm 결합 · 상·하 메인 스파 5×5mm 사각 소켓 2개 (간격 ' + round1(_jt[1] - _jb[1]) + 'mm) · 중앙 날개 조이너',
+            tip: TIPS.joinerBalsa, build: buildJoinerBalsa, w: 6 }
+        : { key: 'joiner', group: '⑦', name: '카본 스파 조이너 (8×6 + Ø3)', file: '07_스파조이너.stl', qty: 1,
+            dims: '32×12×80', note: fmt(half) + 'mm 분할 스파 2본을 잇는 8×6 소켓 80mm + Ø3 로드 커플러 50mm', tip: TIPS.joiner, build: buildJoiner, w: 6 }
     ];
     for (var i = 0; i < ribN; i++) {
       (function (idx) {
@@ -865,9 +983,13 @@
         var fnum = idx + 1 < 10 ? '0' + (idx + 1) : String(idx + 1);
         list.splice(5 + idx, 0, {
           key: 'rib' + (idx + 1), group: '④', rib: true,
-          name: 'Clark-Y 리브 ' + label + ' (' + c + 'mm)', file: fnum + '_리브_' + label + '_' + cStr + 'mm.stl', qty: 2,
-          dims: c + '×' + round1(0.0954 * c) + '×3', note: '익현 ' + c + 'mm · 스파 홀 8.4×6.4 · 보조로드 홀 Ø3.4 · 좌우 대칭 2개(' + label + ' x=' + RIB_X[idx] + 'mm)',
-          tip: '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 · ' + ribN + '종 각 1개(좌우 대칭 ' + (ribN * 2) + '개 필요시 2배)',
+          name: (balsa ? 'Clark-Y 트러스 리브 ' : 'Clark-Y 리브 ') + label + ' (' + c + 'mm)',
+          file: fnum + '_리브_' + (balsa ? '발사목' : '카본') + '_' + label + '_' + cStr + 'mm.stl', qty: 2,
+          dims: c + '×' + round1(0.0954 * c) + '×3',
+          note: balsa
+            ? '익현 ' + c + 'mm · 트러스 경량화 컷아웃 3 + 5.2×5.2 사각 쫄대 홈 6(앞전·메인 상/하·보조 상/하·뒷전) · 좌우 대칭 2개(' + label + ' x=' + RIB_X[idx] + 'mm)'
+            : '익현 ' + c + 'mm · 스파 홀 8.4×6.4 · 보조로드 홀 Ø3.4 · 좌우 대칭 2개(' + label + ' x=' + RIB_X[idx] + 'mm)',
+          tip: '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 · ' + ribN + '종 각 1개(좌우 대칭 ' + (ribN * 2) + '개 필요시 2배)' + (balsa ? ' · 홈 6곳 5.2×5.2' : ''),
           build: (function (cc) { return function () { return buildRib(cc); }; })(c), w: 2.5
         });
       })(i);
@@ -875,11 +997,11 @@
     return list;
   }
 
-  /* 캐시 포함 파츠 정보 (스팬·꼬리별 캐시) */
+  /* 캐시 포함 파츠 정보 (스팬·꼬리·뼈대별 캐시) */
   var _cache = {};
   function partInfo(key, tailType) {
     tailType = tailType || 'cross';
-    var ck = key + '@' + (key === 'clamp' ? tailType : '') + '#' + SPEC.span;
+    var ck = key + '@' + (key === 'clamp' ? tailType : '') + '#' + SPEC.span + '#' + SPEC.spar;
     if (_cache[ck]) return _cache[ck];
     var parts = allParts(tailType), p = null;
     for (var i = 0; i < parts.length; i++) if (parts[i].key === key) { p = parts[i]; break; }
@@ -904,22 +1026,47 @@
   /* ================================================================
      6. BOM & 문서용 데이터
      ================================================================ */
-  /* BOM — 선택된 스팬·파워팩에 맞춰 무게까지 다시 계산 */
+  /* BOM — 선택된 스팬·파워팩·뼈대·스킨에 맞춰 무게까지 다시 계산
+     기준(1.2m · 전부 카본) 521g. 발사목 전환 시 주익 뼈대 −24g + 트러스 리브 −8g,
+     열수축 필름 전환 시 스킨 −63g(면적 비례: 1.5m −78g) → 1.2m 발사목+필름 = 426g (22.9 g/dm²) */
   function computeBOM() {
     var k = SPEC.scale, half = SPEC.halfSpan, M = SPEC.motor, ribN = SPEC.ribCount;
     var boomLen = SPEC.boom.len;
+    var balsa = SPEC.spar === 'balsa', film = SPEC.cover === 'film';
     var sparW = Math.round(26 * k);              // 8×6 카본 스파 (1,200mm = 26g)
     var rodW = Math.round(10 * k);               // Ø3 보조 로드
+    var stickW = Math.round(10 * k);             // 발사목 5×5mm 쫄대 6줄 (12본)
+    var joinW = Math.round(2 * k);               // 중앙 직사각 스파 조이너 150mm ×2
     var boomW = Math.round(36 * boomLen / 780);  // 10×8 카본 붐 (780mm = 36g)
-    var skinW = Math.round(55 * k);              // 0.25mm 카본 시트 스킨
-    var printW = 140 + (ribN - 5) * 5 + (M.big ? 2 : 0) + 3;   // 리브 1개(좌우 2개) = 5g, 2212 파일런 +2g, 노즈 캡 립·탭 +3g
+    var skinCarbonW = Math.round(82 * k);        // 카본 시트지 0.25mm · 약 180g/㎡ (주익 양면 + 미익)
+    var skinSave = Math.floor(63 * k + 1e-9);    // 열수축 필름 약 45g/㎡ → 1.2m −63g, 1.5m −78g (면적 비례)
+    var skinW = film ? Math.max(0, skinCarbonW - skinSave) : skinCarbonW;
+    var printBase = Math.round(103 + 2.5 * ribN + (M.big ? 2 : 0) + 0.5);   // 출력 파츠 합계(1.2m = 116g)
+    var ribSave = balsa ? Math.round(8 * ribN / 5) : 0;                    // 트러스 리브 경량화 (5개/측 −8g)
+    var printW = printBase - (balsa ? ribSave : 0);
     var props = M.propLabel;
-    return [
-      { cat: '카본', group: 'air', item: '카본 스파 튜브 8×6mm', spec: fmt(half) + 'mm × 2본 (조이너로 ' + SPEC.span + 'mm 연결)', qty: '1세트', w: sparW },
-      { cat: '카본', group: 'air', item: '카본 보조 로드 Ø3mm', spec: fmt(half) + 'mm × 2본 (보조 스파)', qty: '1세트', w: rodW },
+    var airPrefix = [];
+    if (balsa) {
+      airPrefix = [
+        { cat: '발사목', group: 'air', item: '발사목 각재 5×5mm × 6줄', spec: fmt(half) + 'mm × 2본 × 6줄 (앞전 · 메인 스파 상/하 · 보조 스파 상/하 · 뒷전 스파)', qty: '12본', w: stickW },
+        { cat: '발사목', group: 'air', item: '중앙 스파 조이너 150mm (사각 소켓 2)', spec: '상·하 메인 스파 5.2×5.2 소켓 ×2 · 좌우 날개 결합', qty: '1', w: joinW }
+      ];
+    } else {
+      airPrefix = [
+        { cat: '카본', group: 'air', item: '카본 스파 튜브 8×6mm', spec: fmt(half) + 'mm × 2본 (조이너로 ' + SPEC.span + 'mm 연결)', qty: '1세트', w: sparW },
+        { cat: '카본', group: 'air', item: '카본 보조 로드 Ø3mm', spec: fmt(half) + 'mm × 2본 (보조 스파)', qty: '1세트', w: rodW }
+      ];
+    }
+    var skinRow = film
+      ? { cat: '필름', group: 'air', item: 'RC 열수축 필름 (약 45g/㎡)', spec: '200×' + fmt(half) + 'mm × 2장 (주익 양면 + 미익 · 히트건/다리미 수축)', qty: '1세트', w: skinW }
+      : { cat: '카본', group: 'air', item: '카본 시트지 스킨 0.25mm (약 180g/㎡)', spec: '200×' + fmt(half) + 'mm × 2장 (주익 양면 + 미익)', qty: '1세트', w: skinW };
+    var printRow = { cat: '출력', group: 'air', item: 'P1S 3D 프린트 파츠 (①~⑦)',
+      spec: 'PLA+/PETG/TPU · 포드·노즈캡·해치·새들·파일런·' + (balsa ? '트러스 리브 ' : '리브 ') + (ribN * 2) + '·서보포켓·혼·클램프·조이너' + (balsa ? ' (리브 경량 −' + ribSave + 'g)' : ''),
+      qty: '1세트', w: printW };
+    var rows = airPrefix.concat([
       { cat: '카본', group: 'air', item: '테일 붐 카본 파이프 10×8mm', spec: boomLen + 'mm × 1본 (전장 ' + boomLen + 'mm)', qty: '1', w: boomW },
-      { cat: '카본', group: 'air', item: '카본 시트 스킨 0.25mm', spec: '200×' + fmt(half) + 'mm × 2장 (필름 스킨 · 50g/㎡)', qty: '1세트', w: skinW },
-      { cat: '출력', group: 'air', item: 'P1S 3D 프린트 파츠 (①~⑦)', spec: 'PLA+/PETG/TPU · 포드·노즈캡·해치·새들·파일런·리브 ' + (ribN * 2) + '·서보포켓·혼·클램프·조이너', qty: '1세트', w: printW },
+      skinRow,
+      printRow,
       { cat: '전자', group: 'elec', item: '브러시리스 모터 ' + M.model, spec: M.big ? '2212 1400KV · ' + props + ' 프롭용 · 16×19 M3 마운트' : '2205 2300KV · ' + props + ' 프롭용 · 16×19 M3 마운트', qty: '1', w: M.motorWeight },
       { cat: '전자', group: 'elec', item: 'ESC 30A (BEC 5V 포함)', spec: '30×25mm 이하 · 3.5mm 바나나', qty: '1', w: 26 },
       { cat: '전자', group: 'elec', item: '프롭 ' + props + ' 2엽 + 어댑터', spec: '직경 ' + M.propD + 'mm · 5mm 보어 (' + M.model.split(' ')[0] + '용)', qty: '1세트', w: M.propWeight },
@@ -927,29 +1074,42 @@
       { cat: '전자', group: 'batt', item: M.battery + ' 25C LiPo', spec: M.batterySpec, qty: '1', w: M.batteryWeight },
       { cat: '전자', group: 'elec', item: '2.4GHz 수신기', spec: '6채널 이상 · 안테나 2개', qty: '1', w: 8 },
       { cat: '기타', group: 'etc', item: '푸시로드 Ø1.2 · 클비스 · 혼 나사', spec: '스틸 와이어 + 열수축 튜브', qty: '1세트', w: 10 },
-      { cat: '기타', group: 'etc', item: 'CA 접착제 · 에폭시 5분 · 벨크로', spec: '카본 스킨·스파 접착, 배터리 고정', qty: '1세트', w: 12 }
-    ];
+      { cat: '기타', group: 'etc', item: 'CA 접착제 · 에폭시 5분 · 벨크로', spec: (film ? '필름·리브 접착, ' : '카본 스킨·스파 접착, ') + '배터리 고정', qty: '1세트', w: 12 }
+    ]);
+    return rows;
   }
 
   function computePRINTS() {
-    var ribN = SPEC.ribCount;
-    return [
+    var ribN = SPEC.ribCount, balsa = SPEC.spar === 'balsa';
+    var out = [
       'Bambu Lab P1S 베드 256×256×256mm 안에 모든 파츠가 들어갑니다 (최대 치수 180mm — 리브 / 노즈 캡 52mm · 포드·해치 176mm).',
       '레이어 높이 0.2mm · 인필 15~20% · 페리미터 3 walls · 상/하단 4겹.',
       '재료는 PLA+ 또는 PETG 권장 (포드·파일런·클램프는 PETG가 열·강도에 유리).',
       '서포트: 포드·해치·파일런만 필요, 리브·새들·클램프·조이너·노즈 캡은 지지대 없이 출력.',
       '프론트 노즈 캡(44mm)은 결합 립(8mm)이 위로 가게 세워 출력 — 흡입 슬롯 3곳은 브리지로 무서포트 통과. 착지 충격 흡수에는 TPU/PETG, 강성에는 PLA+ 권장.',
-      '리브 R1~R' + ribN + '(편측 ' + ribN + '개)은 눕혀서(평평하게) 출력 → 층 방향이 스파 하중에 유리.',
+      (balsa ? '발사목 트러스 리브 R1~R' + ribN + '(편측 ' + ribN + '개) — 5.2×5.2 사각 쫄대 홈 6개 + 트러스 경량화 컷아웃 3개. 눕혀서 무서포트 출력.' : '리브 R1~R' + ribN + '(편측 ' + ribN + '개)은 눕혀서(평평하게) 출력 → 층 방향이 스파 하중에 유리.'),
       '꼬리 클램프는 긴 축을 세워 출력하면 슬롯이 무너지지 않습니다.',
       '출력 후 슬롯·홀은 400방 사포나 드릴로 여유(0.2mm)를 맞춥니다.'
     ];
+    return out;
   }
 
   function computeSKIN_TIPS() {
+    var a = SPEC.aileron;
+    if (SPEC.cover === 'film') {
+      return [
+        '열수축 필름(약 45g/㎡)을 날개 폭보다 30~40mm 크게 재단해 리브·쫄대 한쪽 면에 올립니다.',
+        '리브 윗면과 쫄대에 스틱 접착제(또는 얇은 CA)를 발라 필름을 고정하고, 히트건·다리미 120~150°C로 가장자리부터 수축시켜 팽팽하게 당깁니다.',
+        '에일러론(좌·우 각 ' + a.span + 'mm)은 힌지선(78% 코드)을 따라 재단하고, 경첩은 3M 투명테이프 또는 필름 힌지로 붙입니다.',
+        '수축 후 쫄대·리브가 필름에 닿아 흰 자국이 생기지 않게 살짝 띄우고, 주름은 국소 가열로 다시 팽팽하게 잡습니다.',
+        '조립 후 좌우 무게를 재서 2g 이상 차이 나면 반대쪽 윙팁에 테이프를 붙여 균형을 맞춥니다.',
+        '반투명 앰버 필름 너머로 발사목 쫄대 6줄과 트러스 리브가 비쳐 보입니다 — 뒤틀림이 보이면 그 부분만 다시 가열하세요.'
+      ];
+    }
     return [
       '카본 시트(0.25mm 필름 스킨) 안쪽과 리브 윗면을 400방 사포로 거칠게 연마합니다.',
       '에폭시 5분을 얇게 펴 바르고 리브·스파 위에 카본 시트를 올린 뒤 테이프로 압착합니다 (과다 도포 금지).',
-      '에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm)은 재단선을 따라 미리 분리해 두고, 경첩은 3M 투명테이프 또는 포켓 힌지로 붙입니다.',
+      '에일러론(좌·우 각 ' + a.span + 'mm)은 재단선을 따라 미리 분리해 두고, 경첩은 3M 투명테이프 또는 포켓 힌지로 붙입니다.',
       '스킨 이음매는 10mm 겹쳐 붙이고, 무게를 줄이려면 에폭시 대신 3M 스프레이 접착제(가볍게)도 가능합니다.',
       '조립 후 좌우 무게를 재서 2g 이상 차이 나면 반대쪽 윙팁에 테이프를 붙여 균형을 맞춥니다.',
       '최종 사포질 후 투명 스프레이(광택) 한 겹 → 카본 결이 살아나고 먼지가 덜 붙습니다.'
@@ -982,11 +1142,18 @@
     var c0 = SPEC.tail.cross, tf = SPEC.tail.t, tv = SPEC.tail.v;
     var zA = boomEnd - 68, zB = boomEnd - 23;
     var hr = (c0.hstab.span / 2);
+    var balsa = SPEC.spar === 'balsa', film = SPEC.cover === 'film';
     var common = [
       'P1S로 ①~⑦ 파츠를 출력합니다 (레이어 0.2mm · 인필 15~20% · PLA+/PETG).',
-      '8×6 스파 ' + half + 'mm 2본을 조이너 ⑦로 연결해 ' + SPEC.span + 'mm로 만들고, Ø3 보조 로드도 커플러로 연장합니다. CA + 열수축 튜브 보강.',
-      'Clark-Y 리브 R1~R' + ribN + '(편측 ' + ribN + '개 · 좌우 대칭 ' + (ribN * 2) + '개)를 8×6 스파와 Ø3 로드에 끼웁니다. 스파는 30% 코드, 보조 로드는 62% 코드.',
-      '카본 시트 스킨을 윗면·아랫면에 씌우고 에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm, 힌지 78% 코드)을 절개합니다.',
+      balsa
+        ? '발사목 5×5mm 쫄대 6줄(앞전 · 메인 상/하 · 보조 상/하 · 뒷전)을 ' + half + 'mm × 2본으로 준비하고, 중앙 스파 조이너 ⑦(150mm · 5.2×5.2 사각 소켓 2개)에 상·하 메인 스파를 끼워 ' + SPEC.span + 'mm로 결합합니다. CA로 고정.'
+        : '8×6 스파 ' + half + 'mm 2본을 조이너 ⑦로 연결해 ' + SPEC.span + 'mm로 만들고, Ø3 보조 로드도 커플러로 연장합니다. CA + 열수축 튜브 보강.',
+      balsa
+        ? 'Clark-Y 트러스 리브 R1~R' + ribN + '(편측 ' + ribN + '개 · 좌우 대칭 ' + (ribN * 2) + '개)의 5.2×5.2 사각 홈 6개에 쫄대 6줄을 끼웁니다 — 앞전 8% · 메인 스파 30% 상/하 · 보조 스파 52% 상/하 · 뒷전 스파 72% 코드(에일러론 힌지 앞).'
+        : 'Clark-Y 리브 R1~R' + ribN + '(편측 ' + ribN + '개 · 좌우 대칭 ' + (ribN * 2) + '개)를 8×6 스파와 Ø3 로드에 끼웁니다. 스파는 30% 코드, 보조 로드는 62% 코드.',
+      film
+        ? 'RC 열수축 필름 스킨을 윗면·아랫면에 씌우고(히트건/다리미 120~150°C 수축) 에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm, 힌지 78% 코드)을 절개합니다.'
+        : '카본 시트 스킨을 윗면·아랫면에 씌우고 에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm, 힌지 78% 코드)을 절개합니다.',
       '프론트 노즈 캡 ③(03_프론트_노즈캡)을 빼고 포드 ① 앞 개구부에서 ' + SPEC.motor.battery + ' · 30A ESC · 수신기를 앞으로 밀어 넣은 뒤 캡을 결합 립으로 끼워 좌우 M3 볼트/자석으로 고정. 캐노피 ②는 자석/테이프로 고정하고 붐 10×8×' + SPEC.boom.len + ' 파이프를 포드 꼬리 쪽에 CA 접착. 공기는 캡 흡입 슬롯 3개 → 뒤쪽 배기 슬롯(포드 본체 6개·해치 3개)으로 ESC 열기를 빼냅니다.',
       '중앙 새들 ③을 포드 위에 올리고 주익을 3.5° 상반각으로 고정. 푸셔 파일런 ③에 ' + SPEC.motor.model + ' 모터를 M3 4볼트로 장착(프롭 팁이 붐 위 14.8mm 확보).'
     ];
@@ -1015,6 +1182,9 @@
     SPEC: SPEC,
     SPAN_MIN: SPAN_MIN, SPAN_MAX: SPAN_MAX, SPAN_STEP: SPAN_STEP, SPAN_DEFAULT: SPAN_DEFAULT,
     setSpan: applySpan, getSpanInfo: getSpanInfo, clampSpan: clampSpan, spanTrait: spanTrait,
+    setStructure: applyStructure, getStructureInfo: getStructureInfo, structureDelta: structureDelta,
+    sparLabel: sparLabel, coverLabel: coverLabel,
+    BALSA: BALSA, BALSA_SLOTS: BALSA_SLOTS, balsaSlotCenter: balsaSlotCenter, ribBalsaFeatures: ribBalsaFeatures,
     clarkY: clarkY, upperNorm: upperNorm, lowerNorm: lowerNorm, chordAt: chordAt, dihedralOffset: dihedralOffset,
     podProfile: podProfile,
     POD_GRID: POD_GRID, POD_WINDOWS: POD_WINDOWS,

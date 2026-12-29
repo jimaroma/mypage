@@ -94,8 +94,15 @@
       propTip: new THREE.MeshStandardMaterial({ color: 0xff7d1f, roughness: 0.5, metalness: 0.15 }),
       disc: new THREE.MeshBasicMaterial({ color: 0xbfd9ff, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false }),
       cg: new THREE.MeshBasicMaterial({ color: 0xff4d4d, transparent: true, opacity: 0.95 }),
-      cgLine: new THREE.MeshBasicMaterial({ color: 0xff4d4d })
+      cgLine: new THREE.MeshBasicMaterial({ color: 0xff4d4d }),
+      // 발사목 5×5mm 쫄대 6줄 — 밝은 우드 톤 (#dfc18b)
+      wood: new THREE.MeshStandardMaterial({ color: 0xdfc18b, roughness: 0.62, metalness: 0.02 })
     };
+
+    // 뷰어 상태 (주익·미익 빌드 전에 선언) — spar: 'carbon'|'balsa', cover: 'carbon'|'film'
+    var state = { tail: 'cross', skinTranslucent: true, explode: 0, cgVisible: true, preset: 'all', spar: 'carbon', cover: 'carbon' };
+    // 발사목 쫄대 6줄 배치 순서: 앞전 · 메인 상/하 · 보조 상/하 · 뒷전
+    var BALSA_KINDS = ['le', 'mainTop', 'mainBot', 'subTop', 'subBot', 'te'];
 
     /* ================================================================
        기체 조립
@@ -199,7 +206,9 @@
       return g;
     }
 
-    /* ---------------- 리브 (ExtrudeGeometry + 스파 홀) ---------------- */
+    /* ---------------- 리브 (ExtrudeGeometry + 스파 홀)
+       카본 뼈대: 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀
+       발사목 뼈대: 5.2×5.2 사각 쫄대 홈 6개 + 트러스 경량화 컷아웃 3개 ---------------- */
     function ribGeom(chord, inset) {
       inset = inset || 0.96;
       var c = chord * inset, n = 24, i, s;
@@ -207,17 +216,32 @@
       sh.moveTo(0, 0);
       for (i = 1; i <= n; i++) { s = 0.5 * (1 - Math.cos(Math.PI * i / n)); sh.lineTo(s * c, RCP.lowerNorm(s) * c); }
       for (i = n; i >= 1; i--) { s = 0.5 * (1 - Math.cos(Math.PI * i / n)); sh.lineTo(s * c, RCP.upperNorm(s) * c); }
-      // 주 스파 홀 8.4×6.4
-      var yS = RCP.clarkY(S.sparMain.s).yc * c;
-      var xS = S.sparMain.s * c;
-      var h1 = new THREE.Path();
-      h1.moveTo(xS - 4.2, yS - 3.2); h1.lineTo(xS + 4.2, yS - 3.2);
-      h1.lineTo(xS + 4.2, yS + 3.2); h1.lineTo(xS - 4.2, yS + 3.2); h1.closePath();
-      sh.holes.push(h1);
-      // 보조 로드 홀 Ø3.4
-      var h2 = new THREE.Path();
-      h2.absarc(S.sparSub.s * c, RCP.clarkY(S.sparSub.s).yc * c, 1.7, 0, Math.PI * 2, true);
-      sh.holes.push(h2);
+      if (state.spar === 'balsa') {
+        var f = RCP.ribBalsaFeatures(c);
+        f.slots.forEach(function (sl) {
+          var p = new THREE.Path();
+          p.moveTo(sl.cx - sl.w / 2, sl.cy - sl.h / 2); p.lineTo(sl.cx + sl.w / 2, sl.cy - sl.h / 2);
+          p.lineTo(sl.cx + sl.w / 2, sl.cy + sl.h / 2); p.lineTo(sl.cx - sl.w / 2, sl.cy + sl.h / 2); p.closePath();
+          sh.holes.push(p);
+        });
+        f.cutouts.forEach(function (tri) {
+          var p = new THREE.Path();
+          p.moveTo(tri[0][0], tri[0][1]); p.lineTo(tri[1][0], tri[1][1]); p.lineTo(tri[2][0], tri[2][1]); p.closePath();
+          sh.holes.push(p);
+        });
+      } else {
+        // 주 스파 홀 8.4×6.4
+        var yS = RCP.clarkY(S.sparMain.s).yc * c;
+        var xS = S.sparMain.s * c;
+        var h1 = new THREE.Path();
+        h1.moveTo(xS - 4.2, yS - 3.2); h1.lineTo(xS + 4.2, yS - 3.2);
+        h1.lineTo(xS + 4.2, yS + 3.2); h1.lineTo(xS - 4.2, yS + 3.2); h1.closePath();
+        sh.holes.push(h1);
+        // 보조 로드 홀 Ø3.4
+        var h2 = new THREE.Path();
+        h2.absarc(S.sparSub.s * c, RCP.clarkY(S.sparSub.s).yc * c, 1.7, 0, Math.PI * 2, true);
+        sh.holes.push(h2);
+      }
       var g = new THREE.ExtrudeGeometry(sh, { depth: 3, bevelEnabled: false, curveSegments: 10 });
       g.rotateY(-Math.PI / 2); // local (u,v,w) → world (-w, v, u)
       return g;
@@ -278,29 +302,56 @@
         addMesh(group, g, MAT.rib);
       }
 
-      // 메인 스파 8×6 카본 + 보조 로드 Ø3 — 반폭(H) 길이
+      // 뼈대 — 카본: 메인 스파 8×6 + 보조 로드 Ø3 / 발사목: 5×5mm 쫄대 6줄 (반폭 H 길이, 리브 홈 관통)
       var th = S.dihedralDeg * D2R;
-      var mainS = S.sparMain.s, subS = S.sparSub.s;
-      var midX = H / 2;
-      var sparY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(mainS).yc * RCP.chordAt(midX);
-      var sparG = new THREE.BoxGeometry(H, S.sparMain.h, S.sparMain.w);
-      var spar = new THREE.Mesh(sparG, MAT.spar);
-      spar.position.set(sign * midX, sparY, S.wingLEz + mainS * RCP.chordAt(midX));
-      spar.rotation.z = sign * th;
-      group.add(spar);
+      if (state.spar === 'balsa') {
+        addBalsaSticks(sign, group, H);
+      } else {
+        var mainS = S.sparMain.s, subS = S.sparSub.s;
+        var midX = H / 2;
+        var sparY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(mainS).yc * RCP.chordAt(midX);
+        var sparG = new THREE.BoxGeometry(H, S.sparMain.h, S.sparMain.w);
+        var spar = new THREE.Mesh(sparG, MAT.spar);
+        spar.position.set(sign * midX, sparY, S.wingLEz + mainS * RCP.chordAt(midX));
+        spar.rotation.z = sign * th;
+        group.add(spar);
 
-      var rodY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(subS).yc * RCP.chordAt(midX);
-      var rodG = new THREE.CylinderGeometry(S.sparSub.d / 2, S.sparSub.d / 2, H, 10);
-      rodG.rotateZ(Math.PI / 2);
-      var rod = new THREE.Mesh(rodG, MAT.rod);
-      rod.position.set(sign * midX, rodY, S.wingLEz + subS * RCP.chordAt(midX));
-      rod.rotation.z = sign * th;
-      group.add(rod);
+        var rodY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(subS).yc * RCP.chordAt(midX);
+        var rodG = new THREE.CylinderGeometry(S.sparSub.d / 2, S.sparSub.d / 2, H, 10);
+        rodG.rotateZ(Math.PI / 2);
+        var rod = new THREE.Mesh(rodG, MAT.rod);
+        rod.position.set(sign * midX, rodY, S.wingLEz + subS * RCP.chordAt(midX));
+        rod.rotation.z = sign * th;
+        group.add(rod);
+      }
 
       // 에일러론 힌지 라인 — 윗면·아랫면 모두 밝은 선으로 경계를 또렷하게(움직이는 동안에도 고정)
       var hsA = a.hingeS;
       tubeBetween(group, wingPoint(sign * a.x0, hsA, true), wingPoint(sign * a.x1, hsA, true), 1.5, MAT.hinge);
       tubeBetween(group, wingPoint(sign * a.x0, hsA, false), wingPoint(sign * a.x1, hsA, false), 1.5, MAT.hinge);
+    }
+
+    /* 발사목 5×5mm 쫄대 6줄 — 앞전·메인 상/하·보조 상/하·뒷전을 리브 홈 위치 그대로 관통시켜 배치 */
+    function balsaStickPoint(sign, xAbs, sl) {
+      var c = RCP.chordAt(xAbs), p = RCP.balsaSlotCenter(c, sl);
+      var th = S.dihedralDeg * D2R;
+      return new THREE.Vector3(sign * xAbs, S.wingCenterY + Math.tan(th) * xAbs + p[1], S.wingLEz + p[0]);
+    }
+    function addBalsaSticks(sign, group, H) {
+      var w = RCP.BALSA.stick;
+      RCP.BALSA_SLOTS.forEach(function (sl) {
+        var A = balsaStickPoint(sign, 0, sl), B = balsaStickPoint(sign, H, sl);
+        var d = new THREE.Vector3().subVectors(B, A);
+        var len = d.length();
+        if (len < 1) return;
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, w, len), MAT.wood);
+        m.position.copy(A).addScaledVector(d, 0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.clone().normalize());
+        m.userData.woodStick = sl.key;
+        m.userData.woodName = sl.name;
+        m.name = 'balsa_' + sl.key;
+        group.add(m);
+      });
     }
 
     function clearGroup(g) {
@@ -316,14 +367,24 @@
       ailerons = {};
       buildWingHalf(-1, wingL);
       buildWingHalf(1, wingR);
-      // 스파 조이너 (중앙) — 8×6 튜브 + Ø3 커플러
-      var joinerY = S.wingCenterY + RCP.clarkY(S.sparMain.s).yc * S.rootChord;
-      boxTo(centerGroup, -40, 40, joinerY - 6, joinerY + 6, S.wingLEz + S.sparMain.s * S.rootChord - 7, S.wingLEz + S.sparMain.s * S.rootChord + 7, MAT.print);
-      var rcY = S.wingCenterY + RCP.clarkY(S.sparSub.s).yc * S.rootChord;
-      var rcG = new THREE.CylinderGeometry(3.2, 3.2, 50, 12); rcG.rotateZ(Math.PI / 2);
-      var rc = new THREE.Mesh(rcG, MAT.printDeep);
-      rc.position.set(0, rcY, S.wingLEz + S.sparSub.s * S.rootChord);
-      centerGroup.add(rc);
+      if (state.spar === 'balsa') {
+        // 중앙 스파 조이너 150mm — 상·하 메인 스파 5.2×5.2 사각 소켓 2개 (좌우 날개 결합)
+        var c0 = S.rootChord;
+        var top = RCP.balsaSlotCenter(c0, RCP.BALSA_SLOTS[1]), bot = RCP.balsaSlotCenter(c0, RCP.BALSA_SLOTS[2]);
+        var sep = top[1] - bot[1], midY = (top[1] + bot[1]) / 2;
+        var hOut = sep + RCP.BALSA.slot + 4.8;
+        boxTo(centerGroup, -75, 75, S.wingCenterY + midY - hOut / 2, S.wingCenterY + midY + hOut / 2,
+          S.wingLEz + RCP.BALSA.sMain * c0 - 7, S.wingLEz + RCP.BALSA.sMain * c0 + 7, MAT.wood);
+      } else {
+        // 스파 조이너 (중앙) — 8×6 튜브 + Ø3 커플러
+        var joinerY = S.wingCenterY + RCP.clarkY(S.sparMain.s).yc * S.rootChord;
+        boxTo(centerGroup, -40, 40, joinerY - 6, joinerY + 6, S.wingLEz + S.sparMain.s * S.rootChord - 7, S.wingLEz + S.sparMain.s * S.rootChord + 7, MAT.print);
+        var rcY = S.wingCenterY + RCP.clarkY(S.sparSub.s).yc * S.rootChord;
+        var rcG = new THREE.CylinderGeometry(3.2, 3.2, 50, 12); rcG.rotateZ(Math.PI / 2);
+        var rc = new THREE.Mesh(rcG, MAT.printDeep);
+        rc.position.set(0, rcY, S.wingLEz + S.sparSub.s * S.rootChord);
+        centerGroup.add(rc);
+      }
     }
     buildWings();
 
@@ -966,9 +1027,8 @@
     el.addEventListener('dblclick', function () { setPreset('all'); });
 
     /* ================================================================
-       상태 — 꼬리 · 스킨 · 분해도 · CG
+       상태 — 꼬리 · 스킨 · 분해도 · CG (state 선언은 상단으로 이동)
        ================================================================ */
-    var state = { tail: 'cross', skinTranslucent: true, explode: 0, cgVisible: true, preset: 'all' };
     var firstFrame = false;
 
     function setTail(type) {
@@ -992,19 +1052,58 @@
       if (PRESET_BASE[currentPreset]) setPreset(currentPreset);
       return debugInfo().span;
     }
-    function setSkinTranslucent(on) {
-      state.skinTranslucent = !!on;
-      // 스킨(주익)만 반투명 전환 — 가동 조종면(MAT.aileron·MAT.tailCtrl)은 항상 불투명(1.0) 선명 오렌지 유지
-      MAT.skin.transparent = !!on;
-      MAT.skin.opacity = on ? 0.26 : 1;
-      MAT.skin.depthWrite = !on;
+    /* 뼈대·스킨 재질 전환 — spar: 'carbon'|'balsa', cover: 'carbon'|'film'
+       발사목: 5×5mm 쫄대 6줄 + 트러스 리브 / 필름: 반투명 앰버 스킨으로 교체 */
+    function setStructure(spar, cover) {
+      var changed = false;
+      if ((spar === 'balsa' || spar === 'carbon') && spar !== state.spar) { state.spar = spar; changed = true; }
+      if ((cover === 'film' || cover === 'carbon') && cover !== state.cover) { state.cover = cover; changed = true; }
+      if (changed) {
+        buildWings();
+        applyCoverMaterials();
+        applyControls();
+        applyExplode();
+      }
+      return debugInfo().structure;
+    }
+    function applyCoverMaterials() {
+      var film = state.cover === 'film';
+      if (film) {
+        MAT.skin.map = null; MAT.skin.color.setHex(0xf3bd4e); MAT.skin.metalness = 0.04; MAT.skin.roughness = 0.3;
+        MAT.skin.emissive.setHex(0x442b00); MAT.skin.emissiveIntensity = 0.22;
+        MAT.tail.map = null; MAT.tail.color.setHex(0xf3bd4e); MAT.tail.metalness = 0.04; MAT.tail.roughness = 0.3;
+        MAT.tail.emissive.setHex(0x442b00); MAT.tail.emissiveIntensity = 0.22;
+      } else {
+        MAT.skin.map = carbonTex; MAT.skin.color.setHex(0xffffff); MAT.skin.metalness = 0.28; MAT.skin.roughness = 0.5;
+        MAT.skin.emissive.setHex(0x000000); MAT.skin.emissiveIntensity = 0;
+        MAT.tail.map = carbonTex; MAT.tail.color.setHex(0xffffff); MAT.tail.metalness = 0.28; MAT.tail.roughness = 0.5;
+        MAT.tail.emissive.setHex(0x000000); MAT.tail.emissiveIntensity = 0;
+      }
+      MAT.skin.needsUpdate = true; MAT.tail.needsUpdate = true;
+      applySkinOpacity();
+    }
+    /* 스킨 불투명도 — 카본: 반투명 0.26 / 실물 1.0 · 필름: 반투명 0.42 / 진하게 0.86 */
+    function applySkinOpacity() {
+      var on = !!state.skinTranslucent, film = state.cover === 'film';
+      MAT.skin.transparent = film ? true : on;
+      MAT.skin.opacity = film ? (on ? 0.42 : 0.86) : (on ? 0.26 : 1);
+      MAT.skin.depthWrite = film ? on : !on;
       MAT.skin.needsUpdate = true;
+      // 미익 스킨: 카본은 불투명 유지, 필름은 반투명 앰버
+      if (film) { MAT.tail.transparent = true; MAT.tail.opacity = on ? 0.5 : 0.86; MAT.tail.depthWrite = !on; }
+      else { MAT.tail.transparent = false; MAT.tail.opacity = 1; MAT.tail.depthWrite = true; }
+      MAT.tail.needsUpdate = true;
+      // 가동 조종면(MAT.aileron·MAT.tailCtrl)은 항상 불투명(1.0) 선명 오렌지 유지
       MAT.aileron.transparent = false;
       MAT.aileron.opacity = 1;
       MAT.aileron.depthWrite = true;
       MAT.tailCtrl.transparent = false;
       MAT.tailCtrl.opacity = 1;
       MAT.tailCtrl.depthWrite = true;
+    }
+    function setSkinTranslucent(on) {
+      state.skinTranslucent = !!on;
+      applySkinOpacity();
     }
     function setExplode(v) {
       state.explode = Math.max(0, Math.min(1, Number(v) || 0));
@@ -1035,7 +1134,7 @@
     /* ---------------------------------------------------- 초기화 */
     setTail('cross');
     setPreset(opts.preset || 'all', true);
-    setSkinTranslucent(true);
+    applyCoverMaterials();
     resize();
 
     /* ---------------------------------------------------- 렌더 루프 */
@@ -1093,6 +1192,27 @@
       return { L: L, R: R };
     }
 
+    function structureDebug() {
+      var sticks = [];
+      [wingL, wingR].forEach(function (g) {
+        g.children.forEach(function (ch) { if (ch.userData && ch.userData.woodStick) sticks.push(ch.userData.woodStick); });
+      });
+      var ribMeshes = 0;
+      [wingL, wingR].forEach(function (g) {
+        g.children.forEach(function (ch) { if (ch.isMesh && ch.material === MAT.rib) ribMeshes++; });
+      });
+      return {
+        spar: state.spar, cover: state.cover,
+        woodStickCount: sticks.length, woodStickKinds: sticks.slice(),
+        woodColor: '#' + MAT.wood.color.getHexString(),
+        ribMeshes: ribMeshes, ribBalsa: state.spar === 'balsa',
+        centerChildren: centerGroup.children.length,
+        skin: { color: '#' + MAT.skin.color.getHexString(), hasMap: !!MAT.skin.map, opacity: MAT.skin.opacity, transparent: MAT.skin.transparent },
+        tail: { color: '#' + MAT.tail.color.getHexString(), hasMap: !!MAT.tail.map, opacity: MAT.tail.opacity, transparent: MAT.tail.transparent },
+        aileron: { color: '#' + MAT.aileron.color.getHexString(), opacity: MAT.aileron.opacity, transparent: MAT.aileron.transparent }
+      };
+    }
+
     function debugInfo() {
       var triCount = 0, meshCount = 0;
       scene.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.index) triCount += o.geometry.index.count / 3; else if (o.isMesh && o.geometry) triCount += (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0); if (o.isMesh) meshCount++; });
@@ -1107,6 +1227,7 @@
           wingBBox: wingBBox()
         },
         cgVisible: state.cgVisible, cgZ: cgGroup.position.z, meshCount: meshCount, triCount: Math.round(triCount),
+        structure: structureDebug(),
         renderTriangles: renderer.info.render.triangles, renderCalls: renderer.info.render.calls,
         tailChildren: tailGroup.children.length, canvas: [renderer.domElement.width, renderer.domElement.height],
         noseCap: noseCapDebug(),
@@ -1144,10 +1265,11 @@
     return {
       setTail: setTail, getTail: function () { return state.tail; },
       setSpan: setSpan,
+      setStructure: setStructure, getStructure: function () { return { spar: state.spar, cover: state.cover }; },
       setControls: setControls, getControls: getControls, resetControls: resetControls,
       setSkinTranslucent: setSkinTranslucent, setExplode: setExplode, setCGVisible: setCGVisible,
       setPreset: setPreset, resize: resize, dispose: dispose,
-      getState: function () { return JSON.parse(JSON.stringify({ tail: state.tail, skinTranslucent: state.skinTranslucent, explode: state.explode, cgVisible: state.cgVisible, preset: currentPreset })); },
+      getState: function () { return JSON.parse(JSON.stringify({ tail: state.tail, skinTranslucent: state.skinTranslucent, explode: state.explode, cgVisible: state.cgVisible, preset: currentPreset, spar: state.spar, cover: state.cover })); },
       debugInfo: debugInfo,
       renderer: renderer, scene: scene, camera: camera, groups: { wingL: wingL, wingR: wingR, tail: tailGroup, pod: podGroup, noseCap: noseCapGroup, hatch: hatchGroup, pusher: pusherGroup, cg: cgGroup }
     };

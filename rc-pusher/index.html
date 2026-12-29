@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="../bts-icon-192.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="../bts-icon-192.png" />
 <link rel="canonical" href="https://jimaroma.github.io/mypage/rc-pusher/" />
-<meta name="description" content="가변 푸셔(Pod &amp; Boom) RC 비행기 3D 설계 웹앱. 주익 길이를 1.0m~1.5m(1,000~1,500mm)로 바꾸면 날개 반폭·카본 스파·에일러론·리브(4/5/6개)·붐 길이·꼬리날개 면적·권장 파워팩·BOM과 뱀부랩 P1S용 Binary STL이 즉시 바뀝니다. 꼬리날개는 십자형·T-테일·V-테일 실시간 선택." />
+<meta name="description" content="가변 푸셔(Pod &amp; Boom) RC 비행기 3D 설계 웹앱. 주익 길이 1.0m~1.5m를 바꾸면 날개 반폭·스파·에일러론·리브(4/5/6개)·붐 길이·꼬리날개 면적·권장 파워팩·BOM·P1S STL이 즉시 바뀝니다. 주익 뼈대를 카본 파이프 8×6mm 또는 발사목 5×5mm 쫄대 6줄(트러스 리브 사각 홈 6)로, 스킨을 카본 시트지(~180g/㎡) 또는 열수축 필름(~45g/㎡)으로 골라 3D·무게·익면하중·STL을 실시간 전환. 꼬리날개 십자형·T-테일·V-테일 선택." />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="✈️ 가변 푸셔 RC 설계 (1.0m ~ 1.5m) · Pod &amp; Boom 3D · P1S STL" />
 <meta property="og:description" content="주익 1.0m~1.5m 가변 Clark-Y 날개 · 카본 스파 · 3D프린팅 리브(4/5/6개) · 2205/2212 푸셔 파워팩. 꼬리날개(십자형 / T-테일 / V-테일)를 실시간 선택하고, P1S 256mm 베드용 STL을 바로 받으세요." />
@@ -204,6 +204,22 @@
   .span-facts b { color: #ffd2a6; font-weight: 800; }
   .span-dyn { background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.4); padding: 7px 9px; border-radius: 9px; color: #bfeaff !important; font-weight: 700; margin: 0 0 7px; }
 
+  /* 뼈대·스킨 구성 */
+  .build-label { display: flex; align-items: center; gap: 6px; margin: 9px 2px 5px; font-size: 11.5px; font-weight: 800; color: #cfe3ff; letter-spacing: .2px; }
+  .build-label:first-of-type { margin-top: 0; }
+  .build-badge { margin-left: auto; font-size: 10.5px; font-weight: 700; color: #ffd2a6; background: rgba(255, 138, 36, 0.16); border: 1px solid rgba(255, 138, 36, 0.5); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .seg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg-btn { border: 1px solid var(--line2); background: #0d1930; border-radius: 12px; padding: 8px 8px 7px; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: border-color .15s, background .15s, transform .1s; }
+  .seg-btn:active { transform: scale(0.97); }
+  .seg-btn b { font-size: 12.5px; font-weight: 800; color: #dbe8fa; }
+  .seg-btn small { font-size: 9.8px; color: var(--muted); line-height: 1.3; }
+  .seg-btn.active { border-color: var(--accent); background: linear-gradient(180deg, #2a2136, #1a1b2e); box-shadow: 0 0 0 1px rgba(255, 138, 36, 0.5), 0 6px 18px rgba(255, 138, 36, 0.16); }
+  .seg-btn.active b { color: #ffd2a6; }
+  .seg-btn[data-spar="balsa"].active, .seg-btn[data-cover="film"].active { border-color: #e0b25e; background: linear-gradient(180deg, #3a3120, #221d16); box-shadow: 0 0 0 1px rgba(224, 178, 94, 0.55), 0 6px 18px rgba(224, 178, 94, 0.16); }
+  .build-note { margin: 9px 2px 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .build-note b { color: #ffd2a6; }
+  .v-chip.wood { border-color: #9b7a3e; color: #ffe1ad; }
+
   /* 꼬리 선택 */
   .tail-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .tail-btn {
@@ -347,6 +363,7 @@
         <div id="loading">3D 모델 준비 중…</div>
         <div class="v-chips">
           <span class="v-chip hi" id="chipSpan">주익 1,200mm · 리브 5개/측</span>
+          <span class="v-chip" id="chipBuild">🧵 카본 파이프 · 카본 시트지</span>
           <span class="v-chip hi" id="chipTail">꼬리: 일반 십자형</span>
           <span class="v-chip" id="chipSkin">스킨 반투명 ON</span>
           <span class="v-chip" id="chipCg">CG 54mm</span>
@@ -437,6 +454,29 @@
           <div class="span-facts" id="spanFacts"></div>
         </div>
 
+        <div class="card" id="buildCard">
+          <h2 class="card-title">🪵 뼈대 · 스킨 구성 <span class="live-dot">실시간 반영</span></h2>
+          <div class="build-label">주익 뼈대 <span class="build-badge" id="sparBadge">카본 파이프 8×6mm</span></div>
+          <div class="seg-row" role="group" aria-label="주익 뼈대 방식">
+            <button type="button" class="seg-btn active" data-spar="carbon" aria-pressed="true">
+              <b>카본 파이프</b><small>8×6mm 스파 + Ø3 보조 로드</small>
+            </button>
+            <button type="button" class="seg-btn" data-spar="balsa" aria-pressed="false">
+              <b>🪵 발사목 쫄대</b><small>5×5mm 6줄 · 트러스 리브</small>
+            </button>
+          </div>
+          <div class="build-label">스킨 재질 <span class="build-badge" id="coverBadge">카본 시트지 ~180g/㎡</span></div>
+          <div class="seg-row" role="group" aria-label="스킨 재질">
+            <button type="button" class="seg-btn active" data-cover="carbon" aria-pressed="true">
+              <b>카본 시트지</b><small>~180 g/㎡ · 다크 카본</small>
+            </button>
+            <button type="button" class="seg-btn" data-cover="film" aria-pressed="false">
+              <b>열수축 필름</b><small>~45 g/㎡ · 앰버 반투명</small>
+            </button>
+          </div>
+          <p class="build-note" id="buildNote">기본 구성 · 카본 파이프 8×6mm 스파 + Ø3 보조 로드 · 카본 시트지(~180g/㎡).</p>
+        </div>
+
         <div class="card">
           <h2 class="card-title">🪶 꼬리날개 형태 <span class="live-dot">실시간 반영</span></h2>
           <div class="tail-grid">
@@ -482,7 +522,7 @@
             <button type="button" class="preset-btn" data-preset="tail">꼬리</button>
           </div>
           <label class="switch-row">
-            <span><b>카본 시트 스킨 반투명</b><small>ON: 리브·스파 내부 구조 투시 / OFF: 카본 시트 씌운 실물 느낌 · 가동 조종면은 항상 선명한 오렌지(불투명)</small></span>
+            <span><b id="skinToggleLabel">카본 시트 스킨 반투명</b><small>ON: 리브·스파 내부 구조 투시 / OFF: 스킨 씌운 실물 느낌(필름은 진한 앰버) · 가동 조종면은 항상 선명한 오렌지(불투명)</small></span>
             <input type="checkbox" id="skinToggle" checked /><span class="sw"></span>
           </label>
           <label class="switch-row">
@@ -496,9 +536,10 @@
           <table class="spec-table">
             <tbody>
               <tr><td>주익 길이</td><td><strong id="specSpan">1,200mm</strong> <span id="specSpanSub">(좌·우 각 600mm 2분할, 스파 조이너 · 리브 5개/측)</span></td></tr>
+              <tr><td>뼈대 · 스킨</td><td><strong id="specSpar">카본 파이프 8×6mm</strong> · <strong id="specCover">카본 시트지 (~180g/㎡)</strong> <span id="specBuildSub">(리브 5개/측 · 8.4×6.4 스파 홀 + Ø3.4 로드 홀)</span></td></tr>
               <tr><td>익형 · 익현</td><td>Clark-Y · <strong>180 → 130mm</strong> 테이퍼</td></tr>
               <tr><td>상반각 · 면적</td><td><strong>3.5°</strong> · 주익 면적 <strong id="specArea">18.60 dm²</strong> · MAC 156.3mm</td></tr>
-              <tr><td>익면하중</td><td><strong id="specLoading">27.9 g/dm²</strong> <span id="specLoadingSub">(예상 518g ÷ 18.60 dm²)</span></td></tr>
+              <tr><td>익면하중</td><td><strong id="specLoading">28.0 g/dm²</strong> <span id="specLoadingSub">(예상 521g ÷ 18.60 dm²)</span></td></tr>
               <tr><td>에일러론</td><td>좌·우 각 <strong id="specAil">240mm</strong> <span id="specAilSub">(좌우 합 1.49 dm², 힌지 78% 코드)</span></td></tr>
               <tr><td>조종면 타각</td><td>에일러론 <strong>±35°</strong> 차동 · 엘리베이터·러더(러더베이터) <strong>±32°</strong></td></tr>
               <tr><td>동체 · 붐</td><td>포드 220×45×50mm <span style="color:#8ea3c2">(분리형 프론트 노즈 캡 44mm · 흡입 3 + 배기 9 슬롯)</span> · 붐 10×8mm 카본 <strong id="specBoom">780mm</strong></td></tr>
@@ -509,7 +550,7 @@
             <tbody id="specTailRows"></tbody>
             <tbody>
               <tr class="cg-row"><td>무게중심 CG</td><td>앞전 <span class="cg-val" id="specCg">54mm</span> <span id="specCgSub">(34.5% MAC)</span></td></tr>
-              <tr><td>예상 중량</td><td><strong id="specWeight">약 518g</strong> <span id="specWeightSub">(3S 1300mAh 포함)</span></td></tr>
+              <tr><td>예상 중량</td><td><strong id="specWeight">약 521g</strong> <span id="specWeightSub">(3S 1300mAh 포함)</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -531,6 +572,7 @@
           <p class="tiny">🧊 <b>분리형 프론트 노즈 캡(44mm)</b> — 냉각 공기 흡입 슬롯 3개(좌·우 측면 + 상면 앞쪽, 관통) · 결합 립 8mm · 좌우 M3 볼트/자석 탭. 포드 본체·해치 뒤쪽에는 뜨거운 공기가 빠지는 <b>배기 슬롯</b>(본체 좌·우 상측면 6개 + 해치 상면 3개, 관통)이 들어 있습니다.</p>
           <p class="tail-dyn" id="stlTailNote">⑥ 꼬리 클램프: 현재 ‘일반 십자형’ 지오메트리로 생성됩니다.</p>
           <p class="span-dyn" id="stlSpanNote">📏 주익 1,200mm · 리브 5종(R1 180 → R5 130mm)</p>
+          <p class="span-dyn" id="stlBuildNote" style="margin-top:-3px">🪵 뼈대: 카본 파이프 8×6mm · 리브 8.4×6.4 스파 홀 + Ø3.4 로드 홀 / 스킨: 카본 시트지</p>
           <button type="button" id="btnAllStl" class="btn-primary">⬇ 전체 STL 순차 다운로드 (<span id="allCount">14</span>개)</button>
           <p class="tiny">여러 파일이 차단되면 주소창 오른쪽의 ‘다운로드 여러 개 허용’을 눌러 주세요. 각 카드의 ⬇ STL로 하나씩 받아도 됩니다.</p>
         </div>
@@ -542,8 +584,8 @@
         <div class="card">
           <h2 class="card-title">🧾 BOM · 부품 목록</h2>
           <div class="weight-chips">
-            <span>예상 비행중량 <b>~<span id="bomTotal">518</span>g</b></span>
-            <span>기체(카본+출력) <b id="wAir">267</b>g</span>
+            <span>예상 비행중량 <b>~<span id="bomTotal">521</span>g</b></span>
+            <span>기체(카본+출력) <b id="wAir">270</b>g</span>
             <span>전자부 <b id="wElec">121</b>g</span>
             <span>배터리 <b id="wBatt">108</b>g</span>
             <span>기타 <b id="wEtc">22</b>g</span>
@@ -563,7 +605,7 @@
           <ul class="check-list" id="printChecks"></ul>
         </div>
         <div class="card">
-          <h2 class="card-title">🖤 카본 시트 스킨 씌우기 팁</h2>
+          <h2 class="card-title" id="skinTipTitle">🖤 카본 시트 스킨 씌우기 팁</h2>
           <ul class="bullet-list" id="skinTips"></ul>
         </div>
         <div class="card">
@@ -578,8 +620,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="pusher-stl.js?v=5"></script>
-<script src="pusher-3d.js?v=10"></script>
+<script src="pusher-stl.js?v=6"></script>
+<script src="pusher-3d.js?v=11"></script>
 <script>
 (function () {
   'use strict';
@@ -588,7 +630,7 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function fmtKB(b) { return b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(2) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
 
-  var state = { tail: 'cross', tab: 'view', skin: true, cg: true, explode: 0, span: 1200 };
+  var state = { tail: 'cross', tab: 'view', skin: true, cg: true, explode: 0, span: 1200, spar: 'carbon', cover: 'carbon' };
   var viewer3d = null;
   var lastDownload = null;
   var stlDirty = false, bomDirty = false;
@@ -676,8 +718,16 @@
   }
   function updateSpecUI() {
     var info = RCP.getSpanInfo();
+    var balsa = state.spar === 'balsa', film = state.cover === 'film';
     $('specSpan').textContent = info.span.toLocaleString() + 'mm';
-    $('specSpanSub').textContent = '(좌·우 각 ' + info.halfSpan.toLocaleString() + 'mm 2분할, 스파 조이너 · 리브 ' + info.ribCount + '개/측)';
+    $('specSpanSub').textContent = balsa
+      ? '(좌·우 각 ' + info.halfSpan.toLocaleString() + 'mm 2분할, 발사목 쫄대 6줄 · 트러스 리브 ' + info.ribCount + '개/측)'
+      : '(좌·우 각 ' + info.halfSpan.toLocaleString() + 'mm 2분할, 스파 조이너 · 리브 ' + info.ribCount + '개/측)';
+    $('specSpar').textContent = RCP.sparLabel(state.spar);
+    $('specCover').textContent = RCP.coverLabel(state.cover) + (film ? ' (~45g/㎡)' : ' (~180g/㎡)');
+    $('specBuildSub').textContent = balsa
+      ? '(트러스 리브 ' + info.ribCount + '개/측 · 5.2×5.2 사각 쫄대 홈 6)'
+      : '(리브 ' + info.ribCount + '개/측 · 8.4×6.4 스파 홀 + Ø3.4 로드 홀)';
     $('specArea').textContent = info.wing.areaDm2.toFixed(2) + ' dm²';
     $('specLoading').textContent = info.loading.toFixed(1) + ' g/dm²';
     $('specLoadingSub').textContent = '(예상 ' + info.weight.total + 'g ÷ ' + info.wing.areaDm2.toFixed(2) + ' dm²)';
@@ -690,6 +740,67 @@
     $('specWeight').textContent = '약 ' + info.weight.total + 'g';
     $('specWeightSub').textContent = '(' + info.motor.battery + ' 포함)';
   }
+
+  /* ---------- 뼈대 · 스킨 구성 (카본 ↔ 발사목 쫄대, 카본 시트지 ↔ 열수축 필름) ---------- */
+  function buildNoteText() {
+    var st = RCP.getStructureInfo(), d = st.delta;
+    var balsa = state.spar === 'balsa', film = state.cover === 'film';
+    var sign = function (v) { return (v > 0 ? '+' : '−') + Math.abs(v) + 'g'; };
+    if (!balsa && !film) {
+      return '<b>기본 구성</b> · 카본 파이프 8×6mm 스파 + Ø3 보조 로드 · 카본 시트지(~180g/㎡) — 약 ' + st.weight.total + 'g (' + st.loading.toFixed(1) + ' g/dm²)';
+    }
+    var parts = [];
+    if (balsa) { parts.push('주익 뼈대 ' + sign(d.spar)); parts.push('트러스 리브 ' + sign(d.rib)); }
+    if (film) parts.push('스킨 ' + sign(d.cover));
+    return '<b>' + esc(st.sparLabel) + ' + ' + esc(st.coverLabel) + '</b> — ' + parts.join(' · ') +
+      ' = 총 ' + sign(d.total) + ' → <b>약 ' + st.weight.total + 'g (' + st.loading.toFixed(1) + ' g/dm²)</b>';
+  }
+  function updateBuildUI() {
+    var st = RCP.getStructureInfo();
+    var balsa = state.spar === 'balsa', film = state.cover === 'film';
+    $('sparBadge').textContent = st.sparLabel;
+    $('coverBadge').textContent = st.coverLabel + (film ? ' ~45g/㎡' : ' ~180g/㎡');
+    $('buildNote').innerHTML = buildNoteText();
+    $('chipBuild').textContent = balsa
+      ? '🪵 발사목 5×5 쫄대 6줄 · ' + (film ? '열수축 필름' : '카본 시트지')
+      : '🧵 카본 파이프 8×6 · ' + (film ? '열수축 필름' : '카본 시트지');
+    $('chipBuild').classList.toggle('wood', balsa);
+    $('chipBuild').classList.toggle('hi', film);
+    $('chipSkin').textContent = (film ? '필름' : '카본') + ' 스킨 ' + (state.skin ? '반투명 ON' : (film ? '진하게 OFF' : '실물 OFF'));
+    $('chipSkin').classList.toggle('hi', !state.skin);
+    $('skinToggleLabel').textContent = film ? '커버링 필름 스킨 반투명' : '카본 시트 스킨 반투명';
+    $('stlBuildNote').textContent = '🪵 뼈대: ' + st.sparLabel + (balsa ? ' · 리브 사각 홈 5.2×5.2 × 6 + 트러스 컷아웃 3' : ' · 리브 8.4×6.4 스파 홀 + Ø3.4 로드 홀') +
+      ' / 스킨: ' + st.coverLabel + ' (' + (film ? '약 45g/㎡' : '약 180g/㎡') + ')';
+  }
+  function applyStructure(spar, cover, quiet) {
+    if (spar !== 'balsa' && spar !== 'carbon') spar = state.spar;
+    if (cover !== 'film' && cover !== 'carbon') cover = state.cover;
+    var st = RCP.setStructure(spar, cover);
+    state.spar = st.spar; state.cover = st.cover;
+    document.querySelectorAll('.seg-btn[data-spar]').forEach(function (b) {
+      var on = b.dataset.spar === state.spar;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.seg-btn[data-cover]').forEach(function (b) {
+      var on = b.dataset.cover === state.cover;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (viewer3d) viewer3d.setStructure(state.spar, state.cover);
+    updateBuildUI();
+    updateSpecUI();
+    renderTailInfo();
+    stlDirty = true; bomDirty = true;
+    if (state.tab === 'stl') renderSTLList();
+    if (state.tab === 'bom') renderBOM();
+    if (!quiet) toast('🪵 ' + st.sparLabel + ' + ' + st.coverLabel + ' → 약 ' + st.weight.total + 'g (' + st.loading.toFixed(1) + ' g/dm²) · 3D·제원·BOM·STL 갱신');
+    return st;
+  }
+  document.querySelectorAll('.seg-btn[data-spar]').forEach(function (b) {
+    b.addEventListener('click', function () { applyStructure(b.dataset.spar, state.cover); });
+  });
+  document.querySelectorAll('.seg-btn[data-cover]').forEach(function (b) {
+    b.addEventListener('click', function () { applyStructure(state.spar, b.dataset.cover); });
+  });
   function applySpan(span, quiet) {
     var info = RCP.setSpan(span);
     state.span = info.span;
@@ -716,6 +827,7 @@
 
     if (viewer3d) viewer3d.setSpan(info.span);
     updateSpecUI();
+    updateBuildUI();
     renderTailInfo();
 
     // STL·BOM 탭은 보일 때만 다시 그린다(숨김 탭은 나중에 열 때)
@@ -747,8 +859,8 @@
   $('skinToggle').addEventListener('change', function () {
     state.skin = this.checked;
     if (viewer3d) viewer3d.setSkinTranslucent(state.skin);
-    $('chipSkin').textContent = state.skin ? '스킨 반투명 ON' : '카본 스킨 실물';
-    $('chipSkin').classList.toggle('hi', !state.skin);
+    updateBuildUI();
+    $('chipSkin').style.opacity = '1';
   });
   $('cgToggle').addEventListener('change', function () {
     state.cg = this.checked;
@@ -1020,6 +1132,7 @@
     if (!list) return;
     var parts = RCP.allParts(state.tail);
     var rc = RCP.RIB_CHORDS, rn = rc.length;
+    var balsa = state.spar === 'balsa';
     var html = '', i = 0;
     while (i < parts.length) {
       var p = parts[i];
@@ -1030,14 +1143,17 @@
           var pi = RCP.partInfo(parts[i].key, state.tail);
           rows += '<div class="rib-row" style="display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px dashed #1c2d48;">' +
             '<div style="flex:1;min-width:0"><div class="part-name" style="font-size:12px">' + esc(parts[i].name) + '</div>' +
+            '<div class="part-note" style="margin:2px 0 0;font-size:10.4px">' + esc(parts[i].note) + '</div>' +
             '<div class="part-meta">' + partMetaHtml(pi) + '</div></div>' +
             '<button type="button" class="dl-btn" data-stl="' + pi.key + '">⬇ STL</button></div>';
           i++;
         }
-        html += '<div class="part">' +
-          '<div class="part-head"><span class="g-badge">④</span><div><div class="part-name">주익 Clark-Y 리브 세트 (R1 ' + rc[0] + ' → R' + rn + ' ' + rc[rn - 1] + 'mm · ' + rn + '종)</div>' +
-          '<div class="part-dims">좌우 대칭 각 2개 · 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀 · 두께 3mm</div></div></div>' +
-          '<p class="part-tip">🖨️ 레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 출력 · 좌우 대칭 2개씩(' + (rn * 2) + '개)</p>' + rows + '</div>';
+        html += '<div class="part" id="ribCard">' +
+          '<div class="part-head"><span class="g-badge">④</span><div><div class="part-name">' + (balsa ? '주익 Clark-Y 트러스 리브 세트 (사각 쫄대 홈 6)' : '주익 Clark-Y 리브 세트') + ' (R1 ' + rc[0] + ' → R' + rn + ' ' + rc[rn - 1] + 'mm · ' + rn + '종)</div>' +
+          '<div class="part-dims">' + (balsa
+            ? '좌우 대칭 각 2개 · 트러스 경량화 컷아웃 3 + 5.2×5.2mm 사각 쫄대 홈 6개(앞전·메인 상/하·보조 상/하·뒷전) · 두께 3mm'
+            : '좌우 대칭 각 2개 · 8.4×6.4 스파 홀 + Ø3.4 보조로드 홀 · 두께 3mm') + '</div></div></div>' +
+          '<p class="part-tip">🖨️ ' + (balsa ? '레이어 0.2mm · 인필 15% · 평평하게 눕혀 무서포트 · 홈 6곳에 5×5 쫄대를 CA로 고정 · ' : '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 출력 · ') + '좌우 대칭 2개씩(' + (rn * 2) + '개)</p>' + rows + '</div>';
         continue;
       }
       var info = RCP.partInfo(p.key, state.tail);
@@ -1054,6 +1170,7 @@
     list.innerHTML = html;
     $('allCount').textContent = parts.length;
     $('stlSpanNote').textContent = '📏 주익 ' + RCP.SPEC.span.toLocaleString() + 'mm · 리브 ' + rn + '종(R1 ' + rc[0] + ' → R' + rn + ' ' + rc[rn - 1] + 'mm) · 전체 STL ' + parts.length + '개';
+    updateBuildUI();
     stlDirty = false;
     list.querySelectorAll('.dl-btn').forEach(function (b) {
       b.addEventListener('click', function () { downloadStl(b.dataset.stl); });
@@ -1091,16 +1208,14 @@
     })();
   });
 
-  /* ---------- BOM · 체크리스트 (스팬에 따라 동적) ---------- */
-  var staticRendered = false;
+  /* ---------- BOM · 체크리스트 (스팬·구성에 따라 동적) ---------- */
   function renderStaticLists() {
-    if (staticRendered) return;
-    staticRendered = true;
     $('printChecks').innerHTML = RCP.PRINTS.map(function (s) {
       return '<li><input type="checkbox" /><span>' + esc(s) + '</span></li>';
     }).join('');
     $('skinTips').innerHTML = RCP.SKIN_TIPS.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
     $('setupTips').innerHTML = RCP.SETUP_TIPS.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+    $('skinTipTitle').textContent = state.cover === 'film' ? '🟡 열수축 필름 스킨 씌우기 팁' : '🖤 카본 시트 스킨 씌우기 팁';
   }
   function renderBOM() {
     var rows = '', total = 0, wAir = 0, wElec = 0, wBatt = 0, wEtc = 0;
@@ -1143,7 +1258,8 @@
       return;
     }
     window.__rcPusher3d = viewer3d;
-    viewer3d.setSkinTranslucent(true);
+    viewer3d.setStructure(state.spar, state.cover);
+    viewer3d.setSkinTranslucent(state.skin);
     viewer3d.setCGVisible(true);
     updateTx(true);
     window.addEventListener('resize', function () { viewer3d.resize(); });
@@ -1152,7 +1268,7 @@
   /* ---------- 부팅 ---------- */
   applySpan(RCP.SPEC.span, true);
   applyTail('cross');
-  renderStaticLists();
+  applyStructure('carbon', 'carbon', true);
   renderBOM();
   init3D();
   markPreset('all');
@@ -1168,12 +1284,15 @@
     setTail: function (t) { applyTail(t); return state.tail; },
     setSpan: function (s) { return applySpan(s); },
     getSpanInfo: function () { return RCP.getSpanInfo(); },
+    setStructure: function (spar, cover) { return applyStructure(spar, cover); },
+    getStructureInfo: function () { return RCP.getStructureInfo(); },
     setTab: switchTab,
     downloadStl: downloadStl,
     getLastDownload: function () { return lastDownload; },
     getState: function () {
       return {
         tail: state.tail, tab: state.tab, skin: state.skin, cg: state.cg, explode: state.explode, span: state.span,
+        spar: state.spar, cover: state.cover,
         ready: !!window.__rcPusherReady,
         viewer: viewer3d ? viewer3d.debugInfo() : null
       };
