@@ -1,7 +1,9 @@
 /* ============================================================================
-   1.2m 푸셔 RC (Pod & Boom) — 사양(SPEC) + 순수 JS Binary STL 생성기
+   가변 푸셔 RC (Pod & Boom, 주익 1.0m~1.5m) — 사양(SPEC) + 순수 JS Binary STL 생성기
    - 의존: window.THREE (ShapeUtils.triangulateShape 만 사용, three.min.js 로드 후)
    - 모든 파츠는 Bambu Lab P1S 베드(256×256×256mm) 이내로 설계
+   - 주익 길이(spanMm 1000~1500, 50mm 단위)에 따라 주익·스파·에일러론·리브(4/5/6개)·
+     붐 길이·꼬리날개 면적·권장 파워팩·BOM·리브 STL이 즉시 다시 계산된다.
    좌표계(기체): x = 날개 스팬(오른쪽 +), y = 위(+), z = 꼬리 방향(+), 기수 = -z. 단위 mm
    ========================================================================== */
 (function (global) {
@@ -9,9 +11,36 @@
 
   var D2R = Math.PI / 180;
 
-  /* ------------------------------------------------------------ 0. 사양 */
+  /* ------------------------------------------------------------ 0. 사양 (주익 1.0m~1.5m 가변) */
+  var SPAN_MIN = 1000, SPAN_MAX = 1500, SPAN_STEP = 50, SPAN_DEFAULT = 1200;
+  var SPAN_BASE = 1200;            // 기준 설계 스팬(mm)
+  var BOOM_Z0 = -250;              // 포드 기수 끝 = 붐 시작 z
+  var PROP_CLEARANCE = 14.8;       // 프롭 최하단과 붐 상단(4mm) 사이 간격(mm)
+
+  // 1200mm 기준 꼬리날개 원본 형상. 스팬이 바뀌면 매번 이 값에서 공학적으로 다시 스케일한다.
+  var TAIL_BASE = {
+    cross: {
+      key: 'cross', name: '일반 십자형', short: '십자형', cg: 54, cgNote: '기준 54mm (34.5% MAC)',
+      hstab: { span: 380, rootChord: 95, tipChord: 60, rootLE: 435, tipLE: 435, y: 0 },
+      fin: { height: 150, rootChord: 100, tipChord: 55, rootLE: 430, tipLE: 470, y0: 4 },
+      note: '기본형 · 붐 끝단에서 수직미익과 수평미익이 십자(+ 모양)로 교차'
+    },
+    t: {
+      key: 't', name: 'T-테일', short: 'T-테일', cg: 55, cgNote: '55mm (35.2% MAC) · 고익 테일 보정',
+      hstab: { span: 380, rootChord: 85, tipChord: 55, rootLE: 445, tipLE: 445, y: 158 },
+      fin: { height: 150, rootChord: 105, tipChord: 60, rootLE: 425, tipLE: 465, y0: 4 },
+      note: '수평미익을 수직미익 상단(T자)에 배치 · 착륙 충격 주의'
+    },
+    v: {
+      key: 'v', name: 'V-테일', short: 'V-테일', cg: 52, cgNote: '52mm (33.3% MAC) · 러더베이터 믹스',
+      includeDeg: 110, panelDeg: 35,
+      vfin: { length: 195, rootChord: 105, tipChord: 65, rootLE: 425, tipLE: 465, rootX: 5, rootY: 4 },
+      note: '포함각 110°(패널 35°) V자형 미익 · 피치·요를 러더베이터 믹스로'
+    }
+  };
+
   var SPEC = {
-    span: 1200, halfSpan: 600,
+    span: 1200, halfSpan: 600, scale: 1, tailScale: 1, ribCount: 5,
     rootChord: 180, tipChord: 130,
     dihedralDeg: 3.5,
     wingLEz: -10, wingCenterY: 30,
@@ -20,30 +49,167 @@
     sparSub: { d: 3, s: 0.62 },
     pod: { len: 220, w: 45, h: 50, z0: -250, z1: -30, wall: 2.2 },
     boom: { w: 10, h: 8, len: 780, z0: -250, z1: 530 },
-    motor: { z: 195, y: 95, len: 30, r: 14, propZ: 216, propD: 152.4, kv: 2300, model: '2205 2300KV' },
-    propClearance: 14.8, // 프롭 최하단(95-76.2=18.8) - 붐 상단(4) = 14.8mm
+    motor: { z: 195, y: 95, len: 30, r: 14, propZ: 216, propD: 152.4, kv: 2300, model: '2205 2300KV',
+      propLabel: '6×4"', battery: '3S 1300mAh', batterySpec: '약 72×35×20mm · 포드 220mm 내 수납',
+      batteryWeight: 108, motorWeight: 28, propWeight: 11, big: false,
+      powerPack: '2205 2300KV + 6×4" + 3S 1300mAh' },
+    propClearance: PROP_CLEARANCE,
     cgFromLE: 54,
-    tail: {
-      cross: {
-        key: 'cross', name: '일반 십자형', short: '십자형', cg: 54, cgNote: '기준 54mm (34.5% MAC)',
-        hstab: { span: 380, rootChord: 95, tipChord: 60, rootLE: 435, tipLE: 435, y: 0 },
-        fin: { height: 150, rootChord: 100, tipChord: 55, rootLE: 430, tipLE: 470, y0: 4 },
-        note: '기본형 · 붐 끝단에서 수직미익과 수평미익이 십자(+ 모양)로 교차'
-      },
-      t: {
-        key: 't', name: 'T-테일', short: 'T-테일', cg: 55, cgNote: '55mm (35.2% MAC) · 고익 테일 보정',
-        hstab: { span: 380, rootChord: 85, tipChord: 55, rootLE: 445, tipLE: 445, y: 158 },
-        fin: { height: 150, rootChord: 105, tipChord: 60, rootLE: 425, tipLE: 465, y0: 4 },
-        note: '수평미익을 수직미익 상단(T자)에 배치 · 착륙 충격 주의'
-      },
-      v: {
-        key: 'v', name: 'V-테일', short: 'V-테일', cg: 52, cgNote: '52mm (33.3% MAC) · 러더베이터 믹스',
-        includeDeg: 110, panelDeg: 35,
-        vfin: { length: 195, rootChord: 105, tipChord: 65, rootLE: 425, tipLE: 465, rootX: 5, rootY: 4 },
-        note: '포함각 110°(패널 35°) V자형 미익 · 피치·요를 러더베이터 믹스로'
-      }
-    }
+    tail: null
   };
+
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+  function fmt(v) { return String(Math.round(v * 10) / 10); }
+  function macOf(cr, ct) { var l = ct / cr; return (2 / 3) * cr * (1 + l + l * l) / (1 + l); }
+
+  var MAC0 = macOf(180, 130);                     // 156.3mm — 익현 180→130 고정
+  var WING_AC_Z = SPEC.wingLEz + 0.25 * MAC0;     // 주익 1/4 MAC z = 29.1mm
+  // 1200mm 기준 십자형 수평미익 모멘트암(425.6mm) — 스팬 k배로 보정할 기준값
+  var ARM0_CROSS = (TAIL_BASE.cross.hstab.rootLE + 0.25 * macOf(95, 60)) - WING_AC_Z;
+  var OFF0_CROSS = TAIL_BASE.cross.hstab.rootChord - 0.25 * macOf(95, 60);
+
+  function clampSpan(spanMm) {
+    var v = Number(spanMm);
+    if (!isFinite(v)) v = SPAN_DEFAULT;
+    v = Math.round(v / SPAN_STEP) * SPAN_STEP;
+    return Math.max(SPAN_MIN, Math.min(SPAN_MAX, v));
+  }
+  function ribCountFor(spanMm) { return spanMm <= 1150 ? 4 : spanMm <= 1350 ? 5 : 6; }
+  function spanTrait(spanMm) {
+    if (spanMm <= 1100) return { key: 'sport', label: '1.0~1.1m 기동·휴대형' };
+    if (spanMm === 1150) return { key: 'sport', label: '1.0~1.1m 기동·휴대형 → 올라운드 전환' };
+    if (spanMm <= 1300) return { key: 'allround', label: '1.2~1.3m 올라운드 균형' };
+    if (spanMm === 1350) return { key: 'glide', label: '올라운드 균형 → 1.4~1.5m 장거리 활공형' };
+    return { key: 'glide', label: '1.4~1.5m 장거리 활공형' };
+  }
+
+  /* 꼬리날개 스케일 — 붐 모멘트암이 스팬 비례(k)로 길어지면
+     Vh = Sh·l/(Sw·MAC) ∝ Sh·k/k 이므로 수평미익 면적은 그대로 두고,
+     Vv = Sv·l/(Sw·b) ∝ Sv·k/k² 이므로 수직미익은 선형 √k배(면적 k배)로 키워
+     1200mm 기준 Vh·Vv를 유지한다. (V-테일은 피치 기준 Vh를 우선 유지) */
+  function scaleTailConfigs(boomEnd, k) {
+    var sV = Math.sqrt(k);           // 수직미익 선형 배율
+    var out = {};
+    ['cross', 't', 'v'].forEach(function (type) {
+      var b = TAIL_BASE[type];
+      var o = { key: b.key, name: b.name, short: b.short, cg: b.cg, cgNote: b.cgNote, note: b.note };
+      if (b.includeDeg !== undefined) o.includeDeg = b.includeDeg;
+      if (b.panelDeg !== undefined) o.panelDeg = b.panelDeg;
+      if (b.hstab) {
+        // 수평미익: 1200mm 치수 그대로 (뒷전만 붐 끝단에 맞춤)
+        var le = round1(boomEnd - b.hstab.rootChord);
+        var ty = b.hstab.y;
+        if (type === 't') ty = round1(b.fin.y0 + b.fin.height * sV + 4);   // 수직미익 상단 + 4mm
+        o.hstab = {
+          span: b.hstab.span, rootChord: b.hstab.rootChord, tipChord: b.hstab.tipChord, rootLE: le,
+          tipLE: round1(le + (b.hstab.tipLE - b.hstab.rootLE)), y: ty
+        };
+      }
+      if (b.fin) {
+        var frc = round1(b.fin.rootChord * sV), ftc = round1(b.fin.tipChord * sV);
+        var fle = round1(boomEnd - frc);
+        o.fin = {
+          height: round1(b.fin.height * sV), rootChord: frc, tipChord: ftc, rootLE: fle,
+          tipLE: round1(fle + (b.fin.tipLE - b.fin.rootLE) * sV), y0: b.fin.y0
+        };
+      }
+      if (b.vfin) {
+        var vle = round1(boomEnd - b.vfin.rootChord);
+        o.vfin = {
+          length: b.vfin.length, rootChord: b.vfin.rootChord, tipChord: b.vfin.tipChord, rootLE: vle,
+          tipLE: round1(vle + (b.vfin.tipLE - b.vfin.rootLE)), rootX: b.vfin.rootX, rootY: b.vfin.rootY
+        };
+      }
+      out[type] = o;
+    });
+    return out;
+  }
+
+  /* 권장 파워팩: 1.0~1.25m 2205 2300KV + 6×4" + 3S 1300 / 1.3~1.5m 2212 1400KV + 7×4" + 3S 1800 */
+  function motorForSpan(spanMm) {
+    var big = spanMm >= 1300;
+    var propD = big ? 177.8 : 152.4;                          // 7×4" / 6×4"
+    var y = round1(4 + PROP_CLEARANCE + propD / 2);           // 프롭 팁 간격 14.8mm 유지 (95 / 107.7)
+    return big
+      ? { z: 195, y: y, len: 30, r: 14, propZ: 216, propD: propD, kv: 1400, model: '2212 1400KV',
+          propLabel: '7×4"', battery: '3S 1800mAh', batterySpec: '약 105×35×25mm · 포드 220mm 내 수납',
+          batteryWeight: 150, motorWeight: 42, propWeight: 14, big: true,
+          powerPack: '2212 1400KV + 7×4" + 3S 1800mAh' }
+      : { z: 195, y: y, len: 30, r: 14, propZ: 216, propD: propD, kv: 2300, model: '2205 2300KV',
+          propLabel: '6×4"', battery: '3S 1300mAh', batterySpec: '약 72×35×20mm · 포드 220mm 내 수납',
+          batteryWeight: 108, motorWeight: 28, propWeight: 11, big: false,
+          powerPack: '2205 2300KV + 6×4" + 3S 1300mAh' };
+  }
+
+  /* 스팬 적용 — SPEC·리브·꼬리·파워팩·BOM·가이드 문구를 한 번에 다시 계산 */
+  function applySpan(spanMm) {
+    spanMm = clampSpan(spanMm);
+    var k = spanMm / SPAN_BASE, half = spanMm / 2;
+    SPEC.span = spanMm; SPEC.halfSpan = half; SPEC.scale = k; SPEC.tailScale = Math.sqrt(k);
+    SPEC.rootChord = 180; SPEC.tipChord = 130;
+
+    // 에일러론: 반폭 비례 (내측 58.3% 지점 → 끝단 10mm 여유) — 1200mm에서 350~590mm(240mm)
+    var ax0 = Math.round(half * 350 / 600), ax1 = Math.round(half - 10);
+    SPEC.aileron = { x0: ax0, x1: ax1, hingeS: 0.78, span: ax1 - ax0 };
+
+    // 리브: 1000~1150 4개 / 1200~1350 5개 / 1400~1500 6개, 코드 180→130 선형 보간
+    var n = ribCountFor(spanMm);
+    SPEC.ribCount = n;
+    RIB_X.length = 0; RIB_CHORDS.length = 0;
+    for (var i = 0; i < n; i++) {
+      RIB_X.push(round1(25 + (half - 25) * i / (n - 1)));
+      RIB_CHORDS.push(round1(180 - 50 * i / (n - 1)));
+    }
+
+    // 붐: 꼬리 모멘트암이 스팬 비례(k)가 되도록 길이 보정 (수평미익은 그대로)
+    // 꼬리: 수평미익 유지 · 수직미익 선형 √k(면적 k배) → Vh·Vv 유지
+    var boomEnd = WING_AC_Z + ARM0_CROSS * k + OFF0_CROSS;
+    var boomLen = Math.round(boomEnd - BOOM_Z0);
+    boomEnd = BOOM_Z0 + boomLen;
+    SPEC.boom = { w: 10, h: 8, len: boomLen, z0: BOOM_Z0, z1: boomEnd };
+    SPEC.tail = scaleTailConfigs(boomEnd, k);
+    SPEC.motor = motorForSpan(spanMm);
+    SPEC.cgFromLE = SPEC.tail.cross.cg;
+
+    // BOM·가이드 문구도 새 스팬으로 다시 계산
+    var bom = computeBOM();
+    BOM.length = 0; Array.prototype.push.apply(BOM, bom);
+    var ptips = computePRINTS(), stips = computeSKIN_TIPS(), sutips = computeSETUP_TIPS();
+    PRINTS.length = 0; Array.prototype.push.apply(PRINTS, ptips);
+    SKIN_TIPS.length = 0; Array.prototype.push.apply(SKIN_TIPS, stips);
+    SETUP_TIPS.length = 0; Array.prototype.push.apply(SETUP_TIPS, sutips);
+    return getSpanInfo();
+  }
+
+  function getSpanInfo() {
+    var sw = (SPEC.rootChord + SPEC.tipChord) / 2 * SPEC.span;       // mm²
+    var swDm = sw / 10000;
+    var a = SPEC.aileron;
+    var ailEach = a.span * ((chordAt(a.x0) + chordAt(a.x1)) / 2) * (1 - a.hingeS) / 10000;   // dm² (편측)
+    var wt = { total: 0, air: 0, elec: 0, batt: 0, etc: 0 };
+    BOM.forEach(function (b) {
+      wt.total += b.w;
+      if (b.group === 'batt') wt.batt += b.w;
+      else if (b.group === 'air') wt.air += b.w;
+      else if (b.group === 'elec') wt.elec += b.w;
+      else wt.etc += b.w;
+    });
+    return {
+      span: SPEC.span, halfSpan: SPEC.halfSpan, scale: SPEC.scale, tailScale: SPEC.tailScale,
+      ribCount: SPEC.ribCount, ribChords: RIB_CHORDS.slice(), ribX: RIB_X.slice(),
+      aileron: { x0: a.x0, x1: a.x1, span: a.span, eachDm2: round2(ailEach), bothDm2: round2(ailEach * 2) },
+      boomLen: SPEC.boom.len, length: SPEC.boom.len, boomEnd: SPEC.boom.z1,
+      wing: { areaDm2: round2(swDm), mac: round1(MAC0), ar: round2(SPEC.span * SPEC.span / sw), ailEachDm2: round2(ailEach), ailBothDm2: round2(ailEach * 2) },
+      loading: round1(wt.total / swDm),
+      weight: wt,
+      motor: SPEC.motor,
+      powerPack: SPEC.motor.powerPack,
+      trait: spanTrait(SPEC.span),
+      stlCount: 8 + SPEC.ribCount
+    };
+  }
 
   /* --------------------------------------------------- 1. Clark-Y 익형 */
   function clarkY(s) {
@@ -62,19 +228,14 @@
   function dihedralOffset(x) { return Math.tan(SPEC.dihedralDeg * D2R) * x; }
 
   /* ------------------------------------------------- 2. 파생 제원 계산 */
-  function round1(v) { return Math.round(v * 10) / 10; }
-  function round2(v) { return Math.round(v * 100) / 100; }
-
   function tailStats(key) {
     var sw = (SPEC.rootChord + SPEC.tipChord) / 2 * SPEC.span;      // mm²
-    var lam = SPEC.tipChord / SPEC.rootChord;
-    var mac = (2 / 3) * SPEC.rootChord * (1 + lam + lam * lam) / (1 + lam);
+    var mac = macOf(SPEC.rootChord, SPEC.tipChord);
     var wingACz = SPEC.wingLEz + 0.25 * mac;
     var t = SPEC.tail[key || 'cross'];
     var out = { key: t.key, name: t.name, cg: t.cg, cgPct: round1(t.cg / mac * 100), note: t.note };
 
     function trap2(chords, spanOrHeight) { return (chords[0] + chords[1]) / 2 * spanOrHeight; }
-    function macOf(cr, ct) { var l = ct / cr; return (2 / 3) * cr * (1 + l + l * l) / (1 + l); }
 
     if (key === 'v') {
       var vf = t.vfin;
@@ -93,7 +254,7 @@
       out.vh = round2(hEq * arm / (sw * mac));
       out.vv = round3(vEq * arm / (sw * SPEC.span));
       out.lines = [
-        ['V 미익 면적', round2(total / 10000) + ' dm² (2패널)'],
+        ['V 미익 면적', round2(total / 10000) + ' dm² (2패널 · 패널 ' + fmt(vf.length) + 'mm)'],
         ['수평 환산', round2(hEq / 10000) + ' dm² · 수직 환산 ' + round2(vEq / 10000) + ' dm²'],
         ['V 포함각', t.includeDeg + '° (패널 ' + t.panelDeg + '°)'],
         ['꼬리 모멘트암', out.arm + 'mm · Vh ' + out.vh.toFixed(2) + ' / Vv ' + out.vv.toFixed(3)]
@@ -103,7 +264,7 @@
       var hA = trap2([hs.rootChord, hs.tipChord], hs.span);
       var vA = trap2([fn.rootChord, fn.tipChord], fn.height);
       var macH = macOf(hs.rootChord, hs.tipChord);
-      // 수평미익 1/4 MAC 위치 (T-테일은 154mm 위)
+      // 수평미익 1/4 MAC 위치 (T-테일은 수직미익 상단)
       var acZ = hs.rootLE + 0.25 * macH;
       var arm = acZ - wingACz;
       out.arm = Math.round(arm);
@@ -113,19 +274,19 @@
       out.vh = round2(hA * arm / (sw * mac));
       out.vv = round3(vA * arm / (sw * SPEC.span));
       out.lines = [
-        ['수평미익 면적', round2(hA / 10000) + ' dm² (' + hs.span + '×' + hs.rootChord + '→' + hs.tipChord + ')'],
-        ['수직미익 면적', round2(vA / 10000) + ' dm² (' + fn.height + '×' + fn.rootChord + '→' + fn.tipChord + ')'],
+        ['수평미익 면적', round2(hA / 10000) + ' dm² (' + fmt(hs.span) + '×' + fmt(hs.rootChord) + '→' + fmt(hs.tipChord) + ')'],
+        ['수직미익 면적', round2(vA / 10000) + ' dm² (' + fmt(fn.height) + '×' + fmt(fn.rootChord) + '→' + fmt(fn.tipChord) + ')'],
         ['꼬리 모멘트암', out.arm + 'mm · Vh ' + out.vh.toFixed(2) + ' / Vv ' + out.vv.toFixed(3)]
       ];
     }
+    var ailEach = SPEC.aileron.span * ((chordAt(SPEC.aileron.x0) + chordAt(SPEC.aileron.x1)) / 2) * (1 - SPEC.aileron.hingeS) / 10000;
     out.wing = {
-      swDm: round2(sw / 10000), mac: round1(mac),
+      swDm: round2(sw / 10000), mac: round1(mac), span: SPEC.span, halfSpan: SPEC.halfSpan,
       ar: round2(SPEC.span * SPEC.span / sw),
-      ailEach: round2(SPEC.aileron.span * ((chordAt(SPEC.aileron.x0) + chordAt(SPEC.aileron.x1)) / 2) * (1 - SPEC.aileron.hingeS) / 10000)
+      ailEach: round2(ailEach)
     };
     return out;
   }
-  function round3(v) { return Math.round(v * 1000) / 1000; }
 
   /* ================================================================
      3. Mesh — 삼각형 모음 + Binary STL
@@ -247,7 +408,7 @@
     var n = mesh.count(), t = mesh.tri;
     var buf = new ArrayBuffer(84 + n * 50);
     var dv = new DataView(buf);
-    var head = ('JIMAROMA RC PUSHER 1.2m / ' + (name || '')).substr(0, 79);
+    var head = ('JIMAROMA RC PUSHER ' + (SPEC.span / 1000).toFixed(1) + 'm / ' + (name || '')).substr(0, 79);
     for (var i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
     dv.setUint32(80, n, true);
     var off = 84;
@@ -375,20 +536,22 @@
   /* ③-b 푸셔 파일런 + 모터 마운트 (STL: x=기체 z-85, y=기체 y-30, z=기체 x+16) */
   function buildPylon() {
     var m = new Mesh();
+    // 1.3m 이상(2212 + 7×4" 프롭)은 프롭 간격 14.8mm를 지키려고 모터를 dy만큼 올린다
+    var dy = SPEC.motor.y - 95;
+    var my = SPEC.motor.y - 30;                 // 모터 중심 STL y (기본 65)
     // 세로 거싯 프로필 (STL x = 기체 z - 85, STL y = 기체 y - 30), 두께 12 (STL z 0..12)
-    var body = [[0, 12], [65, 8], [95, 50], [95, 80], [77, 80], [45, 32], [0, 22]];
+    var body = [[0, 12], [65, 8], [95, 50 + dy], [95, 80 + dy], [77, 80 + dy], [45, 32 + dy * 0.5], [0, 22]];
     m.prism(body, [], 0, 12, 'z');
-    // 모터 마운트 플레이트: 기체 z 174..180 (STL x 89..95), 기체 y 81..109 (STL y 51..79), 두께 4 (STL x 두께)
-    // prism axis 'x': u→STL y, v→STL z
-    var platePoly = rectPts(65, 0, 28, 32); // u(기체y-30) 51..79, v(기체x) -16..16
+    // 모터 마운트 플레이트: 기체 z 174..180, 모터 중심 ±14 (세로) × ±16 (좌우)
+    var platePoly = rectPts(my, 0, 28, 32);
     var holes = [
-      circlePts(65, 0, 3.0, 16),                 // 센터 보어 Ø6
-      circlePts(65 - 9.5, -8, 1.8, 10), circlePts(65 - 9.5, 8, 1.8, 10),
-      circlePts(65 + 9.5, -8, 1.8, 10), circlePts(65 + 9.5, 8, 1.8, 10)
+      circlePts(my, 0, 3.0, 16),                 // 센터 보어 Ø6
+      circlePts(my - 9.5, -8, 1.8, 10), circlePts(my - 9.5, 8, 1.8, 10),
+      circlePts(my + 9.5, -8, 1.8, 10), circlePts(my + 9.5, 8, 1.8, 10)
     ];
     m.prism(platePoly, holes, 89, 95, 'x');
     // 거싯-플레이트 접합 보강 플랜지 (기체 x -9..+9)
-    m.prism([[75, 46], [95, 51], [95, 79], [75, 74]], [], -3, 15, 'z');
+    m.prism([[75, 46 + dy], [95, 51 + dy], [95, 79 + dy], [75, 74 + dy]], [], -3, 15, 'z');
     return m;
   }
 
@@ -526,6 +689,7 @@
   /* ================================================================
      5. 파츠 카탈로그
      ================================================================ */
+  /* 리브 코드·x 위치 — applySpan()이 스팬에 맞게 다시 채운다 (1200mm: R1 180 → R5 130, 편측 5개) */
   var RIB_CHORDS = [180, 167.5, 155, 142.5, 130];
   var RIB_X = [25, 168.75, 312.5, 456.25, 600];
 
@@ -546,6 +710,8 @@
 
   function allParts(tailType) {
     tailType = tailType || 'cross';
+    var M = SPEC.motor, half = SPEC.halfSpan, ribN = RIB_CHORDS.length;
+    var dy = M.y - 95;
     var clampFile = tailType === 't' ? '08_꼬리클램프_T테일.stl' : tailType === 'v' ? '08_꼬리클램프_V테일.stl' : '08_꼬리클램프_십자형.stl';
     var clampName = tailType === 't' ? '꼬리 붐 클램프 · T-테일 (클램프+T요크)' : tailType === 'v' ? '꼬리 붐 클램프 · V-테일 (110° 채널)' : '꼬리 붐 클램프 · 일반 십자형';
     var clampTip = tailType === 't' ? TIPS.clampT : tailType === 'v' ? TIPS.clampV : TIPS.clampCross;
@@ -558,13 +724,13 @@
 
     var list = [
       { key: 'pod', group: '①', name: '노즈 포드 본체', file: '01_노즈포드_본체.stl', qty: 1,
-        dims: '220×45×50', note: '3S 1300mAh + 30A ESC + 수신기 수납, 하단 선체(개구부 위)', tip: TIPS.pod, build: buildPodBody, w: 42 },
+        dims: '220×45×50', note: M.battery + ' + 30A ESC + 수신기 수납, 하단 선체(개구부 위)', tip: TIPS.pod, build: buildPodBody, w: 42 },
       { key: 'hatch', group: '②', name: '노즈 캐노피 해치', file: '02_캐노피_해치.stl', qty: 1,
         dims: '220×45×25', note: '상단 돔 해치 · 후면 테이프 힌지 + 앞자석 2개', tip: TIPS.hatch, build: buildHatch, w: 16 },
       { key: 'saddle', group: '③', name: '주익 중앙 새들 (3.5° 상반각)', file: '03_중앙새들.stl', qty: 1,
         dims: '90×6.8×80', note: '포드·붐 위에 주익을 3.5° 상반각으로 고정하는 크래들', tip: TIPS.saddle, build: buildSaddle, w: 12 },
       { key: 'pylon', group: '③', name: '푸셔 파일런 + 모터 마운트', file: '04_푸셔파일런.stl', qty: 1,
-        dims: '95×72×32', note: '2205 2300KV 마운트(16×19 M3 4홀 · Ø6 보어) · 프롭 팁이 붐 위 14.8mm', tip: TIPS.pylon, build: buildPylon, w: 18 },
+        dims: '95×' + round1(72 + dy) + '×32', note: M.model + ' 마운트(16×19 M3 4홀 · Ø6 보어) · 프롭 팁이 붐 위 14.8mm', tip: TIPS.pylon, build: buildPylon, w: 18 },
       { key: 'srv', group: '⑤', name: '서보 포켓 (9g 서보)', file: '05_서보포켓.stl', qty: 4,
         dims: '44×28×3', note: '23×12mm 9g 서보 홀 · M3 고정홀 4개 · 주익 에일러론/꼬리용', tip: TIPS.servo, build: buildServoPocket, w: 3 },
       { key: 'horn', group: '⑤', name: '컨트롤 혼 (3홀 암)', file: '06_컨트롤혼.stl', qty: 4,
@@ -572,27 +738,30 @@
       { key: 'clamp', group: '⑥', name: clampName, file: clampFile, qty: 1,
         dims: clampDims, note: clampDesc, tip: clampTip, build: function () { return buildTailClamp(tailType); }, w: 9, dynamicTail: true },
       { key: 'joiner', group: '⑦', name: '카본 스파 조이너 (8×6 + Ø3)', file: '07_스파조이너.stl', qty: 1,
-        dims: '32×12×80', note: '600mm 분할 스파 2본을 잇는 8×6 소켓 80mm + Ø3 로드 커플러 50mm', tip: TIPS.joiner, build: buildJoiner, w: 6 }
+        dims: '32×12×80', note: fmt(half) + 'mm 분할 스파 2본을 잇는 8×6 소켓 80mm + Ø3 로드 커플러 50mm', tip: TIPS.joiner, build: buildJoiner, w: 6 }
     ];
-    for (var i = 0; i < RIB_CHORDS.length; i++) {
+    for (var i = 0; i < ribN; i++) {
       (function (idx) {
         var c = RIB_CHORDS[idx], label = 'R' + (idx + 1);
+        var cStr = String(c).replace('.', '_');
+        var fnum = idx + 1 < 10 ? '0' + (idx + 1) : String(idx + 1);
         list.splice(4 + idx, 0, {
           key: 'rib' + (idx + 1), group: '④', rib: true,
-          name: 'Clark-Y 리브 ' + label + ' (' + c + 'mm)', file: '0' + (idx + 1) + '_리브_' + label + '_' + String(c).replace('.', '_') + 'mm.stl', qty: 2,
+          name: 'Clark-Y 리브 ' + label + ' (' + c + 'mm)', file: fnum + '_리브_' + label + '_' + cStr + 'mm.stl', qty: 2,
           dims: c + '×' + round1(0.0954 * c) + '×3', note: '익현 ' + c + 'mm · 스파 홀 8.4×6.4 · 보조로드 홀 Ø3.4 · 좌우 대칭 2개(' + label + ' x=' + RIB_X[idx] + 'mm)',
-          tip: TIPS.rib, build: (function (cc) { return function () { return buildRib(cc); }; })(c), w: 2.5
+          tip: '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 · ' + ribN + '종 각 1개(좌우 대칭 ' + (ribN * 2) + '개 필요시 2배)',
+          build: (function (cc) { return function () { return buildRib(cc); }; })(c), w: 2.5
         });
       })(i);
     }
     return list;
   }
 
-  /* 캐시 포함 파츠 정보 */
+  /* 캐시 포함 파츠 정보 (스팬·꼬리별 캐시) */
   var _cache = {};
   function partInfo(key, tailType) {
     tailType = tailType || 'cross';
-    var ck = key + '@' + (key === 'clamp' ? tailType : '');
+    var ck = key + '@' + (key === 'clamp' ? tailType : '') + '#' + SPEC.span;
     if (_cache[ck]) return _cache[ck];
     var parts = allParts(tailType), p = null;
     for (var i = 0; i < parts.length; i++) if (parts[i].key === key) { p = parts[i]; break; }
@@ -617,73 +786,105 @@
   /* ================================================================
      6. BOM & 문서용 데이터
      ================================================================ */
-  var BOM = [
-    { cat: '카본', item: '카본 스파 튜브 8×6mm', spec: '600mm × 2본 (조이너로 1200mm 연결)', qty: '1세트', w: 26 },
-    { cat: '카본', item: '카본 보조 로드 Ø3mm', spec: '600mm × 2본 (보조 스파)', qty: '1세트', w: 10 },
-    { cat: '카본', item: '테일 붐 카본 파이프 10×8mm', spec: '780mm × 1본 (전장 780mm)', qty: '1', w: 36 },
-    { cat: '카본', item: '카본 시트 스킨 0.25mm', spec: '200×600mm × 2장 (필름 스킨 · 50g/㎡)', qty: '1세트', w: 55 },
-    { cat: '출력', item: 'P1S 3D 프린트 파츠 (①~⑦)', spec: 'PLA+/PETG · 포드·해치·새들·파일런·리브 10·서보포켓·혼·클램프·조이너', qty: '1세트', w: 140 },
-    { cat: '전자', item: '브러시리스 모터 2205 2300KV', spec: '또는 2212 1400~1800KV · 16×19 M3 마운트', qty: '1', w: 28 },
-    { cat: '전자', item: 'ESC 30A (BEC 5V 포함)', spec: '30×25mm 이하 · 3.5mm 바나나', qty: '1', w: 26 },
-    { cat: '전자', item: '프롭 6×4" 2엽 + 어댑터', spec: '직경 152.4mm · 5mm 보어 (2205용)', qty: '1세트', w: 11 },
-    { cat: '전자', item: '서보 9g 마이크로', spec: '에일러론 ×2 · 엘리베이터 ×1 · 러더 ×1 (V테일은 러더베이터 2)', qty: '4', w: 48 },
-    { cat: '전자', item: '3S 1300mAh 25C LiPo', spec: '약 72×35×20mm · 포드 220mm 내 수납', qty: '1', w: 108 },
-    { cat: '전자', item: '2.4GHz 수신기', spec: '6채널 이상 · 안테나 2개', qty: '1', w: 8 },
-    { cat: '기타', item: '푸시로드 Ø1.2 · 클비스 · 혼 나사', spec: '스틸 와이어 + 열수축 튜브', qty: '1세트', w: 10 },
-    { cat: '기타', item: 'CA 접착제 · 에폭시 5분 · 벨크로', spec: '카본 스킨·스파 접착, 배터리 고정', qty: '1세트', w: 12 }
-  ];
+  /* BOM — 선택된 스팬·파워팩에 맞춰 무게까지 다시 계산 */
+  function computeBOM() {
+    var k = SPEC.scale, half = SPEC.halfSpan, M = SPEC.motor, ribN = SPEC.ribCount;
+    var boomLen = SPEC.boom.len;
+    var sparW = Math.round(26 * k);              // 8×6 카본 스파 (1,200mm = 26g)
+    var rodW = Math.round(10 * k);               // Ø3 보조 로드
+    var boomW = Math.round(36 * boomLen / 780);  // 10×8 카본 붐 (780mm = 36g)
+    var skinW = Math.round(55 * k);              // 0.25mm 카본 시트 스킨
+    var printW = 140 + (ribN - 5) * 5 + (M.big ? 2 : 0);   // 리브 1개(좌우 2개) = 5g, 2212 파일런 +2g
+    var props = M.propLabel;
+    return [
+      { cat: '카본', group: 'air', item: '카본 스파 튜브 8×6mm', spec: fmt(half) + 'mm × 2본 (조이너로 ' + SPEC.span + 'mm 연결)', qty: '1세트', w: sparW },
+      { cat: '카본', group: 'air', item: '카본 보조 로드 Ø3mm', spec: fmt(half) + 'mm × 2본 (보조 스파)', qty: '1세트', w: rodW },
+      { cat: '카본', group: 'air', item: '테일 붐 카본 파이프 10×8mm', spec: boomLen + 'mm × 1본 (전장 ' + boomLen + 'mm)', qty: '1', w: boomW },
+      { cat: '카본', group: 'air', item: '카본 시트 스킨 0.25mm', spec: '200×' + fmt(half) + 'mm × 2장 (필름 스킨 · 50g/㎡)', qty: '1세트', w: skinW },
+      { cat: '출력', group: 'air', item: 'P1S 3D 프린트 파츠 (①~⑦)', spec: 'PLA+/PETG · 포드·해치·새들·파일런·리브 ' + (ribN * 2) + '·서보포켓·혼·클램프·조이너', qty: '1세트', w: printW },
+      { cat: '전자', group: 'elec', item: '브러시리스 모터 ' + M.model, spec: M.big ? '2212 1400KV · ' + props + ' 프롭용 · 16×19 M3 마운트' : '2205 2300KV · ' + props + ' 프롭용 · 16×19 M3 마운트', qty: '1', w: M.motorWeight },
+      { cat: '전자', group: 'elec', item: 'ESC 30A (BEC 5V 포함)', spec: '30×25mm 이하 · 3.5mm 바나나', qty: '1', w: 26 },
+      { cat: '전자', group: 'elec', item: '프롭 ' + props + ' 2엽 + 어댑터', spec: '직경 ' + M.propD + 'mm · 5mm 보어 (' + M.model.split(' ')[0] + '용)', qty: '1세트', w: M.propWeight },
+      { cat: '전자', group: 'elec', item: '서보 9g 마이크로', spec: '에일러론 ×2 · 에일베이터 ×1 · 러더 ×1 (V테일은 러더베이터 2)', qty: '4', w: 48 },
+      { cat: '전자', group: 'batt', item: M.battery + ' 25C LiPo', spec: M.batterySpec, qty: '1', w: M.batteryWeight },
+      { cat: '전자', group: 'elec', item: '2.4GHz 수신기', spec: '6채널 이상 · 안테나 2개', qty: '1', w: 8 },
+      { cat: '기타', group: 'etc', item: '푸시로드 Ø1.2 · 클비스 · 혼 나사', spec: '스틸 와이어 + 열수축 튜브', qty: '1세트', w: 10 },
+      { cat: '기타', group: 'etc', item: 'CA 접착제 · 에폭시 5분 · 벨크로', spec: '카본 스킨·스파 접착, 배터리 고정', qty: '1세트', w: 12 }
+    ];
+  }
 
-  var PRINTS = [
-    'Bambu Lab P1S 베드 256×256×256mm 안에 모든 파츠가 들어갑니다 (최대 치수 220mm).',
-    '레이어 높이 0.2mm · 인필 15~20% · 페리미터 3 walls · 상/하단 4겹.',
-    '재료는 PLA+ 또는 PETG 권장 (포드·파일런·클램프는 PETG가 열·강도에 유리).',
-    '서포트: 포드·해치·파일런만 필요, 리브·새들·클램프·조이너는 지지대 없이 출력.',
-    '리브 R1~R5는 눕혀서(평평하게) 출력 → 층 방향이 스파 하중에 유리.',
-    '꼬리 클램프는 긴 축을 세워 출력하면 슬롯이 무너지지 않습니다.',
-    '출력 후 슬롯·홀은 400방 사포나 드릴로 여유(0.2mm)를 맞춥니다.'
-  ];
+  function computePRINTS() {
+    var ribN = SPEC.ribCount;
+    return [
+      'Bambu Lab P1S 베드 256×256×256mm 안에 모든 파츠가 들어갑니다 (최대 치수 220mm · 리브 최대 180mm).',
+      '레이어 높이 0.2mm · 인필 15~20% · 페리미터 3 walls · 상/하단 4겹.',
+      '재료는 PLA+ 또는 PETG 권장 (포드·파일런·클램프는 PETG가 열·강도에 유리).',
+      '서포트: 포드·해치·파일런만 필요, 리브·새들·클램프·조이너는 지지대 없이 출력.',
+      '리브 R1~R' + ribN + '(편측 ' + ribN + '개)은 눕혀서(평평하게) 출력 → 층 방향이 스파 하중에 유리.',
+      '꼬리 클램프는 긴 축을 세워 출력하면 슬롯이 무너지지 않습니다.',
+      '출력 후 슬롯·홀은 400방 사포나 드릴로 여유(0.2mm)를 맞춥니다.'
+    ];
+  }
 
-  var SKIN_TIPS = [
-    '카본 시트(0.25mm 필름 스킨) 안쪽과 리브 윗면을 400방 사포로 거칠게 연마합니다.',
-    '에폭시 5분을 얇게 펴 바르고 리브·스파 위에 카본 시트를 올린 뒤 테이프로 압착합니다 (과다 도포 금지).',
-    '에일러론(240mm)은 재단선을 따라 미리 분리해 두고, 경첩은 3M 투명테이프 또는 포켓 힌지로 붙입니다.',
-    '스킨 이음매는 10mm 겹쳐 붙이고, 무게를 줄이려면 에폭시 대신 3M 스프레이 접착제(가볍게)도 가능합니다.',
-    '조립 후 좌우 무게를 재서 2g 이상 차이 나면 반대쪽 윙팁에 테이프를 붙여 균형을 맞춥니다.',
-    '최종 사포질 후 투명 스프레이(광택) 한 겹 → 카본 결이 살아나고 먼지가 덜 붙습니다.'
-  ];
+  function computeSKIN_TIPS() {
+    return [
+      '카본 시트(0.25mm 필름 스킨) 안쪽과 리브 윗면을 400방 사포로 거칠게 연마합니다.',
+      '에폭시 5분을 얇게 펴 바르고 리브·스파 위에 카본 시트를 올린 뒤 테이프로 압착합니다 (과다 도포 금지).',
+      '에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm)은 재단선을 따라 미리 분리해 두고, 경첩은 3M 투명테이프 또는 포켓 힌지로 붙입니다.',
+      '스킨 이음매는 10mm 겹쳐 붙이고, 무게를 줄이려면 에폭시 대신 3M 스프레이 접착제(가볍게)도 가능합니다.',
+      '조립 후 좌우 무게를 재서 2g 이상 차이 나면 반대쪽 윙팁에 테이프를 붙여 균형을 맞춥니다.',
+      '최종 사포질 후 투명 스프레이(광택) 한 겹 → 카본 결이 살아나고 먼지가 덜 붙습니다.'
+    ];
+  }
 
-  var SETUP_TIPS = [
-    '조종기 스로틀: 2205 2300KV + 6×4 프롭 = 3S에서 약 18~22A · 추력 550~650g (비행 중량 ~520g).',
-    '에일러론 스로우 ±12mm(저율), 엘리베이터 ±10mm, 러더 ±15mm — 첫 비행은 저율(60~70%) 권장.',
-    'V-테일은 조종기 믹스에서 V-테일(러더베이터) 활성화: 상승/하강은 좌우 반대, 피치는 좌우 동일.',
-    '무게중심은 날개 앞전 54mm 지점을 손끝으로 잡아 수평 확인 → 45° 상승 후 다이브 테스트로 미세 조정.',
-    '프롭 방향: 푸셔이므로 모터를 뒤에서 봤을 때 시계 반대(CCW) 회전 → 프롭 각인면이 기수 쪽을 향하게.',
-    '첫 이륙 전 모터 방향(살짝 스로틀)과 서보 방향 4개를 반드시 확인하세요.'
-  ];
+  function computeSETUP_TIPS() {
+    var M = SPEC.motor, total = 0;
+    for (var i = 0; i < BOM.length; i++) total += BOM[i].w;
+    var thr = M.big
+      ? '조종기 스로틀: 2212 1400KV + 7×4" 프롭 = 3S에서 약 18~23A · 추력 650~800g (비행 중량 ~' + total + 'g).'
+      : '조종기 스로틀: 2205 2300KV + 6×4" 프롭 = 3S에서 약 18~22A · 추력 550~650g (비행 중량 ~' + total + 'g).';
+    return [
+      thr,
+      '에일러론 스로우 ±12mm(저율), 에일베이터 ±10mm, 러더 ±15mm — 첫 비행은 저율(60~70%) 권장.',
+      'V-테일은 조종기 믹스에서 V-테일(러더베이터) 활성화: 상승/하강은 좌우 반대, 피치는 좌우 동일.',
+      '무게중심은 날개 앞전 ' + SPEC.tail.cross.cg + 'mm 지점(십자형 기준 · T-테일 ' + SPEC.tail.t.cg + 'mm · V-테일 ' + SPEC.tail.v.cg + 'mm)을 손끝으로 잡아 수평 확인 → 45° 상승 후 다이브 테스트로 미세 조정.',
+      '프롭 방향: 푸셔이므로 모터를 뒤에서 봤을 때 시계 반대(CCW) 회전 → 프롭 각인면이 기수 쪽을 향하게.',
+      '첫 이륙 전 모터 방향(살짝 스로틀)과 서보 방향 4개를 반드시 확인하세요.'
+    ];
+  }
+
+  var BOM = [];
+  var PRINTS = [];
+  var SKIN_TIPS = [];
+  var SETUP_TIPS = [];
 
   function tailSteps(type) {
+    var half = fmt(SPEC.halfSpan), ribN = SPEC.ribCount, boomEnd = SPEC.boom.z1;
+    var c0 = SPEC.tail.cross, tf = SPEC.tail.t, tv = SPEC.tail.v;
+    var zA = boomEnd - 68, zB = boomEnd - 23;
+    var hr = (c0.hstab.span / 2);
     var common = [
       'P1S로 ①~⑦ 파츠를 출력합니다 (레이어 0.2mm · 인필 15~20% · PLA+/PETG).',
-      '8×6 스파 600mm 2본을 조이너 ⑦로 연결해 1200mm로 만들고, Ø3 보조 로드도 커플러로 연장합니다. CA + 열수축 튜브 보강.',
-      'Clark-Y 리브 R1~R5(좌우 대칭 10개)를 8×6 스파와 Ø3 로드에 끼웁니다. 스파는 30% 코드, 보조 로드는 62% 코드.',
-      '카본 시트 스킨을 윗면·아랫면에 씌우고 에일러론(좌·우 240mm, 힌지 78% 코드)을 절개합니다.',
-      '노즈 포드 ①에 3S 1300mAh · 30A ESC · 수신기를 넣고 캐노피 ②를 자석/테이프로 고정. 붐 10×8×780 파이프를 포드 꼬리 쪽에 CA 접착.',
-      '중앙 새들 ③을 포드 위에 올리고 주익을 3.5° 상반각으로 고정. 푸셔 파일런 ③에 2205 2300KV 모터를 M3 4볼트로 장착(프롭 팁이 붐 위 14.8mm 확보).'
+      '8×6 스파 ' + half + 'mm 2본을 조이너 ⑦로 연결해 ' + SPEC.span + 'mm로 만들고, Ø3 보조 로드도 커플러로 연장합니다. CA + 열수축 튜브 보강.',
+      'Clark-Y 리브 R1~R' + ribN + '(편측 ' + ribN + '개 · 좌우 대칭 ' + (ribN * 2) + '개)를 8×6 스파와 Ø3 로드에 끼웁니다. 스파는 30% 코드, 보조 로드는 62% 코드.',
+      '카본 시트 스킨을 윗면·아랫면에 씌우고 에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm, 힌지 78% 코드)을 절개합니다.',
+      '노즈 포드 ①에 ' + SPEC.motor.battery + ' · 30A ESC · 수신기를 넣고 캐노피 ②를 자석/테이프로 고정. 붐 10×8×' + SPEC.boom.len + ' 파이프를 포드 꼬리 쪽에 CA 접착.',
+      '중앙 새들 ③을 포드 위에 올리고 주익을 3.5° 상반각으로 고정. 푸셔 파일런 ③에 ' + SPEC.motor.model + ' 모터를 M3 4볼트로 장착(프롭 팁이 붐 위 14.8mm 확보).'
     ];
     var tail = {
       cross: [
-        '⑥ 십자형 클램프를 붐 끝단(끝에서 45mm 구간, z≈462~507)에 끼웁니다.',
-        '수직미익을 클램프 상단 슬롯에, 좌·우 수평미익(각 190mm)을 클램프 좌우 슬롯에 넣고 CA로 고정합니다. 붐과 수직·수평이 정확히 직각인지 확인하세요.',
-        '엘리베이터·러더 혼을 붙이고 푸시로드를 연결합니다 (엘리베이터 ±10mm · 러더 ±15mm).'
+        '⑥ 십자형 클램프를 붐 끝단(끝에서 45mm 구간, z≈' + zA + '~' + zB + ')에 끼웁니다.',
+        '수직미익을 클램프 상단 슬롯에, 좌·우 수평미익(각 ' + fmt(hr) + 'mm)을 클램프 좌우 슬롯에 넣고 CA로 고정합니다. 붐과 수직·수평이 정확히 직각인지 확인하세요.',
+        '에일베이터·러더 혼을 붙이고 푸시로드를 연결합니다 (에일베이터 ±10mm · 러더 ±15mm).'
       ],
       t: [
-        '⑥ T-테일 클램프를 붐 끝단(z≈462~507)에 끼우고 수직미익을 상단 슬롯에 CA로 고정합니다.',
-        '수직미익 상단(높이 150mm)에 T-요크(같은 STL의 두 번째 셸)를 씌우고, 수평미익(360mm, 85→55mm)을 요크 테이블 위 3mm 슬롯에 넣어 CA로 고정합니다.',
+        '⑥ T-테일 클램프를 붐 끝단(z≈' + zA + '~' + zB + ')에 끼우고 수직미익을 상단 슬롯에 CA로 고정합니다.',
+        '수직미익 상단(높이 ' + fmt(tf.fin.height) + 'mm)에 T-요크(같은 STL의 두 번째 셀)를 씌우고, 수평미익(' + fmt(tf.hstab.span) + 'mm, ' + fmt(tf.hstab.rootChord) + '→' + fmt(tf.hstab.tipChord) + 'mm)을 요크 테이블 위 3mm 슬롯에 넣어 CA로 고정합니다.',
         'T-테일은 무게가 위에 있으므로 수직미익-붐 접합부에 CA+탄소 스트립(30×3×0.5mm) 한 겹 보강을 권장합니다. 착륙 시 테일 충격에 주의하세요.'
       ],
       v: [
-        '⑥ V-테일 클램프를 붐 끝단(z≈462~507)에 끼웁니다. 클램프의 두 채널이 ±35°(포함각 110°)인지 각도 지그로 확인하세요.',
-        '좌·우 V미익(패널 길이 195mm, 105→65mm)을 채널에 끝까지 넣고 CA로 고정합니다. 두 패널의 끝이 같은 높이인지 확인.',
+        '⑥ V-테일 클램프를 붐 끝단(z≈' + zA + '~' + zB + ')에 끼웁니다. 클램프의 두 채널이 ±35°(포함각 110°)인지 각도 지그로 확인하세요.',
+        '좌·우 V미익(패널 길이 ' + fmt(tv.vfin.length) + 'mm, ' + fmt(tv.vfin.rootChord) + '→' + fmt(tv.vfin.tipChord) + 'mm)을 채널에 끝까지 넣고 CA로 고정합니다. 두 패널의 끝이 같은 높이인지 확인.',
         '조종기에서 V-테일(러더베이터) 믹스를 켜고 피치 ±10mm · 요 ±15mm 스로우를 확인합니다. 좌우 반대로 꺾이면 믹스 방향만 바꾸면 됩니다.'
       ]
     };
@@ -693,6 +894,8 @@
   /* --------------------------------------------------- 내보내기 */
   global.RCPusher = {
     SPEC: SPEC,
+    SPAN_MIN: SPAN_MIN, SPAN_MAX: SPAN_MAX, SPAN_STEP: SPAN_STEP, SPAN_DEFAULT: SPAN_DEFAULT,
+    setSpan: applySpan, getSpanInfo: getSpanInfo, clampSpan: clampSpan, spanTrait: spanTrait,
     clarkY: clarkY, upperNorm: upperNorm, lowerNorm: lowerNorm, chordAt: chordAt, dihedralOffset: dihedralOffset,
     podProfile: podProfile,
     tailStats: tailStats,
@@ -703,4 +906,7 @@
     BOM: BOM, PRINTS: PRINTS, SKIN_TIPS: SKIN_TIPS, SETUP_TIPS: SETUP_TIPS,
     tailSteps: tailSteps
   };
+
+  // 기준 스팬(1,200mm)으로 초기화 — 이후 setSpan(spanMm)으로 다시 계산
+  applySpan(SPAN_DEFAULT);
 })(typeof window !== 'undefined' ? window : this);

@@ -1,5 +1,6 @@
 /* ============================================================================
-   1.2m 푸셔 RC (Pod & Boom) — Three.js 3D 설계 뷰어
+   가변 푸셔 RC (Pod & Boom, 주익 1.0m~1.5m) — Three.js 3D 설계 뷰어
+   - 주익 길이(spanMm 1000~1500)에 따라 반폭·스파·에일러론·리브·붐·꼬리·프롭을 즉시 재빌드
    - 꼬리날개 3종(십자형 / T-테일 / V-테일) 실시간 교체
    - 카메라 프리셋(전체·상면·측면·푸셔·꼬리) · 분해도 · 카본 스킨 반투명 · CG 마커
    - 의존: window.THREE (r128) + window.RCPusher (pusher-stl.js)
@@ -9,8 +10,8 @@
   var S = global.RCPusher.SPEC;
   var RCP = global.RCPusher;
   var D2R = Math.PI / 180;
-  var CLAMP_Z = 490;
   var CLAMP_LEN = 45;
+  function clampZ() { return S.boom.z1 - 40; }    // 꼬리 클램프 중심 z (붐 끝단에서 40mm 앞)
 
   function create(container, opts) {
     opts = opts || {};
@@ -103,16 +104,17 @@
     var tailGroup = new THREE.Group(), cgGroup = new THREE.Group();
     scene.add(wingL, wingR, podGroup, hatchGroup, boomGroup, saddleGroup, pusherGroup, centerGroup, tailGroup, cgGroup);
 
+    // 분해도 이동 벡터 — sk:1 은 스팬 비율(span/1200)을 곱해 날개·붐·꼬리 분해 폭도 함께 커진다
     var EXPLODE = [
-      { obj: wingL, v: [-175, 10, 0] },
-      { obj: wingR, v: [175, 10, 0] },
-      { obj: podGroup, v: [0, -55, -185] },
-      { obj: hatchGroup, v: [0, 155, -120] },
-      { obj: boomGroup, v: [0, 0, 55] },
-      { obj: saddleGroup, v: [0, 55, -25] },
-      { obj: centerGroup, v: [0, 135, 0] },
-      { obj: pusherGroup, v: [0, 135, 55] },
-      { obj: tailGroup, v: [0, 30, 225] }
+      { obj: wingL, v: [-175, 10, 0], sk: 1 },
+      { obj: wingR, v: [175, 10, 0], sk: 1 },
+      { obj: podGroup, v: [0, -55, -185], sk: 0 },
+      { obj: hatchGroup, v: [0, 155, -120], sk: 0 },
+      { obj: boomGroup, v: [0, 0, 55], sk: 1 },
+      { obj: saddleGroup, v: [0, 55, -25], sk: 0 },
+      { obj: centerGroup, v: [0, 135, 0], sk: 0 },
+      { obj: pusherGroup, v: [0, 135, 55], sk: 0 },
+      { obj: tailGroup, v: [0, 30, 225], sk: 1 }
     ];
 
     function addMesh(group, geom, mat) {
@@ -224,7 +226,7 @@
       return [sign * xAbs, S.wingCenterY + Math.tan(th) * xAbs + RCP.clarkY(s).yc * c, S.wingLEz + s * c];
     }
     function buildHingedAileron(sign, group) {
-      var hs = S.aileron.hingeS, x0 = 352, x1 = 590;
+      var hs = S.aileron.hingeS, x0 = S.aileron.x0 + 2, x1 = S.aileron.x1;
       var A = hingePointOnWing(sign, x0, hs), B = hingePointOnWing(sign, x1, hs);
       var piv = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2];
       var g = buildSkinGeom(sign, x0, x1, hs + 0.004, 1.0);
@@ -255,14 +257,15 @@
     }
 
     function buildWingHalf(sign, group) {
-      // 스킨: 주익(0~78% 코드) + 고정 TE(0~348mm) + 에일러론(352~590mm, 힌지 회전 분리 메시)
-      addMesh(group, buildSkinGeom(sign, 0, 600, 0, S.aileron.hingeS), MAT.skin);
-      addMesh(group, buildSkinGeom(sign, 0, 348, S.aileron.hingeS, 1.0), MAT.skin);
+      var H = S.halfSpan, a = S.aileron;
+      // 스킨: 주익(0~78% 코드) + 고정 TE(0~x0-2) + 에일러론(x0+2~x1, 힌지 회전 분리 메시) — 반폭 비례
+      addMesh(group, buildSkinGeom(sign, 0, H, 0, a.hingeS), MAT.skin);
+      addMesh(group, buildSkinGeom(sign, 0, a.x0 - 2, a.hingeS, 1.0), MAT.skin);
       buildHingedAileron(sign, group);
 
-      // 리브 R1~R5 (좌우 대칭)
+      // 리브 R1~Rn (좌우 대칭 · 스팬에 따라 4/5/6개)
       for (var i = 0; i < RCP.RIB_X.length; i++) {
-        var sx = Math.min(RCP.RIB_X[i], 596);
+        var sx = Math.min(RCP.RIB_X[i], H - 4);
         var x = sign * sx;
         var cAt = RCP.chordAt(sx);
         var yc = S.wingCenterY + Math.tan(S.dihedralDeg * D2R) * sx;
@@ -271,19 +274,19 @@
         addMesh(group, g, MAT.rib);
       }
 
-      // 메인 스파 8×6 카본 + 보조 로드 Ø3
+      // 메인 스파 8×6 카본 + 보조 로드 Ø3 — 반폭(H) 길이
       var th = S.dihedralDeg * D2R;
       var mainS = S.sparMain.s, subS = S.sparSub.s;
-      var midX = 300;
+      var midX = H / 2;
       var sparY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(mainS).yc * RCP.chordAt(midX);
-      var sparG = new THREE.BoxGeometry(600, S.sparMain.h, S.sparMain.w);
+      var sparG = new THREE.BoxGeometry(H, S.sparMain.h, S.sparMain.w);
       var spar = new THREE.Mesh(sparG, MAT.spar);
       spar.position.set(sign * midX, sparY, S.wingLEz + mainS * RCP.chordAt(midX));
       spar.rotation.z = sign * th;
       group.add(spar);
 
       var rodY = S.wingCenterY + Math.tan(th) * midX + RCP.clarkY(subS).yc * RCP.chordAt(midX);
-      var rodG = new THREE.CylinderGeometry(S.sparSub.d / 2, S.sparSub.d / 2, 600, 10);
+      var rodG = new THREE.CylinderGeometry(S.sparSub.d / 2, S.sparSub.d / 2, H, 10);
       rodG.rotateZ(Math.PI / 2);
       var rod = new THREE.Mesh(rodG, MAT.rod);
       rod.position.set(sign * midX, rodY, S.wingLEz + subS * RCP.chordAt(midX));
@@ -291,21 +294,41 @@
       group.add(rod);
 
       // 에일러론 힌지 라인 — 윗면·아랫면 모두 밝은 선으로 경계를 또렷하게(움직이는 동안에도 고정)
-      var hsA = S.aileron.hingeS;
-      tubeBetween(group, wingPoint(sign * 350, hsA, true), wingPoint(sign * 590, hsA, true), 1.5, MAT.hinge);
-      tubeBetween(group, wingPoint(sign * 350, hsA, false), wingPoint(sign * 590, hsA, false), 1.5, MAT.hinge);
+      var hsA = a.hingeS;
+      tubeBetween(group, wingPoint(sign * a.x0, hsA, true), wingPoint(sign * a.x1, hsA, true), 1.5, MAT.hinge);
+      tubeBetween(group, wingPoint(sign * a.x0, hsA, false), wingPoint(sign * a.x1, hsA, false), 1.5, MAT.hinge);
     }
-    buildWingHalf(-1, wingL);
-    buildWingHalf(1, wingR);
 
-    // 스파 조이너 (중앙) — 8×6 튜브 + Ø3 커플러
-    var joinerY = S.wingCenterY + RCP.clarkY(S.sparMain.s).yc * S.rootChord;
-    boxTo(centerGroup, -40, 40, joinerY - 6, joinerY + 6, S.wingLEz + S.sparMain.s * S.rootChord - 7, S.wingLEz + S.sparMain.s * S.rootChord + 7, MAT.print);
-    var rcY = S.wingCenterY + RCP.clarkY(S.sparSub.s).yc * S.rootChord;
-    var rcG = new THREE.CylinderGeometry(3.2, 3.2, 50, 12); rcG.rotateZ(Math.PI / 2);
-    var rc = new THREE.Mesh(rcG, MAT.printDeep);
-    rc.position.set(0, rcY, S.wingLEz + S.sparSub.s * S.rootChord);
-    centerGroup.add(rc);
+    function clearGroup(g) {
+      while (g.children.length) {
+        var ch = g.children.pop();
+        if (ch.traverse) ch.traverse(function (o) { if (o.geometry) o.geometry.dispose(); });
+        if (ch.geometry) ch.geometry.dispose();
+      }
+    }
+
+    function buildWings() {
+      clearGroup(wingL); clearGroup(wingR); clearGroup(centerGroup);
+      ailerons = {};
+      buildWingHalf(-1, wingL);
+      buildWingHalf(1, wingR);
+      // 스파 조이너 (중앙) — 8×6 튜브 + Ø3 커플러
+      var joinerY = S.wingCenterY + RCP.clarkY(S.sparMain.s).yc * S.rootChord;
+      boxTo(centerGroup, -40, 40, joinerY - 6, joinerY + 6, S.wingLEz + S.sparMain.s * S.rootChord - 7, S.wingLEz + S.sparMain.s * S.rootChord + 7, MAT.print);
+      var rcY = S.wingCenterY + RCP.clarkY(S.sparSub.s).yc * S.rootChord;
+      var rcG = new THREE.CylinderGeometry(3.2, 3.2, 50, 12); rcG.rotateZ(Math.PI / 2);
+      var rc = new THREE.Mesh(rcG, MAT.printDeep);
+      rc.position.set(0, rcY, S.wingLEz + S.sparSub.s * S.rootChord);
+      centerGroup.add(rc);
+    }
+    buildWings();
+
+    /* ---------------- 붐 (스팬에 따라 길이 변함) ---------------- */
+    function buildBoom() {
+      clearGroup(boomGroup);
+      boxTo(boomGroup, -5, 5, -4, 4, S.boom.z0, S.boom.z1, MAT.spar);
+    }
+    buildBoom();
 
     /* ---------------- 포드·해치 (로프트 셸) ---------------- */
     function TriBag() { this.pos = []; }
@@ -371,8 +394,7 @@
     boxTo(hatchGroup, -14, -10, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
     boxTo(hatchGroup, 10, 14, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
 
-    /* ---------------- 붐 10×8×780 ---------------- */
-    boxTo(boomGroup, -5, 5, -4, 4, S.boom.z0, S.boom.z1, MAT.spar);
+    /* ---------------- 붐 10×8 (길이는 buildBoom) ---------------- */
 
     /* ---------------- 중앙 새들 ---------------- */
     (function () {
@@ -387,9 +409,12 @@
       saddleGroup.add(m);
     })();
 
-    /* ---------------- 푸셔 파일런 + 모터 + 프롭 ---------------- */
-    (function () {
-      var pts = [[85, 42], [150, 38], [180, 80], [180, 110], [162, 110], [130, 62], [85, 52]];
+    /* ---------------- 푸셔 파일런 + 모터 + 프롭 (스팬·파워팩에 따라 재빌드) ---------------- */
+    function buildPusher() {
+      clearGroup(pusherGroup);
+      pusherGroup.userData = {};
+      var dy = S.motor.y - 95;     // 1.3m↑(2212 + 7×4" 프롭)은 모터를 dy만큼 올려 프롭 간격 14.8mm 유지
+      var pts = [[85, 42], [150, 38], [180, 80 + dy], [180, 110 + dy], [162, 110 + dy], [130, 62 + dy * 0.5], [85, 52]];
       var sh = new THREE.Shape();
       sh.moveTo(pts[0][0], pts[0][1]);
       for (var i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
@@ -400,7 +425,7 @@
       addMesh(pusherGroup, g, MAT.print);
       // 모터 마운트 플레이트 (32×28×5, z 175~180)
       boxTo(pusherGroup, -16, 16, S.motor.y - 14, S.motor.y + 14, 175, 180, MAT.print);
-      // 모터 2205 (지름 28, 길이 30, z 180~210)
+      // 모터 (지름 28, 길이 30, z 180~210)
       var mg = new THREE.CylinderGeometry(S.motor.r, S.motor.r, S.motor.len, 24);
       mg.rotateX(Math.PI / 2);
       var motor = new THREE.Mesh(mg, MAT.metal);
@@ -418,7 +443,7 @@
       var ad = new THREE.Mesh(ag, MAT.metal);
       ad.position.set(0, S.motor.y, S.motor.z + S.motor.len / 2 + 3);
       pusherGroup.add(ad);
-      // 프롭 6×4" (D 152.4mm → 반지름 76.2)
+      // 프롭 6×4"(152.4mm) 또는 7×4"(177.8mm) — 반지름 R
       var prop = new THREE.Group();
       prop.position.set(0, S.motor.y, S.motor.propZ);
       var R = S.motor.propD / 2;
@@ -453,7 +478,8 @@
       pusherGroup.userData.prop = prop;
       pusherGroup.userData.disc = disc;
       pusherGroup.userData.ring = ring;
-    })();
+    }
+    buildPusher();
 
     function makeBlurTexture() {
       var c = document.createElement('canvas'); c.width = c.height = 128;
@@ -522,6 +548,7 @@
 
     function addClampMeshes(group, type) {
       var HX = 17, HY = 12, bw = 5.2, bh = 4.2, slot = 1.7;
+      var CLAMP_Z = clampZ();
       var z0 = CLAMP_Z - CLAMP_LEN / 2, z1 = CLAMP_Z + CLAMP_LEN / 2;
       function bx(x0, x1, y0, y1, za, zb) { boxTo(group, x0, x1, y0, y1, za, zb, MAT.print); }
       if (type === 'cross') {
@@ -533,8 +560,8 @@
         bx(-HX, HX, -HY, -bh, z0, z1);
         bx(-HX, -bw, -bh, bh, z0, z1); bx(bw, HX, -bh, bh, z0, z1);
         bx(-HX, -slot, bh, HY, z0, z1); bx(slot, HX, bh, HY, z0, z1);
-        // T-요크 (수직미익 상단 y=154 기준)
-        var top = S.tail.t.fin.y0 + S.tail.t.fin.height; // 154
+        // T-요크 (수직미익 상단 기준 — 스팬에 따라 높이 변함)
+        var top = S.tail.t.fin.y0 + S.tail.t.fin.height;
         var zy0 = CLAMP_Z - 27.5, zy1 = CLAMP_Z + 27.5;
         bx(-14, -slot, top - 14, top, zy0, zy1);
         bx(slot, 14, top - 14, top, zy0, zy1);
@@ -776,13 +803,22 @@
       gTheta: 0.7, gPhi: 1.1, gRadius: 1600, gTarget: new THREE.Vector3(0, 40, 140),
       minR: 230, maxR: 4200, minPhi: 0.06, maxPhi: 2.72
     };
-    var PRESETS = {
-      all: { pos: [-900, 700, -800], target: [0, 40, 135] },
-      top: { pos: [0, 1800, 141.5], target: [0, 0, 141] },
-      side: { pos: [-1250, 150, 140], target: [0, 45, 135] },
-      pusher: { pos: [-400, 340, 790], target: [0, 68, 185] },
-      tail: { pos: [0, 330, 960], target: [0, 52, 480] }
+    // 카메라 프리셋 — 방향벡터는 1200mm 기준. 스팬이 커지면 거리(cs)와 초점 z(기체 중앙/꼬리 끝)를 함께 맞춘다.
+    var PRESET_BASE = {
+      all: { dir: [-900, 660, -935], target: [0, 40, null] },
+      top: { dir: [0, 1800, 0.5], target: [0, 0, null] },
+      side: { dir: [-1250, 105, 5], target: [0, 45, null] },
+      pusher: { dir: [-400, 272, 605], target: [0, 68, 185] },
+      tail: { dir: [0, 278, 480], target: [0, 52, null] }
     };
+    function getPreset(name) {
+      var b = PRESET_BASE[name] || PRESET_BASE.all;
+      var cs = Math.max(1, S.span / 1200);
+      var tz = b.target[2] !== null ? b.target[2]
+        : (name === 'tail' ? S.boom.z1 - 50 : (S.boom.z0 + S.boom.z1) / 2);
+      var target = [b.target[0], b.target[1], tz];
+      return { pos: [target[0] + b.dir[0] * cs, target[1] + b.dir[1] * cs, target[2] + b.dir[2] * cs], target: target };
+    }
     var currentPreset = 'all';
     function applyCamera() {
       var sp = Math.sin(cam.phi), cp = Math.cos(cam.phi);
@@ -794,8 +830,8 @@
       camera.lookAt(cam.target);
     }
     function setPreset(name, instant) {
-      var p = PRESETS[name] || PRESETS.all;
-      currentPreset = PRESETS[name] ? name : 'all';
+      var p = getPreset(name);
+      currentPreset = PRESET_BASE[name] ? name : 'all';
       var tx = p.target[0], ty = p.target[1], tz = p.target[2];
       var ox = p.pos[0] - tx, oy = p.pos[1] - ty, oz = p.pos[2] - tz;
       var r = Math.sqrt(ox * ox + oy * oy + oz * oz);
@@ -870,6 +906,19 @@
       applyExplode();
       return true;
     }
+    /* 주익 길이 변경 — 호출 전에 RCPusher.setSpan(spanMm)이 SPEC을 갱신해 둔다.
+       날개·스파·리브·에일러론·붐·꼬리·푸셔를 다시 만들고 조종면 각도와 분해·카메라를 유지한다. */
+    function setSpan(spanMm) {
+      buildWings();
+      buildBoom();
+      buildTail(state.tail);
+      buildPusher();
+      updateCG(S.tail[state.tail].cg);
+      applyControls();
+      applyExplode();
+      if (PRESET_BASE[currentPreset]) setPreset(currentPreset);
+      return debugInfo().span;
+    }
     function setSkinTranslucent(on) {
       state.skinTranslucent = !!on;
       // 스킨(주익)만 반투명 전환 — 가동 조종면(MAT.aileron·MAT.tailCtrl)은 항상 불투명(1.0) 선명 오렌지 유지
@@ -889,9 +938,10 @@
       applyExplode();
     }
     function applyExplode() {
-      var e = state.explode;
+      var e = state.explode, kk = S.span / 1200;
       EXPLODE.forEach(function (it) {
-        it.obj.position.set(it.v[0] * e, it.v[1] * e, it.v[2] * e);
+        var f = it.sk ? kk : 1;
+        it.obj.position.set(it.v[0] * e * f, it.v[1] * e * f, it.v[2] * e * f);
       });
     }
     function setCGVisible(on) {
@@ -963,12 +1013,26 @@
       if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
     }
 
+    function wingBBox() {
+      var b = new THREE.Box3(), r1 = function (v) { return Math.round(v * 10) / 10; };
+      b.setFromObject(wingR); var R = [r1(b.min.x - wingR.position.x), r1(b.max.x - wingR.position.x)];
+      b.setFromObject(wingL); var L = [r1(b.min.x - wingL.position.x), r1(b.max.x - wingL.position.x)];
+      return { L: L, R: R };
+    }
+
     function debugInfo() {
       var triCount = 0, meshCount = 0;
       scene.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.index) triCount += o.geometry.index.count / 3; else if (o.isMesh && o.geometry) triCount += (o.geometry.attributes.position ? o.geometry.attributes.position.count / 3 : 0); if (o.isMesh) meshCount++; });
       var pd = pusherGroup.userData;
       return {
         tail: state.tail, preset: currentPreset, explode: state.explode, skinTranslucent: state.skinTranslucent,
+        span: {
+          mm: S.span, halfSpan: S.halfSpan, ribCount: RCP.RIB_X.length, ribX: RCP.RIB_X.slice(),
+          aileron: { x0: S.aileron.x0, x1: S.aileron.x1, span: S.aileron.span },
+          boomLen: S.boom.len, boomEnd: S.boom.z1, tailScale: S.tailScale, clampZ: clampZ(),
+          motor: S.motor.model, motorY: S.motor.y, propD: S.motor.propD, propR: S.motor.propD / 2,
+          wingBBox: wingBBox()
+        },
         cgVisible: state.cgVisible, cgZ: cgGroup.position.z, meshCount: meshCount, triCount: Math.round(triCount),
         renderTriangles: renderer.info.render.triangles, renderCalls: renderer.info.render.calls,
         tailChildren: tailGroup.children.length, canvas: [renderer.domElement.width, renderer.domElement.height],
@@ -992,6 +1056,7 @@
 
     return {
       setTail: setTail, getTail: function () { return state.tail; },
+      setSpan: setSpan,
       setControls: setControls, getControls: getControls, resetControls: resetControls,
       setSkinTranslucent: setSkinTranslucent, setExplode: setExplode, setCGVisible: setCGVisible,
       setPreset: setPreset, resize: resize, dispose: dispose,
