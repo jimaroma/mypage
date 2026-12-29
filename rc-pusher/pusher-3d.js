@@ -83,6 +83,9 @@
       print: new THREE.MeshStandardMaterial({ color: 0xff7d1f, roughness: 0.52, metalness: 0.12 }),
       printDeep: new THREE.MeshStandardMaterial({ color: 0xd9640e, roughness: 0.55, metalness: 0.12 }),
       hatch: new THREE.MeshStandardMaterial({ color: 0xffa24a, roughness: 0.5, metalness: 0.12 }),
+      // 프론트 노즈 캡: 포드(주황)와 어울리는 포인트 앰버-골드 · 안쪽 공동·슬롯 벽은 어두운 관통구로 표현
+      noseCap: new THREE.MeshStandardMaterial({ color: 0xffc24d, roughness: 0.42, metalness: 0.16, emissive: 0x3a2400, emissiveIntensity: 0.28, side: THREE.DoubleSide }),
+      cavity: new THREE.MeshBasicMaterial({ color: 0x05080f, side: THREE.DoubleSide }),
       spar: new THREE.MeshStandardMaterial({ color: 0x262c37, roughness: 0.55, metalness: 0.25 }),
       rod: new THREE.MeshStandardMaterial({ color: 0x7f8a9b, roughness: 0.4, metalness: 0.5 }),
       metal: new THREE.MeshStandardMaterial({ color: 0xb9c4d3, roughness: 0.32, metalness: 0.85 }),
@@ -98,17 +101,18 @@
        기체 조립
        ================================================================ */
     var wingL = new THREE.Group(), wingR = new THREE.Group();
-    var podGroup = new THREE.Group(), hatchGroup = new THREE.Group();
+    var podGroup = new THREE.Group(), hatchGroup = new THREE.Group(), noseCapGroup = new THREE.Group();
     var boomGroup = new THREE.Group(), saddleGroup = new THREE.Group();
     var pusherGroup = new THREE.Group(), centerGroup = new THREE.Group();
     var tailGroup = new THREE.Group(), cgGroup = new THREE.Group();
-    scene.add(wingL, wingR, podGroup, hatchGroup, boomGroup, saddleGroup, pusherGroup, centerGroup, tailGroup, cgGroup);
+    scene.add(wingL, wingR, podGroup, hatchGroup, noseCapGroup, boomGroup, saddleGroup, pusherGroup, centerGroup, tailGroup, cgGroup);
 
     // 분해도 이동 벡터 — sk:1 은 스팬 비율(span/1200)을 곱해 날개·붐·꼬리 분해 폭도 함께 커진다
     var EXPLODE = [
       { obj: wingL, v: [-175, 10, 0], sk: 1 },
       { obj: wingR, v: [175, 10, 0], sk: 1 },
       { obj: podGroup, v: [0, -55, -185], sk: 0 },
+      { obj: noseCapGroup, v: [0, 20, -280], sk: 0 },   // 포드보다 z로 -95mm 더 앞으로(-Z) 빠져나오는 분리형 노즈 캡
       { obj: hatchGroup, v: [0, 155, -120], sk: 0 },
       { obj: boomGroup, v: [0, 0, 55], sk: 1 },
       { obj: saddleGroup, v: [0, 55, -25], sk: 0 },
@@ -342,11 +346,13 @@
     };
 
     function buildPodMeshes(isHatch) {
-      var bagOut = new TriBag(), bagIn = new TriBag();
-      var N = 26, K = 18, wall = S.pod.wall, L = S.pod.len, z0 = S.pod.z0;
+      var wall = S.pod.wall, L = S.pod.len, z0 = S.pod.z0, T0 = S.pod.capT;
+      var G = RCP.POD_GRID[isHatch ? 'hatch' : 'body'], N = G.N, K = G.K;
+      var wins = isHatch ? RCP.POD_WINDOWS.exhaustTop : RCP.POD_WINDOWS.exhaustSide;
+      var bagOut = new TriBag(), bagIn = new TriBag(), bagWall = new TriBag();
       var O = [], I = [];
       for (var i = 0; i <= N; i++) {
-        var t = i / N, pr = RCP.podProfile(t), a = pr.a, b = pr.b;
+        var t = T0 + (1 - T0) * i / N, pr = RCP.podProfile(t), a = pr.a, b = pr.b;
         var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
         var ro = [], ri = [];
         for (var k = 0; k <= K; k++) {
@@ -359,6 +365,7 @@
       }
       for (var i2 = 0; i2 < N; i2++) {
         for (var k2 = 0; k2 < K; k2++) {
+          if (RCP.cellInAnyWin(i2, k2, wins, K)) continue;   // 뒤쪽 배기 슬롯(관통)
           if (isHatch) {
             bagOut.quad(O[i2][k2], O[i2][k2 + 1], O[i2 + 1][k2 + 1], O[i2 + 1][k2]);
             bagIn.quad(I[i2][k2], I[i2 + 1][k2], I[i2 + 1][k2 + 1], I[i2][k2 + 1]);
@@ -368,6 +375,7 @@
           }
         }
       }
+      wins.forEach(function (w) { RCP.addWinWalls(bagWall, O, I, w, K); });
       for (var i3 = 0; i3 < N; i3++) {
         bagOut.quad(O[i3][0], I[i3][0], I[i3 + 1][0], O[i3 + 1][0]);
         bagOut.quad(O[i3][K], O[i3 + 1][K], I[i3 + 1][K], I[i3][K]);
@@ -381,18 +389,82 @@
           bagOut.quad(O[N][k3], I[N][k3], I[N][k3 + 1], O[N][k3 + 1]);
         }
       }
-      return { outer: bagOut.geom(), inner: bagIn.geom() };
+      return { outer: bagOut.geom(), inner: bagIn.geom(), walls: bagWall.geom() };
+    }
+    function buildNoseCapMeshes() {
+      var P = S.pod, wall = P.wall, L = P.len, z0 = P.z0, T1 = P.capT;
+      var G = RCP.POD_GRID.cap, N = G.N, K = G.K;
+      var bagOut = new TriBag(), bagIn = new TriBag(), bagDark = new TriBag(), bagLip = new TriBag();
+      var O = [], I = [];
+      for (var i = 0; i <= N; i++) {
+        var t = T1 * i / N, pr = RCP.podProfile(t), a = pr.a, b = pr.b;
+        var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
+        var ro = [], ri = [];
+        for (var k = 0; k <= K; k++) {
+          var ang = (k / K) * Math.PI * 2, z = z0 + t * L;
+          ro.push([a * Math.cos(ang), b * Math.sin(ang), z]);
+          ri.push([a2 * Math.cos(ang), b2 * Math.sin(ang), z]);
+        }
+        O.push(ro); I.push(ri);
+      }
+      for (var i2 = 0; i2 < N; i2++) {
+        for (var k2 = 0; k2 < K; k2++) {
+          if (RCP.cellInAnyWin(i2, k2, RCP.POD_WINDOWS.intake, K)) continue;   // 냉각 공기 흡입 슬롯(관통)
+          bagOut.quad(O[i2][k2], O[i2][k2 + 1], O[i2 + 1][k2 + 1], O[i2 + 1][k2]);
+          bagIn.quad(I[i2][k2], I[i2 + 1][k2], I[i2 + 1][k2 + 1], I[i2][k2 + 1]);
+        }
+      }
+      RCP.POD_WINDOWS.intake.forEach(function (w) { RCP.addWinWalls(bagDark, O, I, w, K); });
+      for (var k3 = 0; k3 < K; k3++) {
+        bagOut.quad(O[0][k3], O[0][k3 + 1], I[0][k3 + 1], I[0][k3]);
+        bagOut.tri([0, 0, z0], I[0][k3 + 1], I[0][k3]);                    // 기수 끝 닫기
+        bagOut.quad(O[N][k3], I[N][k3], I[N][k3 + 1], O[N][k3 + 1]);      // 뒤쪽 결합면 고리
+      }
+      // 결합 립(포드 본체·해치 안쪽으로 끼우는 슬리브, +8mm)
+      var prE = RCP.podProfile(T1), aE = prE.a - wall, bE = prE.b - wall;
+      var aL = aE - P.lipGap, bL = bE - P.lipGap, aLi = aL - P.lipWall, bLi = bL - P.lipWall;
+      var zR = z0 + T1 * L, zL = zR + P.lipLen;
+      function ring(a, b, z) {
+        var out = [];
+        for (var k = 0; k <= K; k++) { var an = (k / K) * Math.PI * 2; out.push([a * Math.cos(an), b * Math.sin(an), z]); }
+        return out;
+      }
+      var rLo = ring(aL, bL, zR), rLo2 = ring(aL, bL, zL), rLi = ring(aLi, bLi, zR), rLi2 = ring(aLi, bLi, zL);
+      for (var k5 = 0; k5 < K; k5++) {
+        bagLip.quad(I[N][k5], rLo[k5], rLo[k5 + 1], I[N][k5 + 1]);
+        bagLip.quad(rLo[k5], rLo[k5 + 1], rLo2[k5 + 1], rLo2[k5]);
+        bagLip.quad(rLi[k5], rLi2[k5], rLi2[k5 + 1], rLi[k5 + 1]);
+        bagLip.quad(rLo2[k5], rLi2[k5], rLi2[k5 + 1], rLo2[k5 + 1]);
+      }
+      return { outer: bagOut.geom(), inner: bagIn.geom(), dark: bagDark.geom(), lip: bagLip.geom() };
     }
     var podM = buildPodMeshes(false);
     addMesh(podGroup, podM.outer, MAT.print);
     addMesh(podGroup, podM.inner, MAT.printDeep);
+    addMesh(podGroup, podM.walls, MAT.cavity);
     var hatchM = buildPodMeshes(true);
     addMesh(hatchGroup, hatchM.outer, MAT.hatch);
     addMesh(hatchGroup, hatchM.inner, MAT.printDeep);
+    addMesh(hatchGroup, hatchM.walls, MAT.cavity);
 
-    // 해치 앞자석 2개 (작은 어두운 점)
-    boxTo(hatchGroup, -14, -10, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
-    boxTo(hatchGroup, 10, 14, -0.6, 2.2, S.pod.z0 + 14, S.pod.z0 + 18, MAT.spar);
+    /* 프론트 노즈 캡 (분리형 · 앞 44mm) — 냉각 공기 흡입 슬롯 3개(관통·어두운 공동) + 결합 립 + 좌우 볼트/자석 탭 */
+    var capM = buildNoseCapMeshes();
+    addMesh(noseCapGroup, capM.outer, MAT.noseCap);
+    addMesh(noseCapGroup, capM.inner, MAT.cavity);
+    addMesh(noseCapGroup, capM.dark, MAT.cavity);
+    addMesh(noseCapGroup, capM.lip, MAT.printDeep);
+    [1, -1].forEach(function (sgn) {
+      boxTo(noseCapGroup, sgn > 0 ? 20.5 : -24.5, sgn > 0 ? 24.5 : -20.5, -4.5, 4.5, S.pod.z0 + 32, S.pod.z0 + 44, MAT.metal);
+      var hg = new THREE.CylinderGeometry(1.4, 1.4, 4.6, 12); hg.rotateZ(Math.PI / 2);
+      var hm = new THREE.Mesh(hg, MAT.spar);
+      hm.position.set(sgn * 22.5, 0, S.pod.z0 + 38);
+      noseCapGroup.add(hm);
+    });
+
+    // 해치 앞자석 2개 (작은 어두운 점) — 해치 앞단(노즈 캡 결합면)
+    boxTo(hatchGroup, -14, -10, -0.6, 2.2, S.pod.z0 + S.pod.capLen + 2, S.pod.z0 + S.pod.capLen + 6, MAT.spar);
+    boxTo(hatchGroup, 10, 14, -0.6, 2.2, S.pod.z0 + S.pod.capLen + 2, S.pod.z0 + S.pod.capLen + 6, MAT.spar);
+
 
     /* ---------------- 붐 10×8 (길이는 buildBoom) ---------------- */
 
@@ -806,6 +878,7 @@
     // 카메라 프리셋 — 방향벡터는 1200mm 기준. 스팬이 커지면 거리(cs)와 초점 z(기체 중앙/꼬리 끝)를 함께 맞춘다.
     var PRESET_BASE = {
       all: { dir: [-900, 660, -935], target: [0, 40, null] },
+      nose: { dir: [-520, 320, -520], target: [0, 20, -220] },   // 분리형 프론트 노즈 캡·흡입 슬롯·배기 슬롯 클로즈업
       top: { dir: [0, 1800, 0.5], target: [0, 0, null] },
       side: { dir: [-1250, 105, 5], target: [0, 45, null] },
       pusher: { dir: [-400, 272, 605], target: [0, 68, 185] },
@@ -1036,6 +1109,7 @@
         cgVisible: state.cgVisible, cgZ: cgGroup.position.z, meshCount: meshCount, triCount: Math.round(triCount),
         renderTriangles: renderer.info.render.triangles, renderCalls: renderer.info.render.calls,
         tailChildren: tailGroup.children.length, canvas: [renderer.domElement.width, renderer.domElement.height],
+        noseCap: noseCapDebug(),
         camera: { theta: cam.theta, phi: cam.phi, radius: cam.radius, target: cam.target.toArray().map(function (v) { return Math.round(v); }) },
         controls: { thr: ctrl.thr, ail: ctrl.ail, ele: ctrl.ele, rud: ctrl.rud },
         surfaces: surfaceSnapshot(),
@@ -1054,6 +1128,19 @@
       };
     }
 
+    function noseCapDebug() {
+      scene.updateMatrixWorld(true);
+      var nb = new THREE.Box3().setFromObject(noseCapGroup), pb = new THREE.Box3().setFromObject(podGroup);
+      var p = noseCapGroup.position;
+      return {
+        position: [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10],
+        children: noseCapGroup.children.length,
+        minZ: Math.round(nb.min.z * 10) / 10, maxZ: Math.round(nb.max.z * 10) / 10,
+        podMinZ: Math.round(pb.min.z * 10) / 10, podMaxZ: Math.round(pb.max.z * 10) / 10,
+        gapToPod: Math.round((pb.min.z - nb.max.z) * 10) / 10
+      };
+    }
+
     return {
       setTail: setTail, getTail: function () { return state.tail; },
       setSpan: setSpan,
@@ -1062,7 +1149,7 @@
       setPreset: setPreset, resize: resize, dispose: dispose,
       getState: function () { return JSON.parse(JSON.stringify({ tail: state.tail, skinTranslucent: state.skinTranslucent, explode: state.explode, cgVisible: state.cgVisible, preset: currentPreset })); },
       debugInfo: debugInfo,
-      renderer: renderer, scene: scene, camera: camera, groups: { wingL: wingL, wingR: wingR, tail: tailGroup, pod: podGroup, hatch: hatchGroup, pusher: pusherGroup, cg: cgGroup }
+      renderer: renderer, scene: scene, camera: camera, groups: { wingL: wingL, wingR: wingR, tail: tailGroup, pod: podGroup, noseCap: noseCapGroup, hatch: hatchGroup, pusher: pusherGroup, cg: cgGroup }
     };
   }
 

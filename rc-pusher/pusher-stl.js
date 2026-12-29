@@ -47,7 +47,8 @@
     aileron: { x0: 350, x1: 590, hingeS: 0.78, span: 240 },
     sparMain: { w: 8, h: 6, s: 0.30 },
     sparSub: { d: 3, s: 0.62 },
-    pod: { len: 220, w: 45, h: 50, z0: -250, z1: -30, wall: 2.2 },
+    pod: { len: 220, w: 45, h: 50, z0: -250, z1: -30, wall: 2.2,
+      capLen: 44, capT: 0.20, lipLen: 8, lipWall: 1.6, lipGap: 0.5 },   // 분리형 프론트 노즈 캡: 앞 44mm(t 0~0.20) · 결합 립 8mm
     boom: { w: 10, h: 8, len: 780, z0: -250, z1: 530 },
     motor: { z: 195, y: 95, len: 30, r: 14, propZ: 216, propD: 152.4, kv: 2300, model: '2205 2300KV',
       propLabel: '6×4"', battery: '3S 1300mAh', batterySpec: '약 72×35×20mm · 포드 220mm 내 수납',
@@ -448,13 +449,67 @@
     return { a: Math.max(1.8, 22.5 * f), b: Math.max(2.0, 25 * g) };
   }
 
-  /* ① 노즈 포드 본체 (하단 선체, 개구부가 위) 220×45×50 */
+  /* --- 노즈 포드 냉각 공기 흡입(노즈 캡) · 배기(포드 본체·해치) 슬롯 컷아웃 정의 ---
+     셸 그리드 셀(i: z 방향, k: 둘레 방향)을 통째로 건너뛰어 실제 관통 슬롯을 만든다.
+     · 노즈 캡(앞 44mm): N=12 (3.67mm/셀) · K=48 (7.5°/셀)
+     · 포드 본체·해치(t 0.20~1.0, z 44~220mm): N=26 (6.77mm/셀) · K=18 (10°/셀) */
+  var POD_GRID = { cap: { N: 12, K: 48 }, body: { N: 26, K: 18 }, hatch: { N: 26, K: 18 } };
+  var POD_WINDOWS = {
+    // 노즈 캡 공기 흡입 슬롯 3개: 좌·우 측면(약 18.3×5.0mm) + 상면 앞쪽(약 5~9×14.7mm)
+    intake: [
+      { name: '우측면 흡입', i0: 3, i1: 7, k0: 47, k1: 0 },
+      { name: '좌측면 흡입', i0: 3, i1: 7, k0: 23, k1: 24 },
+      { name: '상면 흡입', i0: 2, i1: 5, k0: 10, k1: 13 }
+    ],
+    // 포드 본체 배기 슬롯 6개: 좌·우 상측면(림 아래 10~20°) 각 3개 (약 13.5×3.9mm)
+    exhaustSide: [
+      { i0: 16, i1: 17, k0: 1, k1: 1 }, { i0: 19, i1: 20, k0: 1, k1: 1 }, { i0: 22, i1: 23, k0: 1, k1: 1 },
+      { i0: 16, i1: 17, k0: 16, k1: 16 }, { i0: 19, i1: 20, k0: 16, k1: 16 }, { i0: 22, i1: 23, k0: 16, k1: 16 }
+    ],
+    // 해치 뒤쪽 상면 배기 슬롯 3개: 정상 80~100° (약 7.4×13.5mm)
+    exhaustTop: [
+      { i0: 16, i1: 17, k0: 8, k1: 9 }, { i0: 19, i1: 20, k0: 8, k1: 9 }, { i0: 22, i1: 23, k0: 8, k1: 9 }
+    ]
+  };
+  function winSpan(w, K) { return (w.k1 - w.k0 + K) % K; }
+  function cellInWin(i, k, w, K) {
+    return i >= w.i0 && i <= w.i1 && ((k - w.k0 + K) % K) <= winSpan(w, K);
+  }
+  function cellInAnyWin(i, k, wins, K) {
+    for (var j = 0; j < wins.length; j++) if (cellInWin(i, k, wins[j], K)) return true;
+    return false;
+  }
+  function winCells(w, K) {
+    var n = winSpan(w, K), ks = [];
+    for (var j = 0; j <= n; j++) ks.push((w.k0 + j) % K);
+    return ks;
+  }
+  /* 잘라낸 창 둘레에 셸 두께(벽면)를 세워 관통구 테두리를 닫는다 */
+  function addWinWalls(m, O, I, w, K) {
+    var ks = winCells(w, K), kFirst = w.k0 % K, kLastNext = (w.k1 + 1) % K, i, j;
+    [kFirst, kLastNext].forEach(function (kk) {
+      for (i = w.i0; i <= w.i1; i++) m.quad(O[i][kk], O[i + 1][kk], I[i + 1][kk], I[i][kk]);
+    });
+    [w.i0, w.i1 + 1].forEach(function (ii) {
+      for (j = 0; j < ks.length; j++) m.quad(O[ii][ks[j]], O[ii][ks[j] + 1], I[ii][ks[j] + 1], I[ii][ks[j]]);
+    });
+  }
+  function ringPts(a, b, z, dy, K) {
+    var out = [];
+    for (var k = 0; k <= K; k++) {
+      var ang = (k / K) * Math.PI * 2;
+      out.push([a * Math.cos(ang), dy + b * Math.sin(ang), z]);
+    }
+    return out;
+  }
+
+  /* ① 노즈 포드 본체 (하단 선체, 개구부가 위) — 앞 44mm(노즈 캡) 분리 후 176×45×50, 뒤쪽 좌우 상측면 배기 슬롯 6개 */
   function buildPodBody() {
     var m = new Mesh();
-    var N = 26, K = 18, wall = SPEC.pod.wall, L = SPEC.pod.len;
+    var G = POD_GRID.body, N = G.N, K = G.K, wall = SPEC.pod.wall, L = SPEC.pod.len, T0 = SPEC.pod.capT;
     var O = [], I = [];
     for (var i = 0; i <= N; i++) {
-      var t = i / N, pr = podProfile(t);
+      var t = T0 + (1 - T0) * i / N, pr = podProfile(t);
       var a = pr.a, b = pr.b;
       var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
       var ro = [], ri = [];
@@ -468,18 +523,20 @@
     }
     for (var i2 = 0; i2 < N; i2++) {
       for (var k2 = 0; k2 < K; k2++) {
+        if (cellInAnyWin(i2, k2, POD_WINDOWS.exhaustSide, K)) continue;
         // outer
         m.quad(O[i2][k2], O[i2 + 1][k2], O[i2 + 1][k2 + 1], O[i2][k2 + 1]);
         // inner (reverse)
         m.quad(I[i2][k2], I[i2][k2 + 1], I[i2 + 1][k2 + 1], I[i2 + 1][k2]);
       }
     }
-    // 좌·우 림 (y=0 평면, +Y)
+    POD_WINDOWS.exhaustSide.forEach(function (w) { addWinWalls(m, O, I, w, K); });
+    // 좌·우 림 (y=25 평면, +Y)
     for (var i3 = 0; i3 < N; i3++) {
       m.quad(O[i3][0], I[i3][0], I[i3 + 1][0], O[i3 + 1][0]);
       m.quad(O[i3][K], O[i3 + 1][K], I[i3 + 1][K], I[i3][K]);
     }
-    // 기수·꼬리 캡 (z=0: -z, z=L: +z)
+    // 앞 개구부 림(노즈 캡 결합 자리, z=44: -z) · 꼬리 캡 (z=L: +z)
     for (var k3 = 0; k3 < K; k3++) {
       m.quad(O[0][k3], O[0][k3 + 1], I[0][k3 + 1], I[0][k3]);
       m.quad(O[N][k3], I[N][k3], I[N][k3 + 1], O[N][k3 + 1]);
@@ -487,13 +544,13 @@
     return m;
   }
 
-  /* ② 노즈 캐노피 해치 (상단 돔, 개구부가 아래) 220×45×25 */
+  /* ② 노즈 캐노피 해치 (상단 돔, 개구부가 아래) 176×45×25 — 앞 44mm(노즈 캡) 분리, 뒤쪽 상면 배기 슬롯 3개 */
   function buildHatch() {
     var m = new Mesh();
-    var N = 26, K = 18, wall = SPEC.pod.wall, L = SPEC.pod.len;
+    var G = POD_GRID.hatch, N = G.N, K = G.K, wall = SPEC.pod.wall, L = SPEC.pod.len, T0 = SPEC.pod.capT;
     var O = [], I = [];
     for (var i = 0; i <= N; i++) {
-      var t = i / N, pr = podProfile(t);
+      var t = T0 + (1 - T0) * i / N, pr = podProfile(t);
       var a = pr.a, b = pr.b;
       var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
       var ro = [], ri = [];
@@ -507,12 +564,14 @@
     }
     for (var i2 = 0; i2 < N; i2++) {
       for (var k2 = 0; k2 < K; k2++) {
+        if (cellInAnyWin(i2, k2, POD_WINDOWS.exhaustTop, K)) continue;
         // outer: 위쪽 바깥 → 반대 순서
         m.quad(O[i2][k2], O[i2][k2 + 1], O[i2 + 1][k2 + 1], O[i2 + 1][k2]);
         // inner
         m.quad(I[i2][k2], I[i2 + 1][k2], I[i2 + 1][k2 + 1], I[i2][k2 + 1]);
       }
     }
+    POD_WINDOWS.exhaustTop.forEach(function (w) { addWinWalls(m, O, I, w, K); });
     // 림 (y=0, +Y)
     for (var i3 = 0; i3 < N; i3++) {
       m.quad(O[i3][0], I[i3][0], I[i3 + 1][0], O[i3 + 1][0]);
@@ -522,6 +581,62 @@
       m.quad(O[0][k3], I[0][k3], I[0][k3 + 1], O[0][k3 + 1]);
       m.quad(O[N][k3], O[N][k3 + 1], I[N][k3 + 1], I[N][k3]);
     }
+    return m;
+  }
+
+  /* ③ 프론트 노즈 캡 (분리형 · 앞 44mm) — 앞쪽 유선형 콘 + 결합 립(8mm) + 냉각 공기 흡입 슬롯 3개(관통) + 좌우 볼트/자석 탭 */
+  function buildNoseCap() {
+    var m = new Mesh();
+    var P = SPEC.pod, wall = P.wall, L = P.len, T1 = P.capT, DY = 25;
+    var G = POD_GRID.cap, N = G.N, K = G.K;
+    var O = [], I = [];
+    for (var i = 0; i <= N; i++) {
+      var t = T1 * i / N, pr = podProfile(t), a = pr.a, b = pr.b;
+      var a2 = Math.max(0.5, a - wall), b2 = Math.max(0.5, b - wall);
+      var ro = [], ri = [];
+      for (var k = 0; k <= K; k++) {
+        var ang = (k / K) * Math.PI * 2, z = t * L;
+        ro.push([a * Math.cos(ang), DY + b * Math.sin(ang), z]);
+        ri.push([a2 * Math.cos(ang), DY + b2 * Math.sin(ang), z]);
+      }
+      O.push(ro); I.push(ri);
+    }
+    for (var i2 = 0; i2 < N; i2++) {
+      for (var k2 = 0; k2 < K; k2++) {
+        if (cellInAnyWin(i2, k2, POD_WINDOWS.intake, K)) continue;
+        m.quad(O[i2][k2], O[i2][k2 + 1], O[i2 + 1][k2 + 1], O[i2 + 1][k2]);   // 바깥면(바깥 방향)
+        m.quad(I[i2][k2], I[i2 + 1][k2], I[i2 + 1][k2 + 1], I[i2][k2 + 1]);   // 안쪽면(안쪽 방향)
+      }
+    }
+    POD_WINDOWS.intake.forEach(function (w) { addWinWalls(m, O, I, w, K); });
+    // 기수 끝(z=0) — 벽 두께 고리 + 가운데 팬으로 닫는다
+    for (var k3 = 0; k3 < K; k3++) {
+      m.quad(O[0][k3], O[0][k3 + 1], I[0][k3 + 1], I[0][k3]);
+      m.tri3([0, DY, 0], I[0][k3 + 1], I[0][k3]);
+    }
+    // 뒤쪽 결합면(z=44, +z): 캡 벽 두께 고리
+    for (var k4 = 0; k4 < K; k4++) m.quad(O[N][k4], I[N][k4], I[N][k4 + 1], O[N][k4 + 1]);
+
+    // 결합 립(포드 본체·해치 안쪽으로 끼워지는 슬리브) — z 44 → 52 (+8mm)
+    var prE = podProfile(T1), aE = prE.a - wall, bE = prE.b - wall;
+    var aL = aE - P.lipGap, bL = bE - P.lipGap, aLi = aL - P.lipWall, bLi = bL - P.lipWall;
+    var zR = T1 * L, zL = zR + P.lipLen;
+    var rLo = ringPts(aL, bL, zR, DY, K), rLo2 = ringPts(aL, bL, zL, DY, K);
+    var rLi = ringPts(aLi, bLi, zR, DY, K), rLi2 = ringPts(aLi, bLi, zL, DY, K);
+    for (var k5 = 0; k5 < K; k5++) {
+      m.quad(I[N][k5], rLo[k5], rLo[k5 + 1], I[N][k5 + 1]);     // 단차 고리(+z)
+      m.quad(rLo[k5], rLo[k5 + 1], rLo2[k5 + 1], rLo2[k5]);     // 립 바깥벽
+      m.quad(rLi[k5], rLi2[k5], rLi2[k5 + 1], rLi[k5 + 1]);     // 립 안쪽벽
+      m.quad(rLo2[k5], rLi2[k5], rLi2[k5 + 1], rLo2[k5 + 1]);   // 립 끝단(+z)
+    }
+
+    // 좌·우 볼트/자석 탭 (M3 볼트 Ø2.8 관통홀) — y 20.5~29.5, z 32~44, x ±20.5~24.5
+    [1, -1].forEach(function (sgn) {
+      var poly = rectPts(DY, 38, 9, 12);
+      var hole = [circlePts(DY, 38, 1.4, 12)];
+      if (sgn > 0) m.prism(poly, hole, 20.5, 24.5, 'x');
+      else m.prism(poly, hole, -24.5, -20.5, 'x');
+    });
     return m;
   }
 
@@ -695,8 +810,9 @@
 
   var TIPS = {
     common: '레이어 0.2mm · 인필 15~20% · 3 walls · PLA+ 또는 PETG (열·강도 중요 부품)',
-    pod: '레이어 0.2mm · 인필 15% · 3 walls · 개구부가 위로 오게 놓고 노즈·꼬리만 서포트(또는 5° 기울임)',
-    hatch: '레이어 0.2mm · 인필 15% · 돔이 위로 오게 뒤집어 서포트 없이 출력 (또는 서포트)',
+    pod: '레이어 0.2mm · 인필 15% · 3 walls · 개구부가 위로 오게 놓고 앞 개구부·꼬리만 서포트 · 뒤쪽 배기 슬롯(관통)은 서포트 없이 지나감',
+    noseCap: '레이어 0.2mm · 인필 15~20% · 3 walls · 뒤쪽 결합 립(8mm)이 위로 가게 세워 출력 · 흡입 슬롯 3곳은 브리지로 무서포트 · 착지 충격 흡수엔 TPU/PETG, 강성엔 PLA+',
+    hatch: '레이어 0.2mm · 인필 15% · 돔이 위로 오게 세워 출력 · 뒤쪽 상면 배기 슬롯 3개는 무서포트 (돔 안쪽만 필요 시 서포트)',
     saddle: '레이어 0.2mm · 인필 20% · 3 walls · 지지대 불필요 (평평하게 눕힘)',
     pylon: '레이어 0.2mm · 인필 20% · 3 walls · 옆으로 눕혀 출력, 모터 마운트 면(플레이트) 지지대 권장',
     rib: '레이어 0.2mm · 인필 15% · 평평하게 눕혀 지지대 없이 · 5종 각 1개(좌우 대칭 10개 필요시 2배)',
@@ -724,9 +840,11 @@
 
     var list = [
       { key: 'pod', group: '①', name: '노즈 포드 본체', file: '01_노즈포드_본체.stl', qty: 1,
-        dims: '220×45×50', note: M.battery + ' + 30A ESC + 수신기 수납, 하단 선체(개구부 위)', tip: TIPS.pod, build: buildPodBody, w: 42 },
+        dims: '176×45×50', note: M.battery + ' + 30A ESC + 수신기 수납 · 앞 개구부(노즈 캡 44mm 결합 립 끼움) · 뒤쪽 좌·우 상측면 배기 슬롯 6개(관통)', tip: TIPS.pod, build: buildPodBody, w: 34 },
       { key: 'hatch', group: '②', name: '노즈 캐노피 해치', file: '02_캐노피_해치.stl', qty: 1,
-        dims: '220×45×25', note: '상단 돔 해치 · 후면 테이프 힌지 + 앞자석 2개', tip: TIPS.hatch, build: buildHatch, w: 16 },
+        dims: '176×45×25', note: '상단 돔 해치 · 후면 테이프 힌지 + 앞자석 2개 · 뒤쪽 상면 배기 슬롯 3개(관통)', tip: TIPS.hatch, build: buildHatch, w: 12 },
+      { key: 'noseCap', group: '①', name: '프론트 노즈 캡 (분리형 · 흡입 슬롯 + 결합 립)', file: '03_프론트_노즈캡.stl', qty: 1,
+        dims: '44×45×50', note: '앞 44mm 유선형 콘 · 결합 립 8mm(길이 52mm, 포드 개구부에 끼움) · 냉각 공기 흡입 슬롯 3개(관통) · 좌우 M3 볼트/자석 탭 · 캡을 빼고 배터리를 앞으로 밀어 넣기', tip: TIPS.noseCap, build: buildNoseCap, w: 8 },
       { key: 'saddle', group: '③', name: '주익 중앙 새들 (3.5° 상반각)', file: '03_중앙새들.stl', qty: 1,
         dims: '90×6.8×80', note: '포드·붐 위에 주익을 3.5° 상반각으로 고정하는 크래들', tip: TIPS.saddle, build: buildSaddle, w: 12 },
       { key: 'pylon', group: '③', name: '푸셔 파일런 + 모터 마운트', file: '04_푸셔파일런.stl', qty: 1,
@@ -745,7 +863,7 @@
         var c = RIB_CHORDS[idx], label = 'R' + (idx + 1);
         var cStr = String(c).replace('.', '_');
         var fnum = idx + 1 < 10 ? '0' + (idx + 1) : String(idx + 1);
-        list.splice(4 + idx, 0, {
+        list.splice(5 + idx, 0, {
           key: 'rib' + (idx + 1), group: '④', rib: true,
           name: 'Clark-Y 리브 ' + label + ' (' + c + 'mm)', file: fnum + '_리브_' + label + '_' + cStr + 'mm.stl', qty: 2,
           dims: c + '×' + round1(0.0954 * c) + '×3', note: '익현 ' + c + 'mm · 스파 홀 8.4×6.4 · 보조로드 홀 Ø3.4 · 좌우 대칭 2개(' + label + ' x=' + RIB_X[idx] + 'mm)',
@@ -794,14 +912,14 @@
     var rodW = Math.round(10 * k);               // Ø3 보조 로드
     var boomW = Math.round(36 * boomLen / 780);  // 10×8 카본 붐 (780mm = 36g)
     var skinW = Math.round(55 * k);              // 0.25mm 카본 시트 스킨
-    var printW = 140 + (ribN - 5) * 5 + (M.big ? 2 : 0);   // 리브 1개(좌우 2개) = 5g, 2212 파일런 +2g
+    var printW = 140 + (ribN - 5) * 5 + (M.big ? 2 : 0) + 3;   // 리브 1개(좌우 2개) = 5g, 2212 파일런 +2g, 노즈 캡 립·탭 +3g
     var props = M.propLabel;
     return [
       { cat: '카본', group: 'air', item: '카본 스파 튜브 8×6mm', spec: fmt(half) + 'mm × 2본 (조이너로 ' + SPEC.span + 'mm 연결)', qty: '1세트', w: sparW },
       { cat: '카본', group: 'air', item: '카본 보조 로드 Ø3mm', spec: fmt(half) + 'mm × 2본 (보조 스파)', qty: '1세트', w: rodW },
       { cat: '카본', group: 'air', item: '테일 붐 카본 파이프 10×8mm', spec: boomLen + 'mm × 1본 (전장 ' + boomLen + 'mm)', qty: '1', w: boomW },
       { cat: '카본', group: 'air', item: '카본 시트 스킨 0.25mm', spec: '200×' + fmt(half) + 'mm × 2장 (필름 스킨 · 50g/㎡)', qty: '1세트', w: skinW },
-      { cat: '출력', group: 'air', item: 'P1S 3D 프린트 파츠 (①~⑦)', spec: 'PLA+/PETG · 포드·해치·새들·파일런·리브 ' + (ribN * 2) + '·서보포켓·혼·클램프·조이너', qty: '1세트', w: printW },
+      { cat: '출력', group: 'air', item: 'P1S 3D 프린트 파츠 (①~⑦)', spec: 'PLA+/PETG/TPU · 포드·노즈캡·해치·새들·파일런·리브 ' + (ribN * 2) + '·서보포켓·혼·클램프·조이너', qty: '1세트', w: printW },
       { cat: '전자', group: 'elec', item: '브러시리스 모터 ' + M.model, spec: M.big ? '2212 1400KV · ' + props + ' 프롭용 · 16×19 M3 마운트' : '2205 2300KV · ' + props + ' 프롭용 · 16×19 M3 마운트', qty: '1', w: M.motorWeight },
       { cat: '전자', group: 'elec', item: 'ESC 30A (BEC 5V 포함)', spec: '30×25mm 이하 · 3.5mm 바나나', qty: '1', w: 26 },
       { cat: '전자', group: 'elec', item: '프롭 ' + props + ' 2엽 + 어댑터', spec: '직경 ' + M.propD + 'mm · 5mm 보어 (' + M.model.split(' ')[0] + '용)', qty: '1세트', w: M.propWeight },
@@ -816,10 +934,11 @@
   function computePRINTS() {
     var ribN = SPEC.ribCount;
     return [
-      'Bambu Lab P1S 베드 256×256×256mm 안에 모든 파츠가 들어갑니다 (최대 치수 220mm · 리브 최대 180mm).',
+      'Bambu Lab P1S 베드 256×256×256mm 안에 모든 파츠가 들어갑니다 (최대 치수 180mm — 리브 / 노즈 캡 52mm · 포드·해치 176mm).',
       '레이어 높이 0.2mm · 인필 15~20% · 페리미터 3 walls · 상/하단 4겹.',
       '재료는 PLA+ 또는 PETG 권장 (포드·파일런·클램프는 PETG가 열·강도에 유리).',
-      '서포트: 포드·해치·파일런만 필요, 리브·새들·클램프·조이너는 지지대 없이 출력.',
+      '서포트: 포드·해치·파일런만 필요, 리브·새들·클램프·조이너·노즈 캡은 지지대 없이 출력.',
+      '프론트 노즈 캡(44mm)은 결합 립(8mm)이 위로 가게 세워 출력 — 흡입 슬롯 3곳은 브리지로 무서포트 통과. 착지 충격 흡수에는 TPU/PETG, 강성에는 PLA+ 권장.',
       '리브 R1~R' + ribN + '(편측 ' + ribN + '개)은 눕혀서(평평하게) 출력 → 층 방향이 스파 하중에 유리.',
       '꼬리 클램프는 긴 축을 세워 출력하면 슬롯이 무너지지 않습니다.',
       '출력 후 슬롯·홀은 400방 사포나 드릴로 여유(0.2mm)를 맞춥니다.'
@@ -868,7 +987,7 @@
       '8×6 스파 ' + half + 'mm 2본을 조이너 ⑦로 연결해 ' + SPEC.span + 'mm로 만들고, Ø3 보조 로드도 커플러로 연장합니다. CA + 열수축 튜브 보강.',
       'Clark-Y 리브 R1~R' + ribN + '(편측 ' + ribN + '개 · 좌우 대칭 ' + (ribN * 2) + '개)를 8×6 스파와 Ø3 로드에 끼웁니다. 스파는 30% 코드, 보조 로드는 62% 코드.',
       '카본 시트 스킨을 윗면·아랫면에 씌우고 에일러론(좌·우 각 ' + SPEC.aileron.span + 'mm, 힌지 78% 코드)을 절개합니다.',
-      '노즈 포드 ①에 ' + SPEC.motor.battery + ' · 30A ESC · 수신기를 넣고 캐노피 ②를 자석/테이프로 고정. 붐 10×8×' + SPEC.boom.len + ' 파이프를 포드 꼬리 쪽에 CA 접착.',
+      '프론트 노즈 캡 ③(03_프론트_노즈캡)을 빼고 포드 ① 앞 개구부에서 ' + SPEC.motor.battery + ' · 30A ESC · 수신기를 앞으로 밀어 넣은 뒤 캡을 결합 립으로 끼워 좌우 M3 볼트/자석으로 고정. 캐노피 ②는 자석/테이프로 고정하고 붐 10×8×' + SPEC.boom.len + ' 파이프를 포드 꼬리 쪽에 CA 접착. 공기는 캡 흡입 슬롯 3개 → 뒤쪽 배기 슬롯(포드 본체 6개·해치 3개)으로 ESC 열기를 빼냅니다.',
       '중앙 새들 ③을 포드 위에 올리고 주익을 3.5° 상반각으로 고정. 푸셔 파일런 ③에 ' + SPEC.motor.model + ' 모터를 M3 4볼트로 장착(프롭 팁이 붐 위 14.8mm 확보).'
     ];
     var tail = {
@@ -898,6 +1017,8 @@
     setSpan: applySpan, getSpanInfo: getSpanInfo, clampSpan: clampSpan, spanTrait: spanTrait,
     clarkY: clarkY, upperNorm: upperNorm, lowerNorm: lowerNorm, chordAt: chordAt, dihedralOffset: dihedralOffset,
     podProfile: podProfile,
+    POD_GRID: POD_GRID, POD_WINDOWS: POD_WINDOWS,
+    cellInWin: cellInWin, cellInAnyWin: cellInAnyWin, winCells: winCells, addWinWalls: addWinWalls,
     tailStats: tailStats,
     Mesh: Mesh,
     stlBytes: stlBytes,
