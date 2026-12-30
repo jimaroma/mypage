@@ -24,7 +24,7 @@
 <script src="vendor/abcjs-basic-min.js"></script>
 <script src="lessons.js"></script>
 <script src="songs.js?v=20261227b"></script>
-<script src="routines.js?v=2"></script>
+<script src="routines.js?v=20261230"></script>
 <style>
   :root{
     --bg:#0f1b3d; --panel:#16264f; --panel2:#1d3164; --line:#2c437f;
@@ -221,6 +221,49 @@
   .songcard .mini .msc{margin:0 auto;}
   .songcard .mini svg{display:block;color:#0B1734;}
 
+  /* ---------- 🎬 스테이지 뷰 (가로 스크롤 악보 + 금빛 트럼펫 밸브 애니메이션) ---------- */
+  #score.stage-hide, #accHint.stage-hide{display:none !important;}
+  body.stage-on #floatFingering{display:none !important;}
+  body.stage-on .scoretools > .lbl, body.stage-on .scoretools > .mpb, body.stage-on #followBtn{display:none;}
+  #stage{margin:2px 2px 6px;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px rgba(11,23,52,.28);}
+  #stage[hidden]{display:none;}
+  .stage-paper{position:relative;background:#f8f4e8;color:#4d3f27;padding:7px 0 0;border-bottom:1px solid #2a2114;}
+  .stage-chips{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding:0 8px 3px;min-height:19px;}
+  .stage-chip{font-size:10.5px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;background:rgba(150,120,60,.13);color:#9a8352;border:1px solid rgba(150,120,60,.16);letter-spacing:.01em;}
+  .stage-chip.done{background:rgba(236,167,52,.26);color:#7d5514;border-color:rgba(236,167,52,.35);}
+  .stage-chip.on{background:linear-gradient(180deg,#f7b94b,#e08f1d);color:#fff;border-color:#c97f14;box-shadow:0 1px 5px rgba(224,143,29,.55);}
+  .stage-track{width:min(78%,460px);height:5px;border-radius:999px;background:rgba(150,120,60,.16);overflow:hidden;}
+  .stage-fill{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#f0aa39,#e08f1d);transition:width .12s linear;}
+  .stage-titlebar{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 8px;}
+  .stage-title{font-family:Georgia,'Times New Roman',serif;font-size:15.5px;font-weight:700;color:#5b4a2e;text-align:center;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .stage-step{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1px solid rgba(140,110,50,.35);background:rgba(255,255,255,.55);color:#7a6033;font-size:16px;font-weight:900;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 0 2px;}
+  .stage-step:active{background:rgba(236,167,52,.3);}
+  .stage-viewport{position:relative;overflow:hidden;height:160px;margin-top:1px;}
+  .stage-strip{position:absolute;left:0;top:0;height:100%;display:flex;align-items:flex-start;will-change:transform;}
+  .stage-strip.anim{transition:transform .34s cubic-bezier(.22,.8,.3,1);}
+  .stage-sec{position:relative;flex:0 0 auto;height:100%;overflow:hidden;}
+  .stage-sec > svg{display:block;}
+  .st-num{position:absolute;transform:translateX(-50%);font-family:Georgia,'Times New Roman',serif;font-size:14px;font-weight:800;color:#332917;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1;pointer-events:none;white-space:nowrap;}
+  .st-num.on{color:#1b1305;}
+  .st-pill{position:absolute;left:0;top:0;width:36px;height:80px;border-radius:14px;background:linear-gradient(180deg,rgba(245,185,66,.42),rgba(245,185,66,.24));border:1.5px solid rgba(226,158,36,.58);box-shadow:0 0 16px rgba(245,185,66,.42);pointer-events:none;transition:transform .18s ease-out,opacity .12s ease;}
+  .st-pill.hide{opacity:0;}
+  .stage-pin{position:absolute;left:0;top:0;height:100%;width:64px;overflow:hidden;pointer-events:none;background:#f8f4e8;box-shadow:7px 0 9px -6px rgba(120,95,45,.28);}
+  .stage-pin svg{display:block;}
+  .stage-dark{position:relative;height:clamp(190px,27vw,244px);overflow:hidden;background:radial-gradient(120% 130% at 50% 30%,#241d12 0%,#14110c 55%,#0c0b08 100%);}
+  .stage-note{position:absolute;left:4.5%;top:5%;display:flex;align-items:baseline;gap:7px;z-index:2;pointer-events:none;}
+  .stage-note .sn-name{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:clamp(42px,11vw,72px);line-height:1;color:#d7ae62;opacity:.9;text-shadow:0 2px 10px rgba(0,0,0,.5);letter-spacing:-.01em;}
+  .stage-note .sn-sol{font-size:clamp(13px,3.4vw,18px);font-weight:700;color:#a9915d;opacity:.85;}
+  .stage-trumpet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(97%,820px);height:auto;display:block;}
+  .stage-trumpet .sv-piston{transition:transform .085s cubic-bezier(.25,.9,.35,1.2);}
+  .stage-trumpet .sv-piston.pressed{transform:translateY(10px);}
+  .stage-trumpet .sv-vlabel{font-family:Georgia,'Times New Roman',serif;font-weight:800;font-size:22px;fill:#6e5a35;transition:fill .08s ease;}
+  .stage-trumpet .sv-vlabel.on{fill:#ffd35e;filter:drop-shadow(0 0 6px rgba(255,197,66,.75));}
+  @media (max-width:520px){
+    .stage-title{font-size:14px;}
+    .stage-chips{gap:3px;}
+    .stage-chip{font-size:9.5px;padding:3px 5px;}
+  }
+
   /* footer */
   footer{margin:14px 8px 0;padding:12px 8px 18px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted);}
   footer img{width:26px;height:26px;}
@@ -319,11 +362,106 @@
         <button class="mpb" data-mpl="3" type="button">3마디</button>
         <button class="mpb" data-mpl="4" type="button">4마디</button>
         <button class="fgb on" id="followBtn" type="button" aria-pressed="true" title="음표를 따라다니는 운지 아이콘 켜기/끄기">🎺 운지 따라가기 <b id="followState">ON</b></button>
+        <button class="fgb" id="stageBtn" type="button" aria-pressed="false" title="스테이지 뷰 — 가로로 흐르는 악보와 금빛 트럼펫 밸브 애니메이션 켜기/끄기">🎬 스테이지 뷰 <b id="stageState">OFF</b></button>
         <span class="scoremeta" id="scoreMeta"></span>
         <a id="ytBtn" class="ytbtn" target="_blank" rel="noopener" style="display:none">▶ 연주자 유튜브</a>
       </div>
       <div id="accHint" class="acchint" role="note" aria-label="조표 올림·내림 음 운지 안내" hidden></div>
       <div id="score" aria-label="악보"></div>
+      <!-- 🎬 스테이지 뷰: 위쪽은 아이보리 악보(가로 스크롤) · 아래쪽은 어두운 무대(금빛 Bb 트럼펫 밸브 애니메이션) -->
+      <div id="stage" class="stage" hidden aria-label="스테이지 뷰">
+        <div class="stage-paper">
+          <div class="stage-chips" id="stageChips"></div>
+          <div class="stage-titlebar">
+            <button class="stage-step" id="stagePrev" type="button" aria-label="이전 음">‹</button>
+            <div class="stage-title" id="stageTitle"></div>
+            <button class="stage-step" id="stageNext" type="button" aria-label="다음 음">›</button>
+          </div>
+          <div class="stage-viewport" id="stageViewport" title="음표를 누르면 그 음의 운지와 밸브를 보여 줍니다">
+            <div class="stage-strip" id="stageStrip"></div>
+            <div class="stage-pin" id="stagePin" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="stage-dark" id="stageDark">
+          <div class="stage-note" id="stageNote" aria-live="polite">
+            <span class="sn-name" id="stageNoteName">–</span>
+            <span class="sn-sol" id="stageNoteSol"></span>
+          </div>
+          <svg id="stageTrumpet" class="stage-trumpet" viewBox="0 0 900 250" role="img" aria-label="Bb 트럼펫 밸브 운지 애니메이션">
+            <defs>
+              <linearGradient id="svBrassV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe7a6"/><stop offset=".28" stop-color="#efc257"/><stop offset=".55" stop-color="#c98f25"/><stop offset=".8" stop-color="#9c6515"/><stop offset="1" stop-color="#7a4f0e"/></linearGradient>
+              <linearGradient id="svBrassH" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a12"/><stop offset=".22" stop-color="#e3ae3c"/><stop offset=".45" stop-color="#ffe7a3"/><stop offset=".68" stop-color="#d99a2b"/><stop offset="1" stop-color="#7c510f"/></linearGradient>
+              <linearGradient id="svBell" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e9b544"/><stop offset=".45" stop-color="#f9d776"/><stop offset=".8" stop-color="#cf9223"/><stop offset="1" stop-color="#f1c656"/></linearGradient>
+              <radialGradient id="svBellIn" cx=".5" cy=".5" r=".62"><stop offset="0" stop-color="#1d1205"/><stop offset=".55" stop-color="#5d3a0c"/><stop offset="1" stop-color="#b9801f"/></radialGradient>
+              <linearGradient id="svSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#d9dce3"/><stop offset=".7" stop-color="#9aa0ad"/><stop offset="1" stop-color="#6f7480"/></linearGradient>
+              <linearGradient id="svHorn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d93a0"/><stop offset=".4" stop-color="#f4f6fa"/><stop offset=".7" stop-color="#c0c5cf"/><stop offset="1" stop-color="#7c818d"/></linearGradient>
+              <linearGradient id="svPiston" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8862a"/><stop offset=".5" stop-color="#ffe9a8"/><stop offset="1" stop-color="#c48f25"/></linearGradient>
+              <radialGradient id="svGlow" cx=".5" cy=".42" r=".55"><stop offset="0" stop-color="#4a3517" stop-opacity=".55"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></radialGradient>
+            </defs>
+            <ellipse cx="450" cy="120" rx="430" ry="120" fill="url(#svGlow)"/>
+            <ellipse cx="450" cy="238" rx="330" ry="8" fill="#000" opacity=".45"/>
+            <!-- 리드파이프 -->
+            <rect x="96" y="91.5" width="256" height="13" rx="6.5" fill="url(#svBrassV)"/>
+            <rect x="100" y="93" width="236" height="2.6" rx="1.3" fill="#fff3c4" opacity=".55"/>
+            <!-- 1번 슬라이드(왼쪽 위) -->
+            <path d="M 337 118 L 256 118 A 14 14 0 0 0 256 146 L 337 146" fill="none" stroke="#c8922a" stroke-width="13" stroke-linejoin="round"/>
+            <path d="M 337 114.5 L 256 114.5 A 17.5 17.5 0 0 0 238.5 132" fill="none" stroke="#f7d472" stroke-width="2.6" opacity=".75" stroke-linecap="round"/>
+            <!-- 3번 슬라이드(왼쪽 아래, 링 포함) -->
+            <path d="M 337 176 L 190 176 A 14 14 0 0 0 190 204 L 337 204" fill="none" stroke="#c8922a" stroke-width="13" stroke-linejoin="round"/>
+            <path d="M 337 172.5 L 190 172.5 A 17.5 17.5 0 0 0 172.5 190" fill="none" stroke="#f7d472" stroke-width="2.6" opacity=".75" stroke-linecap="round"/>
+            <circle cx="180" cy="190" r="15" fill="none" stroke="url(#svHorn)" stroke-width="5"/>
+            <circle cx="180" cy="190" r="15" fill="none" stroke="#5c606a" stroke-width="1" opacity=".5"/>
+            <!-- 튜닝 슬라이드(오른쪽) -->
+            <path d="M 440 128 L 636 128 A 15 15 0 0 1 636 158 L 440 158" fill="none" stroke="#c8922a" stroke-width="13" stroke-linejoin="round"/>
+            <path d="M 440 124.5 L 636 124.5 A 18.5 18.5 0 0 1 654.5 143" fill="none" stroke="#f7d472" stroke-width="2.6" opacity=".75" stroke-linecap="round"/>
+            <!-- 보강대 -->
+            <rect x="505" y="102" width="7" height="32" rx="3" fill="#b58121"/>
+            <rect x="596" y="102" width="7" height="32" rx="3" fill="#b58121"/>
+            <rect x="288" y="102" width="7" height="22" rx="3" fill="#b58121"/>
+            <!-- 벨 파이프 -->
+            <rect x="420" y="92.5" width="352" height="15" rx="7" fill="url(#svBrassV)"/>
+            <rect x="440" y="94" width="320" height="2.8" rx="1.4" fill="#fff3c4" opacity=".5"/>
+            <!-- 벨 플레어 -->
+            <path d="M 758 91 C 792 86 814 58 834 28 L 846 20 L 846 180 L 834 172 C 814 142 792 114 758 109 Z" fill="url(#svBell)"/>
+            <ellipse cx="848" cy="100" rx="11" ry="80" fill="url(#svBellIn)"/>
+            <ellipse cx="849" cy="100" rx="11" ry="80" fill="none" stroke="#eec25a" stroke-width="3"/>
+            <!-- 마우스피스(실버) -->
+            <path d="M 36 84 C 50 84 56 93.5 74 93.5 L 98 93.5 L 98 106.5 L 74 106.5 C 56 106.5 50 116 36 116 Z" fill="url(#svSilver)"/>
+            <ellipse cx="35" cy="100" rx="5" ry="16" fill="#e9ebf0"/>
+            <ellipse cx="35" cy="100" rx="3" ry="11" fill="#8f95a2"/>
+            <rect x="74" y="94.6" width="20" height="2.4" rx="1.2" fill="#fff" opacity=".7"/>
+            <!-- 밸브 케이싱 -->
+            <g>
+              <rect x="337" y="64" width="30" height="96" rx="13" fill="url(#svBrassH)"/>
+              <rect x="371" y="64" width="30" height="96" rx="13" fill="url(#svBrassH)"/>
+              <rect x="405" y="64" width="30" height="96" rx="13" fill="url(#svBrassH)"/>
+              <rect x="341" y="160" width="22" height="12" rx="5" fill="url(#svBrassH)"/>
+              <rect x="375" y="160" width="22" height="12" rx="5" fill="url(#svBrassH)"/>
+              <rect x="409" y="160" width="22" height="12" rx="5" fill="url(#svBrassH)"/>
+              <rect x="335" y="58" width="34" height="10" rx="4" fill="url(#svBrassH)"/>
+              <rect x="369" y="58" width="34" height="10" rx="4" fill="url(#svBrassH)"/>
+              <rect x="403" y="58" width="34" height="10" rx="4" fill="url(#svBrassH)"/>
+            </g>
+            <!-- 피스톤 1·2·3 (운지에 맞춰 아래로 눌린다) -->
+            <g class="sv-piston v1">
+              <ellipse cx="352" cy="34" rx="11" ry="6" fill="url(#svBrassH)"/><rect x="348.5" y="38" width="7" height="24" fill="#caa14e"/><rect x="340" y="60" width="24" height="9" rx="3.5" fill="url(#svBrassH)"/>
+              <rect x="345" y="72" width="14" height="76" rx="5" fill="url(#svPiston)" opacity=".45"/>
+            </g>
+            <g class="sv-piston v2">
+              <ellipse cx="386" cy="34" rx="11" ry="6" fill="url(#svBrassH)"/><rect x="382.5" y="38" width="7" height="24" fill="#caa14e"/><rect x="374" y="60" width="24" height="9" rx="3.5" fill="url(#svBrassH)"/>
+              <rect x="379" y="72" width="14" height="76" rx="5" fill="url(#svPiston)" opacity=".45"/>
+            </g>
+            <g class="sv-piston v3">
+              <ellipse cx="420" cy="34" rx="11" ry="6" fill="url(#svBrassH)"/><rect x="416.5" y="38" width="7" height="24" fill="#caa14e"/><rect x="408" y="60" width="24" height="9" rx="3.5" fill="url(#svBrassH)"/>
+              <rect x="413" y="72" width="14" height="76" rx="5" fill="url(#svPiston)" opacity=".45"/>
+            </g>
+            <!-- 밸브 번호 1 2 3 -->
+            <text class="sv-vlabel v1" x="352" y="24" text-anchor="middle">1</text>
+            <text class="sv-vlabel v2" x="386" y="24" text-anchor="middle">2</text>
+            <text class="sv-vlabel v3" x="420" y="24" text-anchor="middle">3</text>
+          </svg>
+        </div>
+      </div>
       <div id="floatFingering" role="button" tabindex="-1" aria-hidden="true" aria-label="이 마디 재생" title="누르면 이 마디를 처음부터 연속 재생">
         <span class="ff-bar" id="ffBar">마디 1</span>
         <span class="ff-name"><span id="ffSol">–</span><small id="ffNote"></small></span>
@@ -359,7 +497,7 @@
   <!-- 루틴곡 탭 -->
   <section id="viewRoutine" class="hide">
     <div class="songs" id="routineList"></div>
-    <div class="songs"><div class="note">※ 트럼펫 기초 연습 루틴 <b>8개</b>가 들어 있습니다 — 사진 악보(악보 2·4·5·6·7·8·9) 그대로 옮긴 7개와, 웨스턴심포니 이준석 선생님의 〈트럼펫 레슨(매일 해야하는 연습)〉에서 옮긴 <b>물결형 슬러 워밍업 1~7번</b>(도미솔라도라솔미도 → 반음씩 내려가 ♭솔…♭솔까지). <b>▶ 바로 연습하기</b>를 누르면 연습 화면에서 벡터 악보·운지법·재생·템포·반복을 그대로 쓸 수 있고, 물결형 슬러는 <b>▶ 원본 레슨 유튜브</b> 버튼으로 강의 영상을 바로 열 수 있습니다.</div></div>
+    <div class="songs"><div class="note">※ 트럼펫 기초 연습 루틴 <b>10개</b>가 들어 있습니다 — 사진 악보(악보 2·4·5·6·7·8·9) 그대로 옮긴 7개, 웨스턴심포니 이준석 선생님의 〈트럼펫 레슨(매일 해야하는 연습)〉에서 옮긴 <b>물결형 슬러 워밍업 1~7번</b>, 〈Rhythm Training Part 15〉의 <b>리듬 트레이닝 7종</b>, 그리고 4도권으로 도는 <b>All 12 Major Scales (12장조 스케일)</b>이 들어 있습니다. <b>▶ 바로 연습하기</b>를 누르면 연습 화면에서 벡터 악보·운지법·재생·템포·반복을 그대로 쓸 수 있고, 악보 위 <b>🎬 스테이지 뷰</b>를 켜면 가로로 흐르는 악보와 금빛 트럼펫 밸브 애니메이션이 함께 나옵니다.</div></div>
   </section>
 
   <footer>
@@ -395,7 +533,7 @@
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
-    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering'
+    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering', stage: 'tl71.stage'
   };
   const $ = id => document.getElementById(id);
   const store = {
@@ -414,6 +552,7 @@
     met: store.get(LS.met, false),
     ci: store.get(LS.ci, true),
     follow: store.get(LS.follow, true) !== false,
+    stagePref: (function(){ const v = store.get(LS.stage, null); return (v === true || v === false) ? v : null; })(),   // null이면 12장조 스케일에서만 자동으로 스테이지 뷰
     tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
     optOpen: false,   // 재생옵션 패널은 항상 닫힘(OFF)으로 시작 — 열림 상태는 저장·복원하지 않음
     playing: false, paused: false, pass: 0,
@@ -545,6 +684,7 @@
   function renderAccHint(L){
     const box = $('accHint');
     if(!box) return;
+    if(L && L.noAccHint){ box.hidden = true; box.innerHTML = ''; return; }   // 12장조 스케일처럼 절마다 조표가 바뀌는 루틴은 스테이지 뷰 조표로 보여 준다
     const data = accHintFor(L);
     if(!data || !data.items.length){ box.hidden = true; box.innerHTML = ''; return; }
     const keyStr = data.sigs.map(({key, sig}) => {
@@ -1327,13 +1467,15 @@
       const passNow = Math.floor(nowQ / p) + 1;
       state.pass = passNow;
       // 현재 이벤트 (마디 재생 중에는 그 마디 타임라인 안에서 찾는다)
-      let cur = null;
+      let cur = null, curList = null, curQ = 0;
       if(audio.measure){
         const inBar = nowQ - audio.measure.startQ;
-        for(const it of audio.measure.items){ const hd = it.hlDur || it.dur; if(inBar >= it.t - 1e-6 && inBar < it.t + hd - 1e-6){ cur = it; break; } }
+        curList = audio.measure.items; curQ = inBar;
+        for(const it of curList){ const hd = it.hlDur || it.dur; if(inBar >= it.t - 1e-6 && inBar < it.t + hd - 1e-6){ cur = it; break; } }
       } else {
         const inPass = ((nowQ % p) + p) % p;
-        for(const it of playTokens){ const hd = it.hlDur || it.dur; if(inPass >= it.t - 1e-6 && inPass < it.t + hd - 1e-6){ cur = it; break; } }
+        curList = playTokens; curQ = inPass;
+        for(const it of curList){ const hd = it.hlDur || it.dur; if(inPass >= it.t - 1e-6 && inPass < it.t + hd - 1e-6){ cur = it; break; } }
       }
       if(cur){
         if(cur.wi !== state.curWI){
@@ -1341,6 +1483,7 @@
           highlightWI(cur.wi);
           showHUD(cur.midi, cur.rest);
         }
+        if(STAGE.on && STAGE.built) stagePlayTick(cur, curQ, curList, curList === playTokens ? p : (audio.measure ? audio.measure.lenQ : 0));
       }
       updatePassBox();
     }
@@ -1483,6 +1626,16 @@
     }
     return window.innerWidth < 600 ? 2 : 4;
   }
+  function updateScoreMeta(){
+    const L = PIECES[state.cur-1]; const el = $('scoreMeta'); if(!L || !el) return;
+    if(STAGE.on && STAGE.built && STAGE.parsed){
+      const notes = STAGE.parsed.events.filter(e => !e.rest).length;
+      el.textContent = '🎬 ' + stagePieceTitle(L) + ' · ' + (L.m || '4/4') + ' · 스테이지 뷰 · 음표 ' + notes + '개';
+    } else {
+      const isSongLike = !!(L.song || L.routine);
+      el.textContent = `${isSongLike ? (L.routine ? '🎺 ' : '🎵 ') + L.name + ' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mplNow()}마디/줄 · 음표 ${state.noteEls.length}개`;
+    }
+  }
   function renderScore(){
     const el = $('score');
     el.innerHTML = '';
@@ -1534,8 +1687,7 @@
       state.wiBar = wiBar;
     }catch(_){ state.wiBar = []; state.barEls = []; state.barWIs = []; }
     try{ renderAccHint(L); }catch(_){ const ah = $('accHint'); if(ah){ ah.hidden = true; ah.innerHTML = ''; } }
-    const isSongLike = !!(L.song || L.routine);
-    $('scoreMeta').textContent = `${isSongLike ? (L.routine ? '🎺 ' : '🎵 ') + L.name + ' · ' : ''}${L.m}${L.t? ' · '+L.t : ''} · ${mpl}마디/줄 · 음표 ${state.noteEls.length}개`;
+    updateScoreMeta();
     state.curWI = -1; lastHi = null;
     FF.wi = -1; FF.rest = false; hideFloatFingering();
     if(state.playing || state.paused) { /* 표시만 */ }
@@ -1567,8 +1719,354 @@
     if(lastHi) lastHi.classList.remove('hl-el');
     state.curWI = wi;
     const e = els[wi];
-    if(e){ e.classList.add('hl-el'); lastHi = e; autoScrollToNote(e); }
+    if(e){ e.classList.add('hl-el'); lastHi = e; if(!STAGE.on) autoScrollToNote(e); }
     else lastHi = null;
+  }
+
+  /* ---------- 🎬 스테이지 뷰: 가로 스크롤 악보 + 금빛 트럼펫 밸브 애니메이션 ---------- */
+  const STAGE = {
+    on:false, built:false, L:null, parsed:null, secs:[], wiX:[], wiSec:[], wiEl:[], wiNum:[],
+    pill:null, lastNum:null, chipEls:null, trackFill:null, titleFor:null,
+    activeWi:-1, curSec:-1, pinW:64, vw:0, stripW:0, minScroll:0, scrollX:0,
+    scale:1.25, firstNoteWi:0, renderedCur:-1, renderedVw:-1
+  };
+  // 조별 음이름 표기(임시표 포함) — 조에 맞는 이음으로 크게 보여 준다 (예: Gb조의 4도는 C♭)
+  const STAGE_KEY_SPELL = {
+    C:  {C:'C',D:'D',E:'E',F:'F',G:'G',A:'A',B:'B'},
+    G:  {C:'C',D:'D',E:'E',F:'F#',G:'G',A:'A',B:'B'},
+    D:  {C:'C#',D:'D',E:'E',F:'F#',G:'G',A:'A',B:'B'},
+    A:  {C:'C#',D:'D',E:'E',F:'F#',G:'G#',A:'A',B:'B'},
+    E:  {C:'C#',D:'D#',E:'E',F:'F#',G:'G#',A:'A',B:'B'},
+    B:  {C:'C#',D:'D#',E:'E',F:'F#',G:'G#',A:'A#',B:'B'},
+    'F#':{C:'C#',D:'D#',E:'E#',F:'F#',G:'G#',A:'A#',B:'B'},
+    F:  {C:'C',D:'D',E:'E',F:'F',G:'G',A:'A',B:'Bb'},
+    Bb: {C:'C',D:'D',E:'Eb',F:'F',G:'G',A:'A',B:'Bb'},
+    Eb: {C:'C',D:'D',E:'Eb',F:'F',G:'G',A:'Ab',B:'Bb'},
+    Ab: {C:'C',D:'Db',E:'Eb',F:'F',G:'G',A:'Ab',B:'Bb'},
+    Db: {C:'C',D:'Db',E:'Eb',F:'F',G:'Gb',A:'Ab',B:'Bb'},
+    Gb: {C:'Cb',D:'Db',E:'Eb',F:'F',G:'Gb',A:'Ab',B:'Bb'},
+    Cb: {C:'Cb',D:'Db',E:'Eb',F:'Fb',G:'Gb',A:'Ab',B:'Bb'}
+  };
+  function stageKeyNorm(k){ return String(k || 'C').trim().replace(/\s/g, '').replace('♭', 'b').replace('♯', '#'); }
+  function stageKeyPretty(k){ return stageKeyNorm(k).replace('b', '♭').replace('#', '♯'); }
+  function stageSpell(midi, key){
+    let k = stageKeyNorm(key);
+    if(REL_MAJOR[k]) k = REL_MAJOR[k];
+    const pc = ((midi % 12) + 12) % 12;
+    const tbl = STAGE_KEY_SPELL[k];
+    if(tbl){
+      for(const letter of ['C','D','E','F','G','A','B']){
+        const nm = tbl[letter];
+        const alter = nm.length > 1 ? (nm[1] === '#' ? 1 : -1) : 0;
+        if((((LETTER[letter] + alter) % 12) + 12) % 12 === pc){
+          return { name: nm.replace('#', '♯').replace('b', '♭'), letter, alter, sol: SOL[letter] + (alter > 0 ? '♯' : (alter < 0 ? '♭' : '')) };
+        }
+      }
+    }
+    const sh = SHARP[pc];
+    return { name: FLAT[sh], letter: sh[0], alter: sh.indexOf('#') >= 0 ? 1 : 0, sol: toKoreanSol(midi) };
+  }
+  function stageIsBarToken(t){
+    return /^\|+$/.test(t) || t === '||' || t === '|]' || t === ':|]' || t === ':||' || t === ':|' || t === '|:' || t.endsWith(':|') || t === '[1' || t === '[2' || /^\|[12]$/.test(t);
+  }
+  // 악보 본문을 조표([K:...])가 바뀌는 절 단위로 나눈다 — 12장조 스케일이면 12절, 보통 곡이면 1절
+  function abcSections(L){
+    const toks = String(L.b || '').trim().split(/\s+/).filter(Boolean);
+    const out = [];
+    let key = L.k || 'C';
+    let buf = [];
+    let atBarStart = true;
+    for(const tk of toks){
+      if(/^\[?K:/.test(tk)){
+        const kk = tk.replace(/^\[?K:/, '').replace(/\]$/, '').trim();
+        if(!buf.length){ key = kk; continue; }
+        if(atBarStart){ out.push({key, body: buf.join(' ')}); buf = []; key = kk; atBarStart = true; continue; }
+        buf.push(tk); atBarStart = false; continue;   // 마디 중간 조표 변경은 그 절 안에 인라인으로 둔다
+      }
+      buf.push(tk);
+      atBarStart = stageIsBarToken(tk);
+    }
+    if(buf.length) out.push({key, body: buf.join(' ')});
+    if(!out.length) out.push({key, body: String(L.b || '')});
+    return out;
+  }
+  function stagePieceTitle(L){ return (L.song || L.routine) ? L.name : ('Lesson ' + L.n + (L.t ? ' · ' + L.t : '')); }
+  function stagePrefIsOn(){
+    const L = PIECES[state.cur-1];
+    if(state.stagePref === true || state.stagePref === false) return state.stagePref;
+    return !!(L && L.slug === 'all-12-major-scales');   // 아직 안 만졌으면 12장조 스케일에서만 자동으로 스테이지 뷰
+  }
+  function applyStageUI(){
+    const on = stagePrefIsOn();
+    const btn = $('stageBtn'), stc = $('stage'), sc = $('score'), ah = $('accHint');
+    if(btn){ btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const stt = $('stageState'); if(stt) stt.textContent = on ? 'ON' : 'OFF';
+    if(stc) stc.hidden = !on;
+    if(sc) sc.classList.toggle('stage-hide', on);
+    if(ah) ah.classList.toggle('stage-hide', on);
+    if(document.body) document.body.classList.toggle('stage-on', on);
+    STAGE.on = on;
+    if(on) renderStage();
+    else { STAGE.built = false; STAGE.activeWi = -1; STAGE.curSec = -1; STAGE.renderedCur = -1; STAGE.renderedVw = -1; }
+    updateScoreMeta();
+  }
+  function stageHeadEl(el){
+    if(!el) return el;
+    if(el.classList && el.classList.contains('abcjs-rest')) return el;
+    for(const ch of el.children){
+      if(ch.tagName && ch.tagName.toLowerCase() === 'path'){
+        const nm = ch.getAttribute('data-name') || '';
+        if(/^[A-Ga-g]/.test(nm)) return ch;
+      }
+    }
+    return el;
+  }
+  function stageValves(combo){
+    combo = combo || '';
+    for(const v of ['1','2','3']){
+      const p = document.querySelector('#stageTrumpet .sv-piston.v' + v);
+      if(p) p.classList.toggle('pressed', combo.indexOf(v) >= 0);
+      const lb = document.querySelector('#stageTrumpet .sv-vlabel.v' + v);
+      if(lb) lb.classList.toggle('on', combo.indexOf(v) >= 0);
+    }
+  }
+  function stageCenterX(){ const pw = STAGE.pinW || 0; return pw + Math.max(0, STAGE.vw - pw) / 2; }
+  function stageScrollTo(x, animate){
+    const strip = $('stageStrip'); if(!strip) return;
+    x = Math.max(STAGE.minScroll || 0, Math.min(0, x));
+    strip.classList.toggle('anim', !!animate);
+    strip.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+    STAGE.scrollX = x;
+  }
+  function stageSetSection(si){
+    const st = STAGE, sec = st.secs[si];
+    if(!sec) return;
+    st.curSec = si;
+    if(st.chipEls) st.chipEls.forEach((c, i) => { c.classList.toggle('on', i === si); c.classList.toggle('done', i < si); });
+    const t = $('stageTitle'); if(t) t.textContent = st.titleFor ? st.titleFor(si) : '';
+    const pin = $('stagePin');
+    const pinSrc = sec.pinSvg || sec.svg;
+    if(pin && pinSrc){
+      pin.innerHTML = '';
+      pin.appendChild(pinSrc.cloneNode(true));
+      st.pinW = sec.pinW || 64;
+      pin.style.width = st.pinW + 'px';
+    }
+  }
+  function stageSetActive(wi){
+    const st = STAGE; if(!st.built || !st.parsed) return;
+    const ev = st.parsed.events[wi]; if(!ev) return;
+    st.activeWi = wi;
+    const si = (st.wiSec[wi] != null) ? st.wiSec[wi] : 0;
+    if(si !== st.curSec) stageSetSection(si);
+    if(st.pill){
+      st.pill.classList.toggle('hide', !!ev.rest);
+      if(!ev.rest && st.wiX[wi] != null) st.pill.style.transform = 'translate3d(' + Math.round(st.wiX[wi]) + 'px,0,0)';
+    }
+    if(st.lastNum && st.lastNum.el) st.lastNum.el.classList.remove('on');
+    const num = st.wiNum ? st.wiNum[wi] : null;
+    if(num && !ev.rest){ num.classList.add('on'); st.lastNum = {wi, el:num}; } else st.lastNum = null;
+    const nmEl = $('stageNoteName'), solEl = $('stageNoteSol');
+    if(ev.rest){
+      if(nmEl) nmEl.textContent = '–';
+      if(solEl) solEl.textContent = '쉼';
+      stageValves('');
+    } else {
+      const key = st.secs[si] ? st.secs[si].key : (st.L && st.L.k) || 'C';
+      const sp = stageSpell(ev.midi, key);
+      if(nmEl) nmEl.textContent = sp.name;
+      if(solEl) solEl.textContent = sp.sol;
+      stageValves(fingering(ev.midi));
+    }
+  }
+  function stageGoIdle(){
+    if(!STAGE.on || !STAGE.built) return;
+    stageSetActive(STAGE.firstNoteWi || 0);
+    stageScrollTo(0, true);
+    if(STAGE.trackFill) STAGE.trackFill.style.width = '0%';
+  }
+  function stagePlayTick(cur, q, list, totalQ){
+    if(!cur || !STAGE.built) return;
+    if(cur.wi !== STAGE.activeWi) stageSetActive(cur.wi);
+    else if(cur.rest && list){
+      // 쉼표(숨 고르기) 동안에는 다음 음표의 조로 고정 조표를 미리 넘긴다
+      const nx = list[cur.k + 1];
+      const nsi = (nx && STAGE.wiSec[nx.wi] != null) ? STAGE.wiSec[nx.wi] : -1;
+      if(nsi >= 0 && nsi !== STAGE.curSec) stageSetSection(nsi);
+    }
+    const x0 = STAGE.wiX[cur.wi];
+    if(x0 != null){
+      const nx = list && list[cur.k + 1];
+      const x1 = (nx && STAGE.wiX[nx.wi] != null) ? STAGE.wiX[nx.wi] : x0;
+      const hd = cur.hlDur || cur.dur || 1;
+      let t = (q - cur.t) / hd; t = t < 0 ? 0 : (t > 1 ? 1 : t);
+      stageScrollTo(stageCenterX() - (x0 + (x1 - x0) * t), false);
+    }
+    if(STAGE.trackFill && totalQ) STAGE.trackFill.style.width = Math.max(0, Math.min(100, (q / totalQ) * 100)).toFixed(2) + '%';
+  }
+  function stageStep(dir){
+    const st = STAGE; if(!st.built || !st.parsed) return;
+    const evs = st.parsed.events;
+    let wi = st.activeWi >= 0 ? st.activeWi : (st.firstNoteWi || 0);
+    let guard = 0;
+    do { wi += dir; if(wi < 0 || wi >= evs.length) return; } while(evs[wi].rest && guard++ < 2000);
+    stageSetActive(wi);
+    if(st.wiX[wi] != null) stageScrollTo(stageCenterX() - st.wiX[wi], true);
+  }
+  function renderStage(){
+    const L = PIECES[state.cur-1];
+    const wrapEl = $('stage'), vp = $('stageViewport'), strip = $('stageStrip'), pin = $('stagePin');
+    if(!L || !wrapEl || !vp || !strip) return;
+    const vw = vp.clientWidth;
+    if(vw < 60){ STAGE.built = false; return; }   // 화면에 안 보이면 나중에 보일 때 다시 그린다
+    if(STAGE.built && STAGE.renderedCur === state.cur && STAGE.renderedVw === vw){ stageGoIdle(); return; }
+    const parsed = parseLesson(L);
+    let secDefs = abcSections(L);
+    let secEvs = secDefs.map(sd => { try { return parseLesson({b: sd.body, k: sd.key, l: L.l, m: L.m}).events.length; } catch(e){ return 0; } });
+    const sum = secEvs.reduce((a, b) => a + b, 0);
+    if(sum !== parsed.events.length){ secDefs = [{key: L.k || 'C', body: String(L.b || '')}]; secEvs = [parsed.events.length]; }
+    const scale = vw < 520 ? 1.06 : 1.25;
+    const gapPerEv = (L.slug === 'all-12-major-scales') ? 70 : 54;
+    strip.innerHTML = '';
+    strip.className = 'stage-strip';
+    strip.style.transform = 'translate3d(0,0,0)';
+    STAGE.L = L; STAGE.parsed = parsed; STAGE.secs = []; STAGE.wiX = []; STAGE.wiSec = []; STAGE.wiEl = []; STAGE.wiNum = [];
+    STAGE.chipEls = null; STAGE.trackFill = null; STAGE.activeWi = -1; STAGE.curSec = -1; STAGE.lastNum = null; STAGE.pill = null;
+    STAGE.vw = vw; STAGE.scale = scale; STAGE.scrollX = 0;
+    let wiCursor = 0, maxH = 0;
+    for(let si = 0; si < secDefs.length; si++){
+      const sd = secDefs[si];
+      const evCount = Math.max(1, secEvs[si]);
+      const wPx = Math.min(28000, Math.max(520, Math.round(evCount * gapPerEv + 130)));
+      const sw = wPx / scale;
+      const secEl = document.createElement('div');
+      secEl.className = 'stage-sec';
+      let svg = null;
+      try{
+        ABCJS.renderAbc(secEl, 'X:1\nM:' + (L.m || '4/4') + '\nL:' + (L.l || '1/4') + '\nK:' + sd.key + '\n' + sd.body + '\n', {
+          staffwidth: sw, add_classes: true, responsive: undefined,
+          wrap: {preferredMeasuresPerLine: 999},
+          paddingtop: 34, paddingbottom: 10, paddingleft: 4, paddingright: 4, scale
+        });
+        svg = secEl.querySelector('svg');
+      }catch(e){ svg = null; }
+      strip.appendChild(secEl);
+      const sec = { key: sd.key, el: secEl, svg, startWi: wiCursor, count: evCount, els: [], pinW: 64, staffTop: 60, staffBottom: 100 };
+      if(svg){
+        const sr = svg.getBoundingClientRect();
+        const h = Math.ceil(sr.height);
+        // abcjs svg는 오른쪽에 빈 여백이 있어 절 사이가 벌어지므로, 실제 내용(오선·마디선·음표) 오른끝까지만 절 폭으로 쓴다
+        let contentRight = 0;
+        svg.querySelectorAll('.abcjs-staff path, .abcjs-bar, .abcjs-note, .abcjs-rest').forEach(el => {
+          const r = el.getBoundingClientRect();
+          if(r.right - sr.left > contentRight) contentRight = r.right - sr.left;
+        });
+        const w = Math.ceil(contentRight > 0 ? contentRight + 2 : sr.width);
+        secEl.style.width = w + 'px';
+        secEl.style.height = h + 'px';
+        svg.style.position = 'absolute'; svg.style.left = '0'; svg.style.top = '0'; svg.style.display = 'block';
+        if(h > maxH) maxH = h;
+        sec.els = Array.from(svg.querySelectorAll('.abcjs-note, .abcjs-rest'));
+        for(let j = 0; j < sec.els.length; j++){
+          const wi = wiCursor + j;
+          STAGE.wiEl[wi] = sec.els[j];
+          STAGE.wiSec[wi] = si;
+        }
+      }
+      STAGE.secs.push(sec);
+      wiCursor += evCount;
+    }
+    // 1) 절별 음자리표·조표·박자표 폭과 오선 위치 측정 → 왼쪽 고정 패널용 pinSvg를 떠 두고, 흐르는 악보에서는 그 글자를 지운다(고정 패널과 겹쳐 보이지 않게)
+    const stripRect0 = strip.getBoundingClientRect();
+    for(const sec of STAGE.secs){
+      if(!sec.svg) continue;
+      const svgRect = sec.svg.getBoundingClientRect();
+      const staffEl = sec.svg.querySelector('.abcjs-staff');
+      const staffRect = staffEl ? staffEl.getBoundingClientRect() : null;
+      const secRect = sec.el.getBoundingClientRect();
+      sec.staffTop = staffRect ? Math.round(staffRect.top - secRect.top) : 60;
+      sec.staffBottom = staffRect ? Math.round(staffRect.bottom - secRect.top) : 100;
+      let pinRight = 0;
+      sec.svg.querySelectorAll('.abcjs-clef, .abcjs-key-signature, .abcjs-time-signature').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if(r.right - svgRect.left > pinRight) pinRight = r.right - svgRect.left;
+      });
+      sec.pinW = Math.max(40, Math.ceil(pinRight) + 1);   // 음자리표·조표·박자표 오른끝까지 딱 맞춰 고정한다(첫 음표 알약이 잘리지 않게)
+      sec.pinSvg = sec.svg.cloneNode(true);
+      sec.svg.querySelectorAll('.abcjs-clef, .abcjs-key-signature, .abcjs-time-signature').forEach(el => el.remove());
+    }
+    // 2) 음표 중심 x(노트헤드 기준)와 음표 위 운지 숫자
+    const stripRect = strip.getBoundingClientRect();
+    for(let si = 0; si < STAGE.secs.length; si++){
+      const sec = STAGE.secs[si];
+      const numTop = sec.staffTop - Math.round(29 * scale / 1.25);
+      for(let j = 0; j < sec.els.length; j++){
+        const el = sec.els[j];
+        const wi = sec.startWi + j;
+        const ev = parsed.events[wi];
+        const hr = stageHeadEl(el).getBoundingClientRect();
+        const x = hr.left - stripRect.left + hr.width / 2;
+        STAGE.wiX[wi] = x;
+        if(ev && !ev.rest && el.classList.contains('abcjs-note')){
+          const lab = document.createElement('div');
+          lab.className = 'st-num';
+          const combo = fingering(ev.midi);
+          lab.textContent = combo === '' ? '0' : combo;
+          lab.style.left = Math.round(x) + 'px';
+          lab.style.top = numTop + 'px';
+          sec.el.appendChild(lab);
+          STAGE.wiNum[wi] = lab;
+        }
+      }
+    }
+    // 3) 현재 음표를 감싸는 호박색 세로 알약(pill) · 진행 칩/막대 · 조표 핀
+    const s0 = STAGE.secs[0] || { staffTop: 60, staffBottom: 100, key: L.k || 'C' };
+    const pill = document.createElement('div');
+    pill.className = 'st-pill hide';
+    const pw = Math.round(36 * scale / 1.25);
+    pill.style.width = pw + 'px';
+    pill.style.marginLeft = (-pw / 2) + 'px';
+    pill.style.top = Math.max(2, s0.staffTop - Math.round(30 * scale / 1.25)) + 'px';
+    pill.style.height = ((s0.staffBottom - s0.staffTop) + Math.round(44 * scale / 1.25)) + 'px';
+    strip.appendChild(pill);
+    STAGE.pill = pill;
+    vp.style.height = maxH + 'px';
+    STAGE.stripW = strip.getBoundingClientRect().width;
+    STAGE.minScroll = Math.min(0, STAGE.vw - STAGE.stripW);
+    const chipsEl = $('stageChips');
+    if(chipsEl){
+      chipsEl.innerHTML = '';
+      if(STAGE.secs.length > 1){
+        STAGE.chipEls = STAGE.secs.map(sec => {
+          const c = document.createElement('span');
+          c.className = 'stage-chip';
+          c.textContent = stageKeyPretty(sec.key);
+          chipsEl.appendChild(c);
+          return c;
+        });
+        STAGE.titleFor = (i) => {
+          const sec = STAGE.secs[i] || STAGE.secs[0];
+          const kp = stageKeyPretty(sec.key);
+          if(L.routine) return kp + ' Major · B♭ Trumpet';
+          return (L.song || L.routine) ? (L.name + ' · ' + kp) : (stagePieceTitle(L) + ' · ' + kp);
+        };
+      } else {
+        STAGE.chipEls = null;
+        const track = document.createElement('div');
+        track.className = 'stage-track';
+        const fill = document.createElement('i');
+        fill.className = 'stage-fill';
+        track.appendChild(fill);
+        chipsEl.appendChild(track);
+        STAGE.trackFill = fill;
+        STAGE.titleFor = () => stagePieceTitle(L);
+      }
+    }
+    STAGE.firstNoteWi = 0;
+    for(let i = 0; i < parsed.events.length; i++){ if(!parsed.events[i].rest){ STAGE.firstNoteWi = i; break; } }
+    STAGE.renderedCur = state.cur; STAGE.renderedVw = vw;
+    STAGE.built = true;
+    stageGoIdle();
   }
 
   /* ---------- 레슨 선택 & 진행 ---------- */
@@ -1655,6 +2153,7 @@
       $('bpmTxt').innerHTML = `${state.bpm}<small> BPM</small>`;
     }
     renderScore();
+    applyStageUI();
     updateOptSummary();
     const yb = $('ytBtn');
     if(L.yt){ yb.href = L.yt; yb.textContent = (kind === 'routine') ? '▶ 원본 레슨 유튜브' : '▶ 연주자 유튜브'; yb.style.display = ''; }
@@ -1689,6 +2188,7 @@
     FF.wi = -1; FF.rest = false; FF.bar = -1; hideFloatFingering();
     state.nowNote = '';
     updateFloatCtrl();
+    stageGoIdle();
   }
   function selectLesson(n){
     n = parseInt(n, 10);
@@ -1874,7 +2374,7 @@
     refreshNav();
     updateTabGlow();
     updateFloatCtrl();
-    if(state.tab === 'lesson') setTimeout(renderScore, 30);
+    if(state.tab === 'lesson') setTimeout(() => { renderScore(); applyStageUI(); }, 30);
     else scheduleListPreviews(state.tab);
   }
   $('tabLesson').addEventListener('click', () => {
@@ -1908,6 +2408,40 @@
   $('floatFingering').addEventListener('click', e => { e.stopPropagation(); activateFloatMeasure(); });
   $('floatFingering').addEventListener('keydown', e => {
     if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); activateFloatMeasure(); }
+  });
+
+  // 🎬 스테이지 뷰 토글 · 음표 한 칸씩 넘기기 · 악보를 눌러 그 음 운지 보기
+  $('stageBtn').addEventListener('click', () => {
+    const on = stagePrefIsOn();
+    state.stagePref = !on;
+    store.set(LS.stage, state.stagePref);
+    applyStageUI();
+  });
+  $('stagePrev').addEventListener('click', () => stageStep(-1));
+  $('stageNext').addEventListener('click', () => stageStep(1));
+  $('stageViewport').addEventListener('click', e => {
+    if(!STAGE.built || !STAGE.parsed) return;
+    const strip = $('stageStrip');
+    let wi = -1;
+    const noteEl = (e.target && e.target.closest) ? e.target.closest('.abcjs-note') : null;
+    if(noteEl){ const idx = STAGE.wiEl.indexOf(noteEl); if(idx >= 0) wi = idx; }
+    if(wi < 0){
+      const sr = strip.getBoundingClientRect();
+      const cx = e.clientX - sr.left;
+      let best = -1, bd = 1e9;
+      for(let i = 0; i < STAGE.wiEl.length; i++){
+        if(!STAGE.wiEl[i]) continue;
+        const ev = STAGE.parsed.events[i]; if(!ev || ev.rest) continue;
+        if(STAGE.wiX[i] == null) continue;
+        const d = Math.abs(STAGE.wiX[i] - cx);
+        if(d < bd){ bd = d; best = i; }
+      }
+      if(bd < 46) wi = best;
+    }
+    if(wi < 0) return;
+    const ev = STAGE.parsed.events[wi]; if(!ev || ev.rest) return;
+    stageSetActive(wi);
+    if(STAGE.wiX[wi] != null) stageScrollTo(stageCenterX() - STAGE.wiX[wi], true);
   });
 
   // 연주곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
@@ -2135,7 +2669,7 @@
 
   // resize 대응
   let rzT = 0;
-  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(state.tab==='lesson') renderScore(); else scheduleListPreviews(state.tab); }, 180); });
+  window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if(state.tab==='lesson'){ renderScore(); if(STAGE.on) applyStageUI(); } else scheduleListPreviews(state.tab); }, 180); });
 
   /* 초기화 */
   document.querySelectorAll('.mpb').forEach(x => x.classList.toggle('on', x.dataset.mpl === state.mplMode));
@@ -2158,7 +2692,7 @@
   updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, SONGS_SORTED, SONG_CARDS, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor, miniBody, miniAbc, renderMiniScore, renderListPreviews };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, SONGS_SORTED, SONG_CARDS, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor, miniBody, miniAbc, renderMiniScore, renderListPreviews, STAGE, abcSections, renderStage, applyStageUI, stageSetActive, stageStep, stageValves, stagePrefIsOn, stageSpell };
 })();
 </script>
 </body>

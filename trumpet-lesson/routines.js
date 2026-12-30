@@ -1,8 +1,11 @@
-// 🎺 루틴곡 — 트럼펫 기초 연습 루틴 (2026-12-19 추가 · 2026-12-22 물결형 슬러 워밍업 · 2026-12-25 리듬 트레이닝 추가)
+// 🎺 루틴곡 — 트럼펫 기초 연습 루틴 (2026-12-19 추가 · 2026-12-22 물결형 슬러 워밍업 · 2026-12-25 리듬 트레이닝 · 2026-12-30 12장조 스케일 추가)
 // 사진 악보(악보 2·4·5·6·7·8·9)를 Bb 트럼펫 '기보음' 기준 ABC로 그대로 옮겼다.
 // 8번 물결형 슬러 워밍업은 유튜브 〈웨스턴심포니 이준석 · 트럼펫 레슨(매일 해야하는 연습)〉(mxYuQ_2qngk)의
 // 칠판 계이름 1~7번(도미솔라도라솔미도 → 반음씩 하행)을 기보음 그대로 옮겼다.
 // L:1/8 기준 — 8분음표 = X, 4분음표 = X2, 2분음표 = X4, 온음표 = X8, 온쉼표 = z8, 셋잇단 8분음표 = (3XXX
+// 10번 12장조 스케일은 Daily Scales 〈All 12 Major Scales · Bb Trumpet Fingering Chart〉(01wBohMIZ_A)의
+// 4도권 순서(C F B♭ E♭ A♭ D♭ G♭ B E A D G) 그대로, L:1/4 · 4분음표 · 각 조 1옥타브 상행 8음+하행 7음(으뜸음 2분음표)+2박 쉼.
+// [K:...] 로 조를 바꾸는 절마다 스테이지 뷰의 진행 칩·조표가 그 조에 맞춰 바뀐다. 부호는 Bb 트럼펫 기보음.
 window.TRUMPET_ROUTINES = [
   {
     slug: 'long-tone',
@@ -98,5 +101,25 @@ window.TRUMPET_ROUTINES = [
         GG GG GG GG |
         G/2G3/2 G/2G3/2 G/2G3/2 G/2G3/2 |
         G3/2G/2 G3/2G/2 G3/2G/2 G3/2G/2 |]`
+  },
+  {
+    slug: 'all-12-major-scales',
+    name: 'All 12 Major Scales — 12장조 스케일 (4도권)',
+    m: '4/4', l: '1/4', k: 'C', t: 'Daily Scales · ♩=80 · 4도권 C→F→B♭→E♭→A♭→D♭→G♭→B→E→A→D→G · 1옥타브', base: 80,
+    yt: 'https://www.youtube.com/watch?v=01wBohMIZ_A',
+    noAccHint: true,
+    desc: 'Daily Scales의 〈All 12 Major Scales · Bb Trumpet Fingering Chart〉처럼 4도권 순서(C → F → B♭ → E♭ → A♭ → D♭ → G♭ → B → E → A → D → G)로 12개 장조를 한 옥타브씩 올라갔다 내려오는 스케일 루틴입니다. ♩=80 4분음표, 꼭대기 으뜸음 다음 내려오는 마지막 으뜸음은 2분음표로 길게 불고 2박 쉬어 숨을 고릅니다. 🎬 스테이지 뷰를 켜면 가로로 흐르는 악보와 함께 지금 음의 운지대로 금빛 트럼펫 밸브 1·2·3이 실제로 눌리는 모습이 보입니다.',
+    b: `[K:C] C D E F | G A B c | B A G F | E D C2 | z2 |
+        [K:F] F G A B | c d e f | e d c B | A G F2 | z2 |
+        [K:Bb] B, C D E | F G A B | A G F E | D C B,2 | z2 |
+        [K:Eb] E F G A | B c d e | d c B A | G F E2 | z2 |
+        [K:Ab] A, B, C D | E F G A | G F E D | C B, A,2 | z2 |
+        [K:Db] D E F G | A B c d | c B A G | F E D2 | z2 |
+        [K:Gb] G A B c | d e f g | f e d c | B A G2 | z2 |
+        [K:B] B, C D E | F G A B | A G F E | D C B,2 | z2 |
+        [K:E] E F G A | B c d e | d c B A | G F E2 | z2 |
+        [K:A] A, B, C D | E F G A | G F E D | C B, A,2 | z2 |
+        [K:D] D E F G | A B c d | c B A G | F E D2 | z2 |
+        [K:G] G, A, B, C | D E F G | F E D C | B, A, G,2 | z2 |]`
   }
 ];
