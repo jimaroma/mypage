@@ -497,7 +497,7 @@
   <!-- 루틴곡 탭 -->
   <section id="viewRoutine" class="hide">
     <div class="songs" id="routineList"></div>
-    <div class="songs"><div class="note">※ 트럼펫 기초 연습 루틴 <b>10개</b>가 들어 있습니다 — 사진 악보(악보 2·4·5·6·7·8·9) 그대로 옮긴 7개, 웨스턴심포니 이준석 선생님의 〈트럼펫 레슨(매일 해야하는 연습)〉에서 옮긴 <b>물결형 슬러 워밍업 1~7번</b>, 〈Rhythm Training Part 15〉의 <b>리듬 트레이닝 7종</b>, 그리고 4도권으로 도는 <b>All 12 Major Scales (12장조 스케일)</b>이 들어 있습니다. <b>▶ 바로 연습하기</b>를 누르면 연습 화면에서 벡터 악보·운지법·재생·템포·반복을 그대로 쓸 수 있고, 악보 위 <b>🎬 스테이지 뷰</b>를 켜면 가로로 흐르는 악보와 금빛 트럼펫 밸브 애니메이션이 함께 나옵니다.</div></div>
+    <div class="songs"><div class="note">※ 트럼펫 기초 연습 루틴 <b>10개</b>가 들어 있습니다 — 사진 악보(악보 2·4·5·6·7·8·9) 그대로 옮긴 7개, 웨스턴심포니 이준석 선생님의 〈트럼펫 레슨(매일 해야하는 연습)〉에서 옮긴 <b>물결형 슬러 워밍업 1~7번</b>, 〈Rhythm Training Part 15〉의 <b>리듬 트레이닝 7종</b>, 그리고 4도권으로 도는 <b>All 12 Major Scales (12장조 스케일)</b>이 들어 있습니다. <b>▶ 바로 연습하기</b>를 누르면 연습 화면에서 벡터 악보·운지법·재생·템포·반복을 그대로 쓸 수 있고, 루틴곡은 <b>🎬 스테이지 뷰</b>(가로로 흐르는 악보와 금빛 트럼펫 밸브 애니메이션)가 <b>기본으로 켜진 채</b> 열립니다(레슨곡·연주곡은 종이 악보가 기본이며 버튼으로 전환).</div></div>
   </section>
 
   <footer>
@@ -533,13 +533,16 @@
   function pieceKind(L){ return !L ? 'lesson' : (L.song ? 'song' : (L.routine ? 'routine' : 'lesson')); }
   const LS = {
     last: 'tl71.last', lastLesson: 'tl71.lastLesson', done: 'tl71.done', mpl: 'tl71.mpl', rep: 'tl71.rep', bpm: 'tl71.bpm',
-    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering', stage: 'tl71.stage'
+    speed: 'tl71.speed', met: 'tl71.met', ci: 'tl71.ci', tab: 'tl71.tab', follow: 'trumpet_follow_fingering', stageRoutine: 'tl71.stage.routine', stageOther: 'tl71.stage.other'
   };
   const $ = id => document.getElementById(id);
   const store = {
     get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : JSON.parse(v); }catch(e){ return d; } },
     set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
   };
+  // [2026-12-30] 스테이지 뷰 기본값이 '루틴곡 전체 ON'으로 바뀌어 곡 종류별 키(tl71.stage.routine / tl71.stage.other)로 나뉜다.
+  // 예전 단일 키(tl71.stage)가 남아 새 기본값을 가리지 않도록 한 번 정리한다.
+  try{ localStorage.removeItem('tl71.stage'); }catch(e){}
   function doneSet(){ return new Set(store.get(LS.done, [])); }
   function setDone(n, on){ const s = doneSet(); if(on) s.add(n); else s.delete(n); store.set(LS.done, [...s]); }
 
@@ -552,7 +555,6 @@
     met: store.get(LS.met, false),
     ci: store.get(LS.ci, true),
     follow: store.get(LS.follow, true) !== false,
-    stagePref: (function(){ const v = store.get(LS.stage, null); return (v === true || v === false) ? v : null; })(),   // null이면 12장조 스케일에서만 자동으로 스테이지 뷰
     tab: (function(){ const t = store.get(LS.tab, 'lesson'); return (t === 'song' || t === 'routine') ? t : 'lesson'; })(),
     optOpen: false,   // 재생옵션 패널은 항상 닫힘(OFF)으로 시작 — 열림 상태는 저장·복원하지 않음
     playing: false, paused: false, pass: 0,
@@ -1791,10 +1793,14 @@
     return out;
   }
   function stagePieceTitle(L){ return (L.song || L.routine) ? L.name : ('Lesson ' + L.n + (L.t ? ' · ' + L.t : '')); }
-  function stagePrefIsOn(){
-    const L = PIECES[state.cur-1];
-    if(state.stagePref === true || state.stagePref === false) return state.stagePref;
-    return !!(L && L.slug === 'all-12-major-scales');   // 아직 안 만졌으면 12장조 스케일에서만 자동으로 스테이지 뷰
+  function stageScope(L){ return pieceKind(L) === 'routine' ? 'routine' : 'other'; }
+  function stagePrefKey(scope){ return scope === 'routine' ? LS.stageRoutine : LS.stageOther; }
+  // 루틴곡 10개 전체는 기본 ON, 레슨곡·연주곡은 종이 악보가 기본(OFF). 곡 종류별로 저장된 수동 선택이 있으면 그것을 따른다
+  function stagePrefIsOn(L){
+    L = L || PIECES[state.cur-1];
+    const scope = stageScope(L);
+    const v = store.get(stagePrefKey(scope), scope === 'routine');
+    return v === true || v === '1' || v === 1;
   }
   function applyStageUI(){
     const on = stagePrefIsOn();
@@ -2000,6 +2006,8 @@
     for(let si = 0; si < STAGE.secs.length; si++){
       const sec = STAGE.secs[si];
       const numTop = sec.staffTop - Math.round(29 * scale / 1.25);
+      // 운지 숫자는 각 절(sec.el) 안에 넣으므로 절 시작 위치만큼 빼서 절 안 좌표로 맞춘다(12장조 스케일 2~12절 숫자가 절 밖으로 밀리던 문제 수정)
+      const secOffX = sec.el.getBoundingClientRect().left - stripRect.left;
       for(let j = 0; j < sec.els.length; j++){
         const el = sec.els[j];
         const wi = sec.startWi + j;
@@ -2012,7 +2020,7 @@
           lab.className = 'st-num';
           const combo = fingering(ev.midi);
           lab.textContent = combo === '' ? '0' : combo;
-          lab.style.left = Math.round(x) + 'px';
+          lab.style.left = Math.round(x - secOffX) + 'px';
           lab.style.top = numTop + 'px';
           sec.el.appendChild(lab);
           STAGE.wiNum[wi] = lab;
@@ -2412,9 +2420,10 @@
 
   // 🎬 스테이지 뷰 토글 · 음표 한 칸씩 넘기기 · 악보를 눌러 그 음 운지 보기
   $('stageBtn').addEventListener('click', () => {
-    const on = stagePrefIsOn();
-    state.stagePref = !on;
-    store.set(LS.stage, state.stagePref);
+    const L = PIECES[state.cur-1];
+    const scope = stageScope(L);
+    const next = !stagePrefIsOn(L);
+    store.set(stagePrefKey(scope), next);   // 루틴곡(routine)과 레슨곡·연주곡(other)의 선택을 따로 기억한다
     applyStageUI();
   });
   $('stagePrev').addEventListener('click', () => stageStep(-1));
@@ -2692,7 +2701,7 @@
   updateOptSummary();
   switchTab(state.tab);
   // 테스트/디버그 훅
-  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, SONGS_SORTED, SONG_CARDS, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor, miniBody, miniAbc, renderMiniScore, renderListPreviews, STAGE, abcSections, renderStage, applyStageUI, stageSetActive, stageStep, stageValves, stagePrefIsOn, stageSpell };
+  window.__TL = { state, parseLesson, fingering, LESSONS, SONGS_DATA, SONGS_SORTED, SONG_CARDS, ROUTINES_DATA, PIECES, selectLesson, startPlayback, stopPlayback, pausePlayback, resumePlayback, switchTab, stepPiece, activeCat, catRange, buildTimeline, buildBus, playItem, audio, metricAccent, playTone, pieceKind, N, NT, NR0, FF, positionFloatFingering, renderFloat, applyFollowUI, applyOptUI, updateOptSummary, startMeasurePlayback, finishMeasurePlayback, measureRunsFor, activateFloatMeasure, barRectFor, miniBody, miniAbc, renderMiniScore, renderListPreviews, STAGE, abcSections, renderStage, applyStageUI, stageSetActive, stageStep, stageValves, stagePrefIsOn, stageScope, stageSpell };
 })();
 </script>
 </body>
