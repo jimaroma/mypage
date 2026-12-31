@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="dark only" />
+<meta name="theme-color" content="#0f172a" />
+<title>🧊 3D 모델 · STL 뷰어 — 쇼트트랙 피규어·스케이트 몰드·내 STL/GLB | JIMAROMA</title>
+<link rel="icon" type="image/png" sizes="192x192" href="../jr-icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="../jr-apple-touch-icon.png" />
+<link rel="canonical" href="https://jimaroma.github.io/mypage/stl-viewer/" />
+<meta name="description" content="STL·GLB 3D 모델을 브라우저에서 바로 돌려 보는 뷰어 — 쇼트트랙 피규어 A(Lite 50mm)와 고해상도 피규어 B(75mm, 원본 1,168,820 삼각형 경량화) 3D, Bambu Lab P1S 출력용 스케이트 몰드 15cm, 컬러 시안(2D), 내 STL·GLB 파일 열기(서버 전송 없음), 등각·정면·측면·위·아래 시점, 재질 5종, mm 치수·삼각형·정점 수, PNG 저장." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="🧊 3D 모델 · STL 뷰어 — 쇼트트랙 피규어·스케이트 몰드·내 STL/GLB | JIMAROMA" />
+<meta property="og:description" content="쇼트트랙 피규어 A(Lite 50mm) · 고해상도 피규어 B(75mm) · 15cm 스케이트 몰드를 손끝으로 돌려 보고, 내 STL·GLB 파일도 브라우저에서 바로 열어 치수·삼각형 수·재질·PNG 저장까지." />
+<meta property="og:url" content="https://jimaroma.github.io/mypage/stl-viewer/" />
+<meta property="og:image" content="https://jimaroma.github.io/mypage/stl-viewer/og-preview.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="3D 모델 · STL 뷰어 실행 화면 — 딥 네이비 무대 위에 회전 중인 쇼트트랙 피규어 3D와 시점·재질 컨트롤" />
+<meta property="og:site_name" content="JIMAROMA" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="🧊 3D 모델 · STL 뷰어 — 쇼트트랙 피규어·스케이트 몰드·내 STL/GLB | JIMAROMA" />
+<meta name="twitter:description" content="쇼트트랙 피규어 A·B(고해상도) 3D · 15cm 스케이트 몰드 · 내 STL·GLB 파일 열기 — 브라우저에서 바로 회전·치수·재질·PNG 저장." />
+<meta name="twitter:image" content="https://jimaroma.github.io/mypage/stl-viewer/og-preview.jpg" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"3D 모델 · STL 뷰어","description":"STL·GLB 3D 모델을 브라우저에서 바로 돌려 보는 뷰어. 쇼트트랙 피규어 3D(회색), 컬러 시안(2D), 15cm 스케이트 몰드 프리셋, 내 STL·GLB 파일 열기, 시점 5종·재질 5종·mm 치수·삼각형·정점 수·PNG 저장. 파일은 서버로 전송되지 않습니다.","applicationCategory":"EducationalApplication","operatingSystem":"All","inLanguage":"ko","isAccessibleForFree":true,"author":{"@type":"Person","name":"서병태","alternateName":"정암 서병태","url":"https://jimaroma.github.io/mypage/"},"url":"https://jimaroma.github.io/mypage/stl-viewer/"}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #14223c;
+    --panel2: #1a2c4c;
+    --line: #263c61;
+    --line2: #31507f;
+    --text: #e8f0fb;
+    --muted: #9db1cf;
+    --faint: #7086a8;
+    --gold: #f59e0b;
+    --gold2: #fbbf24;
+    --sky: #38bdf8;
+    --mint: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 620px at 18% -12%, #16294a 0%, #0f172a 48%, #0a1122 100%) fixed, var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  button, input { font-family: inherit; }
+  .jua { font-family: 'Jua', 'Noto Sans KR', 'Noto Sans CJK KR', sans-serif; font-weight: 400; }
+  [hidden] { display: none !important; }
+
+  .topbar { max-width: 1180px; width: 100%; margin: 0 auto; padding: 10px 12px 6px; display: flex; align-items: center; gap: 10px; }
+  .brand-logo { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--gold); flex: 0 0 auto; background: #fff; }
+  .topbar h1 { margin: 0; font-size: clamp(17px, 2.5vw, 23px); line-height: 1.2; letter-spacing: -.01em; }
+  .topbar .sub { margin: 2px 0 0; font-size: clamp(10.5px, 1.3vw, 12.5px); color: var(--muted); line-height: 1.35; }
+
+  .cdn-warn { max-width: 1180px; width: calc(100% - 20px); margin: 6px auto 0; background: rgba(220, 38, 38, .16); border: 1px solid rgba(248, 113, 113, .55); color: #fecaca; border-radius: 12px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; line-height: 1.45; }
+
+  .tabbar { position: sticky; top: 0; z-index: 30; background: rgba(10, 17, 34, .93); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .tabs { max-width: 1180px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 7px 10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; line-height: 1.15; transition: background .15s, color .15s; }
+  .tab .tlabel { max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
+  .tab.active { background: linear-gradient(135deg, #f59e0b, #fbbf24); border-color: #fbbf24; color: #1b1304; }
+
+  main { flex: 1; max-width: 1180px; width: 100%; margin: 0 auto; padding: 10px 10px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; grid-template-areas: "color" "viewer"; align-content: start; }
+  #color-panel { grid-area: color; min-width: 0; }
+  #viewer-area { grid-area: viewer; min-width: 0; }
+
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 8.6; background: radial-gradient(60% 60% at 50% 42%, #1a2f55 0%, #0e1b33 55%, #0a1428 100%); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  @media (max-width: 640px) { .stage { aspect-ratio: 1 / 1.04; } }
+
+  .stage-chip { position: absolute; left: 10px; top: 10px; z-index: 4; font-size: 11.5px; font-weight: 800; color: #fde68a; background: rgba(10, 17, 34, .74); border: 1px solid rgba(245, 158, 11, .5); border-radius: 999px; padding: 4px 10px; max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .stage-hint { position: absolute; right: 10px; bottom: 8px; z-index: 4; font-size: 10.5px; color: #9db1cf; background: rgba(10, 17, 34, .62); border-radius: 8px; padding: 2px 7px; pointer-events: none; white-space: nowrap; }
+  @media (max-width: 420px) { .stage-hint { font-size: 9.5px; padding: 2px 6px; } }
+
+  .overlay { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; }
+  .overlay.loading { background: rgba(8, 15, 30, .42); pointer-events: none; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(56, 189, 248, .25); border-top-color: #38bdf8; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 12.5px; font-weight: 700; color: #cfe3fb; background: rgba(10, 17, 34, .78); border-radius: 999px; padding: 4px 12px; max-width: 92%; }
+  .overlay.error { background: rgba(8, 15, 30, .86); }
+  .overlay.error .msg { max-width: 430px; font-size: 13px; line-height: 1.55; color: #fecaca; font-weight: 600; word-break: keep-all; }
+  .overlay.drop { background: rgba(14, 116, 144, .34); border: 2px dashed #38bdf8; border-radius: 16px; font-size: 16px; font-weight: 800; color: #e0f2fe; pointer-events: none; }
+
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { flex: 1 1 120px; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 6px 10px; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .chip.wide { flex: 2.2 1 210px; }
+  .chip.orig { border-color: rgba(245, 158, 11, .55); background: linear-gradient(135deg, rgba(245, 158, 11, .14), rgba(20, 34, 60, .9)); }
+  .chip.orig .k { color: var(--gold2); }
+  .chip.orig .v { color: #fde68a; }
+  .chip .k { font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip .v { font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip.size .v { white-space: normal; overflow: visible; line-height: 1.25; word-break: keep-all; }
+  @media (max-width: 640px) {
+    .chip .v { font-size: 12.5px; }
+  }
+  .model-note { margin: 6px 2px 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; word-break: keep-all; }
+
+  .controls { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .ctrl-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ctrl-label { font-size: 11.5px; font-weight: 800; color: var(--gold2); white-space: nowrap; margin-right: 1px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 11px; overflow: hidden; background: var(--panel); max-width: 100%; }
+  .seg button { padding: 6px 10px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; line-height: 1.2; }
+  .seg button.on { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04121f; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 11px; border: 1px solid var(--line2); background: var(--panel2); color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; line-height: 1.2; white-space: nowrap; transition: transform .05s, background .15s; }
+  .btn:active { transform: scale(.97); }
+  .btn.on { background: linear-gradient(135deg, #0284c7, #38bdf8); border-color: #38bdf8; color: #04121f; }
+  .btn.primary { background: linear-gradient(135deg, #f59e0b, #fbbf24); border-color: #fbbf24; color: #1b1304; font-weight: 800; }
+
+  .color-card { display: flex; flex-direction: column; gap: 10px; background: linear-gradient(160deg, #14233f, #0d1930); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .color-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+  .color-figure .imgbox { width: 100%; max-width: 420px; aspect-ratio: 1 / 1; border-radius: 14px; background: radial-gradient(60% 60% at 50% 45%, #2b4a7d 0%, #16294a 60%, #0f1c35 100%); border: 1px solid rgba(245, 158, 11, .45); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .color-figure img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .color-figure figcaption { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: center; }
+  .notice { min-width: 0; }
+  .notice h2 { margin: 0 0 7px; font-size: clamp(15px, 2vw, 19px); color: #fde68a; line-height: 1.3; }
+  .notice p { margin: 0 0 7px; font-size: 13px; line-height: 1.6; color: var(--text); word-break: keep-all; }
+  .notice b { color: #fde68a; }
+  .notice .tiny { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; }
+  .notice .btn { margin-top: 3px; }
+
+  @media (min-width: 820px) {
+    main:not(.compare) .color-card { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; align-items: start; }
+    main.compare { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-areas: "color viewer"; align-items: start; }
+    main.compare .color-card { padding: 10px; gap: 8px; }
+    main.compare .color-figure .imgbox { max-width: min(100%, 340px); }
+  }
+
+  footer { border-top: 1px solid var(--line); margin-top: 18px; padding: 12px 10px 16px; text-align: center; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+  footer img { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--gold); vertical-align: middle; margin-right: 6px; background: #fff; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <img class="brand-logo" src="../jr-logo-circle.png" alt="JR 자전거 로고" />
+    <div>
+      <h1 class="jua">🧊 3D 모델 · STL 뷰어</h1>
+      <p class="sub">STL · GLB 파일을 브라우저에서 바로 회전 · 치수 · 재질 · PNG 저장 — 파일은 서버로 전송되지 않습니다</p>
+    </div>
+  </header>
+
+  <div id="cdn-warn" class="cdn-warn" hidden>⚠️ 3D 엔진(Three.js CDN)을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>
+
+  <nav class="tabbar" aria-label="모델 선택">
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="figureA" role="tab" aria-selected="true"><span class="tlabel">① 피규어 A (Lite · 50mm)</span></button>
+      <button type="button" class="tab" data-tab="figureB" role="tab" aria-selected="false"><span class="tlabel">② 피규어 B (고해상도 · 75mm)</span></button>
+      <button type="button" class="tab" data-tab="mold" role="tab" aria-selected="false"><span class="tlabel">③ 스케이트 몰드 (15cm)</span></button>
+      <button type="button" class="tab" data-tab="upload" id="tab-upload" role="tab" aria-selected="false"><span class="tlabel">📂 내 STL/GLB 열기</span></button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section id="color-panel" hidden aria-label="컬러 시안">
+      <div class="color-card">
+        <figure class="color-figure">
+          <div class="imgbox">
+            <img src="models/shorttrack-color-preview.png" alt="Meshy 7.5 Flagship 컬러 쇼트트랙 피규어 2D 미리보기" width="512" height="512" />
+          </div>
+          <figcaption>Meshy 7.5 Flagship 컬러 미리보기 · 2D 이미지 (512×512)</figcaption>
+        </figure>
+        <div class="notice">
+          <h2 class="jua">컬러 시안 — 참고용 2D 미리보기입니다</h2>
+          <p>위 그림은 Meshy <b>7.5 Flagship</b> 모델이 만든 <b>컬러 미리보기 사진</b>입니다.</p>
+          <p>Flagship 모델의 다운로드가 무료 플랜에서 <b>Pro 구독 페이월</b>로 막혀 있어, 실제 <b>컬러 3D 메쉬 파일은 받지 못했습니다</b>. 그래서 컬러 버전은 돌려 볼 3D 파일 없이 이 2D 시안으로만 보여 드립니다.</p>
+          <p>3D로 움직이며 보려면 옆의 ② 고해상도 피규어 B(무색 3D)에 <b>클레이 · 골드 · 아이스 블루 · 다크</b> 재질을 입혀 보세요. STL은 색 정보가 없는 지오메트리 파일이라 3D 모델은 무채색입니다.</p>
+          <button type="button" class="btn primary" id="btn-compare" aria-pressed="false">✕ 컬러 시안 닫기</button>
+          <p class="tiny">※ 컬러 시안은 2D 참고용이며, 3D로 비교되는 모델은 ②와 같은 무텍스처 3D입니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="viewer-area">
+      <div id="stage" class="stage">
+        <canvas id="gl"></canvas>
+        <span class="stage-chip" id="stage-chip">① 쇼트트랙 피규어</span>
+        <div id="loading" class="overlay loading" hidden>
+          <div class="spinner"></div>
+          <span class="loading-text" id="loading-text">모델 불러오는 중…</span>
+        </div>
+        <div id="stage-error" class="overlay error" hidden>
+          <p class="msg" id="stage-error-msg"></p>
+          <button type="button" class="btn" id="btn-error-close">확인</button>
+        </div>
+        <div id="drop-hint" class="overlay drop" hidden>📂 여기에 놓으면 바로 열려요 (STL · GLB)</div>
+        <span class="stage-hint">드래그 회전 · 스크롤/핀치 확대 · 두 손가락 이동</span>
+      </div>
+
+      <div class="badge-row" aria-live="polite">
+        <div class="chip wide"><span class="k">파일명</span><span class="v" id="info-file">—</span></div>
+        <div class="chip size"><span class="k">크기 (X × Y × Z mm)</span><span class="v" id="info-size">—</span></div>
+        <div class="chip"><span class="k">삼각형</span><span class="v" id="info-tris">—</span></div>
+        <div class="chip"><span class="k">정점</span><span class="v" id="info-verts">—</span></div>
+        <div class="chip orig" id="chip-orig" hidden><span class="k" id="info-orig-k">원본 (경량화 전)</span><span class="v" id="info-orig">—</span></div>
+      </div>
+      <p class="model-note" id="info-note"></p>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">📷 시점</span>
+          <div class="seg" id="view-seg" role="group" aria-label="카메라 시점">
+            <button type="button" data-view="iso" class="on">등각</button>
+            <button type="button" data-view="front">정면</button>
+            <button type="button" data-view="side">측면</button>
+            <button type="button" data-view="top">위</button>
+            <button type="button" data-view="bottom">아래</button>
+          </div>
+          <button type="button" class="btn on" id="btn-auto" aria-pressed="true" title="자동 회전 켜기/끄기 (화면을 터치하거나 드래그하면 자동으로 멈춥니다)">🔄 자동회전</button>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">🎨 재질</span>
+          <div class="seg" id="mat-seg" role="group" aria-label="재질">
+            <button type="button" data-mat="clay" class="on">클레이(회색)</button>
+            <button type="button" data-mat="gold">골드</button>
+            <button type="button" data-mat="ice">아이스 블루</button>
+            <button type="button" data-mat="dark">다크</button>
+            <button type="button" data-mat="wire">와이어프레임</button>
+          </div>
+        </div>
+        <div class="ctrl-group">
+          <button type="button" class="btn on" id="btn-grid" aria-pressed="true">▦ 그리드 ON</button>
+          <button type="button" class="btn" id="btn-color-ref" aria-pressed="false">🎨 컬러 시안</button>
+          <button type="button" class="btn" id="btn-png">⬇ PNG 저장</button>
+          <button type="button" class="btn" id="btn-open">📂 다른 파일</button>
+        </div>
+      </div>
+      <input type="file" id="file-input" accept=".stl,.glb,.gltf" hidden />
+    </section>
+  </main>
+
+  <footer>
+    <img src="../jr-logo-circle.png" alt="JR 로고" />
+    <span>© 2026 JIMAROMA · 모든 파일은 내 브라우저 안에서만 처리됩니다 (서버 전송 없음)</span>
+  </footer>
+
+  <script>
+    // Three.js CDN 모듈이 9초 안에 준비되지 않으면 안내 배너 표시
+    window.__stlReady = false;
+    setTimeout(function () {
+      if (!window.__stlReady) { var b = document.getElementById('cdn-warn'); if (b) b.hidden = false; }
+    }, 9000);
+  </script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+
+  const els = {
+    main: $('#main'),
+    tabs: $$('.tab'),
+    tabUpload: $('#tab-upload'),
+    colorPanel: $('#color-panel'),
+    viewerArea: $('#viewer-area'),
+    stage: $('#stage'),
+    canvas: $('#gl'),
+    stageChip: $('#stage-chip'),
+    loading: $('#loading'),
+    loadingText: $('#loading-text'),
+    stageError: $('#stage-error'),
+    stageErrorMsg: $('#stage-error-msg'),
+    btnErrorClose: $('#btn-error-close'),
+    dropHint: $('#drop-hint'),
+    infoFile: $('#info-file'),
+    infoSize: $('#info-size'),
+    infoTris: $('#info-tris'),
+    infoVerts: $('#info-verts'),
+    infoNote: $('#info-note'),
+    viewSeg: $('#view-seg'),
+    matSeg: $('#mat-seg'),
+    btnAuto: $('#btn-auto'),
+    btnGrid: $('#btn-grid'),
+    btnPng: $('#btn-png'),
+    btnOpen: $('#btn-open'),
+    btnCompare: $('#btn-compare'),
+    btnColorRef: $('#btn-color-ref'),
+    chipOrig: $('#chip-orig'),
+    infoOrigK: $('#info-orig-k'),
+    infoOrig: $('#info-orig'),
+    fileInput: $('#file-input'),
+  };
+
+  const state = {
+    tab: 'figureA',
+    compare: false,      // ② 피규어 B 탭에서 컬러 시안 카드 펼침
+    want: 'figureA',
+    view: 'iso',
+    mat: 'clay',
+    grid: true,
+    auto: true,
+    fitDist: 100,
+  };
+
+  const fmtBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)).toLocaleString('ko-KR') + ' KB';
+
+  // ---------- Three.js 기본 ----------
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: els.canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  } catch (err) {
+    showStageError('이 브라우저에서는 WebGL을 사용할 수 없습니다. Chrome 브라우저에서 다시 열어 주세요.');
+    throw err;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 6000);
+  camera.position.set(120, 90, 160);
+
+  const controls = new OrbitControls(camera, els.canvas);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.14;
+  controls.rotateSpeed = 0.9;
+  controls.zoomSpeed = 0.9;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.6;
+  controls.minPolarAngle = 0.02;
+  controls.maxPolarAngle = Math.PI - 0.02;
+  controls.target.set(0, 20, 0);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  scene.add(new THREE.HemisphereLight(0xdfeaff, 0x0a1222, 0.42));
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.02;
+  scene.add(keyLight);
+  scene.add(keyLight.target);
+
+  const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.95);
+  rimLight.position.set(-120, 80, -100);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.DirectionalLight(0xfbbf24, 0.45);
+  fillLight.position.set(-100, 40, 120);
+  scene.add(fillLight);
+
+  // 바닥 그림자 + 그리드
+  const groundGroup = new THREE.Group();
+  scene.add(groundGroup);
+  const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.34 }));
+  shadowPlane.rotation.x = -Math.PI / 2;
+  shadowPlane.position.y = -0.05;
+  shadowPlane.receiveShadow = true;
+  groundGroup.add(shadowPlane);
+  let grid = null;
+
+  // ---------- 재질 프리셋 ----------
+  const material = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.82, metalness: 0.04 });
+  const MAT_PRESETS = {
+    clay: { color: 0x7e8aa0, roughness: 0.9, metalness: 0.03, wireframe: false, env: 0.2 },
+    gold: { color: 0xf3b441, roughness: 0.22, metalness: 0.95, wireframe: false, env: 0.95 },
+    ice:  { color: 0x5fbdf0, roughness: 0.22, metalness: 0.62, wireframe: false, env: 0.85 },
+    dark: { color: 0x1b2740, roughness: 0.34, metalness: 0.62, wireframe: false, env: 0.75 },
+    wire: { color: 0x1aa6d9, roughness: 1.0, metalness: 0.0, wireframe: true, env: 0.05 },
+  };
+  function applyMaterial(name) {
+    const p = MAT_PRESETS[name] || MAT_PRESETS.clay;
+    state.mat = name;
+    material.color.setHex(p.color);
+    material.roughness = p.roughness;
+    material.metalness = p.metalness;
+    material.wireframe = p.wireframe;
+    material.envMapIntensity = p.env;
+    material.needsUpdate = true;
+    $$('button', els.matSeg).forEach((b) => b.classList.toggle('on', b.dataset.mat === name));
+  }
+
+  // ---------- 모델 무대 ----------
+  const modelRoot = new THREE.Group();
+  scene.add(modelRoot);
+  const current = { entry: null };
+  const cache = new Map();
+  let loadSeq = 0;
+
+  const PRESETS = {
+    figureA: {
+      file: 'models/shorttrack-figure.glb?v=1',
+      name: 'shorttrack-figure.glb',
+      chip: '① 피규어 A · Lite 3D (50 mm · 111,160 삼각형)',
+      note: '① 쇼트트랙 피규어 A (Lite) · Meshy 6 Lite 무텍스처 GLB 2.0 MB · 같은 모델 STL 원본의 높이 50.0 mm 기준으로 mm 환산 · STL·GLB는 색 정보가 없어 무채색(재질 프리셋으로 색 변경)',
+      mmScale: (rawSize) => 50.0 / rawSize.y,
+    },
+    figureB: {
+      file: 'models/shorttrack-figure-high.glb?v=1',
+      name: 'shorttrack-figure-high.glb',
+      chip: '② 피규어 B · 고해상도 3D (75 mm · 100,000 삼각형)',
+      note: '② 쇼트트랙 피규어 B (고해상도) · 새로 받은 원본 STL 1,168,820 삼각형(56 MB, 51.8 × 60.4 × 75.0 mm)을 웹용 100,000 삼각형 GLB 2.3 MB로 경량화 · 치수 51.8 × 75.0 × 60.4 mm·부피 99.97% 보존 · STL은 색 정보가 없어 무채색(재질 프리셋으로 색 변경)',
+      orig: { k: '원본 (경량화 전)', v: '1,168,820 삼각형 · 56 MB' },
+      mmScale: 1,
+    },
+    mold: {
+      file: 'models/skate-mold-15cm.glb?v=1',
+      name: 'skate-mold-15cm.glb',
+      chip: '③ 스케이트 몰드 15cm · 경량 3D (60,000 삼각형)',
+      note: '③ Bambu Lab P1S 출력용 스케이트 몰드 15cm · 원본 240,000 삼각형(12 MB)을 웹용 60,000 삼각형 GLB 1.4 MB로 경량화 — 치수 150.0 × 53.1 × 81.6 mm와 부피(99.99%) 보존, 원본 파일은 그대로',
+      orig: { k: '원본 (경량화 전)', v: '240,000 삼각형 · 12 MB' },
+      mmScale: 1,
+    },
+  };
+
+  const gltfLoader = new GLTFLoader();
+  const stlLoader = new STLLoader();
+
+  function prepareObject(obj) {
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      const g = o.geometry;
+      if (g && !g.attributes.normal && g.index) g.computeVertexNormals();
+      o.material = material;
+      o.castShadow = true;
+      o.receiveShadow = true;
+    });
+  }
+
+  function normalizeObject(obj, opts) {
+    const wrap = new THREE.Group();
+    wrap.add(obj);
+    if (opts.rotateX) obj.rotation.x = -Math.PI / 2;      // STL(Z 위) → Three.js(Y 위)
+    if (opts.spinY) obj.rotation.y = opts.spinY;
+    wrap.updateMatrixWorld(true);
+    let box = new THREE.Box3().setFromObject(wrap);
+    const rawSize = box.getSize(new THREE.Vector3());
+    const scale = typeof opts.mmScale === 'function' ? opts.mmScale(rawSize) : opts.mmScale;
+    wrap.scale.setScalar(scale);
+    wrap.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(wrap);
+    const c = box.getCenter(new THREE.Vector3());
+    wrap.position.set(-c.x, -box.min.y, -c.z);          // 가운데 정렬 + 바닥을 y=0에
+    wrap.updateMatrixWorld(true);
+    return wrap;
+  }
+
+  function buildEntry(wrap, info) {
+    wrap.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(wrap);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const radius = box.getBoundingSphere(new THREE.Sphere()).radius || 1;
+    let tris = 0, verts = 0;
+    wrap.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const g = o.geometry;
+      const count = g.attributes.position.count;
+      verts += count;
+      tris += (g.index ? g.index.count : count) / 3;
+    });
+    return { wrap, info: { ...info, size, tris: Math.round(tris), verts }, center, radius };
+  }
+
+  function disposeEntry(entry) {
+    if (!entry) return;
+    entry.wrap.traverse((o) => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+  }
+
+  function requestModel(key) {
+    state.want = key;
+    if (key === 'upload') {
+      if (state.upload) installEntry(state.upload);
+      return;
+    }
+    if (cache.has(key)) { installEntry(cache.get(key)); return; }
+    const p = PRESETS[key];
+    const seq = ++loadSeq;
+    showLoading(true, `「${p.name}」 불러오는 중…`);
+    gltfLoader.load(p.file, (gltf) => {
+      const root = gltf.scene || gltf.scenes[0];
+      prepareObject(root);
+      const wrap = normalizeObject(root, { mmScale: p.mmScale });
+      const entry = buildEntry(wrap, { name: p.name, chip: p.chip, note: p.note, orig: p.orig || null });
+      cache.set(key, entry);
+      if (seq !== loadSeq || state.want !== key) return;
+      showLoading(false);
+      installEntry(entry);
+    }, (ev) => {
+      if (seq === loadSeq && ev && ev.lengthComputable && ev.total > 0) {
+        els.loadingText.textContent = `「${p.name}」 불러오는 중… ${Math.round(ev.loaded / ev.total * 100)}%`;
+      }
+    }, (err) => {
+      console.error('[stl-viewer] preset load failed', err);
+      if (seq !== loadSeq) return;
+      showLoading(false);
+      showStageError(`「${p.name}」을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.`);
+    });
+  }
+
+  function installEntry(entry) {
+    if (current.entry && current.entry !== entry) modelRoot.remove(current.entry.wrap);
+    current.entry = entry;
+    modelRoot.add(entry.wrap);
+    updateBadge(entry);
+    setupGround(entry);
+    applyView(state.view);
+    updateStageChip();
+    requestAnimationFrame(resize);
+  }
+
+  function niceStep(v) {
+    const p = Math.pow(10, Math.floor(Math.log10(v)));
+    const f = v / p;
+    const n = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return n * p;
+  }
+
+  function setupGround(entry) {
+    const s = entry.info.size;
+    const maxH = Math.max(s.x, s.z) || 1;
+    const cell = niceStep(maxH / 8);
+    const divisions = 24;
+    const gridSize = cell * divisions;
+    if (grid) {
+      groundGroup.remove(grid);
+      grid.geometry.dispose();
+      grid.material.dispose();
+    }
+    grid = new THREE.GridHelper(gridSize, divisions, 0xf59e0b, 0x31507f);
+    grid.material.transparent = true;
+    grid.material.opacity = 0.5;
+    grid.material.depthWrite = false;
+    grid.position.y = -0.02;
+    grid.visible = state.grid;
+    groundGroup.add(grid);
+    shadowPlane.scale.set(gridSize, gridSize, 1);
+
+    const r = entry.radius;
+    keyLight.position.copy(entry.center).add(new THREE.Vector3(0.85, 1.7, 1.15).multiplyScalar(r * 2.4));
+    keyLight.target.position.copy(entry.center);
+    keyLight.target.updateMatrixWorld();
+    const sc = keyLight.shadow.camera;
+    const e = r * 1.45;
+    sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e;
+    sc.near = r * 0.4; sc.far = r * 11;
+    sc.updateProjectionMatrix();
+    rimLight.position.copy(entry.center).add(new THREE.Vector3(-1.2, 0.9, -1.0).normalize().multiplyScalar(r * 4));
+    fillLight.position.copy(entry.center).add(new THREE.Vector3(-1.0, 0.45, 1.2).normalize().multiplyScalar(r * 4));
+  }
+
+  function updateBadge(entry) {
+    const i = entry.info, s = i.size;
+    els.infoFile.textContent = i.name;
+    els.infoSize.textContent = `${s.x.toFixed(1)} × ${s.y.toFixed(1)} × ${s.z.toFixed(1)} mm`;
+    els.infoTris.textContent = i.tris.toLocaleString('ko-KR');
+    els.infoVerts.textContent = i.verts.toLocaleString('ko-KR');
+    els.infoNote.textContent = i.note || '';
+    els.infoFile.title = i.name;
+    els.infoSize.title = `X ${s.x.toFixed(1)} mm × Y(높이) ${s.y.toFixed(1)} mm × Z ${s.z.toFixed(1)} mm`;
+    if (i.orig) {
+      els.chipOrig.hidden = false;
+      els.infoOrigK.textContent = i.orig.k;
+      els.infoOrig.textContent = i.orig.v;
+      els.infoOrig.title = `${i.orig.k}: ${i.orig.v}`;
+    } else {
+      els.chipOrig.hidden = true;
+    }
+  }
+
+  function updateStageChip() {
+    if (!current.entry) return;
+    els.stageChip.textContent = state.tab === 'figureB' && state.compare
+      ? '🎨 컬러 시안 (Flagship 2D) ↔ ② 피규어 B 고해상도 3D 비교'
+      : (current.entry.info.chip || current.entry.info.name);
+  }
+
+  // ---------- 카메라 시점 ----------
+  const VIEWS = {
+    iso:    { az: 30, el: 17 },
+    front:  { az: 0,  el: 5 },
+    side:   { az: 90, el: 5 },
+    top:    { az: 0,  el: 89.5 },
+    bottom: { az: 0,  el: -86 },
+  };
+
+  function fitDistance() {
+    if (!current.entry) return 100;
+    const r = current.entry.radius * 0.97;
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    return Math.max(r / Math.sin(vFov / 2), r / Math.sin(hFov / 2));
+  }
+
+  function applyView(name) {
+    if (!current.entry) return;
+    state.view = VIEWS[name] ? name : 'iso';
+    const v = VIEWS[state.view];
+    const t = current.entry.center;
+    const dist = state.fitDist = fitDistance();
+    const az = THREE.MathUtils.degToRad(v.az);
+    const el = THREE.MathUtils.degToRad(v.el);
+    camera.position.set(
+      t.x + dist * Math.cos(el) * Math.sin(az),
+      t.y + dist * Math.sin(el),
+      t.z + dist * Math.cos(el) * Math.cos(az)
+    );
+    controls.target.copy(t);
+    camera.near = Math.max(dist / 150, 0.02);
+    camera.far = dist * 30;
+    camera.updateProjectionMatrix();
+    controls.update();
+    $$('button', els.viewSeg).forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
+  }
+
+  function resize() {
+    const w = els.stage.clientWidth, h = els.stage.clientHeight;
+    if (w < 2 || h < 2) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (current.entry) {
+      const newFit = fitDistance();
+      const dir = camera.position.clone().sub(controls.target);
+      const cur = dir.length();
+      if (Math.abs(cur - state.fitDist) < state.fitDist * 0.04) {
+        dir.setLength(newFit);
+        camera.position.copy(controls.target).add(dir);
+      }
+      state.fitDist = newFit;
+      controls.update();
+    }
+  }
+
+  const ro = new ResizeObserver(() => resize());
+  ro.observe(els.stage);
+
+  // ---------- 렌더 루프 ----------
+  const clock = new THREE.Clock();
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    controls.update(dt);
+    renderer.render(scene, camera);
+    window.__stlReady = true;
+    const warn = document.getElementById('cdn-warn');
+    if (warn && !warn.hidden) warn.hidden = true;
+  }
+
+  // ---------- 탭 / UI ----------
+  function showLoading(on, text) {
+    els.loading.hidden = !on;
+    if (text) els.loadingText.textContent = text;
+  }
+
+  function showStageError(msg) {
+    els.stageErrorMsg.textContent = msg;
+    els.stageError.hidden = false;
+  }
+  els.btnErrorClose.addEventListener('click', () => { els.stageError.hidden = true; });
+
+  function setAuto(on) {
+    state.auto = !!on;
+    controls.autoRotate = state.auto;
+    els.btnAuto.classList.toggle('on', state.auto);
+    els.btnAuto.setAttribute('aria-pressed', String(state.auto));
+  }
+  controls.addEventListener('start', () => { if (state.auto) setAuto(false); });
+
+  function setGrid(on) {
+    state.grid = !!on;
+    if (grid) grid.visible = state.grid;
+    els.btnGrid.classList.toggle('on', state.grid);
+    els.btnGrid.setAttribute('aria-pressed', String(state.grid));
+    els.btnGrid.textContent = state.grid ? '▦ 그리드 ON' : '▦ 그리드 OFF';
+  }
+
+  function updateCompareBtn() {
+    const on = state.tab === 'figureB' && state.compare;
+    els.btnCompare.setAttribute('aria-pressed', String(on));
+    els.btnCompare.textContent = '✕ 컬러 시안 닫기';
+    els.btnColorRef.setAttribute('aria-pressed', String(on));
+    els.btnColorRef.classList.toggle('on', on);
+    els.btnColorRef.textContent = on ? '🎨 컬러 시안 ON' : '🎨 컬러 시안';
+  }
+
+  function activateTab(tab, fromUser) {
+    if (tab === 'upload' && !state.upload) {
+      if (fromUser) els.fileInput.click();
+      return;
+    }
+    state.tab = tab;
+    els.tabs.forEach((b) => {
+      const on = b.dataset.tab === tab;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', String(on));
+    });
+    const showColor = tab === 'figureB' && state.compare;
+    els.colorPanel.hidden = !showColor;
+    els.viewerArea.hidden = false;
+    els.main.classList.toggle('compare', showColor);
+
+    if (tab === 'figureA') requestModel('figureA');
+    else if (tab === 'figureB') requestModel('figureB');
+    else if (tab === 'mold') requestModel('mold');
+    else if (tab === 'upload') requestModel('upload');
+
+    updateCompareBtn();
+    updateStageChip();
+    requestAnimationFrame(() => { resize(); });
+  }
+
+  els.tabs.forEach((b) => b.addEventListener('click', () => activateTab(b.dataset.tab, true)));
+
+  // ② 탭 안에서 컬러 시안(2D) 카드 펼치기/닫기
+  function toggleColorRef(on) {
+    state.compare = typeof on === 'boolean' ? on : !state.compare;
+    if (state.tab !== 'figureB') state.tab = 'figureB';
+    activateTab('figureB', false);
+  }
+  els.btnCompare.addEventListener('click', () => toggleColorRef(false));
+  els.btnColorRef.addEventListener('click', () => toggleColorRef());
+
+  els.viewSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if (b) applyView(b.dataset.view);
+  });
+
+  els.matSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-mat]');
+    if (b) applyMaterial(b.dataset.mat);
+  });
+
+  els.btnAuto.addEventListener('click', () => setAuto(!state.auto));
+  els.btnGrid.addEventListener('click', () => setGrid(!state.grid));
+
+  els.btnPng.addEventListener('click', () => {
+    if (!current.entry) return;
+    const prevBg = scene.background;
+    scene.background = new THREE.Color(0x0f172a);
+    renderer.render(scene, camera);
+    let url = '';
+    try { url = els.canvas.toDataURL('image/png'); } catch (err) { console.error(err); }
+    scene.background = prevBg;
+    renderer.render(scene, camera);
+    if (!url) { showStageError('PNG 저장에 실패했습니다. 다시 시도해 주세요.'); return; }
+    const base = (current.entry.info.name || 'model').replace(/\.[^.]+$/, '').replace(/[^\w가-힣.-]+/g, '_');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stl-viewer-${base}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  els.btnOpen.addEventListener('click', () => els.fileInput.click());
+  els.fileInput.addEventListener('change', () => {
+    const f = els.fileInput.files && els.fileInput.files[0];
+    els.fileInput.value = '';
+    if (f) handleFile(f);
+  });
+
+  // ---------- 드래그 & 드롭 ----------
+  let dragDepth = 0;
+  const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files'));
+  window.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    els.dropHint.hidden = false;
+  });
+  window.addEventListener('dragover', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (!hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) els.dropHint.hidden = true;
+  });
+  window.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    els.dropHint.hidden = true;
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  // ---------- 내 파일 열기 ----------
+  function setUploadTabLabel(name) {
+    const label = els.tabUpload.querySelector('.tlabel');
+    label.textContent = `📂 ${name}`;
+    els.tabUpload.title = name;
+  }
+
+  async function handleFile(file) {
+    const name = file.name || 'model';
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (!['stl', 'glb', 'gltf'].includes(ext)) {
+      showStageError(`「${name}」은(는) 열 수 없는 형식입니다. STL(.stl) 또는 GLB(.glb, .gltf) 파일을 선택해 주세요.`);
+      return;
+    }
+    if (file.size > 150 * 1024 * 1024) {
+      showStageError('파일이 너무 큽니다(150 MB 초과). 더 작은 파일을 선택해 주세요.');
+      return;
+    }
+    // 업로드 모델을 보여 줄 수 있게 컬러 시안 카드를 닫고 뷰어 영역을 보이게
+    state.compare = false;
+    els.colorPanel.hidden = true;
+    els.viewerArea.hidden = false;
+    els.main.classList.remove('compare');
+    updateCompareBtn();
+
+    const seq = ++loadSeq;
+    state.want = 'upload';
+    showLoading(true, `「${name}」 읽는 중… (${fmtBytes(file.size)})`);
+
+    try {
+      const buf = await file.arrayBuffer();
+      let wrap, note;
+      if (ext === 'stl') {
+        const geom = stlLoader.parse(buf);
+        if (!geom.attributes.normal) geom.computeVertexNormals();
+        const mesh = new THREE.Mesh(geom, material);
+        const obj = new THREE.Group();
+        obj.add(mesh);
+        prepareObject(obj);
+        wrap = normalizeObject(obj, { rotateX: true, mmScale: 1 });
+        note = `📂 내 파일 · STL (${fmtBytes(file.size)}) · Z축 위 방향을 Y축 위로 회전 · 1 unit = 1 mm로 계산`;
+      } else {
+        let gltf;
+        if (ext === 'glb') {
+          gltf = await new Promise((res, rej) => gltfLoader.parse(buf, '', res, rej));
+        } else {
+          const text = new TextDecoder('utf-8').decode(buf);
+          gltf = await new Promise((res, rej) => gltfLoader.parse(text, '', res, rej));
+        }
+        const root = gltf.scene || gltf.scenes[0];
+        prepareObject(root);
+        wrap = normalizeObject(root, { mmScale: (rawSize) => (Math.max(rawSize.x, rawSize.y, rawSize.z) < 20 ? 1000 : 1) });
+        note = `📂 내 파일 · ${ext.toUpperCase()} (${fmtBytes(file.size)}) · Y축 위 · 값이 작으면(<20) m로 보고 mm 환산`;
+      }
+      if (seq !== loadSeq || state.want !== 'upload') return;
+
+      const entry = buildEntry(wrap, { name, chip: `📂 ${name}`, note });
+      if (entry.info.tris > 500000) entry.info.note += ` · ⚠️ 삼각형 ${entry.info.tris.toLocaleString('ko-KR')}개 — 휴대폰에서는 느릴 수 있어요`;
+      if (state.upload) {
+        if (current.entry === state.upload) modelRoot.remove(state.upload.wrap);
+        disposeEntry(state.upload);
+      }
+      state.upload = entry;
+      showLoading(false);
+      setUploadTabLabel(name);
+      state.tab = 'upload';
+      els.tabs.forEach((b) => {
+        const on = b.dataset.tab === 'upload';
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      installEntry(entry);
+    } catch (err) {
+      console.error('[stl-viewer] file load failed', err);
+      if (seq !== loadSeq) return;
+      showLoading(false);
+      showStageError(`「${name}」 파일을 해석하지 못했습니다. 손상되었거나 지원하지 않는 형식일 수 있습니다.`);
+    }
+  }
+
+  // ---------- 시작 ----------
+  window.__stlViewer = {
+    get info() {
+      return {
+        tab: state.tab, mat: state.mat, view: state.view, auto: state.auto, grid: state.grid, compare: state.compare,
+        cam: camera.position.toArray().map((n) => +n.toFixed(2)),
+        target: controls.target.toArray().map((n) => +n.toFixed(2)),
+        radius: current.entry ? +current.entry.radius.toFixed(2) : 0,
+      };
+    },
+  };
+  applyMaterial('clay');
+  setAuto(true);
+  setGrid(true);
+  activateTab('figureA', false);
+  resize();
+  animate();
+  </script>
+</body>
+</html>
