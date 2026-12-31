@@ -508,5 +508,32 @@ M:4/4
         E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |
         D2 D2 E2 C2 | D2 E F E2 C2 | D2 E F E2 D2 | C2 D2 G,4 |
         E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4 |]`
-  }
+  },
+  {
+    slug: 'havana',
+    name: 'Havana (Feat. Young Thug)',
+    m: '4/4', l: '1/8', k: 'Am', t: 'Havana (Camila Cabello feat. Young Thug) · Trumpet Guy 《Trumpet Sheet Music Play Along!》 유튜브 영상(e6gfB18LN78) 악보를 영상 프레임과 마디별 1:1 대조해 전사 · 원보 조표 없음 A단조(Bb 트럼펫 기보, 실음 G단조) 4/4 · ♩≈104(원보에 템포 표기 없음 · Musicnotes Trumpet Guy판 표기 104 BPM) · 앞 1~3마디 3마디 멀티쉼표는 z8 1마디로 간결화(총 91마디 수록, 원보 인쇄 93마디) · 4마디 점2분쉼표+8분쉼표 뒤 C5 8분 픽업 · 음역 B3~A5 · 붙임줄 15곳(17→18·29→30·31→32·33→34·41→42·53→54·55→56·57→58·77→78·79→80·81→82마디 이음, 61·63·65·67마디는 마디 안 붙임줄) · 스타카토 26곳(5·7·9마디 A4, 27·51마디 E4 점8분, 28·52마디 A4 6음, 62·66마디 D5 4분, 64·68마디 B4 4분, 72·88마디 G4 2분, 76마디 A4 3음) · 도돌이표·변박 없음 · 93마디 A4 점2분+4분쉼표로 끝',
+    base: 104,
+    yt: 'https://youtu.be/e6gfB18LN78',
+    b: `z8 | z6 z C |
+        e e c c .A2 z2 | z e d e f e d c | e e c c .A2 z2 | z e d e f e d c |
+        e e c c .A2 z2 | z e d e f e d c | e c z e d e d c | e B z c B c B3/2 e/2 |
+        a a/2 a/2 e e/2 e/2 f e d e | z3 e d e d3/2 e/2 | a a/2 a/2 e e/2 e/2 f e d e | z3 e d e d3/2 e/2 |
+        A A/2 A/2 A B c B A B- | B2 z e d e d3/2 e/2 | a a/2 a/2 e e/2 e/2 f e d e | z2 z e d e d A |
+        G A2 G A d e/2 d/2 c | d B2 G G G G G | A E z e d d d c | e B3 z A/2 A/2 A/2 A/2 A |
+        G A2 G A d e/2 d/2 c | d B2 G G G G G | A E z A .E3/2 E/2 C B | z .A .A .A .A .A .A c |
+        e e c c e2 c B- | B e d e f e d c | e e c c e2 c B- | B e d e f e d c |
+        e e c c e2 c B- | B e d e f e d c |
+        e c z e d e d c | e B z c B c B3/2 e/2 | a a/2 a/2 e e/2 e/2 f e d e | z3 e d e d3/2 e/2 | a a/2 a/2 e e/2 e/2 f e d e |
+        z3 e d e d3/2 e/2 | A A/2 A/2 A B c B A B- | B2 z e d e d3/2 e/2 | a a/2 a/2 e e/2 e/2 f e d e | z2 z e d e d A |
+        G A2 G A d e/2 d/2 c | d B2 G G G G G | A E z E D D D C | E B,3 z A/2 A/2 A/2 A/2 A | A A2 A A d e/2 d/2 c |
+        d B2 G G G G G | A E z A .E3/2 E/2 C B | z .A .A .A .A .A .A c | e e c c e2 c B- | B e d e f e d c |
+        e e c c e2 c B- | B e d e f e d c | e e c c e2 c B- | B e d e f e d c | e c z e d e d c | e B z c B c B c |
+        g f e e- e c/2 c/2 c c | .d2 z d/2 d/2 d d e e | a g/2 e/2 a/2 g/2 e- e c c c | .B2 z d/2 d/2 d d e e | g f e e- e c/2 c/2 c c |
+        .d2 z d/2 d/2 d d e e | a g/2 e/2 a/2 g/2 e- e c c c | .B2 z d/2 d/2 d d e e | A3 G A e d c | d B3 z3 G | A3 G A e d c |
+        d B .G4 z G | A3 G A e d c | d B3 z3 G | A3 G A e d c | d B z2 .A .A .A c | e e c c e2 c B- |
+        B e d e f e d c | e e c c e2 c B- | B e d e f e d c | e e c c e2 c B- | B e d e f e d c | e c z e d e d c |
+        e B z c B c B c | A3 G A e d c | d B3 z3 G | A3 G A e d c | d B .G4 z G | A3 G A e d c |
+        d B3 z2 z G | A3 G A e d c | d B z c B c B c | A6 z2 |]`
+  },
 ];
