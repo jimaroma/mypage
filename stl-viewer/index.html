@@ -1116,35 +1116,45 @@
   }
 
   // 이미지 1장을 maxDim 이하로 축소하고 JPEG(투명도 있으면 PNG)로 재인코딩
+  // ※ 일반 2D 캔버스(willReadFrequently = CPU 래스터) 사용 — GPU/WebGL 컨텍스트가 끊겨도(모바일 메모리 압박 등)
+  //    OffscreenCanvas.convertToBlob 의 'Readback of the source image has failed' 오류 없이 안정적으로 인코딩된다.
   async function recompressImage(bytes, mime, maxDim, quality) {
     const src = await decodeImageBlob(bytes, mime);
     const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
     if (!sw || !sh) throw new Error('이미지 크기를 읽지 못했습니다.');
     const scale = Math.min(1, maxDim / Math.max(sw, sh));
     const tw = Math.max(1, Math.round(sw * scale)), th = Math.max(1, Math.round(sh * scale));
-    let cv, ctx;
-    if (typeof OffscreenCanvas === 'function') { cv = new OffscreenCanvas(tw, th); ctx = cv.getContext('2d'); }
-    else { cv = document.createElement('canvas'); cv.width = tw; cv.height = th; ctx = cv.getContext('2d'); }
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(src, 0, 0, tw, th);
-    if (src.close) src.close();
-    // 투명도 확인 — 작은 샘플에서 alpha < 248인 픽셀이 있으면 PNG 유지
-    let hasAlpha = false;
+    const encodeOnce = async () => {
+      const cv = document.createElement('canvas');
+      cv.width = tw; cv.height = th;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('2D 캔버스를 만들지 못했습니다.');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(src, 0, 0, tw, th);
+      // 투명도 확인 — 작은 샘플에서 alpha < 248인 픽셀이 있으면 PNG 유지
+      let hasAlpha = false;
+      try {
+        const d = ctx.getImageData(0, 0, tw, th).data;
+        const step = Math.max(1, Math.floor((tw * th) / 4096));
+        for (let i = 0; i < d.length; i += 4 * step) if (d[i + 3] < 248) { hasAlpha = true; break; }
+      } catch (e) { /* 색공간 변환 등은 무시 */ }
+      const type = hasAlpha ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise((res) => cv.toBlob(res, type, hasAlpha ? undefined : quality));
+      if (!blob) throw new Error('이미지 인코딩에 실패했습니다.');
+      return { blob, type };
+    };
+    let enc;
     try {
-      const sc = document.createElement('canvas'); sc.width = 16; sc.height = 16;
-      const sx = sc.getContext('2d', { willReadFrequently: true });
-      sx.drawImage(cv, 0, 0, 16, 16);
-      const d = sx.getImageData(0, 0, 16, 16).data;
-      for (let i = 3; i < d.length; i += 4) if (d[i] < 248) { hasAlpha = true; break; }
-    } catch (e) { /* 색공간 변환 등은 무시 */ }
-    const type = hasAlpha ? 'image/png' : 'image/jpeg';
-    let blob;
-    if (cv.convertToBlob) blob = await cv.convertToBlob({ type, quality: hasAlpha ? undefined : quality });
-    else blob = await new Promise((res) => cv.toBlob(res, type, hasAlpha ? undefined : quality));
-    if (!blob) throw new Error('이미지 인코딩에 실패했습니다.');
-    const out = new Uint8Array(await blob.arrayBuffer());
-    return { bytes: out, mime: type, sw, sh, tw, th, resized: tw !== sw || th !== sh };
+      enc = await encodeOnce();
+    } catch (e) {
+      // 한 번 더 시도 (일시적인 메모리 압박 등)
+      await new Promise((r) => setTimeout(r, 150));
+      enc = await encodeOnce();
+    }
+    if (src.close) src.close();
+    const out = new Uint8Array(await enc.blob.arrayBuffer());
+    return { bytes: out, mime: enc.type, sw, sh, tw, th, resized: tw !== sw || th !== sh };
   }
 
   let meshoptPromise = null;
@@ -1542,7 +1552,7 @@
     if (stats.texCount > 0) {
       const big = stats.tex.find((t) => !t.kept && t.tw) || null;
       const dimTxt = big ? ` (${big.sw}×${big.sh} → ${big.tw}×${big.th})` : '';
-      items.push(`🖼️ 텍스처 <b>${stats.texCount}장</b> → 최대 <b>${stats.res}px · JPEG ${Math.round(stats.q * 100)}%</b>${dimTxt}`);
+      items.push(`🖼️ 텍스처 <b>${stats.texCount}장</b> → 최대 <b>${stats.res}px · JPEG ${Math.round(stats.q * 100)}%</b>${dimTxt}${stats.kept > 0 ? ` · ${stats.kept}장은 원본 유지` : ''}`);
     } else if (stats.kept > 0) {
       items.push('🖼️ 텍스처: 이미 충분히 작아 원본 그대로 유지했어요');
     } else {
