@@ -728,7 +728,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.0.1-stable';
+    const APP_VERSION = 'v2.0.2-stable';
     const MAX_MEMBERS = 80;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 20;
@@ -5201,30 +5201,30 @@
       const nextYm = shiftYearMonth(ym, 1);
       return `
         <!-- v2.0.1: 어르신도 누르기 쉬운 ◀ / 2027년 1월 / ▶ 큰 달 이동 버튼 -->
-        <div id="planMonthNav" class="grid grid-cols-[3.25rem_1fr_3.25rem] items-stretch gap-1.5">
+        <div id="planMonthNav" class="relative grid grid-cols-[3.25rem_1fr_3.25rem] items-stretch gap-1.5">
           <button type="button" id="planMonthPrevBtn" onclick="onAbsentPlanMonthStep(-1)" aria-label="이전 달" title="이전 달" class="h-12 rounded-2xl bg-white border-2 border-slate-300 text-slate-700 text-xl font-black grid place-items-center shadow-xs active:scale-95 active:bg-slate-100">◀</button>
           <button type="button" id="planMonthLabelBtn" onclick="onPlanOpenMonthPicker()" aria-label="달력에서 달 고르기" class="h-12 min-w-0 rounded-2xl bg-blue-600 text-white shadow-xs active:scale-98 flex items-center justify-center gap-1 px-1">
             <span id="planMonthLabelText" class="text-base font-black whitespace-nowrap">${planMonthLabel(ym)}</span>
             <span class="text-[10px] font-black text-blue-100" aria-hidden="true">▾</span>
           </button>
           <button type="button" id="planMonthNextBtn" onclick="onAbsentPlanMonthStep(1)" aria-label="다음 달" title="다음 달" class="h-12 rounded-2xl bg-white border-2 border-slate-300 text-slate-700 text-xl font-black grid place-items-center shadow-xs active:scale-95 active:bg-slate-100">▶</button>
+          <!-- v2.0.2: 달력 피커용 month 입력은 화면에 보이지 않게(투명·클릭 통과) 두고, 파란 '2027년 1월 ▾' 버튼 자리(가운데 칸)에만 겹쳐 둔다.
+               흰 입력칸이 파란 달 버튼과 중복으로 보이던 문제를 없앴고, showPicker()는 이 입력으로 그대로 동작한다. -->
+          <input id="planMonthInput" type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" aria-label="월 선택" aria-hidden="true" tabindex="-1" class="absolute opacity-0 pointer-events-none" style="grid-column:2 / 3;grid-row:1 / 2;inset:0" />
         </div>
         ${!hasRemaining && nextYm ? `
           <button type="button" id="planNextMonthHint" onclick="onAbsentPlanMonthStep(1)" class="w-full py-2.5 rounded-2xl bg-blue-50 border-2 border-blue-300 text-blue-800 text-[12px] font-black shadow-xs active:scale-98 leading-snug">이 달에는 남은 수업일이 없어요 · ${planMonthLabel(nextYm)} 보기 ▶</button>
         ` : ''}
-        <div class="flex flex-wrap items-center gap-1.5">
-          <input id="planMonthInput" type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" aria-label="월 선택" class="flex-1 min-w-[120px] border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-black text-slate-800 bg-white" />
-          <button type="button" onclick="onPlanTogglePast()" class="px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-[10px] font-black text-slate-600 active:scale-95 whitespace-nowrap">${state.planShowPast ? '지난 날짜 숨기기' : '지난 날짜 보기'}</button>
+        <!-- v2.0.2: 당번 배너(운영자 모드는 🟡 당번 버튼)와 '지난 날짜 보기' 버튼을 한 줄에 나란히 -->
+        <div class="flex items-stretch gap-1.5">
           ${state.planIsAdmin
-            ? `<button type="button" onclick="openDutyAssignPicker('${ym}')" class="w-full truncate px-2 py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">${names.length ? `🟡 당번: ${dutyText}` : '🟡 당번배정'}</button>`
-            : ''}
+            ? `<button type="button" onclick="openDutyAssignPicker('${ym}')" class="min-w-0 flex-1 truncate px-2 py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">${names.length ? `🟡 당번: ${dutyText}` : '🟡 당번배정'}</button>`
+            : `<div class="min-w-0 flex-1 flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-1.5">
+                 <span class="text-[11px] font-black text-amber-800 shrink-0">🟡 ${planMonthLabel(ym)} 당번</span>
+                 <span class="text-xs font-black text-amber-900 leading-snug break-keep">${dutyText}</span>
+               </div>`}
+          <button type="button" id="planPastToggleBtn" onclick="onPlanTogglePast()" class="shrink-0 px-2.5 rounded-xl bg-white border border-slate-300 text-[10px] font-black text-slate-600 active:scale-95 whitespace-nowrap">${state.planShowPast ? '지난 날짜 숨기기' : '지난 날짜 보기'}</button>
         </div>
-        ${!state.planIsAdmin ? `
-          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-1.5">
-            <span class="text-[11px] font-black text-amber-800 shrink-0">🟡 ${planMonthLabel(ym)} 당번</span>
-            <span class="text-xs font-black text-amber-900 truncate">${dutyText}</span>
-          </div>
-        ` : ''}
       `;
     }
 
