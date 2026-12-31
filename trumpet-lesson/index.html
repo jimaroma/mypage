@@ -23,7 +23,7 @@
 </script>
 <script src="vendor/abcjs-basic-min.js"></script>
 <script src="lessons.js"></script>
-<script src="songs.js?v=20261231"></script>
+<script src="songs.js?v=20261231b"></script>
 <script src="routines.js?v=20261230"></script>
 <style>
   :root{
@@ -83,7 +83,7 @@
   .fgb b{font-size:9.5px;font-weight:900;padding:1px 4px;border-radius:5px;background:#c9d3ee;color:#31406e;letter-spacing:.02em;}
   .fgb.on{background:linear-gradient(180deg,#ffe08a,#e7b23a);border-color:#b98a1e;color:#3a2a00;}
   .fgb.on b{background:#3a2a00;color:#ffe29a;}
-  .scoremeta{margin-left:auto;font-size:11px;color:#56618a;font-weight:700;}
+  .scoremeta{margin-left:auto;font-size:11px;color:#56618a;font-weight:700;max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;line-height:1.5;}
   .ytbtn{margin-left:6px;font-size:11.5px;font-weight:800;color:#fff;background:#E11D48;border-radius:8px;padding:5px 9px;text-decoration:none;white-space:nowrap;}
   #score{width:100%;min-height:110px;overflow-x:hidden;}
   #score{color:#0B1734;}
@@ -177,6 +177,7 @@
   .optbtn[aria-expanded="true"] .optcar{transform:rotate(180deg);}
   .optbtn .optsum{font-size:11px;font-weight:800;color:var(--gold-lt);background:#0f1f4a;border:1px solid #33509a;border-radius:999px;padding:3px 8px;min-width:0;overflow:hidden;text-overflow:ellipsis;}
   @media (max-width:560px){
+    .scoremeta{margin-left:0;width:100%;text-align:left;}
     .playbar{gap:5px;}
     .playbar .passbox{margin-left:auto;}
     .playbar .optbtn .optsum{display:none;}
@@ -579,7 +580,10 @@
   const SOL = {C:'도', D:'레', E:'미', F:'파', G:'솔', A:'라', B:'시'};
   const FLAT = {'C':'C','C#':'D♭','D':'D','D#':'E♭','E':'E','F':'F','F#':'G♭','G':'G','G#':'A♭','A':'A','A#':'B♭','B':'B'};
   function keyAcc(key){
-    const k = String(key||'C').replace(/\s/g,'').replace(/m$/,'').replace('♭','b').replace('♯','#');
+    let k = String(key||'C').replace(/\s/g,'').replace('♭','b').replace('♯','#');
+    // 단조(Am·Em·Dm…)는 관계장조의 조표를 그대로 쓴다 — 'Am'의 m만 떼어 A장조(F♯·C♯·G♯)로 읽으면 안 된다. Am→C(0개), Em→G(F♯ 1개)
+    const REL = { Am:'C', Em:'G', Bm:'D', 'F#m':'A', 'C#m':'E', 'G#m':'B', 'D#m':'F#', 'A#m':'C#', Dm:'F', Gm:'Bb', Cm:'Eb', Fm:'Ab', Bbm:'Db', Ebm:'Gb', Abm:'Cb' };
+    if(REL[k]) k = REL[k];
     const MAP = {
       C:{}, G:{F:1}, D:{F:1,C:1}, A:{F:1,C:1,G:1}, E:{F:1,C:1,G:1,D:1}, B:{F:1,C:1,G:1,D:1,A:1}, 'F#':{F:1,C:1,G:1,D:1,A:1,E:1},
       F:{B:-1}, Bb:{B:-1,E:-1}, Eb:{B:-1,E:-1,A:-1}, Ab:{B:-1,E:-1,A:-1,D:-1}, Db:{B:-1,E:-1,A:-1,D:-1,G:-1}, Gb:{B:-1,E:-1,A:-1,D:-1,G:-1,C:-1}
@@ -2454,7 +2458,7 @@
   });
 
   // 연주곡 목록 (연주 가능한 곡은 songs.js에서 찾는다)
-  const SONGS = ['My Heart Will Go On','Havana (Feat. Young Thug)','섬집 아기','Amazing Grace (F조 · Bb 이조판)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)','Old Folks At Home (스와니 강)','Minuet In G (G장조 미뉴엣)','Early One Morning (이른 아침에)','Poor Little Buttercup (가련한 버터컵)','기쁘다 구주 오셨네 (찬송가 115장)','You Raise Me Up','옛사랑을 위한 트럼펫 (꽃피는 봄이 오면 OST)','What a Wonderful World','Over the Rainbow (오즈의 마법사)','We Wish You a Merry Christmas','Cinema Paradiso (시네마 천국)','Moon River (문 리버)','Love Story (러브 스토리)','A Time for Us (로미오와 줄리엣)','La Vie En Rose (라 비 앙 로즈)','Fly Me to the Moon','Autumn Leaves (고엽)',"Can't Help Falling in Love",'Let It Be (비틀즈)','Yesterday (비틀즈)','사랑으로 (해바라기)','광화문 연가 (이문세)','Ave Maria (슈베르트)','Jupiter (홀스트 행성 중 목성)','환희의 송가 (베토벤 9번)'];
+  const SONGS = ['My Heart Will Go On','Havana (Camila Cabello)','섬집 아기','Amazing Grace (F조 · Bb 이조판)','Woman in Love','Libertango','Sweet Dreams','홀로 아리랑','Nella Fantasia',"Bugler's Holiday (트럼펫 부는 휴일)",'Il Silenzio (밤하늘의 트럼펫)','Santa Lucia (산타 루치아)','My Way','국기에 대한 경례','When a child is born','어느 60대 노부부의 이야기','Besame Mucho (베사메 무초)','Old Folks At Home (스와니 강)','Minuet In G (G장조 미뉴엣)','Early One Morning (이른 아침에)','Poor Little Buttercup (가련한 버터컵)','기쁘다 구주 오셨네 (찬송가 115장)','You Raise Me Up','옛사랑을 위한 트럼펫 (꽃피는 봄이 오면 OST)','What a Wonderful World','Over the Rainbow (오즈의 마법사)','We Wish You a Merry Christmas','Cinema Paradiso (시네마 천국)','Moon River (문 리버)','Love Story (러브 스토리)','A Time for Us (로미오와 줄리엣)','La Vie En Rose (라 비 앙 로즈)','Fly Me to the Moon','Autumn Leaves (고엽)',"Can't Help Falling in Love",'Let It Be (비틀즈)','Yesterday (비틀즈)','사랑으로 (해바라기)','광화문 연가 (이문세)','Ave Maria (슈베르트)','Jupiter (홀스트 행성 중 목성)','환희의 송가 (베토벤 9번)'];
   const SONG_DIFFICULTY = {
     'Old Folks At Home (스와니 강)': 1,
     'Amazing Grace (F조 · Bb 이조판)': 1,
@@ -2490,7 +2494,7 @@
     'Yesterday (비틀즈)': 2,
     'Ave Maria (슈베르트)': 2,
     'Jupiter (홀스트 행성 중 목성)': 2,
-    'Havana (Feat. Young Thug)': 2,
+    'Havana (Camila Cabello)': 2,
     'Il Silenzio (밤하늘의 트럼펫)': 3,
     'Libertango': 3,
     'My Way': 3,
