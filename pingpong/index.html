@@ -718,7 +718,7 @@
           </div>
 
           <button type="button" id="rulesConfirmBtn" onclick="closeRulesModal()" class="w-full py-3 rounded-2xl bg-blue-600 text-white text-sm font-black shadow active:scale-95">확인</button>
-          <p class="text-[11px] font-bold text-slate-400 text-center">연수피클볼클럽 · v2.0.0-stable</p>
+          <p class="text-[11px] font-bold text-slate-400 text-center">연수피클볼클럽 · v2.0.1-stable</p>
         </div>
       </div>
     </div>
@@ -728,7 +728,7 @@
     // =========================================================================
     // [확정 기준선 백업] 앱 버전 및 핵심 상수 (지시 외 UI/구조 절대 변경 금지)
     // =========================================================================
-    const APP_VERSION = 'v2.0.0-stable';
+    const APP_VERSION = 'v2.0.1-stable';
     const MAX_MEMBERS = 80;
     // 결석예정 표의 이름 칸 수(줄 수). 예전 15칸 데이터를 불러와도 항상 이 길이까지 빈 칸으로 채운다.
     const ABSENT_PLAN_MAX_ROWS = 20;
@@ -980,7 +980,37 @@
       return found ? found.dateStr : dates[0].dateStr;
     }
 
-    const initialYm = getCurrentYearMonth();
+    // v2.0.1: 'YYYY-MM'에서 delta개월 옮긴 달을 돌려준다.
+    //   연도 넘어감 처리: 2026-12 + 1 → 2027-01, 2027-01 - 1 → 2026-12 (월 이동 ◀ ▶ 버튼에서 쓴다)
+    function shiftYearMonth(ym, delta) {
+      const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(ym || ''));
+      if (!m) return '';
+      const total = parseInt(m[1], 10) * 12 + (parseInt(m[2], 10) - 1) + (Number(delta) || 0);
+      if (total < 0) return '';
+      const y = Math.floor(total / 12);
+      const mm = String((total % 12) + 1).padStart(2, '0');
+      return `${String(y).padStart(4, '0')}-${mm}`;
+    }
+
+    // 그 달에 오늘(포함) 이후로 남은 수업일이 하나라도 있는지
+    function hasRemainingClassDates(ym, todayStr) {
+      const t = todayStr || getTodayStrKST();
+      return getSessionDatesForMonth(ym).some(d => d.dateStr >= t);
+    }
+
+    // v2.0.1: 앱을 처음 열었을 때 기본으로 볼 달.
+    //   이번 달에 남은 수업일이 없으면(예: 2026-12-31 → 12월 마지막 수업일 30일이 지남) 다음 달로 자동으로 넘어간다.
+    //   이 값은 앱을 처음 열 때 한 번만 정해지고, ◀ ▶ / 달력 / '지난 날짜 보기' 로는 다시 튕기지 않는다.
+    function getDefaultAbsentPlanYm() {
+      const todayStr = getTodayStrKST();
+      let ym = getCurrentYearMonth();
+      for (let i = 0; i < 12 && !hasRemainingClassDates(ym, todayStr); i++) {
+        ym = shiftYearMonth(ym, 1);
+      }
+      return ym;
+    }
+
+    const initialYm = getDefaultAbsentPlanYm();
     const initialDateStr = getInitialSelectedDate(initialYm);
 
     const state = {
@@ -1266,7 +1296,10 @@
         if (parsed.absentPlanData && typeof parsed.absentPlanData === 'object') {
           state.absentPlanData = parsed.absentPlanData;
         }
-        if (typeof parsed.absentPlanSelectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.absentPlanSelectedDate)) {
+        // v2.0.1: 저장된 기준일이 지금 기본으로 보여 주는 달(state.absentPlanYm) 안의 날짜일 때만 되살린다.
+        //   달이 바뀌어 다음 달로 자동 이동한 뒤 예전 달 날짜가 남아 기준일이 어긋나는 것을 막는다.
+        if (typeof parsed.absentPlanSelectedDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.absentPlanSelectedDate)
+            && parsed.absentPlanSelectedDate.slice(0, 7) === state.absentPlanYm) {
           state.absentPlanSelectedDate = parsed.absentPlanSelectedDate;
         }
         // 운영자가 확정한 최종 복식배정 복원 (localStorage의 finalAssignment 또는 absentPlanData 메타)
@@ -1276,7 +1309,13 @@
         );
         if (savedFinal) {
           state.finalAssignment = savedFinal;
-          if (!parsed.absentPlanSelectedDate) state.absentPlanSelectedDate = savedFinal.dateStr;
+          // v2.0.1: 확정본 날짜도 지금 보고 있는 달 안의 날짜일 때만 기준일로 삼는다.
+          const restoredDateInYm = typeof parsed.absentPlanSelectedDate === 'string'
+            && /^\d{4}-\d{2}-\d{2}$/.test(parsed.absentPlanSelectedDate)
+            && parsed.absentPlanSelectedDate.slice(0, 7) === state.absentPlanYm;
+          if (!restoredDateInYm && String(savedFinal.dateStr || '').slice(0, 7) === state.absentPlanYm) {
+            state.absentPlanSelectedDate = savedFinal.dateStr;
+          }
         }
         // v2.6.13: 전체배정에서 임시로 고친 대진표·복구용 원본 백업도 같이 되살린다
         if (parsed.scheduleEditBackup && Array.isArray(parsed.scheduleEditBackup.rounds) && parsed.scheduleEditBackup.rounds.length > 0) {
@@ -1494,7 +1533,11 @@
       state.matchType = unpacked.matchType;
       state.tableCount = unpacked.tableCount;
       state.showingFinalAssignment = true;
-      if (opts.syncDate !== false) state.absentPlanSelectedDate = unpacked.dateStr;
+      // v2.0.1: 확정본 날짜가 지금 보고 있는 달(state.absentPlanYm) 안에 있을 때만 기준일을 맞춘다.
+      //   달이 바뀌어 다음 달로 자동 이동한 뒤 지난달 확정본 날짜로 기준일이 덮이지 않게 한다.
+      if (opts.syncDate !== false && String(unpacked.dateStr || '').slice(0, 7) === state.absentPlanYm) {
+        state.absentPlanSelectedDate = unpacked.dateStr;
+      }
       if (!state.rounds[state.currentRound - 1]) state.currentRound = 1;
       return true;
     }
@@ -4685,6 +4728,23 @@
       render();
     }
 
+    // v2.0.1: ◀ / ▶ 큰 버튼 — 이전 달·다음 달로 한 달씩 이동 (연도 넘어감 처리 포함)
+    function onAbsentPlanMonthStep(delta) {
+      const next = shiftYearMonth(state.absentPlanYm, delta);
+      if (!next) return;
+      onAbsentPlanMonthChange(next);
+    }
+
+    // 가운데 '2027년 1월' 버튼을 누르면 기존 달력 입력(input type="month")을 바로 연다
+    function onPlanOpenMonthPicker() {
+      const el = document.getElementById('planMonthInput');
+      if (!el) return;
+      try {
+        if (typeof el.showPicker === 'function') { el.showPicker(); return; }
+      } catch (e) {}
+      try { el.focus(); el.click(); } catch (e) {}
+    }
+
     function scrollAbsentPlanToFocusDate() {
       const wrap = document.getElementById('absentPlanScroll');
       if (!wrap) return;
@@ -5136,9 +5196,24 @@
       const ym = state.absentPlanYm;
       const names = planMonthDutyNames(ym);
       const dutyText = names.length ? names.map(n => escapeHtml(n)).join(' · ') : '미정';
+      // v2.0.1: 이 달에 오늘 이후 남은 수업일이 없으면 다음 달 안내 버튼을 보여 준다.
+      const hasRemaining = hasRemainingClassDates(ym);
+      const nextYm = shiftYearMonth(ym, 1);
       return `
+        <!-- v2.0.1: 어르신도 누르기 쉬운 ◀ / 2027년 1월 / ▶ 큰 달 이동 버튼 -->
+        <div id="planMonthNav" class="grid grid-cols-[3.25rem_1fr_3.25rem] items-stretch gap-1.5">
+          <button type="button" id="planMonthPrevBtn" onclick="onAbsentPlanMonthStep(-1)" aria-label="이전 달" title="이전 달" class="h-12 rounded-2xl bg-white border-2 border-slate-300 text-slate-700 text-xl font-black grid place-items-center shadow-xs active:scale-95 active:bg-slate-100">◀</button>
+          <button type="button" id="planMonthLabelBtn" onclick="onPlanOpenMonthPicker()" aria-label="달력에서 달 고르기" class="h-12 min-w-0 rounded-2xl bg-blue-600 text-white shadow-xs active:scale-98 flex items-center justify-center gap-1 px-1">
+            <span id="planMonthLabelText" class="text-base font-black whitespace-nowrap">${planMonthLabel(ym)}</span>
+            <span class="text-[10px] font-black text-blue-100" aria-hidden="true">▾</span>
+          </button>
+          <button type="button" id="planMonthNextBtn" onclick="onAbsentPlanMonthStep(1)" aria-label="다음 달" title="다음 달" class="h-12 rounded-2xl bg-white border-2 border-slate-300 text-slate-700 text-xl font-black grid place-items-center shadow-xs active:scale-95 active:bg-slate-100">▶</button>
+        </div>
+        ${!hasRemaining && nextYm ? `
+          <button type="button" id="planNextMonthHint" onclick="onAbsentPlanMonthStep(1)" class="w-full py-2.5 rounded-2xl bg-blue-50 border-2 border-blue-300 text-blue-800 text-[12px] font-black shadow-xs active:scale-98 leading-snug">이 달에는 남은 수업일이 없어요 · ${planMonthLabel(nextYm)} 보기 ▶</button>
+        ` : ''}
         <div class="flex flex-wrap items-center gap-1.5">
-          <input type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" class="flex-1 min-w-[120px] border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-black text-slate-800 bg-white" />
+          <input id="planMonthInput" type="month" value="${ym}" onchange="onAbsentPlanMonthChange(this.value)" aria-label="월 선택" class="flex-1 min-w-[120px] border border-slate-300 rounded-xl px-2 py-1.5 text-xs font-black text-slate-800 bg-white" />
           <button type="button" onclick="onPlanTogglePast()" class="px-2 py-1.5 rounded-xl bg-white border border-slate-300 text-[10px] font-black text-slate-600 active:scale-95 whitespace-nowrap">${state.planShowPast ? '지난 날짜 숨기기' : '지난 날짜 보기'}</button>
           ${state.planIsAdmin
             ? `<button type="button" onclick="openDutyAssignPicker('${ym}')" class="w-full truncate px-2 py-2 rounded-xl bg-amber-400 text-slate-950 text-[11px] font-black shadow-xs active:scale-95">${names.length ? `🟡 당번: ${dutyText}` : '🟡 당번배정'}</button>`
