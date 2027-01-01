@@ -428,16 +428,24 @@ M:4/4
   {
     slug: 'cant-help-falling-in-love',
     name: "Can't Help Falling in Love",
-    m: '3/4', l: '1/8', k: 'C', t: '엘비스 프레슬리 · 부드러운 3/4박자 발라드 · C장조(기보음 G3~E5) 3/4 · ♩≈72 · 32마디',
-    base: 72,
-    b: `C4 G2 | C6 | D2 E2 F2 | E4 D2 |
-        G,4 A,2 | B,4 C2 | D2 E2 F2 | E4 D2 |
-        C4 G2 | C6 | D2 E2 F2 | E4 D2 |
-        G,4 A,2 | B,4 C2 | D4 B,2 | C6 |
-        E2 G2 B2 | e4 d2 | E2 G2 B2 | e4 d2 |
-        E2 G2 B2 | e4 d2 | c4 B2 | A4 G2 |
-        C4 G2 | C6 | D2 E2 F2 | E4 D2 |
-        G,4 A,2 | B,4 C2 | D4 B,2 | C6 |]`
+    m: '6/8', l: '1/8', k: 'F', t: "Mr.B's Covers 편곡 기준 · 엘비스 프레슬리 원곡(D조)에서 반음 올린 F장조(1♭) 그대로 · 6/8 · ♩.=67 · 인쇄 1~96마디(앞 4마디 쉼표) · 기보음 D4~E5 · 끝 rit.·페르마타",
+    base: 100,
+    yt: 'https://youtu.be/wHqcpRxmPCI',
+    b: `        z6 | z6 | z6 | z6 | F6 | c6 | F6- |
+        F3 z G A | B6 | A6 | G6- | G3 z z C | D6 | E6 |
+        F3 z3 | G2 A- A B2 | A6 | G6 | F6- | F3 z3 || F6 |
+        c6 | F6- | F z2 z G A | B6 | A6 | G6- | G z2 z z C |
+        D6 | E6 | F3 z3 | G2 A- A B2 | A6 | G6 | F6- |
+        F z z z3 | E2 A- A c e | d3 z3 | E2 A- A c e | d3 z3 |
+        E2 A- A c e | d3 z3 | c2 c- c3- | c2 A- A c A | B6 | z6 |
+        F6 | c6 | F6- | F z z G2 A | B6 | A6 | G6- |
+        G z2 z z C | D6 | E6 | F6 | G2 A- A B2 | A6 |
+        G6 | F6- | F3 z3 || E2 A- A c e | d3 z3 | E2 A- A c e |
+        d3 z3 | E2 A- A c e | d3 z3 | c2 c- c3- | c2 A- A c A | B6- |
+        B z z z3 || D6 | c6 | F6- | F z z G2 A | B6 | A6 |
+        G6- | G z2 z z C | D6 | E6 | F6 | G2 A- A B2 |
+        A6 | G6 | F6- | F z2 z z C | D6 | E6 | F3- F2 z |
+        G2 A- A B2 | A3- A2 z | G3- G2 z | F6- | !fermata!F6 |]`
   },
   {
     slug: 'let-it-be',
