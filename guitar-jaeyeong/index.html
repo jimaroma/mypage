@@ -102,6 +102,11 @@
   .status.playing { color: #ffe2a3; border-color: rgba(245, 196, 81, 0.72); }
   .status.playing .dot { background: #ffd15c; box-shadow: 0 0 9px #ffd15c; animation: dotPulse 1.1s ease-in-out infinite; }
   .hint { position: absolute; left: 13px; bottom: 11px; z-index: 5; font-size: 10.5px; color: rgba(233, 220, 195, 0.55); pointer-events: none; }
+  /* 자동재생이 브라우저에 막혔을 때(모바일·카톡 인앱 등) 무대 위에 뜨는 골드 플로팅 칩 */
+  .autoplay-chip { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 12; display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: var(--r); border: 1px solid rgba(255, 216, 138, 0.85); background: linear-gradient(180deg, rgba(255, 216, 138, 0.97), rgba(240, 179, 60, 0.97)); color: #2a1a05; font-size: 13.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; line-height: 1.2; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(245, 196, 81, 0.55); animation: chipPulse 1.6s ease-out infinite; max-width: calc(100% - 24px); }
+  .autoplay-chip[hidden] { display: none; }
+  .autoplay-chip:hover { background: linear-gradient(180deg, #ffe9b8, #ffc558); }
+  .autoplay-chip:active { transform: translateX(-50%) scale(0.96); }
   .loading { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(12, 9, 18, 0.84); font-size: 12.5px; color: #e9dcc3; text-align: center; padding: 16px; }
   .loading[hidden] { display: none; }
   .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(245, 196, 81, 0.25); border-top-color: var(--gold); animation: spin 0.9s linear infinite; }
@@ -201,6 +206,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes dotPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.75); } }
   @keyframes eqBounce { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+  @keyframes chipPulse { 0% { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(245, 196, 81, 0.6); } 70% { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(245, 196, 81, 0); } 100% { box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(245, 196, 81, 0); } }
 
   @media (max-width: 979px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
@@ -223,7 +229,7 @@
     .controls { justify-content: flex-start; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .eq i, .status.playing .dot, .disc, body.is-playing .disc { animation: none !important; }
+    .eq i, .status.playing .dot, .disc, body.is-playing .disc, .autoplay-chip { animation: none !important; }
   }
 </style>
 </head>
@@ -257,6 +263,7 @@
         </div>
         <div class="status" id="statusChip" aria-live="polite"><span class="dot"></span><span id="statusText">준비됨</span></div>
         <div class="hint">🖱 드래그 회전 · 휠/핀치 확대</div>
+        <button type="button" class="autoplay-chip" id="autoplayChip" hidden aria-label="터치해서 소리 켜기">🎵 터치해서 소리 켜기</button>
         <div class="loading" id="loading"><div class="spinner"></div><span id="loadingText">오르골 피규리를 불러오는 중…</span></div>
         <div class="pip" id="pip" aria-hidden="true">
           <div class="pip-bar"><span>🎬 서재영의 연주 영상</span><button type="button" id="pipClose" aria-label="영상 보기 닫기">✕</button></div>
@@ -398,6 +405,11 @@ let ytPlayer = null;
 let isPlaying = false;
 let playerState = -1;
 let pendingPlay = false;
+let autoRotate = true;          // 3D 피규어 자동회전 — 페이지 열리자마자 기본 ON
+let gestureUnlockUntil = 0;     // 첫 터치로 자동 재생을 시작한 직후의 버튼 클릭 중복 토글 방지
+let autoplayWatchTimer = null;
+let autoplayCheckCount = 0;
+let autoplayChipShown = false;
 
 /* 3D 관련 공유 상태 */
 let glbLoaded = false;
@@ -437,6 +449,7 @@ const songTitleEl = $('songTitle');
 const songSubEl = $('songSub');
 const discImg = $('discImg');
 const ytOpen = $('ytOpen');
+const autoplayChip = $('autoplayChip');
 
 /* ── 유틸 ── */
 function esc(s) {
@@ -584,7 +597,7 @@ function initPlayer() {
     height: '100%',
     videoId: curId,
     playerVars: {
-      autoplay: 0, controls: 0, disablekb: 1, fs: 0, playsinline: 1,
+      autoplay: 1, controls: 0, disablekb: 1, fs: 0, playsinline: 1,
       rel: 0, modestbranding: 1, iv_load_policy: 3, enablejsapi: 1,
       origin: originParam
     },
@@ -592,17 +605,93 @@ function initPlayer() {
   });
 }
 
+function rawPlayerState() {
+  try { if (ytPlayer && typeof ytPlayer.getPlayerState === 'function') return ytPlayer.getPlayerState(); } catch (e) {}
+  return playerState;
+}
+
 function onPlayerReady() {
   playerReady = true;
   hideNotice();
   if (pendingPlay) { pendingPlay = false; try { ytPlayer.loadVideoById(curId); } catch (e) {} }
+  updatePlayUI();
+  tryAutoplayOnOpen();
+}
+
+/* ── 페이지 열리자마자 자동 재생 ──
+   소리 100%로 즉시 재생을 시도하고, 약 1.2초 뒤에도 재생이 걸리지 않았으면
+   브라우저(모바일·카톡 인앱 등)가 자동재생을 막은 것으로 보고 「🎵 터치해서 소리 켜기」 칩을 띄운다.
+   화면 아무 곳이나 첫 터치/클릭 한 번이면 즉시 소리를 켜고 칩을 거둔다. */
+function tryAutoplayOnOpen() {
+  autoplayCheckCount = 0;
+  try {
+    if (ytPlayer.unMute) ytPlayer.unMute();
+    if (ytPlayer.setVolume) ytPlayer.setVolume(100);
+    if (ytPlayer.playVideo) ytPlayer.playVideo();
+  } catch (e) {}
+  clearTimeout(autoplayWatchTimer);
+  autoplayWatchTimer = setTimeout(function () {
+    if (!playerReady || playerErrored || isPlaying) return;
+    const st = rawPlayerState();
+    if (st === 1) return;                 // 바로 재생 중 — PC 등 허용된 환경
+    if (st === 3) {                       // 버퍼링 중이면 잠깐 더 기다려 본다
+      if (autoplayCheckCount < 3) { autoplayCheckCount++; autoplayWatchTimer = setTimeout(checkAutoplayBlocked, 1200); }
+      return;
+    }
+    checkAutoplayBlocked();
+  }, 1200);
+}
+
+function checkAutoplayBlocked() {
+  if (!playerReady || playerErrored || isPlaying) return;
+  const st = rawPlayerState();
+  if (st === 1) return;
+  if (st === 3 && autoplayCheckCount < 3) { autoplayCheckCount++; autoplayWatchTimer = setTimeout(checkAutoplayBlocked, 1200); return; }
+  if (st === 3) return;
+  showAutoplayChip();
+}
+
+function showAutoplayChip() {
+  if (autoplayChipShown) return;
+  autoplayChipShown = true;
+  autoplayChip.hidden = false;
+  document.addEventListener('pointerdown', onFirstGesture, true);
+  document.addEventListener('touchstart', onFirstGesture, { capture: true, passive: true });
+  document.addEventListener('click', onFirstGesture, true);
+}
+
+function hideAutoplayChip() {
+  if (!autoplayChipShown) return;
+  autoplayChipShown = false;
+  autoplayChip.hidden = true;
+  document.removeEventListener('pointerdown', onFirstGesture, true);
+  document.removeEventListener('touchstart', onFirstGesture, true);
+  document.removeEventListener('click', onFirstGesture, true);
+}
+
+function onFirstGesture() {
+  if (!autoplayChipShown) return;
+  unlockAudioFromGesture();
+}
+
+function unlockAudioFromGesture() {
+  // 첫 터치/클릭 한 번 → 즉시 소리 켜고 재생, 칩 제거. 같은 탭에서 버튼 클릭이 겹쳐 두 번 토글되지 않게 잠시 클릭을 무시.
+  gestureUnlockUntil = Date.now() + 700;
+  hideAutoplayChip();
+  try {
+    if (ytPlayer) {
+      if (ytPlayer.unMute) ytPlayer.unMute();
+      if (ytPlayer.setVolume) ytPlayer.setVolume(100);
+      if (ytPlayer.playVideo) ytPlayer.playVideo();
+    }
+  } catch (e) {}
   updatePlayUI();
 }
 
 function onPlayerStateChange(e) {
   playerState = e.data;
   isPlaying = (e.data === 1 || e.data === 3);
-  if (e.data === 1) { playerErrored = false; hideNotice(); }
+  if (e.data === 1) { playerErrored = false; hideNotice(); hideAutoplayChip(); }
   updatePlayUI();
   if (e.data === 0 && repeatAll && BASE_SONGS.length > 0) {
     setTimeout(function () {
@@ -624,6 +713,7 @@ window.onYouTubeIframeAPIReady = function () {
 };
 
 function togglePlay() {
+  if (Date.now() < gestureUnlockUntil) return; // 방금 첫 터치로 자동 재생을 시작함 — 같은 탭의 클릭 중복 토글 방지
   if (!playerReady || !ytPlayer) {
     pendingPlay = true;
     showNotice('YouTube 플레이어를 준비 중이에요… 잠시 후 다시 눌러 주세요.', 'info', false);
@@ -775,6 +865,7 @@ function bindEvents() {
   $('pipClose').addEventListener('click', function () { setVideoMode(false); });
 
   btnCouple.addEventListener('click', function () {
+    if (Date.now() < gestureUnlockUntil) return; // 방금 첫 터치로 자동 재생을 시작함 — 같은 탭의 클릭 중복 토글 방지
     const next = !coupled;
     setCoupled(next);
     if (next) {
@@ -1101,7 +1192,10 @@ function initStage3D() {
     const targetPulse = active ? 1 : 0.3;
     pulse += (targetPulse - pulse) * Math.min(1, dt * 3.2);
 
-    const targetVel = active ? 0.55 : 0;
+    // 자동회전(autoRotate 기본 ON) — 페이지를 열자마자 피규어가 바로 돌기 시작하고,
+    // 연주가 시작되면 더 신나게 돈다. 🔄 회전+음악 연동(coupled)을 끄면 회전도 멈춘다.
+    const spinning = coupled && (isPlaying || autoRotate);
+    const targetVel = spinning ? (isPlaying ? 0.55 : 0.26) : 0;
     spinVel += (targetVel - spinVel) * Math.min(1, dt * 2.2);
     if (spinGroup) spinGroup.rotation.y += spinVel * adt;
 
@@ -1190,6 +1284,9 @@ window.__mb = {
   get rotation() { return spinGroup ? spinGroup.rotation.y : 0; },
   get spinVel() { return spinVel; },
   get glbFrames() { return glbFrames; },
+  get autoRotate() { return autoRotate; },
+  get autoplayChipShown() { return autoplayChipShown; },
+  get gestureUnlockActive() { return Date.now() < gestureUnlockUntil; },
   get camera() { return { theta: cam.theta, phi: cam.phi, r: cam.rNorm, aspectScale: aspectScale }; },
   get ytTime() { try { return ytPlayer && ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : -1; } catch (e) { return -1; } }
 };
