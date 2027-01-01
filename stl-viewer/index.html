@@ -224,14 +224,18 @@
   #solo-title { font-size: clamp(18px, 4.8vw, 23px); color: #fde68a; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .solo-sub { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .solo-bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(0deg, rgba(5, 11, 24, .94) 0%, rgba(5, 11, 24, .64) 62%, rgba(5, 11, 24, 0) 100%); }
+  .solo-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; max-width: 100%; pointer-events: auto; }
   .solo-views { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden; background: rgba(14, 27, 51, .88); pointer-events: auto; }
   .solo-views button { padding: 8px 13px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; line-height: 1.2; }
   .solo-views button.on { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #04121f; }
   .solo-views button + button { border-left: 1px solid var(--line2); }
+  .solo-auto { border-radius: 999px; padding: 8px 11px; font-size: 12.5px; font-weight: 800; line-height: 1.2; }
+  .solo-auto:not(.on) { color: var(--muted); }
+  .solo-auto .st { display: inline-block; min-width: 24px; margin-left: 4px; text-align: left; font-size: 10.5px; font-weight: 900; letter-spacing: .02em; }
   .solo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: auto; }
   .solo-actions .btn { text-decoration: none; font-size: 12.5px; padding: 9px 12px; }
   .solo-foot { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 10.5px; color: var(--muted); font-weight: 700; }
-  @media (max-width: 420px) { .solo-actions .btn { font-size: 12px; padding: 8px 10px; } .solo-views button { padding: 8px 11px; } }
+  @media (max-width: 420px) { .solo-actions .btn { font-size: 12px; padding: 8px 10px; } .solo-views button { padding: 8px 10px; } .solo-auto { font-size: 12px; padding: 8px 10px; } .solo-auto .st { min-width: 22px; font-size: 10px; } }
 </style>
 </head>
 <body>
@@ -351,12 +355,15 @@
       </div>
     </header>
     <div class="solo-bottom">
-      <div class="solo-views" id="solo-view-seg" role="group" aria-label="카메라 시점">
-        <button type="button" data-view="iso" class="on">등각</button>
-        <button type="button" data-view="front">정면</button>
-        <button type="button" data-view="side">측면</button>
-        <button type="button" data-view="top">위</button>
-        <button type="button" data-view="bottom">아래</button>
+      <div class="solo-tools">
+        <div class="solo-views" id="solo-view-seg" role="group" aria-label="카메라 시점">
+          <button type="button" data-view="iso" class="on">등각</button>
+          <button type="button" data-view="front">정면</button>
+          <button type="button" data-view="side">측면</button>
+          <button type="button" data-view="top">위</button>
+          <button type="button" data-view="bottom">아래</button>
+        </div>
+        <button type="button" class="btn on solo-auto" id="solo-auto" aria-pressed="true" title="자동 회전 켜기/끄기 (화면을 터치하거나 드래그하면 자동으로 멈춥니다)">🔄 자동회전 <span class="st" aria-hidden="true">ON</span></button>
       </div>
       <div class="solo-actions">
         <a class="btn solo-home" id="solo-home" href="../" title="JIMAROMA 메인 프로필로">🏠 메인으로</a>
@@ -486,6 +493,7 @@
     soloUi: $('#solo-ui'),
     soloTitle: $('#solo-title'),
     soloViewSeg: $('#solo-view-seg'),
+    soloAuto: $('#solo-auto'),
     soloHome: $('#solo-home'),
     soloAll: $('#solo-all'),
     soloCopy: $('#solo-copy'),
@@ -1077,6 +1085,13 @@
     controls.autoRotate = state.auto;
     els.btnAuto.classList.toggle('on', state.auto);
     els.btnAuto.setAttribute('aria-pressed', String(state.auto));
+    if (els.soloAuto) {
+      els.soloAuto.classList.toggle('on', state.auto);
+      els.soloAuto.setAttribute('aria-pressed', String(state.auto));
+      els.soloAuto.title = state.auto ? '자동 회전 켜짐 — 누르면 멈춥니다 (화면을 터치하거나 드래그해도 멈춥니다)' : '자동 회전 꺼짐 — 누르면 다시 돕니다';
+      const st = els.soloAuto.querySelector('.st');
+      if (st) st.textContent = state.auto ? 'ON' : 'OFF';
+    }
   }
   controls.addEventListener('start', () => { if (state.auto) setAuto(false); });
 
@@ -1282,6 +1297,7 @@
   });
 
   els.btnAuto.addEventListener('click', () => setAuto(!state.auto));
+  if (els.soloAuto) els.soloAuto.addEventListener('click', () => setAuto(!state.auto));
   els.btnGrid.addEventListener('click', () => setGrid(!state.grid));
 
   els.btnPng.addEventListener('click', () => {
