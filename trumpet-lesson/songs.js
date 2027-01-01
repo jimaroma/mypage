@@ -284,10 +284,20 @@ M:4/4
   {
     slug: 'you-raise-me-up',
     name: 'You Raise Me Up',
-    m: '4/4', l: '1/8', k: 'E', t: '트럼펫정현지 연주 · 원보 E조(♯4) 그대로 · 20마디부터 [K:F#] F♯조(♯6) → 48마디 E조 복귀 → 49마디 [K:D] D조(♯2) → 53마디 [K:G] G조(♯1) · 원보 인쇄 마디 1~30·48~69(중간 31~47은 빠진 판본) · 인쇄 52·60마디는 3박, 59마디는 3.75박, 끝 69마디는 2박으로 인쇄되어 원보 그대로 수록',
-    base: 66,
-    yt: 'https://youtu.be/jZInx9U7Ido',
-    b: `z8 | z4 z3/2 B,/2 B, E | G2 z3/2 F/2 F3/2 E/2 E3/2 C/2 | B,/2 E3/2 z2 z3/2 E/2 E/2 G3/2 | B2 z3/2 E/2 c B B/2 B/2 G | F4 z3/2 B/2 B d | e2 z3/2 d/2 d3/2 c/2 (3BAB | B2 G2 z3/2 E/2 B A | G2 z3/2 G/2 G F/2 E/2 D D | E E3 z3/2 B/2 c d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 B/2 f e/2 e/2- | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B4 z2 B d | e2 z3/2 e/2 d3/2 c/2- c B/2 A/2 | B2 G2 z3/2 E/2 B A/2 A/2 | G2 z3/2 G/2 G F/2 E/2 D2 | E E3 z4 | z8 | [K:F#] z8 | z8 | z4 z3/2 c/2 d e | f2 z3/2 f/2 e3/2 d/2- d c/2 B/2 | c3/2 A/2 F2 z3/2 c/2 g f/2 g/2 | f2 z3/2 e/2 e3/2 d/2- d c/2 B/2 | c4 z2 c B/2 A/2 | A2 z3/2 A/2 B A B/2 B/2 d | c2 f2 z3/2 C/2 c3/2 B/2 | A2 z3/2 A/2 A3/2 G/2 F =E/2 F/2 | F4 z4 | [K:E] z4 z =d e f | [K:D] g3 f f/2 e/2 e d/2 c/2 d | d2 B2 z3/2 d/2 a/2 g g/2 | a/2 g3/2 g f f/2 e/2 e d c/2 d/2 | d2 z3/2 b/2- b/2 a/2- a/2 g/2 | [K:G] g3 f f/2 e/2 e d/2 c/2 d | d2 g2 z3/2 D/2 d/2 c c/2 | B2 z3/2 B/2 c3/2 B/2 A/2 G G/2- | G/2 G3 z z d/2 e f | g3 f f/2 e/2 e d/2 c/2 d | d2 e2 z3/2 d/2 a2 | g/2 g3/2 z f/2 f/2 e/2 e d/2 c/2 d- | d/2 d3/2 z/2 z3/2 d f | g3 f f/2 e/2 e/2 d/2 c3/2 d/2 | d2 g2 z3/2 D/2 d/2 c/2 c | B2 z3/2 B/2 B A/2 G/2 F G- | G G3- G4 | z4 z3/2 D/2 G B | B4 B3 c | B3/2 A/2 A/2 G/2 G/2 F/2- F3 G- | G G3- G4- | G4 |]`
+    m: '4/4', l: '1/8', k: 'F', t: "Music With Steve 편곡 기준 · 조표 원본 그대로(F조 1♭ → 21마디 [K:G] G조 1♯ → 38마디 [K:Eb] E♭조 3♭) · 4/4 · Andante ♩=56 · 57마디(1마디 1박 픽업, 2~4·21~27마디 멀티쉼표, 41마디는 원보 인쇄대로 3박) · 기보음 C4~B♭5",
+    base: 56,
+    yt: 'https://youtu.be/81g4ChdWehE',
+    b: `        z2 | z8 | z8 | z8 | z4 z z/2 C/2- C F | A2- A3/2 F/2 G3/2 F/2 F3/2 D/2 |
+        C F- F2 z z/2 E/2 F A | G4 z z/2 c/2 d e | f3 e e d d3/2 c/4 B/4 | c2 A2 z z/2 C/2 c3/2 B/2 |
+        A2- A3/2 A/2 A G/2 F/2- F E | F4 z c d e | f3 e e d c B | c2 A2 z c g3/2 f/2 | f2- f3/2 e/2 e d2 c/2 B/2 |
+        c4- c z c e | f2- f3/2 e/2- e d/2 c3/2 B | c2 f3 z/2 C/2 c3/2 B/2 | A2- A3/2 B/2 A G/2 F3/2 E | F6 z2 || [K:G] z8 | z8 | z8 | z8 | z8 | z8 | z8 |
+        z4 z z/2 d/2 e f | g3 f f e d c | d2 A2 z d a3/2 g/2 | g2- g3/2 f/2 f e- e d/2 c/2 |
+        d4- d z d c | B2- B3/2 B/2 c B/2 c/2- c d | d2 g2- g z/2 D/2 d3/2 c/2 | B2- B z/2 c/2 B A/2 G/2- G F |
+        G6 z2 | z4 z _e =f g | [K:Eb] a3 g g f e d | e2 c2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z b/2 a/2 |
+        a2- a3/2 g/2 g f/2 e/2 e d | e2 a2 z z/2 E/2 e3/2 d/2 | c2- c3/2 d/2 c B/2 A/2- A G | A4 z z/2 e/2 f g |
+        a3 g g f e d | e2 f2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z2 e f | a2- a3/2 g/2 g f/2 e3/2 d |
+        e2 a2 z z/2 E/2 e3/2 d/2 | c2- c3/2 d/2 c B/2 A/2- A G | A8- |
+        A2 z2 z e A c | c6 z d | c2 B A2 G3 | !fermata!A8 |]`
   },
   {
     slug: 'yeotsarang-trumpet',
