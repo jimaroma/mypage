@@ -1062,9 +1062,21 @@
     b.appendChild(pic); b.appendChild(cap);
     b.addEventListener('click', () => {
       activateTab(g.key, true);
+      // 좁은 화면: 선택한 액자를 가로 선반 가운데로 부드럽게 스크롤
       const shelf = b.parentElement;
       if (shelf && shelf.scrollWidth > shelf.clientWidth + 2) {
-        shelf.scrollTo({ left: Math.max(0, b.offsetLeft - (shelf.clientWidth - b.offsetWidth) / 2), behavior: 'smooth' });
+        const br = b.getBoundingClientRect(), sr = shelf.getBoundingClientRect();
+        const to = shelf.scrollLeft + (br.left - sr.left) - (shelf.clientWidth - br.width) / 2;
+        shelf.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
+      }
+      // 탭 줄이 가로로 넘치는 화면에서는 해당 탭 알약도 보이도록 스크롤
+      const tabBtn = els.tabs.find((t) => t.dataset.tab === g.key);
+      const bar = tabBtn && tabBtn.parentElement;
+      if (bar && bar.scrollWidth > bar.clientWidth + 2) {
+        const tr = tabBtn.getBoundingClientRect(), cr = bar.getBoundingClientRect();
+        if (tr.left < cr.left + 8 || tr.right > cr.right - 8) {
+          bar.scrollTo({ left: bar.scrollLeft + (tr.left - cr.left) - (bar.clientWidth - tr.width) / 2, behavior: 'smooth' });
+        }
       }
     });
     galleryFrames.set(g.key, b);
