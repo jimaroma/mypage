@@ -284,20 +284,20 @@ M:4/4
   {
     slug: 'you-raise-me-up',
     name: 'You Raise Me Up',
-    m: '4/4', l: '1/8', k: 'F', t: "Music With Steve 편곡 기준 · 조표 원본 그대로(F조 1♭ → 21마디 [K:G] G조 1♯ → 38마디 [K:Eb] E♭조 3♭) · 4/4 · Andante ♩=56 · 57마디(1마디 1박 픽업, 2~4·21~27마디 멀티쉼표, 41마디는 원보 인쇄대로 3박) · 기보음 C4~B♭5",
+    m: '4/4', l: '1/8', k: 'F', t: "Music With Steve 편곡 기준 · 조표 원본 그대로(F조 1♭ → 22마디 [K:G] G조 1♯ → 39마디 [K:Eb] E♭조 3♭) · 4/4 · Andante ♩=56 · 58마디(1마디 1박 픽업 1 + 1~57마디, 2~4·22~28마디 멀티쉼표) · 기보음 C4~C6 · 246음표",
     base: 56,
     yt: 'https://youtu.be/81g4ChdWehE',
     b: `        z2 | z8 | z8 | z8 | z4 z z/2 C/2- C F | A2- A3/2 F/2 G3/2 F/2 F3/2 D/2 |
-        C F- F2 z z/2 E/2 F A | G4 z z/2 c/2 d e | f3 e e d d3/2 c/4 B/4 | c2 A2 z z/2 C/2 c3/2 B/2 |
+        C F- F2 z z/2 E/2 F A | c2- c z/2 F/2 d c- c c/2 A/2 | G4 z z/2 c/2 d e | f3 e e d d3/2 c/4 B/4 | c2 A2 z z/2 C/2 c3/2 B/2 |
         A2- A3/2 A/2 A G/2 F/2- F E | F4 z c d e | f3 e e d c B | c2 A2 z c g3/2 f/2 | f2- f3/2 e/2 e d2 c/2 B/2 |
         c4- c z c e | f2- f3/2 e/2- e d/2 c3/2 B | c2 f3 z/2 C/2 c3/2 B/2 | A2- A3/2 B/2 A G/2 F3/2 E | F6 z2 || [K:G] z8 | z8 | z8 | z8 | z8 | z8 | z8 |
-        z4 z z/2 d/2 e f | g3 f f e d c | d2 A2 z d a3/2 g/2 | g2- g3/2 f/2 f e- e d/2 c/2 |
-        d4- d z d c | B2- B3/2 B/2 c B/2 c/2- c d | d2 g2- g z/2 D/2 d3/2 c/2 | B2- B z/2 c/2 B A/2 G/2- G F |
-        G6 z2 | z4 z _e =f g | [K:Eb] a3 g g f e d | e2 c2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z b/2 a/2 |
-        a2- a3/2 g/2 g f/2 e/2 e d | e2 a2 z z/2 E/2 e3/2 d/2 | c2- c3/2 d/2 c B/2 A/2- A G | A4 z z/2 e/2 f g |
-        a3 g g f e d | e2 f2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z2 e f | a2- a3/2 g/2 g f/2 e3/2 d |
+        z4 z z/2 d/2 e f | g3 f f e d c | d2 B2 z d a3/2 g/2 | g2- g3/2 f/2 f e- e d/2 c/2 |
+        d4- d z d c | B2- B3/2 B/2 c/2 B/2 c- c e | d2 g2- g z/2 D/2 d3/2 c/2 | B2- B z/2 c/2 B A/2 G/2- G F |
+        G6 z2 | z4 z _e =f g | [K:Eb] a3 g g f e d | e2 c2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z c'2 b/2 a/2 |
+        a2- a3/2 g/2 g f/2 e/2- e d | e2 a2 z z/2 E/2 e3/2 d/2 | c2- c3/2 d/2 c B/2 A/2- A G | A4 z z/2 e/2 f g |
+        a3 g g f e d | e2 f2 z e a3/2 a/2 | a2- a3/2 g/2 g f2 e/2 d/2 | e4 z2 e g | a2- a3/2 g/2 g f/2 e3/2 d |
         e2 a2 z z/2 E/2 e3/2 d/2 | c2- c3/2 d/2 c B/2 A/2- A G | A8- |
-        A2 z2 z e A c | c6 z d | c2 B A2 G3 | !fermata!A8 |]`
+        A2 z2 z E A c | c6 z d | c2 B A2 G3 | !fermata!A8 |]`
   },
   {
     slug: 'yeotsarang-trumpet',
