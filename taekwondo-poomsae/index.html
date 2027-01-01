@@ -63,8 +63,34 @@
   /* ── 무대(플레이어) ── */
   .stage-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 8px; min-width: 0; }
   .stage { position: relative; aspect-ratio: 16 / 9; width: 100%; border-radius: 12px; overflow: hidden; background: #000; }
+  .stage-zoom { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 48% 58%; transform: scale(1);
+    transition: transform .28s cubic-bezier(.2,.7,.2,1); will-change: transform; }
   .stage iframe, #ytplayer { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
   .stage:fullscreen { border-radius: 0; background: #000; }
+
+  /* ── 📺 크게 보기(극장) 모드 ── */
+  body.theater { overflow: hidden; }
+  body.theater .stage { position: fixed; inset: 0; z-index: 9998; width: auto; height: auto; aspect-ratio: auto; border-radius: 0;
+    display: flex; align-items: center; justify-content: center; background: #000; }
+  body.theater .stage-zoom { position: relative; inset: auto; flex: none;
+    width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16));
+    width: min(100vw, calc(100dvh * 16 / 9)); height: min(100dvh, calc(100vw * 9 / 16)); }
+  body.theater #toast { z-index: 10001; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
+  .theater-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
+    gap: 6px; flex-wrap: wrap; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, rgba(6,16,28,.5), rgba(6,16,28,.86)); border-top: 1px solid rgba(148,163,184,.25);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  body.theater .theater-bar { display: flex; }
+  .theater-bar .tb-btn { background: rgba(22,43,68,.85); border: 1px solid var(--line); color: var(--text); font-weight: 800;
+    font-size: 12px; padding: 5px 10px; border-radius: 999px; white-space: nowrap; }
+  .theater-bar .tb-btn:active { transform: translateY(1px); }
+  .theater-bar .tb-btn:disabled { opacity: .45; }
+  .theater-bar .tb-btn.tb-primary { background: linear-gradient(180deg, #f8d477, var(--gold2)); border-color: var(--gold); color: #0b1829; font-weight: 900; }
+  .theater-bar .tb-btn.tb-on { background: #0e7490; border-color: var(--cyan); color: #ecfeff; }
+  .theater-bar .tb-btn.tb-close { background: rgba(127,29,29,.85); border-color: #b91c1c; color: #fee2e2; }
+  .theater-bar .tb-seg { display: inline-flex; background: rgba(22,43,68,.85); border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 1px; }
+  .theater-bar .tb-seg button { border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; padding: 4px 7px; border-radius: 999px; white-space: nowrap; }
+  .theater-bar .tb-seg button.active { background: var(--gold); color: #0b1829; }
   .fallback { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     text-align: center; padding: 14px; background: radial-gradient(120% 100% at 50% 0%, #132a45 0%, #0a1829 60%, #06101c 100%); }
   .fallback[hidden] { display: none; }
@@ -101,6 +127,9 @@
   .btn.small { padding: 4px 7px; font-size: 11px; border-radius: 8px; }
   .btn.danger { border-color: #7f1d1d; color: #fecaca; }
   .btn.active { outline: 2px solid var(--gold); outline-offset: 1px; }
+  .btn.zoomb { border-color: #2b5b86; }
+  .btn.zoomb.zoom-on { background: #0e4f63; border-color: var(--cyan); color: #ecfeff; box-shadow: 0 0 0 2px rgba(34, 211, 238, .16); }
+  .btn.theater { background: #14365c; border-color: var(--blue); color: #e0f2fe; font-weight: 900; }
   .ctl2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .seg { display: inline-flex; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 2px; gap: 1px; }
   .seg button { border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 800; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
@@ -196,6 +225,32 @@
     .btn.primary { font-size: 13px; }
     .seg button { padding: 4px 6px; font-size: 11px; }
   }
+
+  /* ── 모바일: 영상 풀와이드(좌우 여백 0) + 슬림 안내 ── */
+  @media (max-width: 860px) {
+    .stage-card { margin-left: -10px; margin-right: -10px; padding: 0; border-radius: 0; border-left: 0; border-right: 0; }
+    .stage { border-radius: 0; }
+    .stage-card .timebar { padding: 0 10px; }
+    .stage-card .ctl-row { padding: 0 10px; }
+    .topbar { padding: 6px 2px 4px; }
+    .hero-note { padding: 4px 10px; margin-bottom: 6px; font-size: 11.5px; gap: 5px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+    .hero-note .hn-more { display: none; }
+    .hero-note .src { margin-left: auto; width: auto; flex: none; font-size: 10.5px; }
+    .hero-note .src-meta { display: none; }
+  }
+  /* ── 좁은 폰: 상단 바 한 줄 유지 (영상이 더 위로) ── */
+  @media (max-width: 430px) {
+    .topbar { gap: 4px; }
+    .brand h1 { font-size: 13.5px; }
+    .brand { gap: 5px; }
+    .tools { gap: 4px; }
+    .tlink { font-size: 11px; padding: 4px 7px; }
+  }
+  /* ── 모바일 가로: 영상이 화면 높이를 꽉 채우고 슬림 바만 ── */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body.theater .theater-bar { flex-wrap: nowrap; gap: 5px; padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px)); }
+    body.theater .theater-bar .tb-btn { padding: 4px 9px; font-size: 11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -213,8 +268,8 @@
 
   <div class="hero-note">
     <span class="mirror">🪞</span>
-    <span>이미 거울모드 영상이에요! 화면 속 움직임 그대로 따라 하면 됩니다.</span>
-    <span class="src">영상: 짱관장TV · 1:58 · <a href="https://www.youtube.com/watch?v=TXcTahrUg50" target="_blank" rel="noopener">유튜브 원본 ↗</a></span>
+    <span class="hn-main">이미 거울모드 영상이에요!</span><span class="hn-more"> 화면 속 움직임 그대로 따라 하면 됩니다.</span>
+    <span class="src"><span class="src-meta">영상: 짱관장TV · 1:58 · </span><a href="https://www.youtube.com/watch?v=TXcTahrUg50" target="_blank" rel="noopener">유튜브 원본 ↗</a></span>
   </div>
 
   <main>
@@ -222,7 +277,9 @@
     <div class="col">
       <section class="stage-card">
         <div class="stage" id="stage">
-          <div id="ytplayer"></div>
+          <div class="stage-zoom" id="stageZoom">
+            <div id="ytplayer"></div>
+          </div>
           <div class="fallback" id="fallback" hidden>
             <div class="fb-icon">📺</div>
             <p class="fb-title">이 환경에서는 영상 임베드가 막혀 있어요</p>
@@ -259,7 +316,8 @@
               <button type="button" data-rate="1.25">1.25x</button>
             </div>
             <button class="loopbtn" id="btnLoop" type="button" aria-pressed="true">🔁 구간 반복 ON</button>
-            <button class="btn" id="btnFs" type="button" aria-label="전체 화면">⛶</button>
+            <button class="btn zoomb" id="btnZoom" type="button" aria-label="영상 확대" aria-pressed="false">🔍 1.0x</button>
+            <button class="btn theater" id="btnTheater" type="button" aria-label="크게 보기">📺 크게 보기</button>
           </div>
         </div>
       </section>
@@ -330,6 +388,20 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<!-- 📺 크게 보기(극장) 모드 슬림 컨트롤 바 -->
+<div id="theaterBar" class="theater-bar" role="region" aria-label="크게 보기 컨트롤">
+  <button id="tbPlay" class="tb-btn tb-primary" type="button">▶ 재생</button>
+  <div class="tb-seg" id="tbRateSeg" role="group" aria-label="재생 배속">
+    <button type="button" data-rate="0.5">0.5x</button>
+    <button type="button" data-rate="0.75">0.75x</button>
+    <button type="button" data-rate="1" class="active">1.0x</button>
+    <button type="button" data-rate="1.25">1.25x</button>
+  </div>
+  <button id="tbLoop" class="tb-btn tb-on" type="button" aria-pressed="true">🔁 반복 ON</button>
+  <button id="tbZoom" class="tb-btn" type="button" aria-label="영상 확대">🔍 1.0x</button>
+  <button id="tbClose" class="tb-btn tb-close" type="button">✕ 닫기</button>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -347,6 +419,8 @@
   const LS_SAVED = 'tkd5-video-saved-v1';
   const LS_CHECK = 'tkd5-video-check-v1';
   const LS_AB = 'tkd5-video-ab-v1';
+  const LS_ZOOM = 'tkd5-video-zoom-v1';
+  const ZOOMS = [1, 1.35, 1.6]; // 🔍 확대 단계
 
   // 국기원 태극 5장 공식 20동작 (이전 앱에서 검증한 데이터 그대로)
   const MOVES = [
@@ -409,13 +483,17 @@
   const st = {
     ready: false, playing: false, t: 0, dur: DUR_DEFAULT,
     a: 8.0, b: 23.8, loop: true, rate: 1, activePreset: 'g1',
-    saved: [], checked: {}, error: false
+    saved: [], checked: {}, error: false,
+    zoom: 1, theater: false
   };
   let player = null;
   let lastWrap = 0;
   let prevT = 0;
   let toastTimer = 0;
   let dragging = false;
+  let autoTheater = false; // 가로 회전으로 자동 진입한 크게 보기인지
+  let landscapeDismissed = false;
+  let fsWanted = false;    // Fullscreen API 진입을 시도했는지
   st.ps = -1;
 
   const $ = function (id) { return document.getElementById(id); };
@@ -462,6 +540,8 @@
       st.a = r1(clamp(ab.a, 0, DUR_DEFAULT)); st.b = r1(clamp(ab.b, 0, DUR_DEFAULT));
       st.activePreset = matchPreset();
     }
+    var z = readLS(LS_ZOOM, 1);
+    if (ZOOMS.indexOf(z) >= 0) st.zoom = z; else st.zoom = 1;
   }
   function saveAB() { writeLS(LS_AB, { a: st.a, b: st.b }); }
 
@@ -478,20 +558,103 @@
   /* ── UI 갱신 ── */
   function updatePlayBtn() {
     var b = $('btnPlay');
-    if (!st.ready) { b.disabled = true; b.textContent = st.error ? '📺 유튜브에서 보기' : '⏳ 불러오는 중'; return; }
+    var tb = $('tbPlay');
+    if (!st.ready) {
+      b.disabled = true; b.textContent = st.error ? '📺 유튜브에서 보기' : '⏳ 불러오는 중';
+      if (tb) { tb.disabled = true; tb.textContent = st.error ? '📺 유튜브' : '⏳'; }
+      return;
+    }
     b.disabled = false;
     b.textContent = st.playing ? '⏸ 일시정지' : '▶ 재생';
+    if (tb) { tb.disabled = false; tb.textContent = st.playing ? '⏸ 일시정지' : '▶ 재생'; }
   }
   function updateLoopBtn() {
     var b = $('btnLoop');
+    var tb = $('tbLoop');
     b.setAttribute('aria-pressed', st.loop ? 'true' : 'false');
     b.textContent = st.loop ? '🔁 구간 반복 ON' : '🔁 구간 반복 OFF';
+    if (tb) {
+      tb.setAttribute('aria-pressed', st.loop ? 'true' : 'false');
+      tb.textContent = st.loop ? '🔁 반복 ON' : '🔁 반복 OFF';
+      tb.classList.toggle('tb-on', st.loop);
+    }
   }
   function updateRateUI() {
-    var btns = document.querySelectorAll('#rateSeg button');
+    var btns = document.querySelectorAll('#rateSeg button, #tbRateSeg button');
     for (var i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('active', Math.abs(parseFloat(btns[i].dataset.rate) - st.rate) < 0.001);
     }
+  }
+
+  /* ── 🔍 확대(줌) ── */
+  function zoomLabel(z) { return z === 1 ? '1.0x' : (String(z) + 'x'); }
+  function applyZoom() {
+    var zo = $('stageZoom');
+    if (zo) zo.style.transform = 'scale(' + st.zoom + ')';
+    var label = '🔍 ' + zoomLabel(st.zoom);
+    var bz = $('btnZoom');
+    if (bz) { bz.textContent = label; bz.classList.toggle('zoom-on', st.zoom > 1); bz.setAttribute('aria-pressed', st.zoom > 1 ? 'true' : 'false'); }
+    var tz = $('tbZoom');
+    if (tz) { tz.textContent = label; tz.classList.toggle('tb-on', st.zoom > 1); }
+  }
+  function setZoom(z, opts) {
+    if (ZOOMS.indexOf(z) < 0) z = 1;
+    st.zoom = z;
+    writeLS(LS_ZOOM, z);
+    applyZoom();
+    if (!opts || !opts.silent) toast(z > 1 ? '영상 확대 ' + zoomLabel(z) + ' — 인물 중심으로 잘라 보여요' : '영상 확대 해제 (1.0x)');
+  }
+  function cycleZoom() {
+    var i = ZOOMS.indexOf(st.zoom);
+    if (i < 0) i = 0;
+    setZoom(ZOOMS[(i + 1) % ZOOMS.length]);
+  }
+
+  /* ── 📺 크게 보기(극장) 모드 ── */
+  function lockLandscape() {
+    try {
+      if (screen.orientation && screen.orientation.lock) {
+        var p = screen.orientation.lock('landscape');
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function enterTheater(opts) {
+    opts = opts || {};
+    document.body.classList.add('theater');
+    st.theater = true;
+    var b = $('btnTheater'); if (b) { b.textContent = '▣ 원래 화면'; b.setAttribute('aria-pressed', 'true'); }
+    if (!opts.noNative) {
+      try {
+        var de = document.documentElement;
+        if (!document.fullscreenElement && de.requestFullscreen) {
+          var p = de.requestFullscreen({ navigationUI: 'hide' });
+          if (p && typeof p.then === 'function') {
+            p.then(function () { fsWanted = true; lockLandscape(); }).catch(function () { /* Fullscreen 미지원·거부 → CSS 극장 모드 유지 */ });
+          } else { fsWanted = true; lockLandscape(); }
+        }
+      } catch (e) {}
+    }
+  }
+  function exitTheater(opts) {
+    opts = opts || {};
+    document.body.classList.remove('theater');
+    st.theater = false;
+    var b = $('btnTheater'); if (b) { b.textContent = '📺 크게 보기'; b.setAttribute('aria-pressed', 'false'); }
+    if (!opts.keepDismiss) { landscapeDismissed = true; }
+    autoTheater = false;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    try {
+      if (document.fullscreenElement) {
+        fsWanted = false;
+        var p = document.exitFullscreen();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function toggleTheater() {
+    if (st.theater) exitTheater();
+    else { landscapeDismissed = false; enterTheater(); toast('📺 크게 보기 — 가로 화면을 권해요'); }
   }
   function updateAB() {
     $('aTime').textContent = fmt(st.a);
@@ -849,7 +1012,7 @@
     $('btnFwd5').addEventListener('click', function () { seekBy(5); });
     $('btnLoop').addEventListener('click', function () { setLoop(!st.loop); toast(st.loop ? '구간 반복 ON' : '구간 반복 OFF'); });
 
-    var rateBtns = document.querySelectorAll('#rateSeg button');
+    var rateBtns = document.querySelectorAll('#rateSeg button, #tbRateSeg button');
     for (var i = 0; i < rateBtns.length; i++) {
       (function (b) { b.addEventListener('click', function () { setRate(parseFloat(b.dataset.rate)); }); })(rateBtns[i]);
     }
@@ -909,21 +1072,42 @@
       else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(1); }
     });
 
-    // 전체 화면
-    $('btnFs').addEventListener('click', function () {
-      var el = $('stage');
-      try {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else if (el.requestFullscreen) el.requestFullscreen();
-        else toast('이 브라우저는 전체 화면을 지원하지 않아요');
-      } catch (err) {}
-    });
+    // 🔍 확대 + 📺 크게 보기
+    $('btnZoom').addEventListener('click', cycleZoom);
+    $('tbZoom').addEventListener('click', cycleZoom);
+    $('btnTheater').addEventListener('click', toggleTheater);
+    $('tbPlay').addEventListener('click', togglePlay);
+    $('tbLoop').addEventListener('click', function () { setLoop(!st.loop); toast(st.loop ? '구간 반복 ON' : '구간 반복 OFF'); });
+    $('tbClose').addEventListener('click', function () { exitTheater(); toast('크게 보기 종료'); });
+
     document.addEventListener('fullscreenchange', function () {
-      $('btnFs').textContent = document.fullscreenElement ? '✕' : '⛶';
+      // 브라우저 뒤로가기·Esc 로 네이티브 전체화면을 나오면 극장 모드도 함께 닫기
+      if (!document.fullscreenElement && fsWanted && st.theater) {
+        fsWanted = false;
+        exitTheater({ keepDismiss: false });
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && st.theater && !document.fullscreenElement) exitTheater();
     });
   }
 
+  /* ── 모바일 가로 회전: 자동으로 화면 가득 크게 보기 ── */
+  function onLandscapeMQ() {
+    if (!mqLandscape) return;
+    if (mqLandscape.matches) {
+      if (!st.theater && !landscapeDismissed) {
+        autoTheater = true;
+        enterTheater({ noNative: true });
+      }
+    } else {
+      landscapeDismissed = false;
+      if (autoTheater && st.theater) { autoTheater = false; exitTheater(); }
+    }
+  }
+
   /* ── 시작 ── */
+  var mqLandscape = (window.matchMedia) ? window.matchMedia('(orientation: landscape) and (max-height: 560px)') : null;
   loadPersisted();
   buildPresets();
   buildChecklist();
@@ -933,7 +1117,13 @@
   updateAB();
   updateTimeUI();
   updatePlayBtn();
+  applyZoom();
   bind();
+  if (mqLandscape) {
+    if (mqLandscape.addEventListener) mqLandscape.addEventListener('change', onLandscapeMQ);
+    else if (mqLandscape.addListener) mqLandscape.addListener(onLandscapeMQ);
+    onLandscapeMQ();
+  }
 
   // IFrame API 스크립트가 9초 안에 준비되지 않으면 fallback 카드
   setTimeout(function () {
@@ -950,6 +1140,7 @@
         a: st.a, b: st.b, loop: st.loop, rate: st.rate, activePreset: st.activePreset,
         savedCount: st.saved.length,
         checked: Object.keys(st.checked).sort(),
+        zoom: st.zoom, theater: st.theater,
         wrapCount: window.__tkd._wrapCount
       };
     },
@@ -957,6 +1148,11 @@
     setAB: function (a, b) { st.a = r1(clamp(a, 0, st.dur)); st.b = r1(clamp(b, 0, st.dur)); afterRangeChange(); },
     setLoop: function (on) { setLoop(on, { silent: true }); },
     setRate: setRate,
+    setZoom: function (z) { setZoom(z, { silent: true }); },
+    cycleZoom: cycleZoom,
+    enterTheater: enterTheater,
+    exitTheater: exitTheater,
+    toggleTheater: toggleTheater,
     seekTo: seekTo,
     seekBy: seekBy,
     play: play, pause: pause,
