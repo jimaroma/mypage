@@ -619,7 +619,7 @@ function onPlayerReady() {
 }
 
 /* ── 페이지 열리자마자 자동 재생 ──
-   소리 100%로 즉시 재생을 시도하고, 약 1.2초 뒤에도 재생이 걸리지 않았으면
+   소리 100%로 즉시 재생을 시도하고, 약 1.2초 뒤(버퍼링 중이면 몇 초 더 지켜본 뒤)에도 재생이 걸리지 않았으면
    브라우저(모바일·카톡 인앱 등)가 자동재생을 막은 것으로 보고 「🎵 터치해서 소리 켜기」 칩을 띄운다.
    화면 아무 곳이나 첫 터치/클릭 한 번이면 즉시 소리를 켜고 칩을 거둔다. */
 function tryAutoplayOnOpen() {
@@ -630,24 +630,19 @@ function tryAutoplayOnOpen() {
     if (ytPlayer.playVideo) ytPlayer.playVideo();
   } catch (e) {}
   clearTimeout(autoplayWatchTimer);
-  autoplayWatchTimer = setTimeout(function () {
-    if (!playerReady || playerErrored || isPlaying) return;
-    const st = rawPlayerState();
-    if (st === 1) return;                 // 바로 재생 중 — PC 등 허용된 환경
-    if (st === 3) {                       // 버퍼링 중이면 잠깐 더 기다려 본다
-      if (autoplayCheckCount < 3) { autoplayCheckCount++; autoplayWatchTimer = setTimeout(checkAutoplayBlocked, 1200); }
-      return;
-    }
-    checkAutoplayBlocked();
-  }, 1200);
+  autoplayWatchTimer = setTimeout(evaluateAutoplayState, 1200);
 }
 
-function checkAutoplayBlocked() {
-  if (!playerReady || playerErrored || isPlaying) return;
+function evaluateAutoplayState() {
+  if (!playerReady || playerErrored) return;
   const st = rawPlayerState();
-  if (st === 1) return;
-  if (st === 3 && autoplayCheckCount < 3) { autoplayCheckCount++; autoplayWatchTimer = setTimeout(checkAutoplayBlocked, 1200); return; }
-  if (st === 3) return;
+  if (st === 1) { hideAutoplayChip(); return; }    // 실제 재생 중 — PC 등 허용된 환경
+  if (st === 3 && autoplayCheckCount < 3) {        // 버퍼링 중이면 실제 재생이 걸리는지 조금 더 지켜본다 (최대 3회 · 약 3.6초)
+    autoplayCheckCount++;
+    autoplayWatchTimer = setTimeout(evaluateAutoplayState, 1200);
+    return;
+  }
+  // 약 1.2초(버퍼링 시 그 이상) 뒤에도 재생이 걸리지 않았으면 = 브라우저가 자동재생을 차단 → 터치 안내 칩
   showAutoplayChip();
 }
 
