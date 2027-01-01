@@ -1268,11 +1268,13 @@
         shelf.scrollTo({ left: Math.max(0, to), behavior: 'smooth' });
       }
       // 탭 줄이 가로로 넘치는 화면에서는 해당 탭 알약과 종목 라벨이 함께 보이도록 스크롤
+      // (종목 묶음이 탭 줄보다 좁으면 묶음 전체를, 넓으면 탭 알약 자체를 가운데로)
       const tabBtn = els.tabs.find((t) => t.dataset.tab === g.key);
       const tabGroup = tabBtn && (tabBtn.closest('.tgroup') || tabBtn);
       const bar = tabBtn && tabBtn.closest('.tabs');
       if (bar && tabGroup && bar.scrollWidth > bar.clientWidth + 2) {
-        const tr = tabGroup.getBoundingClientRect(), cr = bar.getBoundingClientRect();
+        const unit = tabGroup.getBoundingClientRect().width <= bar.clientWidth - 16 ? tabGroup : tabBtn;
+        const tr = unit.getBoundingClientRect(), cr = bar.getBoundingClientRect();
         if (tr.left < cr.left + 8 || tr.right > cr.right - 8) {
           bar.scrollTo({ left: bar.scrollLeft + (tr.left - cr.left) - (bar.clientWidth - tr.width) / 2, behavior: 'smooth' });
         }
