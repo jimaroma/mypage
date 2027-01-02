@@ -452,8 +452,8 @@
   </header>
 
   <div class="hero-note">
-    <span class="mirror">🪞</span>
-    <span class="hn-main">이미 거울모드 영상이에요!</span><span class="hn-more"> 화면 속 움직임 그대로 따라 하면 됩니다.</span>
+    <span class="mirror" id="hnIcon">👁</span>
+    <span class="hn-main" id="hnMain">기본은 시점모드예요!</span><span class="hn-more" id="hnMore"> 관장님의 실제 왼·오른발 그대로 — 눌러서 거울모드로 전환할 수 있어요.</span>
     <span class="src"><span class="src-meta">영상: 짱관장TV · <span id="srcDur">1:58</span> · </span><a id="srcLink" href="#" target="_blank" rel="noopener">유튜브 원본 ↗</a></span>
   </div>
 
@@ -513,7 +513,7 @@
               <button type="button" data-rate="1.25">1.25x</button>
             </div>
             <button class="loopbtn" id="btnLoop" type="button" aria-pressed="true">🔁 반복 ON</button>
-            <button class="btn mirrorb" id="btnMirror" type="button" aria-pressed="false" title="거울모드 ↔ 시점모드 (좌우 반전)">🪞 거울</button>
+            <button class="btn mirrorb view" id="btnMirror" type="button" aria-pressed="true" title="지금은 시점모드(좌우 반전) — 영상 속 글자도 좌우가 뒤집혀 보여요">👁 시점</button>
             <button class="btn zoomb" id="btnZoom" type="button" aria-label="영상 확대" aria-pressed="false">🔍 1.0x</button>
           </div>
         </div>
@@ -637,7 +637,7 @@
     <button type="button" data-rate="1.25">1.25x</button>
   </div>
   <button id="tbLoop" class="tb-btn tb-on" type="button" aria-pressed="true">🔁 반복 ON</button>
-  <button id="tbMirror" class="tb-btn" type="button" aria-label="거울/시점 반전">🪞 거울</button>
+  <button id="tbMirror" class="tb-btn tb-on" type="button" aria-label="거울/시점 반전">👁 시점</button>
   <button id="tbZoom" class="tb-btn" type="button" aria-label="영상 확대">🔍 1.0x</button>
   <button id="tbClose" class="tb-btn tb-close" type="button">✕ 닫기</button>
 </div>
@@ -844,7 +844,7 @@
   const MIN_GAP = 0.5;
   const LS = {
     sel: 'tkd8-sel-v1', ab: 'tkd8-ab-v1', saved: 'tkd8-saved-v1', check: 'tkd8-check-v1',
-    zoom: 'tkd8-zoom-v1', mirror: 'tkd8-mirror-v1', pick: 'tkd8-pick-v1', abMode: 'tkd8-abmode-v1'
+    zoom: 'tkd8-zoom-v1', mirror: 'tkd8-mirror-v2', pick: 'tkd8-pick-v1', abMode: 'tkd8-abmode-v1'
   };
 
   const $ = function (id) { return document.getElementById(id); };
@@ -879,7 +879,7 @@
   const S = {
     fi: 0, ready: false, playing: false, t: 0, dur: 0,
     a: 8, b: 24, ai: 0, bi: 3, loop: true, rate: 1,
-    pick: 'A', saved: {}, checked: {}, zoom: 1, mirror: false,
+    pick: 'A', saved: {}, checked: {}, zoom: 1, mirror: true,
     error: false, theater: false, ps: -1, abMode: false, view: 'main',
     tv: false, tvRoom: '', tvLinked: false, tvActive: false
   };
@@ -900,7 +900,7 @@
     const saved = readLS(LS.saved, {}); S.saved = (saved && typeof saved === 'object') ? saved : {};
     const chk = readLS(LS.check, {}); S.checked = (chk && typeof chk === 'object') ? chk : {};
     const z = readLS(LS.zoom, 1); S.zoom = ZOOMS.indexOf(z) >= 0 ? z : 1;
-    S.mirror = !!readLS(LS.mirror, false);
+    S.mirror = !!readLS(LS.mirror, true); // 기본값: 👁 시점모드 (좌우 반전 ON)
     const pk = readLS(LS.pick, 'A'); S.pick = (pk === 'B') ? 'B' : 'A';
     S.abMode = !!readLS(LS.abMode, false);
     const last = readLS(LS.sel, null);
@@ -1295,6 +1295,10 @@
     }
     if (tb) { tb.textContent = S.mirror ? '👁 시점' : '🪞 거울'; tb.classList.toggle('tb-on', S.mirror); }
     if (rm) rm.classList.toggle('on', S.mirror);
+    const hi = $('hnIcon'), hm = $('hnMain'), hx = $('hnMore');
+    if (hi) hi.textContent = S.mirror ? '👁' : '🪞';
+    if (hm) hm.textContent = S.mirror ? '기본은 시점모드예요!' : '지금은 거울모드예요!';
+    if (hx) hx.textContent = S.mirror ? ' 관장님의 실제 왼·오른발 그대로 — 눌러서 거울모드로 전환할 수 있어요.' : ' 화면 속 움직임 그대로 따라 하면 됩니다.';
   }
   function setMirror(on, opts) {
     S.mirror = !!on; writeLS(LS.mirror, S.mirror);
