@@ -265,6 +265,7 @@
           <button type="button" data-v="1" class="on">1.0x</button>
           <button type="button" data-v="1.5">1.5x</button>
         </div>
+        <span class="hint">1.0x = 실제 속도(1바퀴 9.0초 · 중상급 랩타임) 기준 · 0.25x/0.5x는 동작 관찰용</span>
       </div>
       <div class="row">
         <span class="lbl">⏱ 진행</span>
@@ -498,7 +499,7 @@
     cross: 3, bottle: true, spush: true, speed: 1, playing: true, lap: 0,
     tab: 'sim', cam: 'follow', camTouched: false
   };
-  var LAP_SEC = 4.5;   // 1.0x 배속에서 한 바퀴 걸리는 시뮬레이션 시간(초)
+  var LAP_SEC = 9.0;   // 1.0x 배속에서 한 바퀴 걸리는 시뮬레이션 시간(초) — 실제 중상급 랩타임과 동일(코너 1개 ≈ 2.16초)
   var V_LEAN = 11.5, G_ACC = 9.81;
 
   // ════════════════════════════════════════════════════════
@@ -518,6 +519,29 @@
       var a = keys[i], b = keys[i + 1];
       if (t <= b[0]) {
         var u = (t - a[0]) / (b[0] - a[0]); var e = u * u * (3 - 2 * u);
+        return [a[1][0] + (b[1][0] - a[1][0]) * e, a[1][1] + (b[1][1] - a[1][1]) * e, a[1][2] + (b[1][2] - a[1][2]) * e];
+      }
+    }
+    return keys[keys.length - 1][1].slice();
+  }
+
+  // 부드러운 ease-in-out — 시작·끝의 속도와 가속도가 모두 0인 smootherstep(6u^5-15u^4+10u^3).
+  // 코너 크로스오버처럼 발이 얼음 위를 스치며 교차·착지하는 구간에 씁니다(급격한 sin/step 대신).
+  function easeIO(u) { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * u * (u * (u * 6 - 15) + 10); }
+  function kfE(keys, t) {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (var i = 0; i < keys.length - 1; i++) {
+      var a = keys[i], b = keys[i + 1];
+      if (t <= b[0]) { var u = (t - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * easeIO(u); }
+    }
+    return keys[keys.length - 1][1];
+  }
+  function kf3E(keys, t) {
+    if (t <= keys[0][0]) return keys[0][1].slice();
+    for (var i = 0; i < keys.length - 1; i++) {
+      var a = keys[i], b = keys[i + 1];
+      if (t <= b[0]) {
+        var u = (t - a[0]) / (b[0] - a[0]); var e = easeIO(u);
         return [a[1][0] + (b[1][0] - a[1][0]) * e, a[1][1] + (b[1][1] - a[1][1]) * e, a[1][2] + (b[1][2] - a[1][2]) * e];
       }
     }
@@ -545,35 +569,35 @@
   var S_PY = [[0, 0.585], [0.5, 0.59], [1.00, 0.585]];
   var S_WL = [[0, 100], [0.48, 100], [0.51, 0], [0.96, 0], [1.00, 100]];
 
-  // ── 코너: 크로스오버 1회 사이클(ψ) ──
-  //  ψ 0~0.50 : 왼발 100% 지지(글라이딩) · 오른발이 왼발 앞을 넘어 안쪽 착지
-  //  ψ 0.50~0.65 : 오른발 착지 후 왼발 언더푸시(체중은 왼발 100% 유지)
-  //  ψ 0.65~0.88 : 체중 오른발 100% · 왼발 회수
-  //  ψ 0.88~1.00 : 왼발 착지(체중 왼발 100%) · 오른발 바깥-뒤로 복귀
+  // ── 코너: 크로스오버 1회 사이클(ψ) ── (모든 코너 키는 easeIO=smootherstep으로 보간)
+  //  ψ 0~0.50 : 왼발 100% 지지(글라이딩) · 오른발이 왼발 앞을 넘어 안쪽으로 부드럽게 착지 (0.50에서 속도 0)
+  //  ψ 0.50~0.68 : 오른발 착지 후 왼발 언더푸시 · 체중 왼발→오른발 (0.54~0.68 동안 ease-in-out)
+  //  ψ 0.68~0.76 : 체중 오른발 100% · 왼발 회수
+  //  ψ 0.76~1.00 : 오른발이 바깥-뒤로 천천히 복귀(24% 여유) · 왼발 착지(0.86) · 체중 오른발→왼발(0.76~0.86)
   var C_LFOOT = [
     [0.00, [-0.10, 0, 0.05]],
-    [0.50, [-0.10, 0, 0.05]],
-    [0.58, [0.04, 0, 0.08]],
-    [0.65, [0.17, 0.008, 0.17]],
-    [0.73, [0.10, 0.075, 0.10]],
-    [0.81, [-0.02, 0.10, 0.02]],
-    [0.88, [-0.10, 0, 0.05]],
+    [0.46, [-0.10, 0, 0.05]],
+    [0.56, [0.04, 0, 0.08]],
+    [0.66, [0.17, 0.010, 0.17]],
+    [0.74, [0.11, 0.065, 0.12]],
+    [0.86, [-0.10, 0, 0.05]],
     [1.00, [-0.10, 0, 0.05]]
   ];
   var C_RFOOT = [
-    [0.00, [0.22, 0.06, 0.18]],
-    [0.12, [0.16, 0.13, 0.05]],
-    [0.27, [0.00, 0.155, -0.16]],
-    [0.40, [-0.18, 0.12, -0.15]],
+    [0.00, [0.22, 0.055, 0.18]],
+    [0.11, [0.17, 0.115, 0.05]],
+    [0.26, [0.01, 0.15, -0.15]],
+    [0.40, [-0.18, 0.11, -0.15]],
     [0.50, [-0.30, 0, -0.08]],
-    [0.86, [-0.30, 0, -0.08]],
-    [0.93, [0.02, 0.085, 0.15]],
-    [1.00, [0.22, 0.06, 0.18]]
+    [0.76, [-0.30, 0, -0.08]],
+    [0.86, [-0.08, 0.09, 0.03]],
+    [0.95, [0.13, 0.085, 0.14]],
+    [1.00, [0.22, 0.055, 0.18]]
   ];
-  var C_PX = [[0, -0.20], [0.30, -0.24], [0.50, -0.28], [0.65, -0.34], [0.80, -0.32], [0.90, -0.22], [1.00, -0.20]];
-  var C_PY = [[0, 0.54], [0.30, 0.53], [0.50, 0.52], [0.65, 0.505], [0.80, 0.525], [0.90, 0.54], [1.00, 0.54]];
-  var C_WL = [[0, 100], [0.63, 100], [0.67, 0], [0.86, 0], [0.90, 100], [1.00, 100]];
-  var C_RYAW = [[0, 0.0], [0.30, 0.12], [0.50, 0.30], [0.86, 0.30], [1.00, 0.0]];
+  var C_PX = [[0, -0.20], [0.30, -0.24], [0.50, -0.28], [0.66, -0.34], [0.80, -0.32], [0.90, -0.22], [1.00, -0.20]];
+  var C_PY = [[0, 0.54], [0.30, 0.53], [0.50, 0.52], [0.66, 0.505], [0.80, 0.525], [0.90, 0.54], [1.00, 0.54]];
+  var C_WL = [[0, 100], [0.54, 100], [0.68, 0], [0.76, 0], [0.86, 100], [1.00, 100]];
+  var C_RYAW = [[0, 0.0], [0.30, 0.12], [0.50, 0.30], [0.76, 0.30], [1.00, 0.0]];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -609,15 +633,17 @@
       var ps = q - k;
       o.crossIdx = k + 1;
       o.seg = '코너-크로스오버 ' + (k + 1) + '/' + n;
-      o.lf = kf3(C_LFOOT, ps); o.rf = kf3(C_RFOOT, ps); o.weightL = kf(C_WL, ps);
-      o.px = kf(C_PX, ps); o.py = kf(C_PY, ps); o.pz = 0;
+      o.lf = kf3E(C_LFOOT, ps); o.rf = kf3E(C_RFOOT, ps); o.weightL = kfE(C_WL, ps);
+      o.px = kfE(C_PX, ps); o.py = kfE(C_PY, ps); o.pz = 0;
       o.pitchFwd = 0.16; o.torsoPitch = 0.28; o.torsoYaw = 0.10;
-      o.lYaw = 0.10; o.rYaw = kf(C_RYAW, ps);
+      o.lYaw = 0.10; o.rYaw = kfE(C_RYAW, ps);
       o.lArm = { x: -0.72, y: 0.20, z: 0.42 }; o.lElbow = 0.95;
-      o.rArm = { x: -0.42 + 0.22 * Math.cos(2 * Math.PI * ps), y: -0.05, z: 0.25 }; o.rElbow = 0.85;
+      // 팔 스윙도 단순 사인 대신 ease-in-out으로 — 양 끝에서 잠시 머물며 천천히 넘어갑니다
+      o.rArm = { x: -0.42 + 0.22 * Math.cos(2 * Math.PI * easeIO(ps)), y: -0.05, z: 0.25 }; o.rElbow = 0.85;
       o.sub = ps < 0.50 ? '오른발이 왼발 앞을 넘어 코너 안쪽 착지 중 — 왼발 100% 유지'
-        : ps < 0.65 ? '오른발 착지 — 왼발 언더푸시로 밀어내기'
-        : ps < 0.88 ? '체중 오른발 100% — 왼발 회수'
+        : ps < 0.68 ? '오른발 착지 — 왼발 언더푸시로 밀어내기 · 체중 이동'
+        : ps < 0.76 ? '체중 오른발 100% — 왼발 회수'
+        : ps < 0.86 ? '오른발 회수 — 왼발 착지·체중 왼발로 이동'
         : '왼발 착지 — 다음 크로스오버 준비';
     }
     var kap = kappaAt(s, sim.bottle);
@@ -1730,6 +1756,8 @@
   window.__stk = {
     get state() { return { d: sim.d, laps: sim.laps, half: sim.half, sStart: sim.sStart, cross: sim.cross, bottle: sim.bottle, spush: sim.spush, speed: sim.speed, playing: sim.playing, lap: sim.lap, tab: sim.tab, cam: sim.cam }; },
     R: R, LAP: LAP, ARC: ARC,
+    lapSec: LAP_SEC, cornerSec: ARC / LAP * LAP_SEC, crossoverSec: function (n) { return (ARC / LAP * LAP_SEC) / n; },
+    easeIO: easeIO,
     routePoint: function (s, bottle) { var p = pathAt(s, !!bottle); return { x: p.x, z: p.z }; },
     setRace: setRace, setTab: setTab, setCamMode: setCamMode,
     setCross: function (n) { sim.cross = n; clearTrails(); updateRaceUI(); snapPose = true; },
