@@ -66,6 +66,13 @@
   .tab.dan { border-style: dashed; }
   .tab.dan.active { border-style: solid; }
   .tabdiv { flex: none; width: 1px; background: var(--line); margin: 4px 2px; }
+  /* 보기 전환 2탭: 품새 연습 ↔ ✨ 새 동작 */
+  .viewtabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .viewtabs .vt { flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; background: var(--panel); border: 1px solid var(--line); color: #cbd5e1; border-radius: 12px; padding: 7px 8px; font-size: 12.5px; font-weight: 900; }
+  .viewtabs .vt.active { background: linear-gradient(180deg, #1d3f63, #13304e); border-color: var(--gold); color: #fff; box-shadow: 0 0 0 1px rgba(245,196,81,.35); }
+  .viewtabs .vt .vt-n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #0e3b2a; border: 1px solid var(--live); color: #d8ffe8; font-size: 10.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .viewtabs .vt.active .vt-n { background: var(--live); color: #032414; }
+  @media (min-width: 981px) { .viewtabs { max-width: 520px; } }
 
   main { display: grid; gap: 10px; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); align-items: start; }
   .col { display: grid; gap: 10px; min-width: 0; }
@@ -254,6 +261,29 @@
   .live-badge.idle .lamp { background: #475569; box-shadow: none; animation: none; }
   .live-badge.idle b { color: #94a3b8; }
 
+  /* ── ✨ 새 동작 탭 ── */
+  #newPanel { display: none; }
+  body.view-new #newPanel { display: block; }
+  body.view-new #abPanel { display: none; }
+  .np-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .np-head h2 { margin: 0; }
+  .np-badge { background: linear-gradient(180deg, #f8d477, #e0a92a); color: #0b1829; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .np-badge[hidden] { display: none; }
+  .np-intro { margin: 3px 0 7px; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
+  .np-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .np-now { margin-left: auto; font-size: 11px; font-weight: 800; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; font-variant-numeric: tabular-nums; }
+  .np-list { display: grid; gap: 6px; max-height: 640px; overflow-y: auto; padding-right: 2px; }
+  .ncard { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; width: 100%; background: #0d1c30; border: 1px solid #1d3a5c; border-radius: 12px; padding: 8px 10px; color: var(--text); }
+  .ncard:hover { border-color: var(--live); }
+  .ncard.focus { border-color: var(--live); background: #0c2a1e; box-shadow: 0 0 0 1px rgba(77,255,149,.4), 0 0 12px rgba(77,255,149,.22); }
+  .ncard .nc-name { font-size: 13.5px; font-weight: 900; color: #eafff3; line-height: 1.3; }
+  .ncard.focus .nc-name { color: var(--live); }
+  .ncard .nc-why { font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+  .ncard .nc-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 1px; }
+  .nchip { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: #12283f; border: 1px solid #2a4a71; color: #cfe3f7; font-size: 11.5px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .ncard.focus .nchip { border-color: rgba(77,255,149,.55); }
+  .nchip.live { background: linear-gradient(180deg, #c8ffde, #38f58c); border-color: #eafff3; color: #032414; box-shadow: 0 0 8px rgba(77,255,149,.7); }
+
   details.fine { margin-top: 7px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   details.fine > summary { list-style: none; padding: 6px 9px; font-size: 11.5px; font-weight: 900; color: #cbd5e1; cursor: pointer; }
   details.fine > summary::-webkit-details-marker { display: none; }
@@ -328,7 +358,7 @@
   body.tv { background: #000; overflow: hidden; }
   body.tv .wrap { padding: 0; max-width: none; }
   body.tv main { display: block; }
-  body.tv .topbar, body.tv .hero-note, body.tv .tabs, body.tv .sidecol, body.tv #abPanel,
+  body.tv .topbar, body.tv .hero-note, body.tv .tabs, body.tv .viewtabs, body.tv .sidecol, body.tv #abPanel, body.tv #newPanel,
   body.tv .timebar, body.tv .ctl-row, body.tv footer, body.tv #theaterBar { display: none !important; }
   body.tv .stage-card { border: 0; border-radius: 0; padding: 0; margin: 0; background: #000; }
   body.tv .stage { width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
@@ -435,6 +465,11 @@
   </div>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="품새 선택"></nav>
+
+  <div class="viewtabs" id="viewTabs" role="tablist" aria-label="보기 전환">
+    <button type="button" class="vt active" id="vtMain" role="tab" aria-selected="true">🥋 품새 연습</button>
+    <button type="button" class="vt" id="vtNew" role="tab" aria-selected="false">✨ 새 동작 <span class="vt-n" id="vtNewCount">0</span></button>
+  </div>
 
   <main>
     <!-- ══════════ 왼쪽: 영상 + 컨트롤 + A–B + 품새선 + 번호 ══════════ -->
@@ -557,6 +592,20 @@
             <p class="empty-note" id="savedEmpty">이 품새에 저장한 구간이 아직 없어요.</p>
           </div>
         </details>
+      </section>
+
+      <section class="panel" id="newPanel">
+        <div class="np-head">
+          <h2 id="npTitle">✨ 새 동작</h2>
+          <span class="np-badge" id="npBadge" hidden>기초 필수</span>
+        </div>
+        <p class="np-intro" id="npIntro"></p>
+        <div class="np-actions">
+          <button class="btn primary small" id="npNext" type="button">▶ 다음 새 동작</button>
+          <button class="btn small" id="npAll" type="button">🔁 전체 반복</button>
+          <span class="np-now" id="npNow">—</span>
+        </div>
+        <div class="np-list" id="npList"></div>
       </section>
     </div>
 
@@ -700,6 +749,105 @@
      ───────────────────────────────────────────────────────────── */
   const FORMS = [{"id":"f01","name":"태극 1장","kind":"유급자","sym":"☰","hanja":"乾","mean":"하늘","vid":"ukr9bQFnDSc","dur":77,"title":"[태극1장 거울모드] 이것으로 태극1장 끝!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":68.8,"rest":72.6,"end":76.5,"kihap":[18],"moves":[{"n":1,"stance":"왼 앞서기","tech":"왼 아래막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"왼 앞서기","tech":"오른 몸통 반대지르기","t":11.9,"x":22,"y":93,"kihap":false},{"n":3,"stance":"오른 앞서기","tech":"오른 아래막기","t":14.7,"x":88,"y":93,"kihap":false},{"n":4,"stance":"오른 앞서기","tech":"왼 몸통 반대지르기","t":18.1,"x":78,"y":93,"kihap":false},{"n":5,"stance":"왼 앞굽이","tech":"왼 아래막기","t":20.8,"x":42,"y":80,"kihap":false},{"n":6,"stance":"왼 앞굽이","tech":"오른 몸통 바로지르기","t":24.3,"x":42,"y":71,"kihap":false},{"n":7,"stance":"왼 앞서기","tech":"왼 몸통 안막기","t":27.0,"x":88,"y":56,"kihap":false},{"n":8,"stance":"왼 앞서기","tech":"오른 몸통 바로지르기","t":30.4,"x":76,"y":56,"kihap":false},{"n":9,"stance":"오른 앞서기","tech":"오른 몸통 안막기","t":33.2,"x":12,"y":56,"kihap":false},{"n":10,"stance":"오른 앞서기","tech":"왼 몸통 바로지르기","t":36.6,"x":24,"y":56,"kihap":false},{"n":11,"stance":"오른 앞굽이","tech":"오른 아래막기","t":39.3,"x":58,"y":42,"kihap":false},{"n":12,"stance":"오른 앞굽이","tech":"왼 몸통 바로지르기","t":42.8,"x":58,"y":33,"kihap":false},{"n":13,"stance":"왼 앞서기","tech":"왼 얼굴막기","t":45.5,"x":12,"y":19,"kihap":false},{"n":14,"stance":"오른 앞굽이","tech":"오른 앞차기 → 오른 몸통 반대지르기","t":48.9,"x":24,"y":19,"kihap":false},{"n":15,"stance":"오른 앞서기","tech":"오른 얼굴막기","t":53.6,"x":88,"y":19,"kihap":false},{"n":16,"stance":"왼 앞굽이","tech":"왼 앞차기 → 왼 몸통 반대지르기","t":57.0,"x":76,"y":19,"kihap":false},{"n":17,"stance":"왼 앞굽이","tech":"왼 아래막기","t":61.6,"x":46,"y":86,"kihap":false},{"n":18,"stance":"오른 앞굽이","tech":"오른 몸통 반대지르기","t":65.0,"x":56,"y":94,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f02","name":"태극 2장","kind":"유급자","sym":"☱","hanja":"兌","mean":"연못","vid":"vhRoqRS0lhc","dur":84,"title":"[태극2장 거울모드] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":76.0,"rest":79.8,"end":83.5,"kihap":[18],"moves":[{"n":1,"stance":"왼 앞서기","tech":"왼 아래막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"오른 앞굽이","tech":"오른 몸통 반대지르기","t":11.9,"x":22,"y":93,"kihap":false},{"n":3,"stance":"오른 앞서기","tech":"오른 아래막기","t":14.9,"x":88,"y":93,"kihap":false},{"n":4,"stance":"왼 앞굽이","tech":"왼 몸통 반대지르기","t":18.2,"x":78,"y":93,"kihap":false},{"n":5,"stance":"왼 앞서기","tech":"오른 몸통 안막기","t":21.3,"x":56,"y":82,"kihap":false},{"n":6,"stance":"오른 앞서기","tech":"왼 몸통 안막기","t":24.6,"x":56,"y":70,"kihap":false},{"n":7,"stance":"왼 앞서기","tech":"왼 아래막기","t":28.0,"x":12,"y":56,"kihap":false},{"n":8,"stance":"오른 앞굽이","tech":"오른 앞차기 → 오른 얼굴 반대지르기","t":31.3,"x":24,"y":56,"kihap":false},{"n":9,"stance":"오른 앞서기","tech":"오른 아래막기","t":36.2,"x":88,"y":56,"kihap":false},{"n":10,"stance":"왼 앞굽이","tech":"왼 앞차기 → 왼 얼굴 반대지르기","t":39.6,"x":76,"y":56,"kihap":false},{"n":11,"stance":"왼 앞서기","tech":"왼 얼굴막기","t":44.4,"x":58,"y":42,"kihap":false},{"n":12,"stance":"오른 앞서기","tech":"오른 얼굴막기","t":47.8,"x":58,"y":31,"kihap":false},{"n":13,"stance":"왼 앞서기","tech":"오른 몸통 안막기","t":51.1,"x":88,"y":19,"kihap":false},{"n":14,"stance":"오른 앞서기","tech":"왼 몸통 안막기","t":54.5,"x":12,"y":19,"kihap":false},{"n":15,"stance":"왼 앞서기","tech":"왼 아래막기","t":57.9,"x":44,"y":33,"kihap":false},{"n":16,"stance":"오른 앞서기","tech":"오른 앞차기 → 오른 몸통 반대지르기","t":61.2,"x":44,"y":45,"kihap":false},{"n":17,"stance":"왼 앞서기","tech":"왼 앞차기 → 왼 몸통 반대지르기","t":66.1,"x":44,"y":57,"kihap":false},{"n":18,"stance":"오른 앞서기","tech":"오른 앞차기 → 오른 몸통 반대지르기","t":71.0,"x":44,"y":76,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f03","name":"태극 3장","kind":"유급자","sym":"☲","hanja":"離","mean":"불","vid":"-bc9sC0FbK0","dur":92,"title":"[태극3장 거울모드] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":84.0,"rest":87.8,"end":91.5,"kihap":[20],"moves":[{"n":1,"stance":"왼 앞서기","tech":"왼 아래막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"오른 앞굽이","tech":"오른 앞차기 → 두번지르기(오른·왼)","t":11.7,"x":24,"y":93,"kihap":false},{"n":3,"stance":"오른 앞서기","tech":"오른 아래막기","t":16.7,"x":88,"y":93,"kihap":false},{"n":4,"stance":"왼 앞굽이","tech":"왼 앞차기 → 두번지르기(왼·오른)","t":19.9,"x":76,"y":93,"kihap":false},{"n":5,"stance":"왼 앞서기","tech":"오른 손날 안치기","t":25.0,"x":42,"y":78,"kihap":false},{"n":6,"stance":"오른 앞서기","tech":"왼 손날 안치기","t":28.4,"x":58,"y":78,"kihap":false},{"n":7,"stance":"오른 뒷굽이","tech":"왼 손날 바깥막기","t":31.9,"x":12,"y":56,"kihap":false},{"n":8,"stance":"왼 앞굽이","tech":"오른 몸통 바로지르기","t":35.1,"x":24,"y":56,"kihap":false},{"n":9,"stance":"왼 뒷굽이","tech":"오른 손날 바깥막기","t":37.6,"x":88,"y":56,"kihap":false},{"n":10,"stance":"오른 앞굽이","tech":"왼 몸통 바로지르기","t":40.8,"x":76,"y":56,"kihap":false},{"n":11,"stance":"왼 앞서기","tech":"오른 몸통 안막기","t":43.3,"x":42,"y":42,"kihap":false},{"n":12,"stance":"오른 앞서기","tech":"왼 몸통 안막기","t":46.5,"x":58,"y":42,"kihap":false},{"n":13,"stance":"왼 앞서기","tech":"왼 아래막기","t":49.7,"x":88,"y":20,"kihap":false},{"n":14,"stance":"오른 앞굽이","tech":"오른 앞차기 → 두번지르기(오른·왼)","t":52.8,"x":76,"y":20,"kihap":false},{"n":15,"stance":"오른 앞서기","tech":"오른 아래막기","t":57.9,"x":12,"y":20,"kihap":false},{"n":16,"stance":"왼 앞굽이","tech":"왼 앞차기 → 두번지르기(왼·오른)","t":61.0,"x":24,"y":20,"kihap":false},{"n":17,"stance":"왼 앞서기","tech":"왼 아래막기 → 오른 몸통 바로지르기","t":66.1,"x":46,"y":80,"kihap":false},{"n":18,"stance":"오른 앞서기","tech":"오른 아래막기 → 왼 몸통 바로지르기","t":70.1,"x":54,"y":80,"kihap":false},{"n":19,"stance":"왼 앞서기","tech":"왼 앞차기 → 왼 아래막기 → 오른 바로지르기","t":74.0,"x":46,"y":92,"kihap":false},{"n":20,"stance":"오른 앞서기","tech":"오른 앞차기 → 오른 아래막기 → 왼 바로지르기","t":78.9,"x":54,"y":92,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f04","name":"태극 4장","kind":"유급자","sym":"☳","hanja":"震","mean":"우레","vid":"wF0CaxIbf9U","dur":99,"title":"[태극4장 거울모드] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":91.0,"rest":94.8,"end":98.5,"kihap":[20],"moves":[{"n":1,"stance":"오른 뒷굽이","tech":"왼 손날 거들어막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"오른 앞굽이","tech":"오른 편손끝 세워찌르기","t":12.0,"x":24,"y":93,"kihap":false},{"n":3,"stance":"왼 뒷굽이","tech":"오른 손날 거들어막기","t":15.4,"x":88,"y":93,"kihap":false},{"n":4,"stance":"왼 앞굽이","tech":"왼 편손끝 세워찌르기","t":18.9,"x":76,"y":93,"kihap":false},{"n":5,"stance":"왼 앞굽이","tech":"오른 제비품 안치기","t":22.4,"x":42,"y":78,"kihap":false},{"n":6,"stance":"오른 앞굽이","tech":"오른 앞차기 → 왼 몸통 바로지르기","t":26.4,"x":42,"y":68,"kihap":false},{"n":7,"stance":"(왼 옆차기)","tech":"왼 옆차기","t":31.6,"x":42,"y":58,"kihap":false},{"n":8,"stance":"왼 뒷굽이","tech":"오른 옆차기 → 오른 손날 거들어막기","t":36.3,"x":42,"y":46,"kihap":false},{"n":9,"stance":"오른 뒷굽이","tech":"왼 몸통 바깥막기","t":42.0,"x":88,"y":56,"kihap":false},{"n":10,"stance":"오른 뒷굽이","tech":"오른 앞차기 → 오른 몸통 안막기","t":45.5,"x":76,"y":56,"kihap":false},{"n":11,"stance":"왼 뒷굽이","tech":"오른 몸통 바깥막기","t":50.7,"x":12,"y":56,"kihap":false},{"n":12,"stance":"왼 뒷굽이","tech":"왼 앞차기 → 왼 몸통 안막기","t":54.2,"x":24,"y":56,"kihap":false},{"n":13,"stance":"왼 앞굽이","tech":"오른 제비품 안치기","t":59.4,"x":42,"y":31,"kihap":false},{"n":14,"stance":"오른 앞굽이","tech":"오른 앞차기 → 오른 등주먹 앞치기","t":63.4,"x":42,"y":20,"kihap":false},{"n":15,"stance":"왼 앞서기","tech":"왼 몸통 안막기","t":68.6,"x":46,"y":80,"kihap":false},{"n":16,"stance":"왼 앞서기","tech":"오른 몸통 바로지르기","t":72.1,"x":54,"y":80,"kihap":false},{"n":17,"stance":"오른 앞서기","tech":"오른 몸통 안막기","t":74.8,"x":46,"y":88,"kihap":false},{"n":18,"stance":"오른 앞서기","tech":"왼 몸통 바로지르기","t":78.3,"x":54,"y":88,"kihap":false},{"n":19,"stance":"왼 앞서기","tech":"왼 몸통 안막기 → 두번지르기(오른·왼)","t":81.1,"x":40,"y":95,"kihap":false},{"n":20,"stance":"오른 앞서기","tech":"오른 몸통 안막기 → 두번지르기(왼·오른)","t":86.0,"x":60,"y":95,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f05","name":"태극 5장","kind":"유급자","sym":"☴","hanja":"巽","mean":"바람","vid":"TXcTahrUg50","dur":118,"title":"[태극5장 거울모드] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.0,"outro":110.0,"rest":113.5,"end":117.5,"kihap":[20],"moves":[{"n":1,"stance":"왼 앞굽이","tech":"왼 아래막기","t":8.0,"x":12,"y":93,"kihap":false},{"n":2,"stance":"왼서기","tech":"왼 메주먹 내려치기","t":12.0,"x":22,"y":93,"kihap":false},{"n":3,"stance":"오른 앞굽이","tech":"오른 아래막기","t":16.0,"x":88,"y":93,"kihap":false},{"n":4,"stance":"오른서기","tech":"오른 메주먹 내려치기","t":20.0,"x":78,"y":93,"kihap":false},{"n":5,"stance":"왼 앞굽이","tech":"왼 → 오른 몸통 안막기","t":23.8,"x":42,"y":78,"kihap":false},{"n":6,"stance":"오른 앞굽이","tech":"오른 앞차기 → 오른 등주먹 앞치기 → 왼 몸통 안막기","t":29.0,"x":42,"y":68,"kihap":false},{"n":7,"stance":"왼 앞굽이","tech":"왼 앞차기 → 왼 등주먹 앞치기 → 오른 몸통 안막기","t":36.5,"x":42,"y":58,"kihap":false},{"n":8,"stance":"오른 앞굽이","tech":"오른 등주먹 앞치기","t":42.5,"x":42,"y":48,"kihap":false},{"n":9,"stance":"오른 뒷굽이","tech":"왼 손날 바깥막기","t":47.9,"x":88,"y":56,"kihap":false},{"n":10,"stance":"오른 앞굽이","tech":"오른 팔굽 돌려치기","t":52.5,"x":76,"y":56,"kihap":false},{"n":11,"stance":"왼 뒷굽이","tech":"오른 손날 바깥막기","t":57.5,"x":12,"y":56,"kihap":false},{"n":12,"stance":"왼 앞굽이","tech":"왼 팔굽 돌려치기","t":62.0,"x":24,"y":56,"kihap":false},{"n":13,"stance":"왼 앞굽이","tech":"왼 아래막기 → 오른 몸통 안막기","t":66.6,"x":54,"y":42,"kihap":false},{"n":14,"stance":"오른 앞굽이","tech":"오른 앞차기 → 오른 아래막기 → 왼 몸통 안막기","t":72.0,"x":54,"y":30,"kihap":false},{"n":15,"stance":"왼 앞굽이","tech":"왼 얼굴막기","t":78.5,"x":12,"y":19,"kihap":false},{"n":16,"stance":"오른 앞굽이","tech":"오른 옆차기 → 왼 팔굽 표적치기","t":82.5,"x":24,"y":19,"kihap":false},{"n":17,"stance":"오른 앞굽이","tech":"오른 얼굴막기","t":86.9,"x":88,"y":19,"kihap":false},{"n":18,"stance":"왼 앞굽이","tech":"왼 옆차기 → 오른 팔굽 표적치기","t":91.5,"x":76,"y":19,"kihap":false},{"n":19,"stance":"왼 앞굽이","tech":"왼 아래막기 → 오른 몸통 안막기","t":96.0,"x":42,"y":86,"kihap":false},{"n":20,"stance":"뒤꼬아서기","tech":"오른 앞차기 → 오른 등주먹 앞치기","t":103.0,"x":56,"y":95,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f06","name":"태극 6장","kind":"유급자","sym":"☵","hanja":"坎","mean":"물","vid":"XsMVMyz6NU4","dur":124,"title":"[태극6장 거울모드 Taegeuk 6 mirror mode] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":116.0,"rest":120.0,"end":123.5,"kihap":[12],"moves":[{"n":1,"stance":"왼 앞굽이","tech":"왼 아래막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"오른 뒷굽이","tech":"오른 앞차기 → 왼 몸통 바깥막기","t":12.5,"x":24,"y":93,"kihap":false},{"n":3,"stance":"오른 앞굽이","tech":"오른 아래막기","t":19.0,"x":88,"y":93,"kihap":false},{"n":4,"stance":"왼 뒷굽이","tech":"왼 앞차기 → 오른 몸통 바깥막기","t":23.0,"x":76,"y":93,"kihap":false},{"n":5,"stance":"왼 앞굽이","tech":"오른 비틀어 얼굴막기","t":29.5,"x":42,"y":78,"kihap":false},{"n":6,"stance":"왼 앞굽이","tech":"오른 돌려차기 → 왼 얼굴 바깥막기 + 오른 바로지르기","t":33.9,"x":42,"y":66,"kihap":false},{"n":7,"stance":"오른 앞굽이","tech":"오른 앞차기 → 왼 몸통 바로지르기","t":42.0,"x":42,"y":54,"kihap":false},{"n":8,"stance":"오른 앞굽이","tech":"오른 얼굴 바깥막기 + 왼 몸통 바로지르기","t":48.0,"x":42,"y":40,"kihap":false},{"n":9,"stance":"왼 앞굽이","tech":"왼 앞차기 → 오른 몸통 바로지르기","t":54.5,"x":42,"y":27,"kihap":false},{"n":10,"stance":"나란히서기","tech":"아래 헤쳐막기","t":60.5,"x":50,"y":50,"kihap":false},{"n":11,"stance":"오른 앞굽이","tech":"왼 비틀어 얼굴막기","t":66.6,"x":42,"y":60,"kihap":false},{"n":12,"stance":"오른 앞굽이","tech":"왼 돌려차기 → 오른 아래막기","t":71.0,"x":42,"y":70,"kihap":true},{"n":13,"stance":"왼 뒷굽이","tech":"왼 앞차기 → 오른 몸통 바깥막기","t":78.3,"x":88,"y":56,"kihap":false},{"n":14,"stance":"왼 앞굽이","tech":"왼 아래막기","t":84.7,"x":76,"y":56,"kihap":false},{"n":15,"stance":"오른 뒷굽이","tech":"오른 앞차기 → 왼 몸통 바깥막기","t":88.8,"x":12,"y":56,"kihap":false},{"n":16,"stance":"오른 뒷굽이","tech":"왼 손날 거들어막기","t":95.2,"x":24,"y":56,"kihap":false},{"n":17,"stance":"왼 뒷굽이","tech":"오른 손날 거들어막기","t":99.7,"x":42,"y":86,"kihap":false},{"n":18,"stance":"왼 앞서기","tech":"왼 바탕손 안막기 + 오른 몸통 바로지르기","t":104.1,"x":46,"y":95,"kihap":false},{"n":19,"stance":"오른 앞서기","tech":"오른 바탕손 안막기 + 왼 몸통 바로지르기","t":109.9,"x":58,"y":95,"kihap":false}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f07","name":"태극 7장","kind":"유급자","sym":"☶","hanja":"艮","mean":"산","vid":"GrsjEYebLUA","dur":145,"title":"[태극7장 거울모드 Taegeuk 7 mirror mode] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":136.5,"rest":140.5,"end":144.5,"kihap":[25],"moves":[{"n":1,"stance":"왼 범서기","tech":"오른 바탕손 안막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"왼 범서기","tech":"오른 앞차기 → 왼 몸통 안막기","t":12.4,"x":22,"y":93,"kihap":false},{"n":3,"stance":"오른 범서기","tech":"왼 바탕손 안막기","t":18.3,"x":88,"y":93,"kihap":false},{"n":4,"stance":"오른 범서기","tech":"왼 앞차기 → 오른 몸통 안막기","t":22.2,"x":78,"y":93,"kihap":false},{"n":5,"stance":"오른 뒷굽이","tech":"왼 손날 거들어 아래막기","t":28.1,"x":42,"y":80,"kihap":false},{"n":6,"stance":"왼 뒷굽이","tech":"오른 손날 거들어 아래막기","t":32.6,"x":52,"y":72,"kihap":false},{"n":7,"stance":"왼 범서기","tech":"오른 거들어 바탕손 안막기","t":37.1,"x":52,"y":60,"kihap":false},{"n":8,"stance":"왼 범서기","tech":"오른 거들어 등주먹 앞치기","t":41.4,"x":52,"y":48,"kihap":false},{"n":9,"stance":"오른 범서기","tech":"왼 거들어 바탕손 안막기","t":45.7,"x":88,"y":56,"kihap":false},{"n":10,"stance":"오른 범서기","tech":"왼 거들어 등주먹 앞치기","t":50.1,"x":76,"y":56,"kihap":false},{"n":11,"stance":"모아서기","tech":"보주먹","t":54.4,"x":50,"y":36,"kihap":false},{"n":12,"stance":"왼 앞굽이","tech":"가위막기 두 번","t":61.0,"x":14,"y":19,"kihap":false},{"n":13,"stance":"오른 앞굽이","tech":"가위막기 두 번","t":66.5,"x":86,"y":19,"kihap":false},{"n":14,"stance":"왼 앞굽이","tech":"몸통 헤쳐막기","t":72.0,"x":42,"y":20,"kihap":false},{"n":15,"stance":"뒤꼬아서기","tech":"오른 무릎 올려치기 → 두 주먹 젖혀지르기","t":77.3,"x":42,"y":30,"kihap":false},{"n":16,"stance":"오른 앞굽이","tech":"엇걸어 아래막기","t":84.0,"x":42,"y":42,"kihap":false},{"n":17,"stance":"오른 앞굽이","tech":"몸통 헤쳐막기","t":88.3,"x":42,"y":54,"kihap":false},{"n":18,"stance":"뒤꼬아서기","tech":"왼 무릎 올려치기 → 두 주먹 젖혀지르기","t":93.6,"x":42,"y":66,"kihap":false},{"n":19,"stance":"왼 앞굽이","tech":"엇걸어 아래막기","t":100.2,"x":42,"y":78,"kihap":false},{"n":20,"stance":"왼 앞서기","tech":"왼 등주먹 바깥치기","t":104.5,"x":46,"y":88,"kihap":false},{"n":21,"stance":"주춤서기","tech":"오른 표적차기 → 오른 팔꿈치 표적치기","t":108.9,"x":88,"y":66,"kihap":false},{"n":22,"stance":"오른 앞서기","tech":"오른 등주먹 바깥치기","t":115.5,"x":76,"y":66,"kihap":false},{"n":23,"stance":"주춤서기","tech":"왼 표적차기 → 왼 팔꿈치 표적치기","t":119.8,"x":12,"y":66,"kihap":false},{"n":24,"stance":"주춤서기","tech":"왼 손날 옆막기","t":126.5,"x":24,"y":66,"kihap":false},{"n":25,"stance":"주춤서기","tech":"오른 옆지르기","t":131.0,"x":50,"y":95,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f08","name":"태극 8장","kind":"유급자","sym":"☷","hanja":"坤","mean":"땅","vid":"P_mC3Sn1IwU","dur":146,"title":"[태극8장 거울모드 Taegeuk 8 mirror mode] 태권도품새 쉽게 보고 배우기!!! 동작이름 구령 (교육용)","introEnd":8.5,"outro":137.5,"rest":141.5,"end":145.5,"kihap":[3,19],"moves":[{"n":1,"stance":"오른 뒷굽이","tech":"왼 거들어 바깥막기","t":8.5,"x":12,"y":93,"kihap":false},{"n":2,"stance":"왼 앞굽이","tech":"오른 몸통 바로지르기","t":12.8,"x":24,"y":93,"kihap":false},{"n":3,"stance":"왼 앞굽이","tech":"두발당성 앞차기 → 왼 몸통 안막기 → 두번지르기","t":16.0,"x":42,"y":80,"kihap":true},{"n":4,"stance":"오른 앞굽이","tech":"오른 몸통 반대지르기","t":24.6,"x":56,"y":74,"kihap":false},{"n":5,"stance":"오른 모앞굽이","tech":"외산틀막기","t":27.8,"x":42,"y":60,"kihap":false},{"n":6,"stance":"왼 앞굽이","tech":"오른 당겨지르기","t":32.5,"x":42,"y":48,"kihap":false},{"n":7,"stance":"왼 모앞굽이","tech":"앞꼬아서기 → 외산틀막기","t":38.7,"x":42,"y":36,"kihap":false},{"n":8,"stance":"오른 앞굽이","tech":"왼 당겨지르기","t":43.7,"x":42,"y":24,"kihap":false},{"n":9,"stance":"오른 뒷굽이","tech":"왼 손날 거들어막기","t":49.9,"x":88,"y":20,"kihap":false},{"n":10,"stance":"왼 앞굽이","tech":"오른 몸통 바로지르기","t":54.1,"x":76,"y":20,"kihap":false},{"n":11,"stance":"오른 범서기","tech":"오른 앞차기 → 오른 바탕손 안막기","t":57.4,"x":12,"y":20,"kihap":false},{"n":12,"stance":"왼 범서기","tech":"왼 손날 거들어 막기","t":63.6,"x":24,"y":20,"kihap":false},{"n":13,"stance":"왼 앞굽이","tech":"왼 앞차기 → 오른 몸통 바로지르기","t":67.9,"x":42,"y":30,"kihap":false},{"n":14,"stance":"왼 범서기","tech":"왼 바탕손 안막기","t":73.7,"x":42,"y":42,"kihap":false},{"n":15,"stance":"오른 범서기","tech":"오른 손날 거들어 막기","t":77.7,"x":42,"y":54,"kihap":false},{"n":16,"stance":"오른 앞굽이","tech":"오른 앞차기 → 왼 몸통 바로지르기","t":82.0,"x":42,"y":66,"kihap":false},{"n":17,"stance":"오른 범서기","tech":"오른 바탕손 안막기","t":87.8,"x":42,"y":78,"kihap":false},{"n":18,"stance":"왼 뒷굽이","tech":"거들어 아래막기","t":91.9,"x":42,"y":88,"kihap":false},{"n":19,"stance":"오른 앞굽이","tech":"왼 앞차기 → 오른 뛰어 앞차기 → 오른 안막기 → 두번지르기","t":96.1,"x":50,"y":95,"kihap":true},{"n":20,"stance":"오른 뒷굽이","tech":"왼 손날 바깥막기","t":105.8,"x":88,"y":56,"kihap":false},{"n":21,"stance":"왼 앞굽이","tech":"오른 팔꿈치 돌려치기","t":109.6,"x":76,"y":56,"kihap":false},{"n":22,"stance":"왼 앞굽이","tech":"오른 등주먹 앞치기","t":114.1,"x":76,"y":46,"kihap":false},{"n":23,"stance":"왼 앞굽이","tech":"왼 몸통 반대지르기","t":118.0,"x":76,"y":36,"kihap":false},{"n":24,"stance":"왼 뒷굽이","tech":"오른 손날 바깥막기","t":121.4,"x":12,"y":56,"kihap":false},{"n":25,"stance":"오른 앞굽이","tech":"왼 팔꿈치 돌려치기","t":125.3,"x":24,"y":56,"kihap":false},{"n":26,"stance":"오른 앞굽이","tech":"왼 등주먹 앞치기","t":129.8,"x":24,"y":46,"kihap":false},{"n":27,"stance":"오른 앞굽이","tech":"오른 몸통 반대지르기","t":133.6,"x":24,"y":36,"kihap":false}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 구령 교육용 거울모드"},{"id":"f09","name":"고려","kind":"유단자","sym":"士","hanja":"高麗","mean":"선비","vid":"pFzrX1zBDBA","dur":127,"title":"[1품][1단][유품자품새][거울모드] 고려품새 동작이름 구령","introEnd":9.0,"outro":118.5,"rest":122.5,"end":126.5,"kihap":[13,30],"moves":[{"n":1,"stance":"오른 뒷굽이","tech":"손날 거들어 몸통막기","t":9.0,"x":12,"y":78,"kihap":false},{"n":2,"stance":"(거듭옆차기)","tech":"오른 거듭옆차기","t":12.3,"x":20,"y":78,"kihap":false},{"n":3,"stance":"오른 앞굽이","tech":"한손날 바깥치기","t":16.8,"x":28,"y":78,"kihap":false},{"n":4,"stance":"오른 앞굽이","tech":"몸통 바로지르기","t":20.0,"x":36,"y":78,"kihap":false},{"n":5,"stance":"왼 뒷굽이","tech":"몸통 안막기","t":22.5,"x":44,"y":78,"kihap":false},{"n":6,"stance":"왼 뒷굽이","tech":"손날 거들어 몸통막기","t":25.3,"x":88,"y":78,"kihap":false},{"n":7,"stance":"(거듭옆차기)","tech":"왼 거듭옆차기","t":28.7,"x":80,"y":78,"kihap":false},{"n":8,"stance":"왼 앞굽이","tech":"한손날 바깥치기","t":33.1,"x":72,"y":78,"kihap":false},{"n":9,"stance":"왼 앞굽이","tech":"몸통 바로지르기","t":36.3,"x":64,"y":78,"kihap":false},{"n":10,"stance":"오른 뒷굽이","tech":"몸통 안막기","t":38.9,"x":56,"y":78,"kihap":false},{"n":11,"stance":"왼 앞굽이","tech":"손날 아래막기 → 칼재비","t":41.6,"x":56,"y":67,"kihap":false},{"n":12,"stance":"오른 앞굽이","tech":"오른 앞차기 → 손날 아래막기 → 칼재비","t":45.7,"x":56,"y":57,"kihap":false},{"n":13,"stance":"왼 앞굽이","tech":"왼 앞차기 → 손날 아래막기 → 칼재비","t":50.8,"x":56,"y":47,"kihap":true},{"n":14,"stance":"오른 앞굽이","tech":"오른 앞차기 → 무릎꺾기","t":56.1,"x":56,"y":36,"kihap":false},{"n":15,"stance":"오른 앞굽이","tech":"안팔목 몸통 헤쳐막기","t":60.6,"x":56,"y":25,"kihap":false},{"n":16,"stance":"왼 앞굽이","tech":"왼 앞차기 → 무릎꺾기","t":64.4,"x":56,"y":15,"kihap":false},{"n":17,"stance":"왼 앞서기","tech":"안팔목 몸통 헤쳐막기","t":68.8,"x":50,"y":50,"kihap":false},{"n":18,"stance":"주춤서기","tech":"한손날 옆막기","t":72.5,"x":14,"y":26,"kihap":false},{"n":19,"stance":"주춤서기","tech":"표적지르기","t":75.8,"x":22,"y":26,"kihap":false},{"n":20,"stance":"오른 앞굽이","tech":"앞꼬아 옆차기 → 편손끝 젖혀찌르기","t":78.6,"x":30,"y":26,"kihap":false},{"n":21,"stance":"오른 앞서기","tech":"아래막기","t":83.9,"x":38,"y":26,"kihap":false},{"n":22,"stance":"왼 앞서기","tech":"바탕손 눌러막기","t":86.7,"x":45,"y":26,"kihap":false},{"n":23,"stance":"주춤서기","tech":"오른 팔굽 옆치기","t":89.8,"x":64,"y":26,"kihap":false},{"n":24,"stance":"주춤서기","tech":"한손날 옆막기","t":93.4,"x":72,"y":26,"kihap":false},{"n":25,"stance":"주춤서기","tech":"표적지르기","t":96.7,"x":80,"y":26,"kihap":false},{"n":26,"stance":"왼 앞굽이","tech":"앞꼬아 옆차기 → 편손끝 젖혀찌르기","t":99.5,"x":87,"y":26,"kihap":false},{"n":27,"stance":"왼 앞서기","tech":"아래막기","t":104.8,"x":44,"y":31,"kihap":false},{"n":28,"stance":"오른 앞서기","tech":"바탕손 눌러막기","t":107.6,"x":44,"y":42,"kihap":false},{"n":29,"stance":"주춤서기","tech":"왼 팔굽 옆치기","t":110.7,"x":44,"y":53,"kihap":false},{"n":30,"stance":"모아서기","tech":"메주먹 아래 표적치기","t":114.3,"x":44,"y":64,"kihap":true}],"ch":"짱관장TV","why":"국가대표 출신·Under 40 품새 세계랭킹 1위 짱관장의 고려 품새 구령 교육용 거울모드"}];
 
+  /* ─────────────────────────────────────────────────────────────
+     ✨ 새 동작: 각 품새에서 이전 품새까지 없던 새로운 기술만 추림
+     - 태극 1장은 기본 입문 전체(기초 필수)
+     - nums = 해당 품새 moves 배열에서 이 기술이 나오는 동작 번호(1부터)
+     ───────────────────────────────────────────────────────────── */
+  const NEW_MOVES = {
+    f01: { badge: '기초 필수', sub: '입문 기본 동작 전체', intro: '태극 1장은 모든 품새의 뼈대 — 처음 배우는 필수 기본 동작을 한데 모았어요.',
+      items: [
+        { name: '앞서기', why: '가장 기본이 되는 서기 — 앞발·뒷발을 앞뒤로 딛는 자세', nums: [1, 2] },
+        { name: '앞굽이', why: '앞무릎을 굽혀 앉은 듯한 서기 — 뒤발은 바깥으로 틀어 딛는다', nums: [5, 11] },
+        { name: '아래막기', why: '얼굴·몸통보다 아래쪽을 막는 기본 방어 기술', nums: [1, 3] },
+        { name: '몸통 바로지르기', why: '딛은 쪽 주먹을 그대로 뻗어 몸통을 지르는 기본 공격', nums: [6, 8] },
+        { name: '몸통 반대지르기', why: '딛은 발의 반대쪽 주먹으로 몸통을 지르는 기술', nums: [2, 4] },
+        { name: '몸통 안막기', why: '팔을 몸 안쪽으로 돌려 상대 공격을 안에서 막는 기술', nums: [7, 9] },
+        { name: '얼굴막기', why: '얼굴 높이를 막아내는 위쪽 방어 기술', nums: [13, 15] },
+        { name: '앞차기', why: '앞차기 뒤 지르기로 이어지는 첫 발차기', nums: [14, 16] }
+      ] },
+    f02: { sub: '이전 품새에 없던 기술 2가지', intro: '1장의 기본 위에 얼굴 높이 지르기와 앞서기 앞차기가 새로 더해져요.',
+      items: [
+        { name: '얼굴 반대지르기', why: '1장은 몸통 높이만 질렀다면, 2장에는 앞차기 뒤 얼굴 높이로 반대지르기', nums: [8, 10] },
+        { name: '앞서기 앞차기', why: '1장의 앞굽이 차기와 달리 앞서기 자세에서 앞차기 → 몸통 반대지르기', nums: [16, 17, 18] }
+      ] },
+    f03: { sub: '이전 품새에 없던 기술 5가지', intro: '뒷굽이·손날 공격·두번지르기 등 3장의 새 기술.',
+      items: [
+        { name: '뒷굽이', why: '체중을 뒤발에 두고 앞발 뒤꿈치를 들어 딛는 새로운 서기', nums: [7, 9] },
+        { name: '손날 안치기', why: '손날(도끼손)을 이용해 바깥에서 안쪽으로 목 부위를 치는 기술', nums: [5, 6] },
+        { name: '손날 바깥막기', why: '손날을 이용해 몸 바깥쪽으로 쓸어 막는 기술', nums: [7, 9] },
+        { name: '두번지르기', why: '앞차기 뒤 주먹을 번갈아 두 번 지르는 기술', nums: [2, 4, 14, 16] },
+        { name: '앞차기 → 아래막기 → 바로지르기', why: '차고-막고-지르기를 한 번에 잇는 3단 연결 동작', nums: [19, 20] }
+      ] },
+    f04: { sub: '이전 품새에 없던 기술 7가지', intro: '손날 거들어막기·편손끝 찌르기·옆차기 등 4장의 새 기술.',
+      items: [
+        { name: '손날 거들어막기', why: '보조 손을 손날에 대고 옆으로 막는 새 막기 — 뒷굽이에서', nums: [1, 3] },
+        { name: '편손끝 세워찌르기', why: '손끝을 세워 콕 찌르는 기술', nums: [2, 4] },
+        { name: '제비품 안치기', why: '제비품 주먹으로 안쪽에서 털어내듯 치는 기술', nums: [5, 13] },
+        { name: '옆차기', why: '몸통을 옆으로 돌려 옆으로 차는 새 발차기', nums: [7, 8] },
+        { name: '몸통 바깥막기', why: '팔을 바깥으로 돌려 몸통 공격을 밖에서 막는 기술', nums: [9, 11] },
+        { name: '등주먹 앞치기', why: '등주먹을 앞으로 내지르듯 치는 새로운 공격', nums: [14] },
+        { name: '앞차기 → 몸통 안막기', why: '4장부터 앞차기 뒤에 지르지 않고 안막기로 이어 간다', nums: [10, 12] }
+      ] },
+    f05: { sub: '이전 품새에 없던 기술 6가지', intro: '메주먹 내려치기·팔굽 공격·뒤꼬아서기 등 5장의 새 기술.',
+      items: [
+        { name: '메주먹 내려치기', why: '메주먹을 쥐고 위에서 아래로 내리치는 기술 — 왼서기·오른서기 자세', nums: [2, 4] },
+        { name: '팔굽 돌려치기', why: '팔굽을 몸 앞으로 돌려 상대를 치는 기술', nums: [10, 12] },
+        { name: '팔굽 표적치기', why: '옆차기 뒤 팔굽으로 표적을 치는 연결 기술', nums: [16, 18] },
+        { name: '뒤꼬아서기', why: '뒤발을 앞발 뒤로 꼬아 딛는 새로운 서기', nums: [20] },
+        { name: '앞차기 → 등주먹 앞치기 → 몸통 안막기', why: '차고-치고-막고로 이어지는 3단 연결', nums: [6, 7] },
+        { name: '아래막기 → 몸통 안막기', why: '아래막기로 시작해 몸통 안막기로 닫는 새 연결', nums: [13, 14, 19] }
+      ] },
+    f06: { sub: '이전 품새에 없던 기술 6가지', intro: '비틀어 얼굴막기·돌려차기·헤쳐막기 등 6장의 새 기술.',
+      items: [
+        { name: '비틀어 얼굴막기', why: '몸을 비틀어 얼굴을 막는 새로운 막기', nums: [5, 11] },
+        { name: '돌려차기', why: '다리를 돌려 차는 새로운 발차기', nums: [6, 12] },
+        { name: '얼굴 바깥막기', why: '얼굴 높이를 바깥쪽으로 쓸어 막는 기술', nums: [6, 8] },
+        { name: '아래 헤쳐막기', why: '두 손을 아래로 벌려 헤쳐 막는 기술 — 나란히서기', nums: [10] },
+        { name: '바탕손 안막기', why: '바탕손(손바닥)으로 안쪽에서 막는 기술', nums: [18, 19] },
+        { name: '바깥막기 + 바로지르기 연결', why: '돌려차기 뒤 얼굴 바깥막기에 이어 바로지르기까지 잇는 연결 동작', nums: [6, 8] }
+      ] },
+    f07: { sub: '이전 품새에 없던 기술 14가지', intro: '범서기·주춤서기·가위막기·무릎 치기 등 7장의 새 기술.',
+      items: [
+        { name: '범서기', why: '뒤꿈치를 들어 범(虎)발처럼 딛는 새로운 서기', nums: [1, 2, 3, 4] },
+        { name: '손날 거들어 아래막기', why: '손날 거들어막기를 아래쪽으로 — 뒷굽이에서', nums: [5, 6] },
+        { name: '거들어 바탕손 안막기', why: '바탕손 안막기에 반대 손을 받쳐 거들어 막는 기술', nums: [7, 9] },
+        { name: '거들어 등주먹 앞치기', why: '반대 손을 받치며 등주먹을 앞으로 치는 기술', nums: [8, 10] },
+        { name: '모아서기 보주먹', why: '두 주먹을 모아 쥐고 한 번에 지르는 기술 — 모아서기', nums: [11] },
+        { name: '가위막기 두 번', why: '두 팔을 가위처럼 모아 두 번 막는 기술', nums: [12, 13] },
+        { name: '몸통 헤쳐막기', why: '두 손으로 몸통 높이를 헤쳐 막는 기술', nums: [14, 17] },
+        { name: '무릎 올려치기 → 두 주먹 젖혀지르기', why: '무릎을 올려 치고 두 주먹을 뒤로 젖혀 지르는 기술', nums: [15, 18] },
+        { name: '엇걸어 아래막기', why: '팔을 엇걸어 아래를 막는 기술', nums: [16, 19] },
+        { name: '등주먹 바깥치기', why: '등주먹을 바깥쪽으로 치는 기술', nums: [20, 22] },
+        { name: '주춤서기', why: '앞발을 살짝 들어 멈춘 듯한 새로운 서기', nums: [21, 24] },
+        { name: '표적차기 → 팔꿈치 표적치기', why: '표적차기 뒤 팔꿈치로 표적을 치는 연결', nums: [21, 23] },
+        { name: '손날 옆막기', why: '손날로 옆을 막는 기술', nums: [24] },
+        { name: '옆지르기', why: '주먹을 옆으로 지르는 기술', nums: [25] }
+      ] },
+    f08: { sub: '이전 품새에 없던 기술 6가지', intro: '두발당성 앞차기·외산틀막기·당겨지르기 등 8장의 새 기술.',
+      items: [
+        { name: '거들어 바깥막기', why: '반대 손을 받치며 바깥막기 — 뒷굽이에서', nums: [1] },
+        { name: '두발당성 앞차기', why: '두 발로 당겨 뛰며 앞차기 — 8장의 대표 발차기', nums: [3] },
+        { name: '외산틀막기', why: '모앞굽이·앞꼬아서기에서 팔을 등 뒤로 돌려 막는 기술', nums: [5, 7] },
+        { name: '당겨지르기', why: '주먹을 몸 가까이 당겼다가 터뜨리듯 지르는 기술', nums: [6, 8] },
+        { name: '뛰어 앞차기', why: '왼 앞차기 뒤 오른발로 뛰어 앞차기', nums: [19] },
+        { name: '팔꿈치 돌려치기', why: '앞굽이에서 팔꿈치를 돌려 치는 기술', nums: [21, 25] }
+      ] },
+    f09: { sub: '이전 품새에 없던 기술 10가지', intro: '고려(유단자) — 거듭옆차기·칼재비·무릎꺾기 등 새 기술.',
+      items: [
+        { name: '거듭옆차기', why: '옆차기를 연달아 거듭 차는 기술', nums: [2, 7] },
+        { name: '한손날 바깥치기', why: '한 손날로 바깥쪽을 향해 치는 기술', nums: [3, 8] },
+        { name: '손날 아래막기 → 칼재비', why: '손날 아래막기 뒤 칼재비로 잇는 연결 기술', nums: [11, 12, 13] },
+        { name: '무릎꺾기', why: '앞차기 뒤 상대 무릎을 꺾어 누르는 기술', nums: [14, 16] },
+        { name: '안팔목 몸통 헤쳐막기', why: '안팔목으로 몸통을 헤쳐 막는 기술', nums: [15, 17] },
+        { name: '표적지르기', why: '표적을 향해 곧게 지르는 기술', nums: [19, 25] },
+        { name: '앞꼬아 옆차기 → 편손끝 젖혀찌르기', why: '앞꼬아 옆차기 뒤 편손끝으로 젖혀 찌르는 연결', nums: [20, 26] },
+        { name: '바탕손 눌러막기', why: '바탕손으로 아래로 눌러 막는 기술', nums: [22, 28] },
+        { name: '팔굽 옆치기', why: '팔굽으로 옆을 치는 기술', nums: [23, 29] },
+        { name: '메주먹 아래 표적치기', why: '메주먹으로 아래 표적을 치는 기술 — 고려 마지막 기합', nums: [30] }
+      ] }
+  };
+
   const ZOOMS = [1, 1.35, 1.6];
   const MIN_GAP = 0.5;
   const LS = {
@@ -721,6 +869,11 @@
     const m = Math.floor(t / 60); const s = Math.floor(t - m * 60);
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
+  function fmtShortRound(t) {
+    t = Math.round(Math.max(0, Number(t) || 0));
+    const m = Math.floor(t / 60); const s = t - m * 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
   let toastTimer = 0;
   function toast(msg) {
     const el = $('toast'); if (!el) return;
@@ -735,7 +888,7 @@
     fi: 0, ready: false, playing: false, t: 0, dur: 0,
     a: 8, b: 24, ai: 0, bi: 3, loop: true, rate: 1,
     pick: 'A', saved: {}, checked: {}, zoom: 1, mirror: false,
-    error: false, theater: false, ps: -1, abMode: false, route: false, routeIdx: -1,
+    error: false, theater: false, ps: -1, abMode: false, route: false, routeIdx: -1, view: 'main',
     tv: false, tvRoom: '', tvLinked: false, tvActive: false
   };
   let player = null;
@@ -808,6 +961,7 @@
   function selectForm(i, userAction) {
     if (i < 0) i = FORMS.length - 1; if (i >= FORMS.length) i = 0;
     if (S.route) stopRoute(true);
+    npCur = -1;
     S.fi = i; writeLS(LS.sel, FORMS[i].id);
     loadRangeForForm();
     // 비디오 전환
@@ -831,7 +985,7 @@
     $('infoText').innerHTML = '🌈 ' + esc(f.why) + '<br>🎬 ' + esc(f.title) + ' <span style="color:#94a3b8">(짱관장TV · ' + fmtShort(f.dur) + ')</span>';
     $('durTime').textContent = fmtShort(Math.floor(f.dur));
     buildTicks(); renderNumbers(); renderPattern(); updateAB(); updateTimeUI(); updateLoopBtn(); updateRateUI(); updateMirrorUI(); updateZoomLabel();
-    buildChecklist(); renderSaved(); renderPick();
+    buildChecklist(); renderSaved(); renderPick(); renderNewPanel();
   }
 
   /* ── 시간 바 눈금 (동작 시작 지점) ── */
@@ -903,7 +1057,7 @@
   function renderPattern() {
     patternParts();
     $('pattern').innerHTML = svgLines + svgRoute + '<polyline class="route trip" id="routeTrip" points=""/>' + svgDots +
-      '<g class="route-arrow" id="routeArrow" style="display:none"><polygon points="5.2,0 -1.6,-3 -1.6,3"/></g>' + svgHandles;
+      '<g class="route-arrow" id="routeArrow" style="display:none"><polygon points="4.2,0 -1.4,-2.6 -1.4,2.6"/></g>' + svgHandles;
     updateLiveLamp(true);
     updateRouteVisual();
   }
@@ -926,12 +1080,12 @@
     const sum = $('abSummary');
     if (sum) {
       sum.classList.toggle('show', !S.abMode && S.loop && validRange());
-      $('abSumText').textContent = '🔁 A ' + fmtShort(S.a) + ' ~ B ' + fmtShort(S.b) + ' · ' + len.toFixed(1) + '초';
+      $('abSumText').textContent = '🔁 A ' + fmtShortRound(S.a) + ' ~ B ' + fmtShortRound(S.b) + ' · ' + len.toFixed(1) + '초';
     }
   }
 
   /* ── 실시간 현재 동작 램프 ── */
-  let liveIdx = -2;
+  let liveIdx = -2, liveKey = '';
   function liveIndexFor(t) {
     const ms = F().moves; if (!ms.length) return -1;
     if (t < ms[0].t - 0.05) return -1;
@@ -944,8 +1098,10 @@
     const ms = F().moves; if (!ms.length) return;
     const t = clamp(S.t, 0, S.dur);
     const idx = liveIndexFor(t);
-    if (!force && idx === liveIdx) return;
-    liveIdx = idx;
+    const pre = t < ms[0].t;
+    const key = idx >= 0 ? ('i' + idx) : (pre ? 'pre' : 'out');
+    if (!force && key === liveKey) return;
+    liveKey = key; liveIdx = idx;
     const btns = $('numBar').children;
     for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('live', i === idx);
     const dots = $('pattern').querySelectorAll('.dot');
@@ -957,12 +1113,95 @@
       $('liveName').textContent = ms[idx].stance + ' · ' + ms[idx].tech;
     } else {
       badge.classList.add('idle'); badge.classList.remove('on');
-      const pre = t < ms[0].t;
       $('liveNum').textContent = pre ? '준비' : '마무리';
       $('liveName').textContent = pre ? ('곧 ' + fmt(ms[0].t) + '부터 1번 동작') : '수고했어요!';
     }
     badge.dataset.idx = String(idx);
+    updateNewActive();
     if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+
+  /* ── ✨ 새 동작 탭 — 카드·번호 칩으로 그 동작만 반복 ── */
+  let npCur = -1;
+  function setView(v) {
+    S.view = (v === 'new') ? 'new' : 'main';
+    document.body.classList.toggle('view-new', S.view === 'new');
+    document.body.classList.toggle('view-main', S.view === 'main');
+    const m = $('vtMain'), n = $('vtNew');
+    if (m) { m.classList.toggle('active', S.view === 'main'); m.setAttribute('aria-selected', S.view === 'main' ? 'true' : 'false'); }
+    if (n) { n.classList.toggle('active', S.view === 'new'); n.setAttribute('aria-selected', S.view === 'new' ? 'true' : 'false'); }
+    if (S.view === 'new') renderNewPanel();
+  }
+  function renderNewPanel() {
+    const f = F(); const data = NEW_MOVES[f.id] || { items: [] };
+    const list = $('npList'); if (!list) return;
+    const cnt = $('vtNewCount'); if (cnt) cnt.textContent = String(data.items.length);
+    $('npTitle').innerHTML = '✨ 새 동작 <small>' + esc(f.name) + ' · ' + esc(data.sub || '') + '</small>';
+    const badge = $('npBadge'); if (badge) { badge.hidden = !data.badge; if (data.badge) badge.textContent = data.badge; }
+    $('npIntro').textContent = data.intro || '';
+    list.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    data.items.forEach(function (it) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ncard';
+      b.dataset.nums = it.nums.join(','); b.dataset.first = String(Math.max(0, it.nums[0] - 1));
+      b.title = it.name + ' — 누르면 이 동작만 반복';
+      b.innerHTML = '<span class="nc-name">' + esc(it.name) + '</span><span class="nc-why">' + esc(it.why) + '</span><span class="nc-chips">' +
+        it.nums.map(function (n) { return '<span class="nchip" data-move="' + (n - 1) + '">#' + n + '</span>'; }).join('') + '</span>';
+      frag.appendChild(b);
+    });
+    list.appendChild(frag);
+    updateNewActive();
+  }
+  function updateNewActive() {
+    const list = $('npList'); if (!list) return;
+    const focus = (S.ai === S.bi && S.loop && validRange()) ? S.ai : (liveIdx >= 0 ? liveIdx : -1);
+    const live = liveIdx >= 0 ? liveIdx : -1;
+    const cards = list.querySelectorAll('.ncard');
+    for (let k = 0; k < cards.length; k++) {
+      const c = cards[k];
+      const nums = (c.dataset.nums || '').split(',').filter(Boolean).map(Number);
+      c.classList.toggle('focus', focus >= 0 && nums.indexOf(focus + 1) >= 0);
+      const chips = c.querySelectorAll('.nchip');
+      for (let j = 0; j < chips.length; j++) chips[j].classList.toggle('live', Number(chips[j].dataset.move) === live);
+    }
+    const now = $('npNow');
+    if (now) {
+      if (S.ai === S.bi && S.loop && validRange()) now.textContent = '🔁 #' + (S.ai + 1) + ' ' + F().moves[S.ai].tech;
+      else if (live >= 0) now.textContent = '지금 #' + (live + 1) + ' ' + F().moves[live].tech;
+      else now.textContent = '재생하면 지금 동작이 표시돼요';
+    }
+  }
+  function playMoveRange(i, quiet) {
+    i = clamp(i, 0, N() - 1);
+    if (S.route) stopRoute(true);
+    const f = F();
+    const s = Math.max(0, r1(moveStart(i) - 0.5));
+    const e = Math.min(f.dur, r1(moveEnd(i) + 0.5));
+    S.ai = i; S.bi = i;
+    S.a = s; S.b = e;
+    S.loop = true; updateLoopBtn();
+    afterRangeChange();
+    seekTo(S.a);
+    const ok = S.ready;
+    play();
+    npCur = i;
+    if (!quiet) toast('#' + (i + 1) + ' ' + f.moves[i].tech + (ok ? ' — 이 동작만 반복 (' + fmt(s) + ' ~ ' + fmt(e) + ')' : ' 구간으로 이동 — 영상 준비되면 ▶ 재생'));
+    updateNewActive();
+    if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+  function newMoveQueue() {
+    const data = NEW_MOVES[F().id] || { items: [] }; const q = [];
+    data.items.forEach(function (it) { it.nums.forEach(function (n) { if (q.indexOf(n - 1) < 0) q.push(n - 1); }); });
+    q.sort(function (a, b) { return a - b; });
+    return q;
+  }
+  function nextNewMove() {
+    const q = newMoveQueue(); if (!q.length) return;
+    const cur = npCur >= 0 ? npCur : (liveIdx >= 0 ? liveIdx : -1);
+    let target = q[0];
+    for (let k = 0; k < q.length; k++) { if (q[k] > cur) { target = q[k]; break; } }
+    playMoveRange(target, true);
+    toast('▶ 다음 새 동작 (' + (q.indexOf(target) + 1) + '/' + q.length + ') — #' + (target + 1) + ' ' + F().moves[target].tech);
   }
 
   /* ── A~B 설정 모드 분리 ── */
@@ -1018,7 +1257,7 @@
     if (i > 0) {
       const a = ms[i - 1], b = ms[i];
       const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-      const px = a.x + (b.x - a.x) * 0.62, py = a.y + (b.y - a.y) * 0.62;
+      const px = a.x + (b.x - a.x) * 0.5, py = a.y + (b.y - a.y) * 0.5;
       arrow.style.display = '';
       arrow.setAttribute('transform', 'translate(' + px.toFixed(2) + ' ' + py.toFixed(2) + ') rotate(' + ang.toFixed(1) + ')');
     } else arrow.style.display = 'none';
@@ -1254,7 +1493,7 @@
 
   /* ── A–B · 품새선 선택 ── */
   function afterRangeChange() {
-    saveAB(); updateAB(); updateTimeUI(); renderPattern(); updateNumClasses(); renderPick();
+    saveAB(); updateAB(); updateTimeUI(); renderPattern(); updateNumClasses(); renderPick(); updateNewActive();
     if (S.tv) { try { sendState(); } catch (e) {} }
   }
   function commitMoves(wantPlay) {
@@ -1654,6 +1893,19 @@
     $('btnAbMode').addEventListener('click', function () { setAbMode(!S.abMode); });
     $('abSummary').addEventListener('click', function () { setAbMode(true); });
     $('btnRoute').addEventListener('click', toggleRoute);
+    $('vtMain').addEventListener('click', function () { setView('main'); });
+    $('vtNew').addEventListener('click', function () {
+      setView('new');
+      toast('✨ ' + F().name + ' 새 동작 — 카드를 누르면 그 동작만 반복해요');
+    });
+    $('npList').addEventListener('click', function (e) {
+      const card = e.target.closest('.ncard'); if (!card) return;
+      const chip = e.target.closest('.nchip');
+      const mv = chip ? Number(chip.dataset.move) : Number(card.dataset.first);
+      playMoveRange(mv);
+    });
+    $('npNext').addEventListener('click', nextNewMove);
+    $('npAll').addEventListener('click', function () { selectAll(); toast('🔁 전체 반복 — ' + F().name + ' 1~' + N() + '번'); });
 
     $('btnZoom').addEventListener('click', function () { cycleZoom(); sendState(); });
     $('tbZoom').addEventListener('click', cycleZoom);
@@ -1792,6 +2044,7 @@
     bind();
     renderAll();
     setAbMode(S.abMode, { silent: true });
+    setView('main');
     updatePlayBtn();
     applyTransform();
 
@@ -1817,7 +2070,7 @@
         a: S.a, b: S.b, ai: S.ai, bi: S.bi, loop: S.loop, rate: S.rate, pick: S.pick,
         zoom: S.zoom, mirror: S.mirror, theater: S.theater, tv: S.tv, tvRoom: S.tvRoom, tvLinked: S.tvLinked,
         abMode: S.abMode, live: liveIndexFor(clamp(S.t, 0, S.dur)) + 1, liveIdx: liveIndexFor(clamp(S.t, 0, S.dur)),
-        route: S.route, routeIdx: S.routeIdx, routeTimer: !!routeTimer,
+        route: S.route, routeIdx: S.routeIdx, routeTimer: !!routeTimer, view: S.view, npCur: npCur,
         savedCount: savedList().length, checked: Object.keys(S.checked[F().id] || {}).length,
         wrapCount: window.__tkd._wrapCount
       };
@@ -1826,6 +2079,7 @@
     selectForm: selectForm, tapNumber: tapNumber, commitMoves: commitMoves,
     setAbMode: function (on) { setAbMode(on, { silent: true }); }, jumpToMove: jumpToMove, activateNumber: activateNumber,
     toggleRoute: toggleRoute, startRoute: startRoute, stopRoute: stopRoute, routeStep: routeStep, updateRouteVisual: updateRouteVisual,
+    setView: setView, renderNewPanel: renderNewPanel, playMoveRange: playMoveRange, nextNewMove: nextNewMove, newMoveQueue: newMoveQueue,
     liveIndex: function () { return liveIndexFor(clamp(S.t, 0, S.dur)); },
     setAB: function (a, b) { S.a = r1(clamp(a, 0, S.dur)); S.b = r1(clamp(b, 0, S.dur)); S.ai = nearestStart(S.a); S.bi = Math.max(S.ai, nearestEnd(S.b)); afterRangeChange(); },
     setLoop: function (on) { setLoop(on, { silent: true }); },
