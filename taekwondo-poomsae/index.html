@@ -27,6 +27,7 @@
     --bg: #07121f; --panel: #102033; --panel2: #162b44; --line: #234266;
     --gold: #f5c451; --gold2: #e0a92a; --cyan: #22d3ee;
     --text: #f1f5f9; --muted: #94a3b8; --blue: #38bdf8; --red: #f87171; --green: #34d399;
+    --live: #4dff95; --live2: #00e676;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); min-height: 100%;
@@ -190,13 +191,19 @@
   .glyph-line { stroke: #3a6ea5; stroke-width: 1.6; stroke-linecap: round; fill: none; opacity: .85; }
   .route { fill: none; stroke: #5b8fc7; stroke-width: .55; stroke-dasharray: 1.6 1.8; opacity: .38; }
   .route.hi { stroke: #fde68a; stroke-width: 2.4; stroke-dasharray: none; opacity: .95; filter: drop-shadow(0 0 1.2px rgba(250,204,21,.9)); }
-  .dot circle { fill: #16304d; stroke: #4d7cab; stroke-width: .6; }
+  .dot .bg { fill: #16304d; stroke: #4d7cab; stroke-width: .6; }
+  .dot .halo { fill: none; stroke: var(--live); stroke-width: 1.1; opacity: 0; pointer-events: none; }
   .dot text { fill: #cfe3f7; font-size: 3.1px; font-weight: 900; text-anchor: middle; dominant-baseline: central; pointer-events: none; font-family: inherit; }
-  .dot.in circle { fill: #1b4566; stroke: #93c5fd; }
-  .dot.kihap circle { stroke: #f87171; stroke-width: .8; }
-  .dot.a circle { fill: #0e7490; stroke: #22d3ee; stroke-width: 1; }
-  .dot.b circle { fill: #a16207; stroke: #facc15; stroke-width: 1; }
+  .dot.in .bg { fill: #1b4566; stroke: #93c5fd; }
+  .dot.kihap .bg { stroke: #f87171; stroke-width: .8; }
+  .dot.a .bg { fill: #0e7490; stroke: #22d3ee; stroke-width: 1; }
+  .dot.b .bg { fill: #a16207; stroke: #facc15; stroke-width: 1; }
   .dot.a text, .dot.b text { fill: #fff; }
+  /* 실시간 현재 동작 램프 — A(청록)·B(골드)와 구분되는 네온 그린 */
+  .dot.live .halo { opacity: .95; filter: drop-shadow(0 0 1.4px rgba(77,255,149,.95)); animation: haloPulse 1.1s ease-in-out infinite; }
+  .dot.live .bg, .dot.live.in .bg, .dot.live.a .bg, .dot.live.b .bg { fill: #0b3d25; stroke: var(--live); stroke-width: 1.15; filter: drop-shadow(0 0 1.6px rgba(77,255,149,.95)); }
+  .dot.live text, .dot.live.a text, .dot.live.b text { fill: #eafff3; }
+  @keyframes haloPulse { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   .handle { cursor: grab; }
   .handle circle.ring { fill: rgba(34,211,238,.16); stroke: #22d3ee; stroke-width: 1.2; }
   .handle.b circle.ring { fill: rgba(250,204,21,.18); stroke: #facc15; }
@@ -212,7 +219,33 @@
   .nbtn.isB { background: var(--gold); border-color: #fde68a; color: #3b2a00; box-shadow: 0 0 0 2px rgba(250,204,21,.3); }
   .nbtn.kihap::after { content: '🔥'; font-size: 8px; vertical-align: super; margin-left: 1px; }
   .nbtn.isA::after, .nbtn.isB::after { content: ''; }
+  /* 실시간 램프 — 재생 중 현재 동작 번호 버튼 */
+  .nbtn.live, .nbtn.isA.live, .nbtn.isB.live, .nbtn.inrange.live { background: linear-gradient(180deg, #c8ffde, #38f58c); border-color: #eafff3; color: #032414;
+    box-shadow: 0 0 0 2px rgba(77,255,149,.55), 0 0 14px rgba(77,255,149,.85); animation: lampPulse 1.1s ease-in-out infinite; position: relative; z-index: 1; }
+  .nbtn.live.kihap::after { content: '🔥'; }
+  @keyframes lampPulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(77,255,149,.5), 0 0 8px rgba(77,255,149,.6); } 50% { box-shadow: 0 0 0 3px rgba(77,255,149,.9), 0 0 18px rgba(77,255,149,.95); } }
   .hint-line { margin: 5px 0 0; font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.45; }
+
+  /* ── A~B 설정 모드 분리 · 실시간 램프 배지 ── */
+  .ab-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+  .ab-summary { display: none; align-items: center; gap: 4px; background: rgba(34,211,238,.10); border: 1px solid rgba(34,211,238,.5); color: #d9f7ff;
+    font-size: 12px; font-weight: 900; padding: 5px 10px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ab-summary.show { display: inline-flex; }
+  .ab-summary small { font-size: 10px; color: var(--cyan); font-weight: 800; }
+  .abtog { margin-left: auto; border-color: #3b5d86; color: #dbeafe; font-weight: 900; }
+  .abtog.active { background: linear-gradient(180deg, #f8d477, #e0a92a); border-color: var(--gold); color: #0b1829; }
+  body.ab-off #abPanel .ab-grid, body.ab-off #abPanel .selbar, body.ab-off #abPanel details.fine { display: none; }
+  body.ab-off .handle { display: none; }
+  .live-row { display: flex; justify-content: center; margin: 5px 0 0; }
+  .live-badge { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: rgba(77,255,149,.10); border: 1px solid rgba(77,255,149,.6);
+    color: #dcffe9; border-radius: 999px; padding: 3px 11px 3px 7px; font-size: 12px; font-weight: 900; line-height: 1.35; }
+  .live-badge .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--live); box-shadow: 0 0 8px rgba(77,255,149,.95); flex: none; animation: lampDot 1.1s ease-in-out infinite; }
+  @keyframes lampDot { 0%, 100% { transform: scale(.9); opacity: .75; } 50% { transform: scale(1.15); opacity: 1; } }
+  .live-badge b { color: var(--live); font-size: 12.5px; flex: none; }
+  .live-badge .live-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .live-badge.idle { background: rgba(148,163,184,.08); border-color: #33506f; color: #94a3b8; }
+  .live-badge.idle .lamp { background: #475569; box-shadow: none; animation: none; }
+  .live-badge.idle b { color: #94a3b8; }
 
   details.fine { margin-top: 7px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   details.fine > summary { list-style: none; padding: 6px 9px; font-size: 11.5px; font-weight: 900; color: #cbd5e1; cursor: pointer; }
@@ -452,6 +485,10 @@
       </section>
 
       <section class="panel" id="abPanel">
+        <div class="ab-head">
+          <button class="ab-summary" id="abSummary" type="button" aria-label="A~B 설정 열기"><span id="abSumText">🔁 A 0:08 ~ B 0:24</span> <small>✎ 설정 열기</small></button>
+          <button class="btn abtog" id="btnAbMode" type="button" aria-pressed="false">✂️ A~B 설정</button>
+        </div>
         <div class="ab-grid">
           <div class="ab-box a">
             <div class="ab-line">
@@ -486,10 +523,11 @@
           <span class="rlen" id="rLen">—</span>
         </div>
 
+        <div class="live-row"><div class="live-badge idle" id="liveBadge"><span class="lamp"></span><b id="liveNum">준비</b><span class="live-name" id="liveName">재생하면 현재 동작 번호에 램프가 켜져요</span></div></div>
         <div class="pattern"><svg id="pattern" viewBox="0 0 100 100" role="img" aria-label="품새선과 동작 번호"></svg></div>
 
         <div class="num-bar" id="numBar" role="group" aria-label="동작 번호"></div>
-        <p class="hint-line">품새선 <b style="color:#22d3ee">A</b>·<b style="color:#facc15">B</b> 점을 끌거나 번호를 누르면 그 구간만 반복 (A→B 자동 전환)</p>
+        <p class="hint-line" id="hintLine">번호를 누르면 그 동작으로 바로 점프 · 재생 중인 동작 번호에 <b style="color:#4dff95">● 램프</b>가 켜져요</p>
 
         <details class="fine" id="fineBox">
           <summary>⚙️ 미세 조정 · 지금 시각 찍기 · 전체 구간 · 자주 쓰는 구간</summary>
@@ -658,7 +696,7 @@
   const MIN_GAP = 0.5;
   const LS = {
     sel: 'tkd8-sel-v1', ab: 'tkd8-ab-v1', saved: 'tkd8-saved-v1', check: 'tkd8-check-v1',
-    zoom: 'tkd8-zoom-v1', mirror: 'tkd8-mirror-v1', pick: 'tkd8-pick-v1'
+    zoom: 'tkd8-zoom-v1', mirror: 'tkd8-mirror-v1', pick: 'tkd8-pick-v1', abMode: 'tkd8-abmode-v1'
   };
 
   const $ = function (id) { return document.getElementById(id); };
@@ -689,7 +727,7 @@
     fi: 0, ready: false, playing: false, t: 0, dur: 0,
     a: 8, b: 24, ai: 0, bi: 3, loop: true, rate: 1,
     pick: 'A', saved: {}, checked: {}, zoom: 1, mirror: false,
-    error: false, theater: false, ps: -1,
+    error: false, theater: false, ps: -1, abMode: false,
     tv: false, tvRoom: '', tvLinked: false, tvActive: false
   };
   let player = null;
@@ -711,6 +749,7 @@
     const z = readLS(LS.zoom, 1); S.zoom = ZOOMS.indexOf(z) >= 0 ? z : 1;
     S.mirror = !!readLS(LS.mirror, false);
     const pk = readLS(LS.pick, 'A'); S.pick = (pk === 'B') ? 'B' : 'A';
+    S.abMode = !!readLS(LS.abMode, false);
     const last = readLS(LS.sel, null);
     let fi = 4; // 기본: 태극 5장 (기존 사용 흐름)
     if (last) { const k = FORMS.findIndex(function (f) { return f.id === last; }); if (k >= 0) fi = k; }
@@ -819,8 +858,9 @@
     const btns = $('numBar').children;
     for (let i = 0; i < btns.length; i++) {
       const b = btns[i]; b.classList.toggle('inrange', i >= S.ai && i <= S.bi);
-      b.classList.toggle('isA', i === S.ai); b.classList.toggle('isB', i === S.bi);
+      b.classList.toggle('isA', S.abMode && i === S.ai); b.classList.toggle('isB', S.abMode && i === S.bi);
     }
+    updateLiveLamp(true);
   }
 
   /* ── 품새선 SVG ── */
@@ -837,20 +877,24 @@
     svgLines = glyphLines().map(function (l) { return '<line class="glyph-line" x1="' + l[0] + '" y1="' + l[1] + '" x2="' + l[2] + '" y2="' + l[3] + '"/>'; }).join('');
     const all = ms.map(function (m) { return m.x + ',' + m.y; }).join(' ');
     let hi = '';
-    if (S.bi > S.ai) { hi = ms.slice(S.ai, S.bi + 1).map(function (m) { return m.x + ',' + m.y; }).join(' '); }
+    if (S.bi > S.ai && (S.abMode || S.loop)) { hi = ms.slice(S.ai, S.bi + 1).map(function (m) { return m.x + ',' + m.y; }).join(' '); }
     svgRoute = '<polyline class="route" points="' + all + '"/>' + (hi ? '<polyline class="route hi" points="' + hi + '"/>' : '');
+    const hr = N() > 24 ? 7.2 : 7.7;
     svgDots = ms.map(function (m, i) {
-      let c = 'dot'; if (m.kihap) c += ' kihap'; if (i >= S.ai && i <= S.bi) c += ' in'; if (i === S.ai) c += ' a'; if (i === S.bi) c += ' b';
-      return '<g class="' + c + '" data-d="' + i + '"><circle cx="' + m.x + '" cy="' + m.y + '" r="' + (N() > 24 ? 3.9 : 4.3) + '"/><text x="' + m.x + '" y="' + m.y + '">' + (i + 1) + '</text></g>';
+      let c = 'dot'; if (m.kihap) c += ' kihap';
+      if (S.abMode && i >= S.ai && i <= S.bi) c += ' in';
+      if (S.abMode && i === S.ai) c += ' a'; if (S.abMode && i === S.bi) c += ' b';
+      return '<g class="' + c + '" data-d="' + i + '"><circle class="halo" cx="' + m.x + '" cy="' + m.y + '" r="' + hr + '"/><circle class="bg" cx="' + m.x + '" cy="' + m.y + '" r="' + (N() > 24 ? 3.9 : 4.3) + '"/><text x="' + m.x + '" y="' + m.y + '">' + (i + 1) + '</text></g>';
     }).join('');
     const a = ms[S.ai], b = ms[S.bi];
-    svgHandles =
+    svgHandles = S.abMode ? (
       '<g class="handle a" data-h="a"><circle class="hit" cx="' + a.x + '" cy="' + a.y + '" r="9"/><circle class="ring" cx="' + a.x + '" cy="' + a.y + '" r="6.6"/><text x="' + a.x + '" y="' + a.y + '">A</text></g>' +
-      '<g class="handle b" data-h="b"><circle class="hit" cx="' + b.x + '" cy="' + b.y + '" r="9"/><circle class="ring" cx="' + b.x + '" cy="' + b.y + '" r="6.6"/><text x="' + b.x + '" y="' + b.y + '">B</text></g>';
+      '<g class="handle b" data-h="b"><circle class="hit" cx="' + b.x + '" cy="' + b.y + '" r="9"/><circle class="ring" cx="' + b.x + '" cy="' + b.y + '" r="6.6"/><text x="' + b.x + '" y="' + b.y + '">B</text></g>') : '';
   }
   function renderPattern() {
     patternParts();
     $('pattern').innerHTML = svgLines + svgRoute + svgDots + svgHandles;
+    updateLiveLamp(true);
   }
 
   /* ── 선택 모드 · 구간 텍스트 ── */
@@ -868,7 +912,77 @@
     $('rangeInfo').textContent = (S.loop ? '🔁' : '⏸') + ' ' + fmt(S.a) + ' → ' + fmt(S.b) + ' · ' + S.rate + 'x' + (S.mirror ? ' · 👁 시점' : '');
     $('tvoForm').textContent = F().name;
     $('tvoInfo').textContent = 'A ' + fmt(S.a) + ' → B ' + fmt(S.b) + ' · ' + S.rate + 'x · 반복 ' + (S.loop ? 'ON' : 'OFF') + (S.mirror ? ' · 👁 시점모드' : ' · 🪞 거울모드') + (S.zoom > 1 ? ' · 🔍' + S.zoom + 'x' : '');
+    const sum = $('abSummary');
+    if (sum) {
+      sum.classList.toggle('show', !S.abMode && S.loop && validRange());
+      $('abSumText').textContent = '🔁 A ' + fmtShort(S.a) + ' ~ B ' + fmtShort(S.b) + ' · ' + len.toFixed(1) + '초';
+    }
   }
+
+  /* ── 실시간 현재 동작 램프 ── */
+  let liveIdx = -2;
+  function liveIndexFor(t) {
+    const ms = F().moves; if (!ms.length) return -1;
+    if (t < ms[0].t - 0.05) return -1;
+    if (t >= r1(F().outro) - 0.05) return -1;
+    let idx = 0;
+    for (let i = 0; i < ms.length; i++) { if (t >= ms[i].t - 0.05) idx = i; else break; }
+    return idx;
+  }
+  function updateLiveLamp(force) {
+    const ms = F().moves; if (!ms.length) return;
+    const t = clamp(S.t, 0, S.dur);
+    const idx = liveIndexFor(t);
+    if (!force && idx === liveIdx) return;
+    liveIdx = idx;
+    const btns = $('numBar').children;
+    for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('live', i === idx);
+    const dots = $('pattern').querySelectorAll('.dot');
+    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('live', i === idx);
+    const badge = $('liveBadge'); if (!badge) return;
+    if (idx >= 0) {
+      badge.classList.remove('idle'); badge.classList.add('on');
+      $('liveNum').textContent = (idx + 1) + '번';
+      $('liveName').textContent = ms[idx].stance + ' · ' + ms[idx].tech;
+    } else {
+      badge.classList.add('idle'); badge.classList.remove('on');
+      const pre = t < ms[0].t;
+      $('liveNum').textContent = pre ? '준비' : '마무리';
+      $('liveName').textContent = pre ? ('곧 ' + fmt(ms[0].t) + '부터 1번 동작') : '수고했어요!';
+    }
+    badge.dataset.idx = String(idx);
+    if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+
+  /* ── A~B 설정 모드 분리 ── */
+  const HINT_OFF = '번호를 누르면 그 동작으로 바로 점프 · 재생 중인 동작 번호에 <b style="color:#4dff95">● 램프</b>가 켜져요';
+  const HINT_ON = '품새선 <b style="color:#22d3ee">A</b>·<b style="color:#facc15">B</b> 점을 끌거나 번호를 누르면 그 구간만 반복 (A→B 자동 전환)';
+  function setAbMode(on, opts) {
+    opts = opts || {};
+    S.abMode = !!on; writeLS(LS.abMode, S.abMode);
+    document.body.classList.toggle('ab-on', S.abMode);
+    document.body.classList.toggle('ab-off', !S.abMode);
+    const b = $('btnAbMode');
+    if (b) {
+      b.setAttribute('aria-pressed', S.abMode ? 'true' : 'false');
+      b.classList.toggle('active', S.abMode);
+      b.textContent = S.abMode ? '✅ A~B 설정 닫기' : '✂️ A~B 설정';
+    }
+    const h = $('hintLine'); if (h) h.innerHTML = S.abMode ? HINT_ON : HINT_OFF;
+    renderPattern(); updateNumClasses(); updateAB(); renderPick();
+    if (!opts.silent) toast(S.abMode ? '✂️ A~B 설정 — 번호·품새선 A·B 점을 눌러 구간을 정하세요' : '▶ 재생 모드 — 번호를 누르면 그 동작으로 바로 이동해요');
+    if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+  function jumpToMove(i) {
+    i = clamp(i, 0, N() - 1);
+    const t = r1(moveStart(i));
+    seekTo(t);
+    updateLiveLamp(true);
+    if (S.ready && player) { try { if (S.playing) player.playVideo(); } catch (e) {} }
+    toast((i + 1) + '번 ' + F().moves[i].tech + ' — ' + fmt(t) + '로 이동');
+    if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+  function activateNumber(i) { if (S.abMode) tapNumber(i); else jumpToMove(i); }
 
   function updateTimeUI() {
     const t = clamp(S.t, 0, S.dur);
@@ -884,6 +998,7 @@
     bar.setAttribute('aria-valuemax', String(Math.round(S.dur)));
     bar.setAttribute('aria-valuenow', String(Math.round(t)));
     bar.setAttribute('aria-valuetext', fmt(t));
+    updateLiveLamp(false);
   }
 
   function updatePlayBtn() {
@@ -1042,14 +1157,14 @@
   }
   function play() {
     if (!S.ready || !player) { toast('영상이 아직 준비 중이에요. 잠시 후 다시 눌러 주세요.'); return; }
-    if (S.loop && validRange() && (S.t < S.a - 0.25 || S.t >= S.b - 0.05)) seekTo(S.a);
+    if (S.loop && validRange() && S.t >= S.dur - 0.6) seekTo(S.a);
     try { player.playVideo(); } catch (e) {}
   }
   function pause() { if (!S.ready || !player) return; try { player.pauseVideo(); } catch (e) {} }
   function togglePlay() { if (S.playing) pause(); else play(); }
   function seekBy(delta) {
     let t = clamp(S.t + delta, 0, S.dur);
-    if (S.loop && validRange() && t >= S.b) t = S.a;
+    if (S.loop && validRange() && S.t >= S.a - 0.75 && S.t < S.b && t >= S.b) t = S.a;
     seekTo(t);
   }
   function setRate(r) { S.rate = r; updateRateUI(); applyRateIfNeeded(); updateAB(); toast('배속 ' + r + 'x'); }
@@ -1118,7 +1233,7 @@
     try { t = player.getCurrentTime(); ps = player.getPlayerState(); } catch (e) {}
     S.ps = ps;
     if (typeof t === 'number' && isFinite(t)) S.t = t;
-    if ((ps === 1 || ps === 3) && S.loop && validRange() && prevT < S.b && S.t >= S.b) wrapToA();
+    if ((ps === 1 || ps === 3) && S.loop && validRange() && prevT >= S.a - 0.75 && prevT < S.b && S.t >= S.b) wrapToA();
     prevT = S.t;
     updateTimeUI();
   }, 100);
@@ -1455,7 +1570,9 @@
     $('pickA').addEventListener('click', function () { S.pick = 'A'; writeLS(LS.pick, 'A'); renderPick(); });
     $('pickB').addEventListener('click', function () { S.pick = 'B'; writeLS(LS.pick, 'B'); renderPick(); });
 
-    $('numBar').addEventListener('click', function (e) { const b = e.target.closest('.nbtn'); if (!b) return; tapNumber(Number(b.dataset.i)); });
+    $('numBar').addEventListener('click', function (e) { const b = e.target.closest('.nbtn'); if (!b) return; activateNumber(Number(b.dataset.i)); });
+    $('btnAbMode').addEventListener('click', function () { setAbMode(!S.abMode); });
+    $('abSummary').addEventListener('click', function () { setAbMode(true); });
 
     $('btnZoom').addEventListener('click', function () { cycleZoom(); sendState(); });
     $('tbZoom').addEventListener('click', cycleZoom);
@@ -1498,8 +1615,8 @@
       const da = Math.hypot(a.x - p.x, a.y - p.y), db = Math.hypot(b.x - p.x, b.y - p.y);
       const nm = nearestMove(p);
       dragMoved = false; tapCandidate = -1;
-      if (da <= 8.5 && da <= db) { dragTarget = 'a'; }
-      else if (db <= 8.5) { dragTarget = 'b'; }
+      if (S.abMode && da <= 8.5 && da <= db) { dragTarget = 'a'; }
+      else if (S.abMode && db <= 8.5) { dragTarget = 'b'; }
       else if (nm.d <= 5.5) { tapCandidate = nm.i; dragTarget = null; }
       else { dragTarget = null; }
       if (dragTarget) { try { svg.setPointerCapture(e.pointerId); } catch (err) {} }
@@ -1518,7 +1635,7 @@
         dragTarget = null;
         if (dragMoved) { S.loop = true; updateLoopBtn(); afterRangeChange(); seekTo(S.a); play(); toast('구간 반복: ' + (S.ai + 1) + '~' + (S.bi + 1) + '동작 (' + fmt(S.a) + ' ~ ' + fmt(S.b) + ')'); sendState(); }
       } else if (tapCandidate >= 0) {
-        const i = tapCandidate; tapCandidate = -1; tapNumber(i); sendState();
+        const i = tapCandidate; tapCandidate = -1; activateNumber(i); sendState();
       }
     }
     svg.addEventListener('pointerup', endDrag);
@@ -1593,6 +1710,7 @@
     buildTabs();
     bind();
     renderAll();
+    setAbMode(S.abMode, { silent: true });
     updatePlayBtn();
     applyTransform();
 
@@ -1617,12 +1735,15 @@
         fi: S.fi, form: F().name, vid: F().vid, n: N(),
         a: S.a, b: S.b, ai: S.ai, bi: S.bi, loop: S.loop, rate: S.rate, pick: S.pick,
         zoom: S.zoom, mirror: S.mirror, theater: S.theater, tv: S.tv, tvRoom: S.tvRoom, tvLinked: S.tvLinked,
+        abMode: S.abMode, live: liveIndexFor(clamp(S.t, 0, S.dur)) + 1, liveIdx: liveIndexFor(clamp(S.t, 0, S.dur)),
         savedCount: savedList().length, checked: Object.keys(S.checked[F().id] || {}).length,
         wrapCount: window.__tkd._wrapCount
       };
     },
     forms: function () { return FORMS.map(function (f) { return { id: f.id, name: f.name, n: f.moves.length, vid: f.vid, dur: f.dur }; }); },
     selectForm: selectForm, tapNumber: tapNumber, commitMoves: commitMoves,
+    setAbMode: function (on) { setAbMode(on, { silent: true }); }, jumpToMove: jumpToMove, activateNumber: activateNumber,
+    liveIndex: function () { return liveIndexFor(clamp(S.t, 0, S.dur)); },
     setAB: function (a, b) { S.a = r1(clamp(a, 0, S.dur)); S.b = r1(clamp(b, 0, S.dur)); S.ai = nearestStart(S.a); S.bi = Math.max(S.ai, nearestEnd(S.b)); afterRangeChange(); },
     setLoop: function (on) { setLoop(on, { silent: true }); },
     setRate: setRate, setZoom: function (z) { setZoom(z, { silent: true }); }, cycleZoom: cycleZoom,
