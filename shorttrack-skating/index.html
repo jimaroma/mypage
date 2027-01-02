@@ -1081,28 +1081,38 @@
     return g;
   }
 
-  // 날 자국(블레이드 트레일) — LineSegments 링 버퍼
-  function SegTrail(color, cap, opacity) {
-    this.cap = cap; this.i = 0; this.count = 0; this.last = null;
-    this.pos = new Float32Array(cap * 6);
+  // 날 자국(블레이드 트레일) — 구간(쿼드) 리본 링 버퍼: 빙판에 실제 날이 지나간 자국이 남습니다
+  function SegTrail(color, cap, width, opacity) {
+    this.cap = cap; this.width = width; this.i = 0; this.count = 0; this.last = null;
+    this.pos = new Float32Array(cap * 12);
+    var idx = new Uint16Array(cap * 6);
+    for (var k = 0; k < cap; k++) {
+      var v = k * 4, o = k * 6;
+      idx[o] = v; idx[o + 1] = v + 1; idx[o + 2] = v + 2; idx[o + 3] = v + 2; idx[o + 4] = v + 1; idx[o + 5] = v + 3;
+    }
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.geo.setDrawRange(0, 0);
-    this.mat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: opacity });
-    this.mesh = new THREE.LineSegments(this.geo, this.mat);
+    this.mat = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false, side: THREE.DoubleSide });
+    this.mesh = new THREE.Mesh(this.geo, this.mat);
     this.mesh.frustumCulled = false;
     scene.add(this.mesh);
   }
   SegTrail.prototype.pen = function (x, z, y) {
-    if (this.last) {
-      var o = this.i * 6;
-      this.pos[o] = this.last.x; this.pos[o + 1] = y; this.pos[o + 2] = this.last.z;
-      this.pos[o + 3] = x; this.pos[o + 4] = y; this.pos[o + 5] = z;
-      this.i = (this.i + 1) % this.cap;
-      this.count = Math.min(this.count + 1, this.cap);
-      this.geo.setDrawRange(0, this.count * 2);
-      this.geo.attributes.position.needsUpdate = true;
-    }
+    if (!this.last) { this.last = { x: x, z: z }; return; }
+    var dx = x - this.last.x, dz = z - this.last.z, l = Math.hypot(dx, dz);
+    if (l < 0.02) return;
+    var hw = this.width / 2, nx = -dz / l * hw, nz = dx / l * hw;
+    var o = this.i * 12;
+    this.pos[o] = this.last.x + nx; this.pos[o + 1] = y; this.pos[o + 2] = this.last.z + nz;
+    this.pos[o + 3] = this.last.x - nx; this.pos[o + 4] = y; this.pos[o + 5] = this.last.z - nz;
+    this.pos[o + 6] = x + nx; this.pos[o + 7] = y; this.pos[o + 8] = z + nz;
+    this.pos[o + 9] = x - nx; this.pos[o + 10] = y; this.pos[o + 11] = z - nz;
+    this.i = (this.i + 1) % this.cap;
+    this.count = Math.min(this.count + 1, this.cap);
+    this.geo.setDrawRange(0, this.count * 6);
+    this.geo.attributes.position.needsUpdate = true;
     this.last = { x: x, z: z };
   };
   SegTrail.prototype.lift = function () { this.last = null; };
@@ -1168,7 +1178,7 @@
     });
 
     // 경로 리본 (호리병/기본 원형)
-    ribbonRoute = new THREE.Mesh(ribbonAlong(sim.bottle, 0.15, 0.016), new THREE.MeshBasicMaterial({ color: sim.bottle ? 0xf5c451 : 0x38bdf8, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+    ribbonRoute = new THREE.Mesh(ribbonAlong(sim.bottle, 0.22, 0.016), new THREE.MeshBasicMaterial({ color: sim.bottle ? 0xf5c451 : 0x38bdf8, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
     ribbonRoute.frustumCulled = false; scene.add(ribbonRoute);
 
     // 펜스 · 보호 패드 (둥근 사각형 둘레)
@@ -1194,7 +1204,7 @@
     buildSkater();
 
     // 트레일
-    trails = { bladeL: new SegTrail(0x93c5fd, 420, 0.85), bladeR: new SegTrail(0xfdba74, 420, 0.85) };
+    trails = { bladeL: new SegTrail(0xffffff, 700, 0.1, 0.95), bladeR: new SegTrail(0xfb923c, 700, 0.1, 0.92) };
 
     sm = { px: 0, py: 0.585, roll: 0.07, pitch: 0.22, tPitch: 0.42, tYaw: 0, lf: [0, 0, 0], rf: [0, 0, 0], lYaw: 0, rYaw: 0, lArm: { x: -0.7, y: 0.2, z: 0.42 }, rArm: { x: -0.1, y: 0, z: 0.18 }, lElbow: 0.95, rElbow: 0.85 };
 
@@ -1398,8 +1408,8 @@
 
     // 날 자국(블레이드 트레일)
     if (trails.bladeL) {
-      if (resL.y <= 0.108 && Math.abs(pose.lf[1]) < 0.012) trails.bladeL.pen(resL.x, resL.z, 0.03); else trails.bladeL.lift();
-      if (resR.y <= 0.108 && Math.abs(pose.rf[1]) < 0.012) trails.bladeR.pen(resR.x, resR.z, 0.03); else trails.bladeR.lift();
+      if (resL.y <= 0.108 && Math.abs(pose.lf[1]) < 0.012) trails.bladeL.pen(resL.x, resL.z, 0.026); else trails.bladeL.lift();
+      if (resR.y <= 0.108 && Math.abs(pose.rf[1]) < 0.012) trails.bladeR.pen(resR.x, resR.z, 0.028); else trails.bladeR.lift();
     }
     return { p: p, hd: hd, ya: ya, skaterPos: new THREE.Vector3(p.x + o2[0], 0.62, p.z + o2[1]) };
   }
@@ -1602,7 +1612,7 @@
     Array.prototype.forEach.call(this.children, function (el) { el.classList.toggle('on', el === b); });
     clearTrails(); updateRaceUI(); snapPose = true;
     if (ribbonRoute) {
-      ribbonRoute.geometry.dispose(); ribbonRoute.geometry = ribbonAlong(sim.bottle, 0.15, 0.016);
+      ribbonRoute.geometry.dispose(); ribbonRoute.geometry = ribbonAlong(sim.bottle, 0.22, 0.016);
       ribbonRoute.material.color.setHex(sim.bottle ? 0xf5c451 : 0x38bdf8);
     }
     viewMap.rebuild(); viewMini.rebuild();
@@ -1723,7 +1733,7 @@
     routePoint: function (s, bottle) { var p = pathAt(s, !!bottle); return { x: p.x, z: p.z }; },
     setRace: setRace, setTab: setTab, setCamMode: setCamMode,
     setCross: function (n) { sim.cross = n; clearTrails(); updateRaceUI(); snapPose = true; },
-    setBottle: function (v) { sim.bottle = !!v; clearTrails(); updateRaceUI(); snapPose = true; if (ribbonRoute) { ribbonRoute.geometry.dispose(); ribbonRoute.geometry = ribbonAlong(sim.bottle, 0.15, 0.016); ribbonRoute.material.color.setHex(sim.bottle ? 0xf5c451 : 0x38bdf8); } viewMap.rebuild(); viewMini.rebuild(); },
+    setBottle: function (v) { sim.bottle = !!v; clearTrails(); updateRaceUI(); snapPose = true; if (ribbonRoute) { ribbonRoute.geometry.dispose(); ribbonRoute.geometry = ribbonAlong(sim.bottle, 0.22, 0.016); ribbonRoute.material.color.setHex(sim.bottle ? 0xf5c451 : 0x38bdf8); } viewMap.rebuild(); viewMini.rebuild(); },
     setSpush: function (v) { sim.spush = !!v; clearTrails(); updateRaceUI(); snapPose = true; },
     setSpeed: function (v) { sim.speed = v; },
     setPlaying: function (v) { sim.playing = !!v; updatePlayBtn(); },
@@ -1801,6 +1811,7 @@
     },
     ok3d: function () { return ok3dFlag && !!renderer && renderer.getContext() && !renderer.getContext().isContextLost(); },
     camInfo: function () { return { pos: camera.position.toArray(), tgt: camTarget.toArray(), aspect: camera.aspect, w: stageW, h: stageH }; },
+    trailInfo: function () { if (!trails || !trails.bladeL) return null; return { l: trails.bladeL.count, r: trails.bladeR.count }; },
     hud: function () { return { seg: document.getElementById('hudSeg').textContent, sub: document.getElementById('hudSub').textContent, lap: document.getElementById('hudLap').textContent, wl: document.getElementById('wLv').textContent, wr: document.getElementById('wRv').textContent, path: document.getElementById('hudPath').textContent }; },
     info: function () {
       return {
