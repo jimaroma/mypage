@@ -520,7 +520,7 @@
               <button type="button" data-rate="1.25">1.25x</button>
             </div>
             <button class="loopbtn" id="btnLoop" type="button" aria-pressed="true">🔁 반복 ON</button>
-            <button class="btn routerb" id="btnRoute" type="button" aria-pressed="false" title="1→N번 순서로 램프·경로 표시 (시점모드)">🧭 이동경로</button>
+            <button class="btn routerb" id="btnRoute" type="button" aria-pressed="false" title="1→N번 순서로 램프·경로만 0.5초 간격 순차 점등 (영상 연동 없음 · 시점모드)">🧭 이동경로</button>
             <button class="btn mirrorb" id="btnMirror" type="button" aria-pressed="false" title="거울모드 ↔ 시점모드 (좌우 반전)">🪞 거울</button>
             <button class="btn zoomb" id="btnZoom" type="button" aria-label="영상 확대" aria-pressed="false">🔍 1.0x</button>
           </div>
@@ -1094,14 +1094,8 @@
     for (let i = 0; i < ms.length; i++) { if (t >= ms[i].t - 0.05) idx = i; else break; }
     return idx;
   }
-  function updateLiveLamp(force) {
+  function setLampDom(idx, pre) {
     const ms = F().moves; if (!ms.length) return;
-    const t = clamp(S.t, 0, S.dur);
-    const idx = liveIndexFor(t);
-    const pre = t < ms[0].t;
-    const key = idx >= 0 ? ('i' + idx) : (pre ? 'pre' : 'out');
-    if (!force && key === liveKey) return;
-    liveKey = key; liveIdx = idx;
     const btns = $('numBar').children;
     for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('live', i === idx);
     const dots = $('pattern').querySelectorAll('.dot');
@@ -1119,6 +1113,25 @@
     badge.dataset.idx = String(idx);
     updateNewActive();
     if (S.tv) { try { sendState(); } catch (e) {} }
+  }
+  function updateLiveLamp(force) {
+    const ms = F().moves; if (!ms.length) return;
+    // 🧭 이동경로 중에는 영상 시간(currentTime) 대신 이동경로 스텝 번호가 램프를 주도한다
+    if (S.route) {
+      const ri = clamp(S.routeIdx, 0, ms.length - 1);
+      const rkey = 'r' + ri;
+      if (!force && rkey === liveKey && liveIdx === ri) return;
+      liveKey = rkey; liveIdx = ri;
+      setLampDom(ri, false);
+      return;
+    }
+    const t = clamp(S.t, 0, S.dur);
+    const idx = liveIndexFor(t);
+    const pre = t < ms[0].t;
+    const key = idx >= 0 ? ('i' + idx) : (pre ? 'pre' : 'out');
+    if (!force && key === liveKey) return;
+    liveKey = key; liveIdx = idx;
+    setLampDom(idx, pre);
   }
 
   /* ── ✨ 새 동작 탭 — 카드·번호 칩으로 그 동작만 반복 ── */
@@ -1237,7 +1250,7 @@
 
   /* ── 🧭 이동경로 — 시점모드에서 1→N번 순차 램프·경로 점등 ── */
   let routeTimer = 0;
-  function routeInterval() { return Math.max(420, Math.round(900 / (S.rate || 1))); }
+  function routeInterval() { return 500; } // 0.5초 고정 간격 (배속과 무관) — 영상 연동 없이 램프만 순차 점등
   function updateRouteUI() {
     const b = $('btnRoute');
     if (b) {
@@ -1269,7 +1282,7 @@
     S.route = true; S.routeIdx = 0;
     updateRouteUI();
     routeStep(0);
-    toast(switched ? '🧭 이동경로 시작 — 거울모드를 시점모드로 바꿨어요' : '🧭 이동경로 시작 (시점모드) — 1→' + N() + '번 순서로 표시');
+    toast(switched ? '🧭 이동경로 시작 (0.5초 간격 · 시점모드) — 거울모드를 시점모드로 바꿨어요' : '🧭 이동경로 시작 (0.5초 간격 · 시점모드) — 1→' + N() + '번 순서로 램프만 켜져요');
     if (S.tv) { try { sendState(); } catch (e) {} }
   }
   function routeStep(i) {
@@ -1277,9 +1290,9 @@
     clearTimeout(routeTimer); routeTimer = 0;
     if (i >= N()) { finishRoute(); return; }
     S.routeIdx = i;
-    const t = r1(moveStart(i));
-    seekTo(t);
-    if (S.ready && player) { try { if (S.playing) player.playVideo(); } catch (e) {} }
+    // 영상 연동 없음: player.seekTo/playVideo/pauseVideo 호출 금지 — 품새선·번호 램프와 경로선만 순차 점등
+    S.t = r1(moveStart(i)); prevT = S.t;
+    updateTimeUI();
     updateLiveLamp(true);
     updateRouteVisual();
     routeTimer = setTimeout(function () { routeStep(i + 1); }, routeInterval());
@@ -1289,7 +1302,7 @@
     if (!S.route) return;
     S.route = false; S.routeIdx = -1;
     updateRouteUI(); updateRouteVisual();
-    toast('🧭 이동경로 완료 — ' + N() + '번까지 이동했어요');
+    toast('🧭 이동경로 완료 — ' + N() + '번까지 0.5초 간격으로 램프를 켰어요');
     if (S.tv) { try { sendState(); } catch (e) {} }
   }
   function stopRoute(silent) {
@@ -1536,6 +1549,7 @@
 
   /* ── A–B 반복 핵심 ── */
   function wrapToA() {
+    if (S.route) return; // 이동경로 중에는 영상 제어 없음
     if (Date.now() - lastWrap < 500) return; lastWrap = Date.now();
     S.t = S.a; prevT = S.a;
     if (S.ready && player) { try { player.seekTo(S.a, true); player.playVideo(); } catch (e) {} }
@@ -1548,6 +1562,7 @@
   setInterval(function () {
     if (!S.ready || !player) { updateTimeUI(); return; }
     if (window.__tkd && window.__tkd._freeze) { updateTimeUI(); return; }
+    if (S.route) return; // 이동경로 중에는 100ms tick이 영상 시간으로 램프를 덮어쓰지 않도록 보호
     let t = NaN, ps = -1;
     try { t = player.getCurrentTime(); ps = player.getPlayerState(); } catch (e) {}
     S.ps = ps;
@@ -1579,7 +1594,7 @@
             const s = ev.data;
             if (s === 1 || s === 3) { S.playing = true; applyRateIfNeeded(); updatePlayBtn(); }
             else if (s === 2) { S.playing = false; updatePlayBtn(); }
-            else if (s === 0) { S.playing = false; if (S.loop && validRange()) { lastWrap = 0; wrapToA(); S.playing = true; } updatePlayBtn(); }
+            else if (s === 0) { S.playing = false; if (S.loop && validRange() && !S.route) { lastWrap = 0; wrapToA(); S.playing = true; } updatePlayBtn(); }
           },
           onError: function () { showFallback(); }
         }
