@@ -110,6 +110,8 @@
     padding: 5px 9px; border-radius: 999px; white-space: nowrap; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
   .stage-chip.tv { border-color: var(--gold); color: #fde68a; }
   body.theater .stage-chips, body.tv .stage-chips { display: none; }
+  #tvCatch { display: none; }
+  body.tv #tvCatch { display: block; position: absolute; inset: 0; z-index: 5; background: transparent; }
   .fallback { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     text-align: center; padding: 14px; background: radial-gradient(120% 100% at 50% 0%, #132a45 0%, #0a1829 60%, #06101c 100%); }
   .fallback[hidden] { display: none; }
@@ -389,6 +391,7 @@
           <div class="stage-zoom" id="stageZoom">
             <div id="ytplayer"></div>
           </div>
+          <div id="tvCatch" aria-hidden="true"></div>
           <div class="stage-chips">
             <button class="stage-chip" id="btnTheater" type="button" aria-label="크게 보기">📺 크게 보기</button>
             <button class="stage-chip tv" id="btnTv" type="button" aria-label="TV 전용 모드">📺 TV 모드</button>
@@ -1530,6 +1533,7 @@
       sendCmdToTv(c, b.dataset.v !== undefined ? parseFloat(b.dataset.v) : undefined);
     });
     $('tvoExit').addEventListener('click', exitTv);
+    $('tvCatch').addEventListener('click', function () { try { window.focus(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {} showTvOverlay(); });
 
     document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && fsWanted && S.theater) { fsWanted = false; exitTheater({ keepDismiss: false }); } });
 
